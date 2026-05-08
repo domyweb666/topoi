@@ -1,63 +1,89 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { useCardStore } from '../store/cardStore'
-import type { Card, CardPlacement } from '../store/cardStore'
+import { clearAll, db, loadAll } from '../persistence/db'
+import { flushNow, startAutosave } from '../persistence/autosave'
+import { generateFakeData, generateWelcomeData } from './fakeData'
 
-const SAMPLE_TITLES = [
-  '第一性原理',
-  '複利效應',
-  '慢思考 vs 快思考',
-  '心流',
-  '輸入決定輸出',
-  '寫作即思考',
-  '反脆弱',
-  '安全邊際',
-  '好奇心驅動',
-  '邊界條件',
-  '逆向工程',
-  '減法設計',
-]
+// seed 完直接寫進 DB,讓 startAutosave 的 baseline 一致
+async function seedIntoDb(data: ReturnType<typeof generateWelcomeData>) {
+  await db.transaction('rw', db.cards, db.placements, async () => {
+    await db.cards.bulkPut(data.cards)
+    await db.placements.bulkPut(data.placements)
+  })
+}
 
-// 5000 張假卡,均勻撒在格線 + jitter。階段 2 chunk D 會改成從 Dexie 載
-// 預設 5000 是為了驗收效能;階段 2 完成後會由 Dexie hydrate 取代
-function generateFakeData(n: number): { cards: Card[]; placements: CardPlacement[] } {
-  const cards: Card[] = []
-  const placements: CardPlacement[] = []
-  const cols = Math.ceil(Math.sqrt(n))
-  const stride = 320
-  const now = Date.now()
-  for (let i = 0; i < n; i++) {
-    const col = i % cols
-    const row = Math.floor(i / cols)
-    const jitterX = (Math.random() - 0.5) * 60
-    const jitterY = (Math.random() - 0.5) * 60
-    const title = SAMPLE_TITLES[i % SAMPLE_TITLES.length]
-    const id = `c${i}`
-    cards.push({
-      id,
-      md: `#${i} ${title}`,
-      metadata: {},
-      createdAt: now,
-      updatedAt: now,
-    })
-    placements.push({
-      cardId: id,
-      x: col * stride + jitterX,
-      y: row * stride + jitterY,
-      width: 240,
-      height: 140,
-    })
-  }
-  return { cards, placements }
+// Module 級 init promise — useEffect cleanup 不會中斷它,
+// StrictMode 雙 mount 兩邊都 await 同一份結果
+let initPromise: Promise<void> | null = null
+
+function initApp(): Promise<void> {
+  if (initPromise) return initPromise
+  initPromise = (async () => {
+    const params = new URLSearchParams(window.location.search)
+    const seedParam = params.get('seed')
+    const seedN = seedParam ? Number.parseInt(seedParam, 10) : NaN
+
+    if (Number.isFinite(seedN) && seedN > 0) {
+      // ?seed=N:清空後 seed N 張假卡(同步寫進 DB)
+      await clearAll()
+      const data = generateFakeData(seedN)
+      await seedIntoDb(data)
+      useCardStore.getState().hydrate(data.cards, data.placements)
+    } else {
+      const loaded = await loadAll()
+      if (loaded.cards.length === 0) {
+        // 第一次開:seed 三張歡迎卡並同步寫入 DB
+        const welcome = generateWelcomeData()
+        await seedIntoDb(welcome)
+        useCardStore.getState().hydrate(welcome.cards, welcome.placements)
+      } else {
+        useCardStore.getState().hydrate(loaded.cards, loaded.placements)
+      }
+    }
+
+    startAutosave()
+  })()
+  return initPromise
 }
 
 export default function App() {
-  const hydrate = useCardStore((s) => s.hydrate)
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    const { cards, placements } = generateFakeData(5000)
-    hydrate(cards, placements)
-  }, [hydrate])
+    let mounted = true
+    initApp().then(() => {
+      if (mounted) setReady(true)
+    })
+
+    // 關頁前盡量 flush(瀏覽器 best-effort)
+    const onBeforeUnload = () => {
+      void flushNow()
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+
+    return () => {
+      mounted = false
+      window.removeEventListener('beforeunload', onBeforeUnload)
+    }
+  }, [])
+
+  if (!ready) {
+    return (
+      <div
+        id="cardbox-canvas-root"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: 14,
+          color: '#888',
+        }}
+      >
+        載入中…
+      </div>
+    )
+  }
 
   return (
     <div id="cardbox-canvas-root">
