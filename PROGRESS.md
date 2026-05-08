@@ -4,7 +4,7 @@
 
 ## 目前階段
 
-**階段 2 完成,待進入階段 3**
+**階段 3 完成,待進入階段 4(產品靈魂 — 搜尋 + 差異化功能)**
 
 ## 已完成
 
@@ -50,16 +50,35 @@
 - 拖曳卡片 z-index 高於普通卡,避免「鬼影感」
 - pointermove 用 store 即時讀,避免 props closure 競態
 
+### 階段 3 — 卡片連結
+
+- [x] Link 資料模型({ id, fromId, toId, type, createdAt })
+- [x] linkStore + db schema v2(自動沿用 v1 資料)
+- [x] autosave 加 links diff(bulkPut + bulkDelete)
+- [x] LinkRenderer SVG + 視口優化(只畫至少一端可見)
+- [x] 拖線 UX:卡片 hover「→」handle、藍色虛線 ghost、drop 到目標建 link
+- [x] 同方向重複 link 自動去重
+- [x] 連線視覺改為立方貝茲(主軸水平/垂直自適應)
+- [x] 點 link 選中(14px 透明 hit path)、Del/Backspace 刪除、Esc / 點空白取消選中
+- [x] 歡迎卡片附帶示範連結
+
+階段 3 暫不做(留階段 4 / 5):
+- 盧曼編號自動生成(待語意搜尋一起做)
+- 連線端點對齊卡片邊緣(目前中心到中心,留拋光)
+- 多選 / 框選
+
 ## 進行中
 
-(無 — 等使用者下指令進入階段 3)
+(無 — 等使用者下指令進入階段 4。階段 4 是「產品靈魂」,做不好整個 app 沒有差異化)
 
-## 下一步(階段 3)
+## 下一步(階段 4 — 產品靈魂)
 
-- [ ] 拖線建立卡片連結
-- [ ] linkStore + LinkRenderer(SVG 連線)
-- [ ] 盧曼編號自動生成(可選功能)
-- [ ] 連結資料併入 Dexie schema(version 升 v2)
+- [ ] MiniSearch 全文搜尋索引
+- [ ] 「附近卡片」面板(空間記憶解方)
+- [ ] 時光機(隨機冒出 30 天沒看過的舊卡 — 偶然性解方)
+- [ ] transformers.js 本地 embedding + 語意搜尋
+- [ ] 「語意鄰居」推薦(跨領域抽象連結解方)
+- [ ] **這階段做完才是真正的 Cardbox**
 
 ## 待辦池(尚未排序)
 
