@@ -4,7 +4,7 @@
 
 ## 目前階段
 
-**階段 1 完成,待進入階段 2**
+**階段 2 完成,待進入階段 3**
 
 ## 已完成
 
@@ -31,20 +31,35 @@
 - [x] App.tsx:seed 5000 張假卡片
 - [x] **關卡:5000 張卡片 60fps**(prod 建置 INP 19ms,75% idle,過關)
 
+### 階段 2 — 卡片 CRUD + Slate 編輯 + 持久化
+
+- [x] Card / CardPlacement 拆分(對齊 CLAUDE.md §2.3)
+- [x] editingStore:全域唯一 editingCardId
+- [x] 雙擊空白 = 新增卡片並進入編輯;雙擊卡片 = 進入編輯;Esc / 點空白 = 退出
+- [x] markdown.ts:md ↔ Slate 段落轉換 + LRU(50)快取
+- [x] ime.ts:useImeGuard 中日韓組字守衛(組字中跳過儲存)
+- [x] CardEditor:Slate + slate-history,500ms 防抖寫回 store,unmount flush
+- [x] Dexie schema(cards / placements)+ diff-based bulkPut autosave(1 秒 debounce)
+- [x] 第一次開 app seed 三張歡迎卡;?seed=N flag 清空後 seed N 張假卡
+- [x] **關卡:新增、編輯、拖曳、F5 重開後資料都還在 ✅**
+
+附帶調整(階段 2 過程中發現並修正):
+- 滾輪語意:白板=縮放、編輯卡內=卡片捲動、非編輯卡上=吃掉事件
+- 中鍵拖曳=平移畫布(穿透卡片)
+- 編輯一張時動別張卡 → 自動退出當前編輯(觸發 unmount flush)
+- 拖曳卡片 z-index 高於普通卡,避免「鬼影感」
+- pointermove 用 store 即時讀,避免 props closure 競態
+
 ## 進行中
 
-(無 — 等使用者下指令進入階段 2)
+(無 — 等使用者下指令進入階段 3)
 
-## 下一步(階段 2)
+## 下一步(階段 3)
 
-- [ ] cardStore 升級成完整資料模型(Card / CardPlacement 拆開)
-- [ ] editingStore:全域唯一 editingCardId
-- [ ] CardEditor:Slate 編輯器(只在 editingCardId === id 時掛)
-- [ ] 雙擊空白 = 新增卡片;雙擊卡片 = 進入編輯
-- [ ] markdown.ts:md ↔ Slate 轉換 + LRU 快取
-- [ ] ime.ts:中日韓 IME 守衛
-- [ ] Dexie schema:cards / placements / links + 防抖儲存
-- [ ] **關卡:新增、編輯、儲存、重開 app 資料還在**
+- [ ] 拖線建立卡片連結
+- [ ] linkStore + LinkRenderer(SVG 連線)
+- [ ] 盧曼編號自動生成(可選功能)
+- [ ] 連結資料併入 Dexie schema(version 升 v2)
 
 ## 待辦池(尚未排序)
 
