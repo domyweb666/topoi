@@ -29,9 +29,8 @@ body,
   word-break: break-word;
 }
 
-.cardbox-canvas:active {
-  cursor: grabbing;
-}
+/* 不在 :active 用 grabbing,因為 :active 在 pointer capture 下行為不一致。
+   實際 pan 時的 cursor 改由 InfiniteCanvas 用 inline style 控制(只在 isPanning 時) */
 
 .cardbox-hud {
   position: absolute;

@@ -1,9 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 
 // 滾輪 = 縮放(以游標為錨);左鍵在空白處拖曳 = 平移
 // 卡片上的左鍵之後階段 2 會接編輯,這裡用 data-card 屬性過濾掉
+// 回傳 isPanning 給 InfiniteCanvas 切游標(只在實際 pan 中才顯示 grabbing)
 export function useGestures(target: HTMLElement | null) {
+  const [isPanning, setIsPanning] = useState(false)
+
   useEffect(() => {
     if (!target) return
 
@@ -31,6 +34,7 @@ export function useGestures(target: HTMLElement | null) {
       lastX = e.clientX
       lastY = e.clientY
       target.setPointerCapture(e.pointerId)
+      setIsPanning(true)
     }
 
     const onPointerMove = (e: PointerEvent) => {
@@ -46,6 +50,7 @@ export function useGestures(target: HTMLElement | null) {
       if (!dragging) return
       dragging = false
       target.releasePointerCapture(e.pointerId)
+      setIsPanning(false)
     }
 
     target.addEventListener('wheel', onWheel, { passive: false })
@@ -62,4 +67,6 @@ export function useGestures(target: HTMLElement | null) {
       target.removeEventListener('pointercancel', onPointerUp)
     }
   }, [target])
+
+  return isPanning
 }

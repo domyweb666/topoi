@@ -53,7 +53,9 @@ function CardViewImpl({ card }: { card: Card }) {
         height: card.height,
         // 拖曳中強制蓋在所有卡片上方,避免被相鄰卡片遮住造成「鬼影感」
         zIndex: isDragging ? 1000 : 0,
-        cursor: isDragging ? 'grabbing' : 'grab',
+        // 預設不換 cursor(grab 開掌在 Windows 淺色背景幾乎看不見),
+        // 只在實際拖曳時用 grabbing
+        cursor: isDragging ? 'grabbing' : undefined,
       }}
       className="cardbox-card"
       onPointerDown={onPointerDown}

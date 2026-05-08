@@ -20,7 +20,7 @@ export function InfiniteCanvas() {
     if (containerRef.current) setContainer(containerRef.current)
   }, [])
 
-  useGestures(container)
+  const isPanning = useGestures(container)
 
   // 監聽 container 尺寸變化
   useEffect(() => {
@@ -44,7 +44,9 @@ export function InfiniteCanvas() {
         position: 'absolute',
         inset: 0,
         overflow: 'hidden',
-        cursor: 'grab',
+        // 預設保留系統箭頭(grab 開掌在淺色背景幾乎透明,
+        // 之前用 cursor: grab 結果游標看起來「消失」)
+        cursor: isPanning ? 'grabbing' : 'default',
         touchAction: 'none',
       }}
     >
