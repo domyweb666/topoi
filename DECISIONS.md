@@ -1,0 +1,132 @@
+# DECISIONS.md — Cardbox 設計決策紀錄
+
+> 這個檔案記錄重要的架構/技術/產品決策,以及**為什麼**這樣決定。
+> 想推翻某個決策前,先讀懂當初為什麼這樣選。
+
+---
+
+## 2026-05-08 — 不用 tldraw,自己寫無限畫布
+
+**選項評估**:
+- A. tldraw 4.5:功能完整,但商用授權 $6,000/年
+- B. Pixi.js:免費商用,但對「卡片」這種 DOM-friendly 場景過度
+- C. 自己寫:~300 行核心邏輯,完全自由
+
+**選擇:C**
+
+**理由**:
+- 我們只需要「卡片」一種物件,不需要 tldraw 80% 的通用形狀功能
+- 平移 + 縮放 + 座標轉換是已知簡單問題
+- 避免 $6K/年授權成本
+- AI 寫起來比 tldraw 自訂 shape 系統簡單(學習成本低)
+
+**代價**:
+- 沒有 tldraw 內建的 multi-touch、選取框、複製貼上等小功能,要自己補
+- 沒有 tldraw 社群的 bug 修復
+
+---
+
+## 2026-05-08 — 不做 WebGL / LOD 三層渲染
+
+**背景**:原本考慮過「DOM (近) + Canvas 2D (中) + WebGL (遠)」三層渲染,支援 10 萬+ 卡片鳥瞰。
+
+**選擇**:不做。只做「視口內 DOM」+「視口外不渲染」兩層。
+
+**理由**:
+- 使用情境確認:鳥瞰星雲不重要,平常都在編輯區域工作
+- 目標規模 5000-10000 張,DOM 虛擬化 + rbush 空間索引綽綽有餘
+- WebGL 增加 AI 寫程式的出錯機率,得不償失
+
+**未來如果規模超過 10000 張**:再回頭考慮加 Canvas 2D 中景渲染。WebGL 大概率永遠不需要。
+
+---
+
+## 2026-05-08 — Slate 只在編輯中的卡片啟用
+
+**背景**:Heptabase 的 100-150 張卡片上限,根本原因是「所有卡片都常駐 mount 富文本編輯器」。
+
+**選擇**:全域只有一張卡片掛 Slate,其他卡片用純 HTML 顯示 markdown 渲染結果。
+
+**實作**:
+- `editingStore.editingCardId: string | null` 全域唯一
+- `CardView` 雙模式渲染:editing → `<CardEditor>`,otherwise → `<StaticCardView>`
+- 切換時觸發前一張的儲存
+
+**代價**:
+- 切換編輯時有極短延遲(Slate mount 成本),但體感應該沒差
+- 多選編輯不行(but 卡片盒筆記法本來就一次寫一張)
+
+---
+
+## 2026-05-08 — 卡片本體和空間位置分離
+
+**選擇**:
+```typescript
+type Card = { id, md, luhmannId?, metadata, createdAt, updatedAt }
+type CardPlacement = { cardId, x, y, width, height }
+```
+
+而不是把 x/y 直接塞在 Card 裡。
+
+**理由**:
+- 未來支援 mirror cards(同一張卡片在多個位置)
+- 卡片本體可以獨立匯出成純 markdown 檔
+- 未來支援列表視圖、時間軸視圖等不同呈現方式
+
+---
+
+## 2026-05-08 — Markdown 是 source of truth,不是 Slate JSON
+
+**選擇**:卡片儲存 `md: string`,Slate 在編輯時轉成 Slate node,儲存時轉回 markdown。
+
+**理由**:
+- 純 markdown 檔可以匯出,即使這個 app 死了使用者資料也能用
+- 對齊「資料以純文字檔為最終真相」的產品哲學
+- Obsidian / Heptabase 也是這個方向
+
+**代價**:
+- markdown ↔ Slate 不是無損,複雜結構可能掉資訊
+- 每次編輯都要 round-trip 轉換 → **用 LRU 快取緩解**(`src/card/markdown.ts`)
+- 表格、數學公式、footnote 在 markdown 字串裡會變複雜 → **要寫測試覆蓋 round-trip**
+
+**何時推翻這決策**:如果發現複雜結構掉資訊的 case 越來越多,改成 Slate JSON 為主、匯出時才轉 markdown。
+
+---
+
+## 2026-05-08 — Embedding 在本地跑,不送雲端
+
+**選擇**:用 transformers.js 在瀏覽器跑 embedding 模型,不呼叫 OpenAI API。
+
+**理由**:
+- 卡片內容是使用者最私密的思考,不能送雲端
+- 對齊「資料以純文字檔為最終真相」「使用者擁有資料」的哲學
+- 沒有 API 費用,可以無限次重新 embedding
+
+**代價**:
+- 第一次載入模型大約 30-100MB,要做好 loading UX
+- embedding 速度慢於雲端 API,但卡片寫完慢慢算就好,不需要即時
+
+---
+
+## 決策模板(新決策請照這個格式寫)
+
+```
+## YYYY-MM-DD — 一句話決策標題
+
+**背景**:為什麼會碰到這個問題
+
+**選項評估**:
+- A. ...
+- B. ...
+- C. ...
+
+**選擇:X**
+
+**理由**:
+- ...
+
+**代價**:
+- ...
+
+**何時推翻這決策**:(可選)
+```
