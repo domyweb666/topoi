@@ -1,3 +1,23 @@
-// TODO 階段 2:雙模式渲染。editingStore.editingCardId === id 時掛 CardEditor,
-// 否則只畫靜態 markdown HTML(這是 5000 張卡片不卡的關鍵)
-export {}
+import { memo } from 'react'
+import type { Card } from '../store/cardStore'
+
+// 階段 1 純靜態視圖。階段 2 會加上「editingCardId === id 時改掛 CardEditor」分支
+function CardViewImpl({ card }: { card: Card }) {
+  return (
+    <div
+      data-card={card.id}
+      style={{
+        position: 'absolute',
+        left: card.x,
+        top: card.y,
+        width: card.width,
+        height: card.height,
+      }}
+      className="cardbox-card"
+    >
+      <div className="cardbox-card-body">{card.md}</div>
+    </div>
+  )
+}
+
+export const CardView = memo(CardViewImpl)
