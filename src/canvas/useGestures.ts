@@ -23,9 +23,10 @@ export function useGestures(target: HTMLElement | null) {
     let lastY = 0
 
     const onPointerDown = (e: PointerEvent) => {
-      // 階段 1:左鍵都接平移(還沒有「點卡片進入編輯」這件事)
-      // 階段 2 會改成 mousedown→mousemove 距離 > 閾值才算 drag,小於才算 click 進入編輯
+      // 左鍵且落在空白處 = 平移畫布。落在卡片上的事件由 CardView 自己接(拖卡片)
       if (e.button !== 0) return
+      const t = e.target as HTMLElement | null
+      if (t?.closest('[data-card]')) return
       dragging = true
       lastX = e.clientX
       lastY = e.clientY
