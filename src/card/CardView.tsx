@@ -1,18 +1,17 @@
 import { memo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import type { Card } from '../store/cardStore'
+import type { Card, CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 
-// 階段 1:純靜態視圖 + 卡片拖曳。階段 2 會把雙擊接成「進入編輯模式」
-function CardViewImpl({ card }: { card: Card }) {
+// 階段 2 chunk A:純靜態視圖 + 卡片拖曳。
+// chunk B 會加上「editingCardId === id 時改掛 CardEditor」分支
+function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacement }) {
   const dragRef = useRef<{ pointerId: number; lastX: number; lastY: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
-    // 不要冒泡到 useGestures 的 React 層(雖然 useGestures 用 native 監聽器,
-    // 它有 data-card guard 已擋下,這個 stopPropagation 是雙保險)
     e.stopPropagation()
     dragRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY }
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -27,12 +26,10 @@ function CardViewImpl({ card }: { card: Card }) {
     const dy = (e.clientY - drag.lastY) / zoom
     drag.lastX = e.clientX
     drag.lastY = e.clientY
-    // 直接從 store 讀最新位置,避免「event 比 React re-render 快」的競態
-    // (props 的 card.x/y 可能是上一幀的舊值,造成跳動)
-    const cards = useCardStore.getState().cards
-    const current = cards.get(card.id)
+    // 從 store 讀最新 placement,避免 event 比 React re-render 快的競態
+    const current = useCardStore.getState().placements.get(card.id)
     if (!current) return
-    useCardStore.getState().upsert({ ...current, x: current.x + dx, y: current.y + dy })
+    useCardStore.getState().movePlacement(card.id, current.x + dx, current.y + dy)
   }
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -47,14 +44,11 @@ function CardViewImpl({ card }: { card: Card }) {
       data-card={card.id}
       style={{
         position: 'absolute',
-        left: card.x,
-        top: card.y,
-        width: card.width,
-        height: card.height,
-        // 拖曳中強制蓋在所有卡片上方,避免被相鄰卡片遮住造成「鬼影感」
+        left: placement.x,
+        top: placement.y,
+        width: placement.width,
+        height: placement.height,
         zIndex: isDragging ? 1000 : 0,
-        // 預設不換 cursor(grab 開掌在 Windows 淺色背景幾乎看不見),
-        // 只在實際拖曳時用 grabbing
         cursor: isDragging ? 'grabbing' : undefined,
       }}
       className="cardbox-card"

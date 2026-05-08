@@ -15,6 +15,7 @@ export function InfiniteCanvas() {
 
   const cam = useCameraStore()
   const cards = useCardStore((s) => s.cards)
+  const placements = useCardStore((s) => s.placements)
 
   useLayoutEffect(() => {
     if (containerRef.current) setContainer(containerRef.current)
@@ -65,7 +66,10 @@ export function InfiniteCanvas() {
       >
         {visibleIds.map((id) => {
           const card = cards.get(id)
-          return card ? <CardView key={id} card={card} /> : null
+          const placement = placements.get(id)
+          return card && placement ? (
+            <CardView key={id} card={card} placement={placement} />
+          ) : null
         })}
       </div>
 
