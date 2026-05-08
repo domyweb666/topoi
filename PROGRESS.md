@@ -4,7 +4,7 @@
 
 ## 目前階段
 
-**階段 0:環境 + 骨架**
+**階段 0 完成,待進入階段 1**
 
 ## 已完成
 
@@ -12,13 +12,14 @@
 - [x] 寫好 CLAUDE.md 規範文件
 - [x] 寫好 PROGRESS.md(這個檔案)
 - [x] 寫好 DECISIONS.md
+- [x] Vite + React + TS 專案初始化
+- [x] 安裝核心依賴(zustand, immer, rbush, slate, slate-react, slate-history, dexie, minisearch, @types/rbush)
+- [x] 建立 src/ 目錄結構(按 CLAUDE.md 第 2.2 節),每個檔案 TODO 註解空殼
+- [x] 跑得起來空白頁(全螢幕灰色背景,無 Vite logo)
 
 ## 進行中
 
-- [ ] Vite + React + TS 專案初始化
-- [ ] 安裝核心依賴(zustand, immer, rbush, slate, slate-react, dexie, minisearch)
-- [ ] 建立 src/ 目錄結構(按 CLAUDE.md 第 2.2 節)
-- [ ] 跑得起來空白頁
+(無 — 等使用者驗收後進入階段 1)
 
 ## 下一步(階段 1)
 
