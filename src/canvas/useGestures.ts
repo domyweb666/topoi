@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useCameraStore } from '../store/cameraStore'
+import { useEditingStore } from '../store/editingStore'
+// editingStore 在 wheel 處理裡用 .getState() 拿即時值,不訂閱(避免 wheel 期間 re-render)
 
 // 滾輪 = 縮放(以游標為錨);左鍵在空白處拖曳 = 平移
 // 卡片上的左鍵之後階段 2 會接編輯,這裡用 data-card 屬性過濾掉
@@ -11,11 +13,26 @@ export function useGestures(target: HTMLElement | null) {
     if (!target) return
 
     const onWheel = (e: WheelEvent) => {
+      // 滾輪語意:
+      // - 編輯中卡片內 = 卡片內容捲動
+      // - 非編輯卡上 = 吃掉(不縮放畫布,內容也不動)
+      // - 白板空白處 = 縮放(以游標為錨)
       e.preventDefault()
+      const t = e.target as HTMLElement | null
+      const cardDiv = t?.closest('[data-card]') as HTMLElement | null
+      if (cardDiv) {
+        const editingId = useEditingStore.getState().editingCardId
+        const cardId = cardDiv.getAttribute('data-card')
+        if (cardId === editingId) {
+          const editorEl = cardDiv.querySelector('[data-card-editor]') as HTMLElement | null
+          if (editorEl) editorEl.scrollTop += e.deltaY
+        }
+        return
+      }
+      // 白板空白處 = 縮放
       const rect = target.getBoundingClientRect()
       const sx = e.clientX - rect.left
       const sy = e.clientY - rect.top
-      // ctrl/meta+滾輪 也走縮放(觸控板 pinch);否則一般滾輪也縮放(對齊 Figma)
       // 0.0015 是手感調出來的,不要動
       const factor = Math.exp(-e.deltaY * 0.0015)
       useCameraStore.getState().zoomAt(sx, sy, factor)
@@ -26,10 +43,16 @@ export function useGestures(target: HTMLElement | null) {
     let lastY = 0
 
     const onPointerDown = (e: PointerEvent) => {
-      // 左鍵且落在空白處 = 平移畫布。落在卡片上的事件由 CardView 自己接(拖卡片)
-      if (e.button !== 0) return
-      const t = e.target as HTMLElement | null
-      if (t?.closest('[data-card]')) return
+      // 左鍵在空白處 = 平移;中鍵任何位置 = 平移(穿透卡片);其餘忽略
+      const isLeft = e.button === 0
+      const isMiddle = e.button === 1
+      if (!isLeft && !isMiddle) return
+      if (isLeft) {
+        const t = e.target as HTMLElement | null
+        if (t?.closest('[data-card]')) return
+      }
+      // 阻止瀏覽器中鍵 auto-scroll 預設行為
+      if (isMiddle) e.preventDefault()
       dragging = true
       lastX = e.clientX
       lastY = e.clientY

@@ -4,6 +4,7 @@ import type { Card, CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
+import { CardEditor } from './CardEditor'
 
 // 階段 2 chunk B:雙模式分流(static / editing)。
 // chunk C 會把 isEditing 分支接成 <CardEditor/>(目前只是視覺差異)
@@ -17,6 +18,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     e.stopPropagation()
     // 編輯中不啟動 drag(讓裡面的編輯器接事件)
     if (isEditing) return
+    // 動別張卡 = 退出他卡的編輯(讓 CardEditor 的 unmount cleanup flush 存檔)
+    const editingId = useEditingStore.getState().editingCardId
+    if (editingId !== null && editingId !== card.id) {
+      useEditingStore.getState().setEditing(null)
+    }
     dragRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY }
     e.currentTarget.setPointerCapture(e.pointerId)
     setIsDragging(true)
@@ -70,9 +76,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       onPointerCancel={onPointerUp}
       onDoubleClick={onDoubleClick}
     >
-      <div className="cardbox-card-body">
-        {card.md || (isEditing ? '(空白卡片,chunk C 會接上 Slate 編輯器)' : '')}
-      </div>
+      {isEditing ? (
+        <CardEditor card={card} />
+      ) : (
+        <div className="cardbox-card-body">{card.md}</div>
+      )}
     </div>
   )
 }
