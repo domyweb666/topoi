@@ -1,18 +1,22 @@
 import { memo, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type { Card, CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
+import { useEditingStore } from '../store/editingStore'
 
-// 階段 2 chunk A:純靜態視圖 + 卡片拖曳。
-// chunk B 會加上「editingCardId === id 時改掛 CardEditor」分支
+// 階段 2 chunk B:雙模式分流(static / editing)。
+// chunk C 會把 isEditing 分支接成 <CardEditor/>(目前只是視覺差異)
 function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacement }) {
   const dragRef = useRef<{ pointerId: number; lastX: number; lastY: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const isEditing = useEditingStore((s) => s.editingCardId === card.id)
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
     e.stopPropagation()
+    // 編輯中不啟動 drag(讓裡面的編輯器接事件)
+    if (isEditing) return
     dragRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY }
     e.currentTarget.setPointerCapture(e.pointerId)
     setIsDragging(true)
@@ -39,6 +43,12 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     setIsDragging(false)
   }
 
+  // 雙擊 = 進入編輯
+  const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    e.stopPropagation()
+    useEditingStore.getState().setEditing(card.id)
+  }
+
   return (
     <div
       data-card={card.id}
@@ -48,16 +58,21 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         top: placement.y,
         width: placement.width,
         height: placement.height,
-        zIndex: isDragging ? 1000 : 0,
-        cursor: isDragging ? 'grabbing' : undefined,
+        zIndex: isEditing ? 2000 : isDragging ? 1000 : 0,
+        cursor: isEditing ? 'text' : isDragging ? 'grabbing' : undefined,
+        // 編輯中加藍框,chunk B 用這個視覺確認 editingStore 有接通
+        outline: isEditing ? '2px solid #4a9eff' : 'none',
       }}
       className="cardbox-card"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
+      onDoubleClick={onDoubleClick}
     >
-      <div className="cardbox-card-body">{card.md}</div>
+      <div className="cardbox-card-body">
+        {card.md || (isEditing ? '(空白卡片,chunk C 會接上 Slate 編輯器)' : '')}
+      </div>
     </div>
   )
 }
