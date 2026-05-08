@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { useCardStore } from '../store/cardStore'
+import { useLinkStore } from '../link/linkStore'
 import { clearAll, db, loadAll } from '../persistence/db'
 import { flushNow, startAutosave } from '../persistence/autosave'
 import { generateFakeData, generateWelcomeData } from './fakeData'
 
 // seed 完直接寫進 DB,讓 startAutosave 的 baseline 一致
 async function seedIntoDb(data: ReturnType<typeof generateWelcomeData>) {
-  await db.transaction('rw', db.cards, db.placements, async () => {
+  await db.transaction('rw', db.cards, db.placements, db.links, async () => {
     await db.cards.bulkPut(data.cards)
     await db.placements.bulkPut(data.placements)
+    if (data.links.length) await db.links.bulkPut(data.links)
   })
+}
+
+function hydrateAll(data: { cards: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[0]; placements: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[1]; links: Parameters<ReturnType<typeof useLinkStore.getState>['hydrate']>[0] }) {
+  useCardStore.getState().hydrate(data.cards, data.placements)
+  useLinkStore.getState().hydrate(data.links)
 }
 
 // Module 級 init promise — useEffect cleanup 不會中斷它,
@@ -29,16 +36,16 @@ function initApp(): Promise<void> {
       await clearAll()
       const data = generateFakeData(seedN)
       await seedIntoDb(data)
-      useCardStore.getState().hydrate(data.cards, data.placements)
+      hydrateAll(data)
     } else {
       const loaded = await loadAll()
       if (loaded.cards.length === 0) {
         // 第一次開:seed 三張歡迎卡並同步寫入 DB
         const welcome = generateWelcomeData()
         await seedIntoDb(welcome)
-        useCardStore.getState().hydrate(welcome.cards, welcome.placements)
+        hydrateAll(welcome)
       } else {
-        useCardStore.getState().hydrate(loaded.cards, loaded.placements)
+        hydrateAll(loaded)
       }
     }
 

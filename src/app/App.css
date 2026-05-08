@@ -24,6 +24,33 @@ body,
   user-select: none;
 }
 
+.cardbox-link-handle {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #4a9eff;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: crosshair;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms;
+  user-select: none;
+  font-weight: 600;
+}
+
+.cardbox-card:hover .cardbox-link-handle {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .cardbox-card-body {
   white-space: pre-wrap;
   word-break: break-word;

@@ -6,6 +6,10 @@ import type { Card, CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { queryBounds } from '../store/spatialIndex'
 import { CardView } from '../card/CardView'
+import { LinkRenderer } from '../link/LinkRenderer'
+import { useLinkStore } from '../link/linkStore'
+import { useLinkDraft } from '../link/linkDraft'
+import { useLinkSelection } from '../link/linkSelection'
 import { getVisibleBounds, screenToWorld } from './Viewport'
 import { useGestures } from './useGestures'
 
@@ -56,14 +60,72 @@ export function InfiniteCanvas() {
     return () => ro.disconnect()
   }, [container])
 
-  // Esc 退出編輯
+  // Esc 退出編輯 / 取消拖線 / 取消 link 選中
+  // Del/Backspace 刪除選中的 link(編輯中時不接管,讓編輯器處理刪字)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') useEditingStore.getState().setEditing(null)
+      if (e.key === 'Escape') {
+        useEditingStore.getState().setEditing(null)
+        useLinkDraft.getState().end()
+        useLinkSelection.getState().select(null)
+        return
+      }
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        // 編輯中讓 Slate 處理(別把 backspace 吃掉變成刪 link)
+        if (useEditingStore.getState().editingCardId !== null) return
+        const sel = useLinkSelection.getState().selectedLinkId
+        if (sel) {
+          e.preventDefault()
+          useLinkStore.getState().removeLink(sel)
+          useLinkSelection.getState().select(null)
+        }
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  // 拖線中的全域 pointermove / pointerup
+  // 訂閱 fromId 變化作為 effect 的觸發訊號(只有「開始拖 / 結束拖」才會 re-bind)
+  const draftActive = useLinkDraft((s) => s.fromId !== null)
+  useEffect(() => {
+    if (!draftActive || !container) return
+    const onMove = (e: PointerEvent) => {
+      const rect = container.getBoundingClientRect()
+      const sx = e.clientX - rect.left
+      const sy = e.clientY - rect.top
+      const w = screenToWorld(sx, sy, useCameraStore.getState())
+      useLinkDraft.getState().move(w.x, w.y)
+    }
+    const onUp = (e: PointerEvent) => {
+      const fromId = useLinkDraft.getState().end()
+      if (!fromId) return
+      const targetEl = document.elementFromPoint(e.clientX, e.clientY)
+      const cardEl = targetEl instanceof HTMLElement ? targetEl.closest('[data-card]') : null
+      const targetId = cardEl?.getAttribute('data-card') ?? null
+      if (targetId && targetId !== fromId) {
+        // 同一對 from→to 已存在就不重複建(避免 hover handle 多按幾次堆成一堆同方向 link)
+        const existing = Array.from(useLinkStore.getState().links.values()).some(
+          (l) => l.fromId === fromId && l.toId === targetId,
+        )
+        if (!existing) {
+          useLinkStore.getState().addLink({
+            id: crypto.randomUUID(),
+            fromId,
+            toId: targetId,
+            type: 'manual',
+            createdAt: Date.now(),
+          })
+        }
+      }
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+  }, [draftActive, container])
 
   // 雙擊空白 = 新增卡片並進入編輯
   const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
@@ -78,12 +140,16 @@ export function InfiniteCanvas() {
     useEditingStore.getState().setEditing(card.id)
   }
 
-  // 點空白(單擊)= 退出編輯
+  // 點空白(單擊)= 退出編輯 + 取消 link 選中
+  // 注意:link click 已 stopPropagation,所以這裡不會被 link click 觸發
   const onPointerDownEmpty = (e: ReactMouseEvent<HTMLDivElement>) => {
     const t = e.target as HTMLElement | null
     if (t?.closest('[data-card]')) return
     if (useEditingStore.getState().editingCardId !== null) {
       useEditingStore.getState().setEditing(null)
+    }
+    if (useLinkSelection.getState().selectedLinkId !== null) {
+      useLinkSelection.getState().select(null)
     }
   }
 
@@ -117,6 +183,8 @@ export function InfiniteCanvas() {
           willChange: 'transform',
         }}
       >
+        {/* SVG 連線在 cards 之前渲染 → 卡片視覺上蓋過連線 */}
+        <LinkRenderer visibleCardIds={visibleIds} />
         {visibleIds.map((id) => {
           const card = cards.get(id)
           const placement = placements.get(id)

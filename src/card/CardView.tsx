@@ -4,6 +4,7 @@ import type { Card, CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
+import { useLinkDraft } from '../link/linkDraft'
 import { CardEditor } from './CardEditor'
 
 // 階段 2 chunk B:雙模式分流(static / editing)。
@@ -55,6 +56,16 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     useEditingStore.getState().setEditing(card.id)
   }
 
+  // 拖線 handle pointerdown:啟動 link draft,座標暫設為來源卡中心
+  // 後續 pointermove/up 由 InfiniteCanvas 全域監聽處理(用 elementFromPoint 找目標)
+  const onLinkHandleDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.stopPropagation()
+    e.preventDefault()
+    const cx = placement.x + placement.width / 2
+    const cy = placement.y + placement.height / 2
+    useLinkDraft.getState().start(card.id, cx, cy)
+  }
+
   return (
     <div
       data-card={card.id}
@@ -81,6 +92,14 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       ) : (
         <div className="cardbox-card-body">{card.md}</div>
       )}
+      {/* 拖線 handle:hover 卡片才出現,從這裡 pointerdown 開始拖線 */}
+      <div
+        className="cardbox-link-handle"
+        onPointerDown={onLinkHandleDown}
+        title="拖到另一張卡建立連結"
+      >
+        →
+      </div>
     </div>
   )
 }

@@ -48,8 +48,9 @@ export function useGestures(target: HTMLElement | null) {
       const isMiddle = e.button === 1
       if (!isLeft && !isMiddle) return
       if (isLeft) {
-        const t = e.target as HTMLElement | null
-        if (t?.closest('[data-card]')) return
+        const t = e.target as Element | null
+        // 卡片或 link 的點擊由它們自己接,不觸發平移
+        if (t?.closest('[data-card]') || t?.closest('[data-link]')) return
       }
       // 阻止瀏覽器中鍵 auto-scroll 預設行為
       if (isMiddle) e.preventDefault()

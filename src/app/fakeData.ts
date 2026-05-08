@@ -1,4 +1,5 @@
 import type { Card, CardPlacement } from '../store/cardStore'
+import type { Link } from '../link/linkStore'
 
 const SAMPLE_TITLES = [
   '第一性原理',
@@ -18,7 +19,11 @@ const SAMPLE_TITLES = [
 // 開發用壓力測試:N 張假卡片均勻撒在格線 + jitter
 // 用於驗收效能(階段 1 的 5000 張 60fps 關卡)
 // 走 ?seed=N URL flag 觸發
-export function generateFakeData(n: number): { cards: Card[]; placements: CardPlacement[] } {
+export function generateFakeData(n: number): {
+  cards: Card[]
+  placements: CardPlacement[]
+  links: Link[]
+} {
   const cards: Card[] = []
   const placements: CardPlacement[] = []
   const cols = Math.ceil(Math.sqrt(n))
@@ -46,11 +51,12 @@ export function generateFakeData(n: number): { cards: Card[]; placements: CardPl
       height: 140,
     })
   }
-  return { cards, placements }
+  // ?seed=N 不附帶連結(壓力測試只測卡片渲染)
+  return { cards, placements, links: [] }
 }
 
 // 第一次開 app(DB 空)的歡迎卡片
-export function generateWelcomeData(): { cards: Card[]; placements: CardPlacement[] } {
+export function generateWelcomeData(): { cards: Card[]; placements: CardPlacement[]; links: Link[] } {
   const now = Date.now()
   const make = (md: string, x: number, y: number, w = 260, h = 160): [Card, CardPlacement] => {
     const id = crypto.randomUUID()
@@ -83,5 +89,22 @@ export function generateWelcomeData(): { cards: Card[]; placements: CardPlacemen
     cards.push(c)
     placements.push(p)
   }
-  return { cards, placements }
+  // 歡迎卡之間串兩條示範連結:卡 1 → 卡 2 → 卡 3
+  const links: Link[] = [
+    {
+      id: crypto.randomUUID(),
+      fromId: cards[0].id,
+      toId: cards[1].id,
+      type: 'manual',
+      createdAt: now,
+    },
+    {
+      id: crypto.randomUUID(),
+      fromId: cards[1].id,
+      toId: cards[2].id,
+      type: 'manual',
+      createdAt: now,
+    },
+  ]
+  return { cards, placements, links }
 }
