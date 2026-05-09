@@ -1,9 +1,9 @@
 import type { CardboxElement, CustomText } from './types'
 
 // 行內 markdown 解析
-// 順序:**bold** → *italic* → `code`
+// 順序:**bold** → ==highlight== → *italic* → `code`
 // 不處理 nested(*** 或 *_ 等)和跨行
-const INLINE_RE = /(\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|`([^`\n]+?)`)/g
+const INLINE_RE = /(\*\*([^*\n]+?)\*\*|==([^=\n]+?)==|\*([^*\n]+?)\*|`([^`\n]+?)`)/g
 
 export function parseInlineText(text: string): CustomText[] {
   const tokens: CustomText[] = []
@@ -13,8 +13,9 @@ export function parseInlineText(text: string): CustomText[] {
   while ((m = INLINE_RE.exec(text)) !== null) {
     if (m.index > lastEnd) tokens.push({ text: text.slice(lastEnd, m.index) })
     if (m[2] !== undefined) tokens.push({ text: m[2], bold: true })
-    else if (m[3] !== undefined) tokens.push({ text: m[3], italic: true })
-    else if (m[4] !== undefined) tokens.push({ text: m[4], code: true })
+    else if (m[3] !== undefined) tokens.push({ text: m[3], highlight: true })
+    else if (m[4] !== undefined) tokens.push({ text: m[4], italic: true })
+    else if (m[5] !== undefined) tokens.push({ text: m[5], code: true })
     lastEnd = m.index + m[0].length
   }
   if (lastEnd < text.length) tokens.push({ text: text.slice(lastEnd) })

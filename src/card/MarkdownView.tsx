@@ -18,6 +18,15 @@ function renderText(child: CustomText, key: number): ReactNode {
   let out: ReactNode = child.text
   if (child.code) out = <code key={`c${key}`}>{out}</code>
   if (child.italic) out = <em key={`i${key}`}>{out}</em>
+  if (child.highlight)
+    out = (
+      <mark
+        key={`h${key}`}
+        style={{ background: '#fff59d', padding: '0 2px', borderRadius: 2 }}
+      >
+        {out}
+      </mark>
+    )
   if (child.bold) out = <strong key={`b${key}`}>{out}</strong>
   return <span key={key}>{out}</span>
 }

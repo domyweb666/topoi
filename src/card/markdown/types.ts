@@ -11,6 +11,7 @@ export type CustomText = {
   bold?: boolean
   italic?: boolean
   code?: boolean
+  highlight?: boolean
 }
 
 export type ParagraphElement = { type: 'paragraph'; children: CustomText[] }
@@ -64,6 +65,7 @@ export type CardboxRange = BaseRange & {
   bold?: boolean
   italic?: boolean
   code?: boolean
+  highlight?: boolean
 }
 
 declare module 'slate' {

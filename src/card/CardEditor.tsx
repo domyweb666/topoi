@@ -356,12 +356,18 @@ function DraggableBlock({
   )
 }
 
-// Leaf 渲染:把 decorate 標出的 bold/italic/code 加上樣式
+// Leaf 渲染:把 mark 加上樣式(順序對應 serializer 內到外)
 function renderLeaf({ attributes, children, leaf }: RenderLeafProps) {
   let rendered = children
-  if (leaf.bold) rendered = <strong>{rendered}</strong>
-  if (leaf.italic) rendered = <em>{rendered}</em>
   if (leaf.code) rendered = <code>{rendered}</code>
+  if (leaf.italic) rendered = <em>{rendered}</em>
+  if (leaf.highlight)
+    rendered = (
+      <mark style={{ background: '#fff59d', padding: '0 2px', borderRadius: 2 }}>
+        {rendered}
+      </mark>
+    )
+  if (leaf.bold) rendered = <strong>{rendered}</strong>
   return <span {...attributes}>{rendered}</span>
 }
 

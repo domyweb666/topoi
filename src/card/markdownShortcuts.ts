@@ -20,7 +20,7 @@ const BLOCK_SHORTCUTS: Record<string, CardboxBlockType> = {
 }
 
 // 行內 marker → mark 類型
-type InlineMark = 'bold' | 'italic' | 'code'
+type InlineMark = 'bold' | 'italic' | 'code' | 'highlight'
 
 function findInlineMarkAtCursor(
   text: string,
@@ -28,6 +28,10 @@ function findInlineMarkAtCursor(
   // **bold**(優先 — 比 *italic* 長)
   let m = /\*\*([^*\n]+?)\*\*$/.exec(text)
   if (m) return { mark: 'bold', innerText: m[1], start: text.length - m[0].length, end: text.length }
+
+  // ==highlight==(在 italic / code 之前)
+  m = /==([^=\n]+?)==$/.exec(text)
+  if (m) return { mark: 'highlight', innerText: m[1], start: text.length - m[0].length, end: text.length }
 
   // `code`
   m = /`([^`\n]+?)`$/.exec(text)
@@ -143,8 +147,10 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
 
     insertText(text)
 
-    // 行內 mark shortcut(typing * 或 ` 後檢查)
-    if (text === '*' || text === '`') {
+    // 行內 mark shortcut(typing * / ` / = 後檢查)
+    // 第二個 = 打進去時尾巴變成 ==xxx==,findInlineMarkAtCursor 直接 match,
+    // 不需要再等空格(跟既有 ** 觸發機制一致)
+    if (text === '*' || text === '`' || text === '=') {
       tryApplyInlineMark(editor)
     }
   }
