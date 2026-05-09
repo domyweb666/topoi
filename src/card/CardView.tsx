@@ -9,6 +9,16 @@ import { useSelectionStore } from '../store/selectionStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useLinkStore } from '../link/linkStore'
 import { useCardContextMenu } from './cardContextMenuStore'
+import { CardHeaderToolbar } from './CardHeaderToolbar'
+
+// collapsed 卡高(只夠塞一行標題)
+const COLLAPSED_HEIGHT = 36
+
+// 取卡片 md 的第一行當標題,去掉行首 markdown heading 標記與 list bullet
+function firstLineTitle(md: string): string {
+  const line = (md.split('\n').find((l) => l.trim().length > 0) ?? '').trim()
+  return line.replace(/^#+\s*/, '').replace(/^[-*]\s+/, '').replace(/^>\s*/, '')
+}
 
 // Slate 編輯器 lazy load:第一次有人雙擊卡進編輯才下載
 // (主 bundle 不背 Slate 的 100KB+,進入編輯時 Suspense fallback 顯示靜態內容)
@@ -73,10 +83,19 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   const tier = importanceTier(linkCount)
   const importance = importanceStyle(tier)
 
+  const collapsed = placement.collapsed === true
+
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
+    // 點到頂部工具列按鈕時,讓 toolbar 自己處理(它已 stopPropagation),這裡不做事
+    const tgt = e.target as HTMLElement | null
+    if (tgt?.closest('[data-card-toolbar]')) return
     e.stopPropagation()
     if (isEditing) return
+    // collapsed 卡片只當「拖曳 / 多選 / 展開」用,不可進編輯,點擊由 onClick 展開
+    if (collapsed) {
+      // 多選 / 拖曳邏輯仍要走,但禁止 click → 進入編輯(下方 onPointerUp 會吃掉這個分支)
+    }
 
     // Cmd/Ctrl + 點 = toggle 多選,不啟動 drag
     if (e.metaKey || e.ctrlKey) {
@@ -141,15 +160,19 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     const wasClick = !drag.moved
     dragRef.current = null
     setIsDragging(false)
-    // 沒拖動 → 視為單擊 → 進入編輯(對齊 Heptabase)
-    if (wasClick) {
+    // 沒拖動 → 視為單擊 → 進入編輯(對齊 Heptabase);collapsed 卡片不進編輯
+    if (wasClick && !collapsed) {
       useEditingStore.getState().setEditing(card.id)
     }
   }
 
-  // 雙擊 = 進入編輯
+  // 雙擊 = 進入編輯(collapsed 時雙擊改為展開,不進編輯)
   const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
     e.stopPropagation()
+    if (collapsed) {
+      useCardStore.getState().setCollapsed(card.id, false)
+      return
+    }
     useEditingStore.getState().setEditing(card.id)
   }
 
@@ -209,6 +232,9 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     setIsResizing(false)
   }
 
+  // collapsed 時鎖卡高 = 36px;展開恢復 placement.height
+  const renderHeight = collapsed ? COLLAPSED_HEIGHT : placement.height
+
   return (
     <div
       data-card={card.id}
@@ -217,7 +243,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         left: placement.x,
         top: placement.y,
         width: placement.width,
-        height: placement.height,
+        height: renderHeight,
         zIndex: isEditing ? 2000 : isDragging || isResizing ? 1000 : 0,
         cursor: isEditing ? 'text' : isDragging ? 'grabbing' : undefined,
         outline: isEditing
@@ -230,6 +256,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         boxShadow: importance.boxShadow,
         borderColor: importance.borderColor,
         borderWidth: importance.borderWidth,
+        padding: collapsed ? '8px 14px' : undefined,
       }}
       className="cardbox-card"
       onPointerDown={onPointerDown}
@@ -239,7 +266,14 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
     >
-      {isEditing ? (
+      {/* 頂部工具列(hover 才出現),編輯時不顯示避免遮擋輸入 */}
+      {!isEditing && <CardHeaderToolbar cardId={card.id} placement={placement} />}
+
+      {collapsed ? (
+        <div className="cardbox-card-collapsed-title">
+          {firstLineTitle(card.md) || <span style={{ color: '#bdbdc8' }}>(空白卡片)</span>}
+        </div>
+      ) : isEditing ? (
         <Suspense fallback={<div className="cardbox-card-body">{card.md}</div>}>
           <CardEditor card={card} />
         </Suspense>
@@ -248,23 +282,27 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           {card.md.length > 0 ? <MarkdownView md={card.md} /> : null}
         </div>
       )}
-      {/* 拖線 handle:左下,hover 卡片才出現 */}
-      <div
-        className="cardbox-link-handle"
-        onPointerDown={onLinkHandleDown}
-        title="拖到另一張卡建立連結"
-      >
-        →
-      </div>
-      {/* Resize handle:右下角,hover 卡片才出現 */}
-      <div
-        className="cardbox-resize-handle"
-        onPointerDown={onResizeDown}
-        onPointerMove={onResizeMove}
-        onPointerUp={onResizeUp}
-        onPointerCancel={onResizeUp}
-        title="拖曳改變卡片大小"
-      />
+      {/* 拖線 handle:左下,hover 卡片才出現(collapsed 時隱藏) */}
+      {!collapsed && (
+        <div
+          className="cardbox-link-handle"
+          onPointerDown={onLinkHandleDown}
+          title="拖到另一張卡建立連結"
+        >
+          →
+        </div>
+      )}
+      {/* Resize handle:右下角,hover 卡片才出現(collapsed 時隱藏) */}
+      {!collapsed && (
+        <div
+          className="cardbox-resize-handle"
+          onPointerDown={onResizeDown}
+          onPointerMove={onResizeMove}
+          onPointerUp={onResizeUp}
+          onPointerCancel={onResizeUp}
+          title="拖曳改變卡片大小"
+        />
+      )}
     </div>
   )
 }

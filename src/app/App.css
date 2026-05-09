@@ -30,6 +30,92 @@ body,
   user-select: none;
 }
 
+/* 卡片頂部工具列(階段 6 chunk A1) */
+.cardbox-card-toolbar {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 2px 4px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 0.5px solid #e8e8ed;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(15, 15, 30, 0.08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms;
+  z-index: 5;
+}
+
+.cardbox-card:hover .cardbox-card-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cardbox-card-toolbar-btn {
+  width: 22px;
+  height: 22px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  color: #5b5b6b;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  user-select: none;
+}
+
+.cardbox-card-toolbar-btn:hover {
+  background: #f4f0ff;
+  color: #7c5cff;
+}
+
+.cardbox-card-collapsed-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #3a3a45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 20px;
+}
+
+.cardbox-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.cardbox-tag-chip {
+  display: inline-block;
+  padding: 1px 7px;
+  background: #f0f0f0;
+  border-radius: 8px;
+  font-size: 11px;
+  color: #5b5b6b;
+  cursor: pointer;
+  user-select: none;
+  line-height: 1.5;
+}
+
+.cardbox-tag-chip:hover {
+  background: #ece6ff;
+  color: #7c5cff;
+}
+
+.cardbox-tag-more {
+  font-size: 11px;
+  color: #9b9bab;
+  align-self: center;
+}
+
 .cardbox-link-handle {
   position: absolute;
   top: 4px;

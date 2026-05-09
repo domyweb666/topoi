@@ -36,6 +36,13 @@ class CardboxDB extends Dexie {
       links: 'id, fromId, toId',
       embeddings: 'cardId',
     })
+    // v4:placements 新增 collapsed?:boolean 欄位(無 index 變動,Dexie 自動沿用 v3 資料)
+    this.version(4).stores({
+      cards: 'id, updatedAt',
+      placements: 'cardId',
+      links: 'id, fromId, toId',
+      embeddings: 'cardId',
+    })
   }
 }
 

@@ -12,12 +12,14 @@ export type Card = {
 
 // 卡片在白板上的位置 — 獨立 entity 是為了未來支援 mirror cards
 // 階段 2 用 cardId 當 key(一張卡一個位置);未來 mirror 會改成 placement 自己有 id
+// collapsed:卡片摺疊,只顯示第一行標題、卡高鎖 36px(階段 6 chunk A1)
 export type CardPlacement = {
   cardId: string
   x: number
   y: number
   width: number
   height: number
+  collapsed?: boolean
 }
 
 type CardState = {
@@ -42,6 +44,9 @@ type CardState = {
   // 批量平移多張卡片(用於多選整批拖曳)
   // 一次 set 觸發一次 spatialIndex 重建 + 一次 autosave 排程,效率比逐張高
   batchMove: (ids: Iterable<string>, dx: number, dy: number) => void
+
+  // 切換 collapsed(卡片摺疊只顯示標題)
+  setCollapsed: (cardId: string, v: boolean) => void
 
   // 刪除卡片(連同 placement)
   removeCard: (id: string) => void
@@ -104,6 +109,17 @@ export const useCardStore = create<CardState>((set) => ({
         changed = true
       }
       return changed ? { placements } : s
+    }),
+
+  setCollapsed: (cardId, v) =>
+    set((s) => {
+      const existing = s.placements.get(cardId)
+      if (!existing) return s
+      // 不寫進去未變化的值,避免 autosave 誤判 dirty
+      if ((existing.collapsed ?? false) === v) return s
+      const placements = new Map(s.placements)
+      placements.set(cardId, { ...existing, collapsed: v })
+      return { placements }
     }),
 
   removeCard: (id) =>
