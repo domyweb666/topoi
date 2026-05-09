@@ -22,6 +22,13 @@ export type ListItemElement = {
   indent?: number
   children: CustomText[]
 }
+// numbered-list-item:序號渲染時自己重算(讀同一卡內前面連續 numbered 算第幾個)
+// 共用 indent 概念,跟 list-item 排版規則一致
+export type NumberedListItemElement = {
+  type: 'numbered-list-item'
+  indent?: number
+  children: CustomText[]
+}
 export type BlockQuoteElement = { type: 'block-quote'; children: CustomText[] }
 export type CodeBlockElement = { type: 'code-block'; children: CustomText[] }
 
@@ -31,6 +38,7 @@ export type CardboxElement =
   | Heading2Element
   | Heading3Element
   | ListItemElement
+  | NumberedListItemElement
   | BlockQuoteElement
   | CodeBlockElement
 

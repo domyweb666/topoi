@@ -94,7 +94,9 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
         match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n),
       })
       if (match) {
-        const path = match[1]
+        const [block, path] = match
+        // numbered/todo 只能在 paragraph 起始處觸發,避免 list-item 內打 1. 也轉
+        const inParagraph = SlateElement.isElement(block) && block.type === 'paragraph'
         const start = Editor.start(editor, path)
         const range = { anchor: selection.anchor, focus: start }
         const beforeText = Editor.string(editor, range)
@@ -105,6 +107,17 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
           Transforms.setNodes(
             editor,
             { type: newType },
+            { match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n) },
+          )
+          return
+        }
+        // numbered list:`<n>.` 開頭 → 轉 numbered-list-item(序號讀回時重算,值不重要)
+        if (inParagraph && /^\d+\.$/.test(beforeText)) {
+          Transforms.select(editor, range)
+          Transforms.delete(editor)
+          Transforms.setNodes(
+            editor,
+            { type: 'numbered-list-item', indent: 0 },
             { match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n) },
           )
           return
@@ -134,8 +147,11 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
           block.type !== 'paragraph' &&
           Point.equals(selection.anchor, start)
         ) {
-          // list-item 縮排優先:有 indent 先退一階
-          if (block.type === 'list-item' && (block.indent ?? 0) > 0) {
+          // list-item / numbered-list-item 縮排優先:有 indent 先退一階
+          if (
+            (block.type === 'list-item' || block.type === 'numbered-list-item') &&
+            (block.indent ?? 0) > 0
+          ) {
             Transforms.setNodes(editor, { indent: (block.indent ?? 0) - 1 })
             return
           }
@@ -165,10 +181,11 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
           Transforms.setNodes(editor, { type: 'paragraph' })
           return
         }
-        // list-item 在空 item 上按 Enter:有 indent 先退一階,沒 indent 則跳出 list 回 paragraph
+        // list-item / numbered-list-item 在空 item 上按 Enter:
+        // 有 indent 先退一階,沒 indent 則跳出回 paragraph
         if (
           SlateElement.isElement(block) &&
-          block.type === 'list-item' &&
+          (block.type === 'list-item' || block.type === 'numbered-list-item') &&
           block.children.every((c) => 'text' in c && c.text === '')
         ) {
           if ((block.indent ?? 0) > 0) {

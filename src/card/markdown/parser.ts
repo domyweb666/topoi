@@ -44,6 +44,16 @@ export function parseLine(line: string): CardboxElement {
       children: parseInlineText(stripped.slice(2)),
     }
   }
+  // numbered list: `\d+. ` 開頭(序號值不存,渲染時重算)
+  const numbered = /^(\d+)\. (.*)$/.exec(stripped)
+  if (numbered) {
+    const indent = Math.min(4, Math.floor(leadingSpaces / 2))
+    return {
+      type: 'numbered-list-item',
+      indent,
+      children: parseInlineText(numbered[2]),
+    }
+  }
   return { type: 'paragraph', children: parseInlineText(line) }
 }
 

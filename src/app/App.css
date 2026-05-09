@@ -482,6 +482,21 @@ body,
   font-size: 1em;
   line-height: 1.7;
 }
+/* numbered list:用 .cardbox-edit-numbered 蓋掉 ::before bullet,改用內嵌 marker span */
+.cardbox-edit-numbered::before {
+  content: none;
+}
+.cardbox-numbered-marker {
+  position: absolute;
+  left: 0;
+  width: 1.3em;
+  text-align: right;
+  color: #5b5b6b;
+  user-select: none;
+}
+.cardbox-edit-numbered {
+  padding-left: 1.6em;
+}
 
 /* 不在 :active 用 grabbing,因為 :active 在 pointer capture 下行為不一致。
    實際 pan 時的 cursor 改由 InfiniteCanvas 用 inline style 控制(只在 isPanning 時) */

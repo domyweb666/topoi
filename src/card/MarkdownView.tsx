@@ -1,7 +1,12 @@
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
-import type { CardboxElement, CustomText, ListItemElement } from './markdown'
-import { mdToSlate } from './markdown'
+import type {
+  CardboxElement,
+  CustomText,
+  ListItemElement,
+  NumberedListItemElement,
+} from './markdown'
+import { computeNumberedIndex, mdToSlate } from './markdown'
 
 // 預覽渲染:跟 Slate 編輯時用同一份結構,確保編輯/預覽 0 誤差
 // 不依賴 react-markdown(放棄 table 之類複雜結構,但換來一致性)
@@ -22,7 +27,11 @@ function isEmptyBlock(node: CardboxElement): boolean {
   )
 }
 
-function renderBlock(node: CardboxElement, key: number): ReactNode {
+function renderBlock(
+  node: CardboxElement,
+  key: number,
+  blocks: readonly CardboxElement[],
+): ReactNode {
   // 空 block 用 <br> 撐起一個行高,跟 Slate 編輯器空段落視覺一致
   const children = isEmptyBlock(node)
     ? [<br key="empty" />]
@@ -46,6 +55,20 @@ function renderBlock(node: CardboxElement, key: number): ReactNode {
         </div>
       )
     }
+    case 'numbered-list-item': {
+      const indent = (node as NumberedListItemElement).indent ?? 0
+      const n = computeNumberedIndex(blocks, key)
+      return (
+        <div
+          key={key}
+          className="cardbox-edit-li cardbox-edit-numbered"
+          style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
+        >
+          <span className="cardbox-numbered-marker">{n}.</span>
+          {children}
+        </div>
+      )
+    }
     case 'block-quote':
       return <blockquote key={key}>{children}</blockquote>
     case 'code-block':
@@ -62,5 +85,5 @@ function renderBlock(node: CardboxElement, key: number): ReactNode {
 
 export function MarkdownView({ md }: { md: string }) {
   const blocks = useMemo(() => mdToSlate(md) as CardboxElement[], [md])
-  return <>{blocks.map((node, i) => renderBlock(node, i))}</>
+  return <>{blocks.map((node, i) => renderBlock(node, i, blocks))}</>
 }

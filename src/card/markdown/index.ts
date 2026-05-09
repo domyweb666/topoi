@@ -14,12 +14,15 @@ export type {
   Heading2Element,
   Heading3Element,
   ListItemElement,
+  NumberedListItemElement,
   BlockQuoteElement,
   CodeBlockElement,
   CardboxElement,
   CardboxRange,
   CardboxBlockType,
 } from './types'
+
+export { computeNumberedIndex } from './numbered'
 
 const cache = new LRU<string, CardboxElement[]>(50)
 

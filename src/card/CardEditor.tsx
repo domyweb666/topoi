@@ -22,8 +22,8 @@ import { withHistory } from 'slate-history'
 import type { Card } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
-import { mdToSlate, slateToMd } from './markdown'
-import type { ListItemElement } from './markdown'
+import { computeNumberedIndex, mdToSlate, slateToMd } from './markdown'
+import type { CardboxElement, ListItemElement, NumberedListItemElement } from './markdown'
 import { withMarkdownShortcuts } from './markdownShortcuts'
 import { useImeGuard } from './ime'
 import { SlashMenu, filterSlashItems, type SlashItem } from './SlashMenu'
@@ -38,8 +38,13 @@ const MAX_INDENT = 4
 
 const SAVE_DEBOUNCE_MS = 500
 
-// 純 element 視覺(不含 DnD wrapper)— heading / list-item / quote / code-block / paragraph
-function renderElementInner({ attributes, children, element }: RenderElementProps) {
+// 純 element 視覺(不含 DnD wrapper)— heading / list-item / numbered / quote / code / paragraph
+// 為什麼要傳 editor:numbered-list-item 序號是「同卡內前面連續同 indent 數第幾個」,
+// 必須讀 editor.children 重算,沒法從 element 自己得到。
+function renderElementInner(
+  editor: Editor,
+  { attributes, children, element }: RenderElementProps,
+) {
   switch (element.type) {
     case 'heading-1':
       return <h1 {...attributes}>{children}</h1>
@@ -55,6 +60,30 @@ function renderElementInner({ attributes, children, element }: RenderElementProp
           style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
           {...attributes}
         >
+          {children}
+        </div>
+      )
+    }
+    case 'numbered-list-item': {
+      const indent = (element as NumberedListItemElement).indent ?? 0
+      let n = 1
+      try {
+        const path = ReactEditor.findPath(editor, element)
+        if (path.length === 1) {
+          n = computeNumberedIndex(editor.children as readonly CardboxElement[], path[0])
+        }
+      } catch {
+        // findPath 在 element unmount 期間偶爾會丟,fallback 到 1
+      }
+      return (
+        <div
+          className="cardbox-edit-li cardbox-edit-numbered"
+          style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
+          {...attributes}
+        >
+          <span contentEditable={false} className="cardbox-numbered-marker">
+            {n}.
+          </span>
           {children}
         </div>
       )
@@ -414,11 +443,13 @@ export function CardEditor({ card }: { card: Card }) {
       }
       if (e.key === 'Tab') {
         const [match] = Editor.nodes(editor, {
-          match: (n) => SlateElement.isElement(n) && n.type === 'list-item',
+          match: (n) =>
+            SlateElement.isElement(n) &&
+            (n.type === 'list-item' || n.type === 'numbered-list-item'),
         })
         if (!match) return
         e.preventDefault()
-        const block = match[0] as ListItemElement
+        const block = match[0] as ListItemElement | NumberedListItemElement
         const current = block.indent ?? 0
         const next = e.shiftKey
           ? Math.max(0, current - 1)
@@ -453,7 +484,7 @@ export function CardEditor({ card }: { card: Card }) {
           placeholder="開始寫…"
           renderElement={(props) => (
             <DraggableBlock editor={editor} element={props.element}>
-              {renderElementInner(props)}
+              {renderElementInner(editor, props)}
             </DraggableBlock>
           )}
           renderLeaf={renderLeaf}

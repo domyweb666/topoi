@@ -27,6 +27,12 @@ export function serializeBlock(node: CardboxElement): string {
       const indent = node.indent ?? 0
       return `${'  '.repeat(indent)}- ${serializeInlineText(node.children)}`
     }
+    case 'numbered-list-item': {
+      // 一律寫 `1.`,讀回時重算序號(連續 numbered-list-item 計數)
+      // 寫死 1. 是因為不想在 Slate 同步維護序號狀態(改 indent / 增刪都要重算成本太高)
+      const indent = node.indent ?? 0
+      return `${'  '.repeat(indent)}1. ${serializeInlineText(node.children)}`
+    }
     case 'block-quote':
       return `> ${serializeInlineText(node.children)}`
     case 'code-block':
