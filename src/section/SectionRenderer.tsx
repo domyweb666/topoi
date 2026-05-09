@@ -8,6 +8,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { useSectionStore } from './sectionStore'
 import { SectionEditor } from './SectionEditor'
 import { getVisibleBounds } from '../canvas/Viewport'
+import { applyResize, cursorFor, type ResizeDir } from '../card/resizeHandles'
 
 // 視口內 section 過濾(sections 數量少,直接掃 + bbox 相交即可,不用 rbush)
 // 跟 InfiniteCanvas 的 paddingPx 對齊,避免邊緣彈跳
@@ -73,7 +74,60 @@ function SectionFrame({
     onMove: (e: PointerEvent) => void
     onUp: (e: PointerEvent) => void
   } | null>(null)
+  const resizeRef = useRef<{
+    dir: ResizeDir
+    startClientX: number
+    startClientY: number
+    startBox: { x: number; y: number; width: number; height: number }
+    onMove: (e: PointerEvent) => void
+    onUp: (e: PointerEvent) => void
+  } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const MIN_W = 120
+  const MIN_H = 80
+  const MAX_WH = 5000
+
+  const beginResize = (dir: ResizeDir, clientX: number, clientY: number) => {
+    const onMove = (e: PointerEvent) => {
+      const r = resizeRef.current
+      if (!r) return
+      const zoom = useCameraStore.getState().zoom
+      const dx = (e.clientX - r.startClientX) / zoom
+      const dy = (e.clientY - r.startClientY) / zoom
+      const next = applyResize(r.startBox, r.dir, dx, dy, {
+        minW: MIN_W,
+        minH: MIN_H,
+        maxW: MAX_WH,
+        maxH: MAX_WH,
+      })
+      useSectionStore.getState().resizeSection(section.id, next.x, next.y, next.width, next.height)
+    }
+    const onUp = () => {
+      const r = resizeRef.current
+      if (!r) return
+      window.removeEventListener('pointermove', r.onMove)
+      window.removeEventListener('pointerup', r.onUp)
+      window.removeEventListener('pointercancel', r.onUp)
+      resizeRef.current = null
+    }
+    resizeRef.current = {
+      dir,
+      startClientX: clientX,
+      startClientY: clientY,
+      startBox: { x: section.x, y: section.y, width: section.width, height: section.height },
+      onMove,
+      onUp,
+    }
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+  }
+
+  const onResizeDown = (dir: ResizeDir) => (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    beginResize(dir, e.clientX, e.clientY)
+  }
 
   const beginDrag = (clientX: number, clientY: number) => {
     const onMove = (e: PointerEvent) => {
@@ -151,8 +205,8 @@ function SectionFrame({
         opacity: isDragging ? 0.85 : 1,
       }}
     >
-      {/* 四邊 hit bar:讓邊緣可拖,中央穿透 */}
-      <EdgeHitBar onPointerDown={onPointerDown} />
+      {/* 8 向 resize handles(沿邊 + 四角);中央穿透給卡片;移動靠 label */}
+      <ResizeHandles onResizeDown={onResizeDown} />
       {/* 左上 label */}
       <div
         data-section-label
@@ -188,22 +242,43 @@ function SectionFrame({
   )
 }
 
-// 沿四邊各放一條 12px 寬的 hit bar,只接 pointerdown(後續 move/up 由 window listener 接管)
-function EdgeHitBar(props: {
-  onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void
+// 8 向 resize handles:沿邊 6px、角 12×12,跟卡片用同一套 ResizeDir / cursorFor
+function ResizeHandles(props: {
+  onResizeDown: (dir: ResizeDir) => (e: ReactPointerEvent<HTMLDivElement>) => void
 }) {
-  const T = 12
-  const common: CSSProperties = {
-    position: 'absolute',
-    pointerEvents: 'auto',
-    cursor: 'grab',
+  const dirs: ResizeDir[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
+  const styleOf = (dir: ResizeDir): CSSProperties => {
+    const base: CSSProperties = {
+      position: 'absolute',
+      pointerEvents: 'auto',
+      cursor: cursorFor(dir),
+      background: 'transparent',
+      zIndex: 2,
+    }
+    switch (dir) {
+      case 'n':
+        return { ...base, left: 12, right: 12, top: -3, height: 8 }
+      case 's':
+        return { ...base, left: 12, right: 12, bottom: -3, height: 8 }
+      case 'e':
+        return { ...base, top: 12, bottom: 12, right: -3, width: 8 }
+      case 'w':
+        return { ...base, top: 12, bottom: 12, left: -3, width: 8 }
+      case 'nw':
+        return { ...base, top: -4, left: -4, width: 16, height: 16 }
+      case 'ne':
+        return { ...base, top: -4, right: -4, width: 16, height: 16 }
+      case 'sw':
+        return { ...base, bottom: -4, left: -4, width: 16, height: 16 }
+      case 'se':
+        return { ...base, bottom: -4, right: -4, width: 16, height: 16 }
+    }
   }
   return (
     <>
-      <div style={{ ...common, left: 0, top: 0, right: 0, height: T }} onPointerDown={props.onPointerDown} />
-      <div style={{ ...common, left: 0, bottom: 0, right: 0, height: T }} onPointerDown={props.onPointerDown} />
-      <div style={{ ...common, left: 0, top: 0, bottom: 0, width: T }} onPointerDown={props.onPointerDown} />
-      <div style={{ ...common, right: 0, top: 0, bottom: 0, width: T }} onPointerDown={props.onPointerDown} />
+      {dirs.map((d) => (
+        <div key={d} style={styleOf(d)} onPointerDown={props.onResizeDown(d)} />
+      ))}
     </>
   )
 }

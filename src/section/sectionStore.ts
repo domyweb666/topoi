@@ -28,6 +28,9 @@ type SectionState = {
   // 為什麼放在這裡而不是 component 內呼叫兩個 store:
   // moveSection 是「邏輯原子操作」,封裝起來避免外部漏掉同步搬卡
   moveSection: (id: string, dx: number, dy: number) => void
+
+  // 8 向 resize:只改框本身,卡片是否在框內由幾何關係決定(不主動跟著移)
+  resizeSection: (id: string, x: number, y: number, width: number, height: number) => void
 }
 
 export const useSectionStore = create<SectionState>((set, get) => ({
@@ -75,4 +78,13 @@ export const useSectionStore = create<SectionState>((set, get) => ({
       useCardStore.getState().batchMove(insideIds, dx, dy)
     }
   },
+
+  resizeSection: (id, x, y, width, height) =>
+    set((st) => {
+      const existing = st.sections.get(id)
+      if (!existing) return st
+      const next = new Map(st.sections)
+      next.set(id, { ...existing, x, y, width, height })
+      return { sections: next }
+    }),
 }))

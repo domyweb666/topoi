@@ -157,25 +157,23 @@ body,
   pointer-events: auto;
 }
 
-.cardbox-resize-handle {
+/* 8 向 resize:透明 hit area,沿邊 / 角放,完全靠 cursor 提示 */
+.cardbox-resize-edge {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms;
-  /* 視覺:右下角的小三角形(極簡紫) */
-  background: linear-gradient(135deg, transparent 50%, rgba(124, 92, 255, 0.55) 50%);
-  border-bottom-right-radius: 5px;
-}
-
-.cardbox-card:hover .cardbox-resize-handle {
-  opacity: 1;
+  background: transparent;
   pointer-events: auto;
+  z-index: 3;
 }
+/* 邊:沿著一邊鋪整條,寬度 6px;角區塊由四角 handle 蓋掉 */
+.cardbox-resize-n { left: 8px; right: 8px; top: -3px; height: 8px; }
+.cardbox-resize-s { left: 8px; right: 8px; bottom: -3px; height: 8px; }
+.cardbox-resize-e { top: 8px; bottom: 8px; right: -3px; width: 8px; }
+.cardbox-resize-w { top: 8px; bottom: 8px; left: -3px; width: 8px; }
+/* 角:12×12 正方形,蓋過邊 handle 確保斜角 cursor 優先 */
+.cardbox-resize-nw { top: -4px; left: -4px; width: 12px; height: 12px; }
+.cardbox-resize-ne { top: -4px; right: -4px; width: 12px; height: 12px; }
+.cardbox-resize-sw { bottom: -4px; left: -4px; width: 12px; height: 12px; }
+.cardbox-resize-se { bottom: -4px; right: -4px; width: 12px; height: 12px; }
 
 
 .cardbox-box-select {

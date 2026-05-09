@@ -12,6 +12,10 @@ import { useLinkStore } from '../link/linkStore'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { CardHeaderToolbar } from './CardHeaderToolbar'
 import { extractTags } from './tags'
+import { applyResize, cursorFor, type ResizeDir } from './resizeHandles'
+import { computeSnap } from '../canvas/snap'
+import { useSnapStore } from '../store/snapStore'
+import { queryBounds } from '../store/spatialIndex'
 
 // collapsed 卡高(只夠塞一行標題)
 const COLLAPSED_HEIGHT = 36
@@ -65,14 +69,23 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     lastY: number
     moved: boolean
     ids: string[]
+    // snap 用:單卡拖曳時記錄 placement 起始 box 與已套用的 snap 修正,
+    // 才能在每次 move 重新計算「無 snap 應該到的位置」
+    startBoxX: number
+    startBoxY: number
+    snapDx: number
+    snapDy: number
   } | null>(null)
   const DRAG_THRESHOLD = 4
   const [isDragging, setIsDragging] = useState(false)
   const isSelected = useSelectionStore((s) => s.selectedIds.has(card.id))
   const resizeRef = useRef<{
     pointerId: number
+    dir: ResizeDir
     startClientX: number
     startClientY: number
+    startX: number
+    startY: number
     startW: number
     startH: number
   } | null>(null)
@@ -129,6 +142,10 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       lastY: e.clientY,
       moved: false,
       ids,
+      startBoxX: placement.x,
+      startBoxY: placement.y,
+      snapDx: 0,
+      snapDy: 0,
     }
     e.currentTarget.setPointerCapture(e.pointerId)
     // 不立刻 setIsDragging(true),要等過 threshold
@@ -146,11 +163,53 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       setIsDragging(true)
     }
     const zoom = useCameraStore.getState().zoom
-    const dx = (e.clientX - drag.lastX) / zoom
-    const dy = (e.clientY - drag.lastY) / zoom
+
+    // 多選整批拖:不做 snap,維持既有相對位置
+    if (drag.ids.length > 1) {
+      const dx = (e.clientX - drag.lastX) / zoom
+      const dy = (e.clientY - drag.lastY) / zoom
+      drag.lastX = e.clientX
+      drag.lastY = e.clientY
+      useCardStore.getState().batchMove(drag.ids, dx, dy)
+      return
+    }
+
+    // 單卡拖:把「自起點累積的 client delta」轉世界座標,算出無 snap 應到的位置,
+    // 再丟 computeSnap 看要不要貼齊。snapDx/Dy 累積進 dragRef,下一次要扣回去。
+    const totalDx = (e.clientX - drag.startX) / zoom
+    const totalDy = (e.clientY - drag.startY) / zoom
+    const targetX = drag.startBoxX + totalDx
+    const targetY = drag.startBoxY + totalDy
+
+    // 候選 others:視口內的卡(扣掉自己),snap threshold = 螢幕 6px 換算世界距離
+    const placements = useCardStore.getState().placements
+    const cam = useCameraStore.getState()
+    const padding = 100 / cam.zoom
+    const visW = (typeof window !== 'undefined' ? window.innerWidth : 1280) / cam.zoom
+    const visH = (typeof window !== 'undefined' ? window.innerHeight : 720) / cam.zoom
+    const minX = -cam.x / cam.zoom - padding
+    const minY = -cam.y / cam.zoom - padding
+    const ids = queryBounds({ minX, minY, maxX: minX + visW + padding * 2, maxY: minY + visH + padding * 2 })
+    const others: { x: number; y: number; width: number; height: number }[] = []
+    for (const otherId of ids) {
+      if (otherId === card.id) continue
+      const p = placements.get(otherId)
+      if (!p) continue
+      others.push({ x: p.x, y: p.y, width: p.width, height: p.height })
+    }
+    const threshold = 6 / cam.zoom
+    const snap = computeSnap(
+      { x: targetX, y: targetY, width: placement.width, height: placement.height },
+      others,
+      threshold
+    )
+    useSnapStore.getState().setGuides(snap.guides)
+
+    // 套到 store:用 movePlacement(絕對位置)而非 batchMove(相對 delta),
+    // 這樣 snap 修正不會「漂走」(把 last client 同步推進避免下一輪累積)
+    useCardStore.getState().movePlacement(card.id, snap.x, snap.y)
     drag.lastX = e.clientX
     drag.lastY = e.clientY
-    useCardStore.getState().batchMove(drag.ids, dx, dy)
   }
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -160,6 +219,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     const wasClick = !drag.moved
     dragRef.current = null
     setIsDragging(false)
+    useSnapStore.getState().clear()
     // 沒拖動 → 視為單擊 → 進入編輯(對齊 Heptabase);collapsed 卡片不進編輯
     if (wasClick && !collapsed) {
       useEditingStore.getState().setEditing(card.id)
@@ -199,15 +259,18 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   const MAX_W = 1200
   const MAX_H = 1200
 
-  const onResizeDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const makeResizeDown = (dir: ResizeDir) => (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
     e.stopPropagation()
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
     resizeRef.current = {
       pointerId: e.pointerId,
+      dir,
       startClientX: e.clientX,
       startClientY: e.clientY,
+      startX: placement.x,
+      startY: placement.y,
       startW: placement.width,
       startH: placement.height,
     }
@@ -220,9 +283,14 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     const zoom = useCameraStore.getState().zoom
     const dx = (e.clientX - r.startClientX) / zoom
     const dy = (e.clientY - r.startClientY) / zoom
-    const w = Math.max(MIN_W, Math.min(MAX_W, r.startW + dx))
-    const h = Math.max(MIN_H, Math.min(MAX_H, r.startH + dy))
-    useCardStore.getState().resizePlacement(card.id, w, h)
+    const next = applyResize(
+      { x: r.startX, y: r.startY, width: r.startW, height: r.startH },
+      r.dir,
+      dx,
+      dy,
+      { minW: MIN_W, minH: MIN_H, maxW: MAX_W, maxH: MAX_H }
+    )
+    useCardStore.getState().setPlacementBox(card.id, next.x, next.y, next.width, next.height)
   }
 
   const onResizeUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -319,17 +387,19 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           →
         </div>
       )}
-      {/* Resize handle:右下角,hover 卡片才出現(collapsed 時隱藏) */}
-      {!collapsed && (
-        <div
-          className="cardbox-resize-handle"
-          onPointerDown={onResizeDown}
-          onPointerMove={onResizeMove}
-          onPointerUp={onResizeUp}
-          onPointerCancel={onResizeUp}
-          title="拖曳改變卡片大小"
-        />
-      )}
+      {/* 8 向 resize handles:四邊 + 四角(collapsed 時隱藏) */}
+      {!collapsed &&
+        (['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as ResizeDir[]).map((dir) => (
+          <div
+            key={dir}
+            className={`cardbox-resize-edge cardbox-resize-${dir}`}
+            style={{ cursor: cursorFor(dir) }}
+            onPointerDown={makeResizeDown(dir)}
+            onPointerMove={onResizeMove}
+            onPointerUp={onResizeUp}
+            onPointerCancel={onResizeUp}
+          />
+        ))}
     </div>
   )
 }

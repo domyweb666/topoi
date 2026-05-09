@@ -41,6 +41,10 @@ type CardState = {
   // 改卡片大小(只改 placement.width/height,不動 x/y)
   resizePlacement: (cardId: string, width: number, height: number) => void
 
+  // 同時改位置與大小(8 向 resize 用:從左/上邊緣拉時 x/y 也要跟著動)
+  // 用一個 set 完成兩件事,避免兩次 spatialIndex 重建
+  setPlacementBox: (cardId: string, x: number, y: number, width: number, height: number) => void
+
   // 批量平移多張卡片(用於多選整批拖曳)
   // 一次 set 觸發一次 spatialIndex 重建 + 一次 autosave 排程,效率比逐張高
   batchMove: (ids: Iterable<string>, dx: number, dy: number) => void
@@ -95,6 +99,15 @@ export const useCardStore = create<CardState>((set) => ({
       if (!existing) return s
       const placements = new Map(s.placements)
       placements.set(cardId, { ...existing, width, height })
+      return { placements }
+    }),
+
+  setPlacementBox: (cardId, x, y, width, height) =>
+    set((s) => {
+      const existing = s.placements.get(cardId)
+      if (!existing) return s
+      const placements = new Map(s.placements)
+      placements.set(cardId, { ...existing, x, y, width, height })
       return { placements }
     }),
 

@@ -9,6 +9,7 @@ import { useUiStore } from '../store/uiStore'
 import { queryBounds } from '../store/spatialIndex'
 import { CardView } from '../card/CardView'
 import { SectionRenderer } from '../section/SectionRenderer'
+import { SnapGuides } from './SnapGuides'
 import { LinkRenderer } from '../link/LinkRenderer'
 import { useLinkStore } from '../link/linkStore'
 import { useLinkDraft } from '../link/linkDraft'
@@ -301,6 +302,8 @@ export function InfiniteCanvas() {
             <CardView key={id} card={card} placement={placement} />
           ) : null
         })}
+        {/* 拖曳對齊紅色參考線(僅單卡拖曳時顯示) */}
+        <SnapGuides />
       </div>
 
       {/* 框選矩形 — 只在 shift+drag 期間顯示 */}
