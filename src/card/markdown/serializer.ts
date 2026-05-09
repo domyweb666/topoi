@@ -1,10 +1,17 @@
 import { Element as SlateElement, Node } from 'slate'
 import type { Descendant } from 'slate'
-import type { CardboxElement, CustomText } from './types'
+import type { CardboxElement, CardRefElement, CustomText } from './types'
 
-export function serializeInlineText(children: CustomText[]): string {
+type InlineChild = CustomText | CardRefElement
+
+function isCardRef(c: InlineChild): c is CardRefElement {
+  return 'type' in c && c.type === 'card-ref'
+}
+
+export function serializeInlineText(children: InlineChild[]): string {
   return children
     .map((c) => {
+      if (isCardRef(c)) return `[[${c.targetId}]]`
       let t = c.text
       // 內到外:code → italic → highlight → bold
       // 任務規格:bold > italic > highlight > code,且 highlight 不包 code(簡單版用此順序)
@@ -48,6 +55,9 @@ export function serializeBlock(node: CardboxElement): string {
     case 'table':
       // void block,內容直接輸出 raw GFM 段
       return node.raw
+    case 'card-ref':
+      // card-ref 是 inline,理論不會走 serializeBlock。但 union 含它,做個 safety
+      return `[[${node.targetId}]]`
     default:
       return serializeInlineText(node.children)
   }

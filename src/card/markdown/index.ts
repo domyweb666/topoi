@@ -17,6 +17,7 @@ export type {
   NumberedListItemElement,
   TodoItemElement,
   TableElement,
+  CardRefElement,
   BlockQuoteElement,
   CodeBlockElement,
   CardboxElement,
@@ -27,6 +28,7 @@ export type {
 export { computeNumberedIndex } from './numbered'
 export { parseTable } from './table'
 export type { ParsedTable, TableAlign } from './table'
+export { extractWikilinkTargets } from './wikilinks'
 
 const cache = new LRU<string, CardboxElement[]>(50)
 

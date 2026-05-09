@@ -14,30 +14,40 @@ export type CustomText = {
   highlight?: boolean
 }
 
-export type ParagraphElement = { type: 'paragraph'; children: CustomText[] }
-export type Heading1Element = { type: 'heading-1'; children: CustomText[] }
-export type Heading2Element = { type: 'heading-2'; children: CustomText[] }
-export type Heading3Element = { type: 'heading-3'; children: CustomText[] }
+// inline children 可以混 text + card-ref(B5)。在 type 定義拆檔時宣告,
+// 避免循環 type 引用後面才宣告 CardRefElement
+type InlineChild = CustomText | CardRefElement
+export type ParagraphElement = { type: 'paragraph'; children: InlineChild[] }
+export type Heading1Element = { type: 'heading-1'; children: InlineChild[] }
+export type Heading2Element = { type: 'heading-2'; children: InlineChild[] }
+export type Heading3Element = { type: 'heading-3'; children: InlineChild[] }
 export type ListItemElement = {
   type: 'list-item'
   indent?: number
-  children: CustomText[]
+  children: InlineChild[]
 }
 // numbered-list-item:序號渲染時自己重算(讀同一卡內前面連續 numbered 算第幾個)
 // 共用 indent 概念,跟 list-item 排版規則一致
 export type NumberedListItemElement = {
   type: 'numbered-list-item'
   indent?: number
-  children: CustomText[]
+  children: InlineChild[]
 }
 // todo-item:checkbox 狀態存在 element 上,點 checkbox 用 setNodes 切換
 export type TodoItemElement = {
   type: 'todo-item'
   checked: boolean
   indent?: number
-  children: CustomText[]
+  children: InlineChild[]
 }
-export type BlockQuoteElement = { type: 'block-quote'; children: CustomText[] }
+export type BlockQuoteElement = { type: 'block-quote'; children: InlineChild[] }
+// card-ref:inline void。展示成紫色 chip,顯示目標卡 md 第一行。
+// children 必須有空 text 滿足 Slate void node 要求。
+export type CardRefElement = {
+  type: 'card-ref'
+  targetId: string
+  children: [CustomText]
+}
 // table 為 void block,內容存純 markdown(GFM 連續 |...|)。退化方案:
 // Slate 巢狀 cell + IME + selection tracking 邊界太多,改成「整塊 = 一段 raw md,
 // 雙擊變 textarea 編輯」。在 commit message 標明取捨。children 必須有一個空 text
@@ -58,6 +68,7 @@ export type CardboxElement =
   | NumberedListItemElement
   | TodoItemElement
   | TableElement
+  | CardRefElement
   | BlockQuoteElement
   | CodeBlockElement
 

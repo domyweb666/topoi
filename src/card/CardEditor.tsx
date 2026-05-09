@@ -22,8 +22,14 @@ import { withHistory } from 'slate-history'
 import type { Card } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
-import { computeNumberedIndex, mdToSlate, slateToMd } from './markdown'
+import {
+  computeNumberedIndex,
+  extractWikilinkTargets,
+  mdToSlate,
+  slateToMd,
+} from './markdown'
 import type {
+  CardRefElement,
   CardboxElement,
   ListItemElement,
   NumberedListItemElement,
@@ -31,9 +37,12 @@ import type {
   TodoItemElement,
 } from './markdown'
 import { TableView } from './TableView'
+import { CardRefChip } from './CardRefChip'
 import { withMarkdownShortcuts } from './markdownShortcuts'
 import { useImeGuard } from './ime'
 import { SlashMenu, filterSlashItems, type SlashItem } from './SlashMenu'
+import { CardRefMenu, searchCardRef, type CardRefHit } from './CardRefMenu'
+import { replaceWikilinks } from '../link/linkStore'
 import {
   DRAG_THRESHOLD,
   dropTargetAtPoint,
@@ -135,6 +144,19 @@ function renderElementInner(
           {children}
         </TableVoid>
       )
+    case 'card-ref': {
+      // inline void:外層 span 帶 attributes(Slate 要求),
+      // 內層 chip 用 contentEditable={false} 避免被當成可編輯文字
+      const ref = element as CardRefElement
+      return (
+        <span {...attributes} className="cardbox-card-ref-wrap">
+          <span contentEditable={false}>
+            <CardRefChip targetId={ref.targetId} />
+          </span>
+          {children}
+        </span>
+      )
+    }
     case 'block-quote':
       return <blockquote {...attributes}>{children}</blockquote>
     case 'code-block':
@@ -379,39 +401,63 @@ export function CardEditor({ card }: { card: Card }) {
   const [menuActive, setMenuActive] = useState(0)
   const slashAnchorRef = useRef<Point | null>(null)
 
+  // CardRefMenu(B5)state — `[[` typing 觸發
+  // refAnchor 指向「第一個 [」前的位置,選定後從這裡到 cursor 全部刪掉換成 card-ref void
+  const [refMenuOpen, setRefMenuOpen] = useState(false)
+  const [refMenuPos, setRefMenuPos] = useState({ x: 0, y: 0 })
+  const [refMenuQuery, setRefMenuQuery] = useState('')
+  const [refMenuActive, setRefMenuActive] = useState(0)
+  const refAnchorRef = useRef<Point | null>(null)
+
   // 用 ref 讓 plugin 內(useMemo 一次性建立)能呼叫到最新的 React state setter
   const slashCallbacksRef = useRef({
     onSlashTyped: (_p: Point, _domRect: DOMRect | null) => {},
+    onWikilinkOpen: (_anchorBeforeBrackets: Point, _domRect: DOMRect | null) => {},
   })
 
   const editor = useMemo(() => {
     const e = withMarkdownShortcuts(withHistory(withReact(createEditor())))
-    // table = void block。card-ref(B5 inline void)在 B5 chunk 才加進來
-    const { isVoid } = e
-    e.isVoid = (n) => (n.type === 'table' ? true : isVoid(n))
+    // table = void block;card-ref = inline void(紫色 chip)
+    const { isVoid, isInline } = e
+    e.isVoid = (n) => (n.type === 'table' || n.type === 'card-ref' ? true : isVoid(n))
+    e.isInline = (n) => (n.type === 'card-ref' ? true : isInline(n))
     const { insertText } = e
     e.insertText = (text) => {
       insertText(text)
-      // / 觸發 slash menu(在任何 paragraph 都可)
-      if (text === '/') {
-        const sel = e.selection
-        if (!sel) return
-        // 取 / 的位置(剛剛插入,游標在 / 之後)
-        const slashPoint: Point = {
-          path: sel.anchor.path,
-          offset: sel.anchor.offset - 1,
-        }
-        // 取游標的 DOM 位置(讓選單浮在 / 旁邊)
-        let domRect: DOMRect | null = null
+      const sel = e.selection
+      if (!sel) return
+      // 共用工具:取 cursor 的 DOM rect 以便定位 portal menu
+      const getDomRect = (): DOMRect | null => {
         try {
           const domSel = window.getSelection()
           if (domSel && domSel.rangeCount > 0) {
-            domRect = domSel.getRangeAt(0).getBoundingClientRect()
+            return domSel.getRangeAt(0).getBoundingClientRect()
           }
         } catch {
           // ignore
         }
-        slashCallbacksRef.current.onSlashTyped(slashPoint, domRect)
+        return null
+      }
+      // / 觸發 slash menu(在任何 paragraph 都可)
+      if (text === '/') {
+        const slashPoint: Point = {
+          path: sel.anchor.path,
+          offset: sel.anchor.offset - 1,
+        }
+        slashCallbacksRef.current.onSlashTyped(slashPoint, getDomRect())
+        return
+      }
+      // [[ 觸發卡片搜尋(只在第二個 [ 進來且前一個字也是 [)
+      if (text === '[' && sel.anchor.offset >= 2) {
+        const node = Editor.node(e, sel.anchor.path)[0]
+        if (Text.isText(node) && node.text.slice(sel.anchor.offset - 2, sel.anchor.offset) === '[[') {
+          // anchor 指向第一個 [ 之前的位置
+          const anchorBeforeBrackets: Point = {
+            path: sel.anchor.path,
+            offset: sel.anchor.offset - 2,
+          }
+          slashCallbacksRef.current.onWikilinkOpen(anchorBeforeBrackets, getDomRect())
+        }
       }
     }
     return e
@@ -431,12 +477,49 @@ export function CardEditor({ card }: { card: Card }) {
       setMenuActive(0)
       setMenuOpen(true)
     }
+    slashCallbacksRef.current.onWikilinkOpen = (anchor, domRect) => {
+      refAnchorRef.current = anchor
+      const x = domRect ? domRect.left : 0
+      const y = domRect ? domRect.bottom + 4 : 0
+      setRefMenuPos({ x, y })
+      setRefMenuQuery('')
+      setRefMenuActive(0)
+      setRefMenuOpen(true)
+    }
   }, [])
 
   const closeMenu = useCallback(() => {
     setMenuOpen(false)
     slashAnchorRef.current = null
   }, [])
+
+  const closeRefMenu = useCallback(() => {
+    setRefMenuOpen(false)
+    refAnchorRef.current = null
+  }, [])
+
+  // 套用 wikilink 選的卡片:刪除 [[query 文字 → 插入 card-ref void
+  const applyCardRefHit = useCallback(
+    (hit: CardRefHit) => {
+      const anchor = refAnchorRef.current
+      const sel = editor.selection
+      if (!anchor || !sel) {
+        closeRefMenu()
+        return
+      }
+      Transforms.select(editor, { anchor, focus: sel.anchor })
+      Transforms.delete(editor)
+      Transforms.insertNodes(editor, {
+        type: 'card-ref',
+        targetId: hit.id,
+        children: [{ text: '' }],
+      })
+      // 移到 card-ref 之後一格,避免游標停在 void 內
+      Transforms.move(editor, { distance: 1, unit: 'offset' })
+      closeRefMenu()
+    },
+    [editor, closeRefMenu],
+  )
 
   // 套用 slash 選的項目:刪除 /filter 字、設 block 類型
   const applySlashItem = useCallback(
@@ -482,63 +565,94 @@ export function CardEditor({ card }: { card: Card }) {
   const onChange = useCallback(
     (newValue: Descendant[]) => {
       setValue(newValue)
-      if (!menuOpen) return
-      const slash = slashAnchorRef.current
       const sel = editor.selection
-      if (!slash || !sel || !Range.isCollapsed(sel)) {
-        closeMenu()
-        return
+      // SlashMenu filter 重算
+      if (menuOpen) {
+        const slash = slashAnchorRef.current
+        if (!slash || !sel || !Range.isCollapsed(sel)) {
+          closeMenu()
+        } else if (
+          !Path.equals(slash.path, sel.anchor.path) ||
+          sel.anchor.offset <= slash.offset
+        ) {
+          closeMenu()
+        } else {
+          const node = Editor.node(editor, slash.path)[0]
+          if (!Text.isText(node)) {
+            closeMenu()
+          } else {
+            const filterText = node.text.slice(slash.offset + 1, sel.anchor.offset)
+            if (filterText.includes(' ') || filterText.includes('\n')) {
+              closeMenu()
+            } else {
+              setMenuFilter(filterText)
+              setMenuActive(0)
+            }
+          }
+        }
       }
-      // 游標跑到別的 path 或在 / 之前 → 關
-      if (!Path.equals(slash.path, sel.anchor.path) || sel.anchor.offset <= slash.offset) {
-        closeMenu()
-        return
+      // CardRefMenu query 重算(anchor 是 [[ 之前,query 從 anchor + 2 開始)
+      if (refMenuOpen) {
+        const anchor = refAnchorRef.current
+        if (!anchor || !sel || !Range.isCollapsed(sel)) {
+          closeRefMenu()
+        } else if (
+          !Path.equals(anchor.path, sel.anchor.path) ||
+          sel.anchor.offset <= anchor.offset + 2
+        ) {
+          closeRefMenu()
+        } else {
+          const node = Editor.node(editor, anchor.path)[0]
+          if (!Text.isText(node)) {
+            closeRefMenu()
+          } else {
+            const queryText = node.text.slice(anchor.offset + 2, sel.anchor.offset)
+            // 換行或結束 ]] 都關
+            if (queryText.includes('\n') || queryText.includes(']')) {
+              closeRefMenu()
+            } else {
+              setRefMenuQuery(queryText)
+              setRefMenuActive(0)
+            }
+          }
+        }
       }
-      // filter = / 之後到游標之間的文字
-      const node = Editor.node(editor, slash.path)[0]
-      if (!Text.isText(node)) {
-        closeMenu()
-        return
-      }
-      const filterText = node.text.slice(slash.offset + 1, sel.anchor.offset)
-      // 空白 / 換行 → 取消(回到正常輸入)
-      if (filterText.includes(' ') || filterText.includes('\n')) {
-        closeMenu()
-        return
-      }
-      setMenuFilter(filterText)
-      setMenuActive(0)
     },
-    [menuOpen, editor, closeMenu],
+    [menuOpen, refMenuOpen, editor, closeMenu, closeRefMenu],
   )
 
   const valueRef = useRef(value)
   valueRef.current = value
 
   // 防抖儲存(IME 組字中跳過,等 compositionend 後再存)
+  // wikilink diff 跟 md 一起寫:filter 出指向自己的(應極少數,但避免)+ 不存在的卡
+  const writeAndSyncWikilinks = useCallback((md: string) => {
+    const current = useCardStore.getState().cards.get(card.id)
+    if (current && current.md !== md) {
+      useCardStore.getState().updateMd(card.id, md)
+    }
+    const cards = useCardStore.getState().cards
+    const targets = extractWikilinkTargets(md).filter(
+      (t) => t !== card.id && cards.has(t),
+    )
+    replaceWikilinks(card.id, targets)
+  }, [card.id])
+
   useEffect(() => {
     const handle = setTimeout(() => {
       if (ime.isComposing()) return
-      const md = slateToMd(value)
-      const current = useCardStore.getState().cards.get(card.id)
-      if (current && current.md !== md) {
-        useCardStore.getState().updateMd(card.id, md)
-      }
+      writeAndSyncWikilinks(slateToMd(value))
     }, SAVE_DEBOUNCE_MS)
     return () => clearTimeout(handle)
-  }, [value, card.id, ime])
+  }, [value, ime, writeAndSyncWikilinks])
 
   // 退出編輯 unmount 時最後 flush
   useEffect(() => {
     return () => {
       if (ime.isComposing()) return
-      const md = slateToMd(valueRef.current)
-      const current = useCardStore.getState().cards.get(card.id)
-      if (current && current.md !== md) {
-        useCardStore.getState().updateMd(card.id, md)
-      }
+      writeAndSyncWikilinks(slateToMd(valueRef.current))
     }
-  }, [card.id, ime])
+  }, [ime, writeAndSyncWikilinks])
 
   const stopPropagation = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
     e.stopPropagation()
@@ -571,6 +685,31 @@ export function CardEditor({ card }: { card: Card }) {
           return
         }
       }
+      // CardRefMenu 開著時優先吃 ↑↓ Enter Esc
+      if (refMenuOpen) {
+        const items = searchCardRef(refMenuQuery, 8)
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          closeRefMenu()
+          return
+        }
+        if (e.key === 'ArrowDown') {
+          e.preventDefault()
+          setRefMenuActive((i) => Math.min(i + 1, Math.max(0, items.length - 1)))
+          return
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault()
+          setRefMenuActive((i) => Math.max(0, i - 1))
+          return
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          const hit = items[refMenuActive]
+          if (hit) applyCardRefHit(hit)
+          return
+        }
+      }
 
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault()
@@ -600,7 +739,19 @@ export function CardEditor({ card }: { card: Card }) {
         }
       }
     },
-    [editor, menuOpen, menuFilter, menuActive, applySlashItem, closeMenu],
+    [
+      editor,
+      menuOpen,
+      menuFilter,
+      menuActive,
+      applySlashItem,
+      closeMenu,
+      refMenuOpen,
+      refMenuQuery,
+      refMenuActive,
+      applyCardRefHit,
+      closeRefMenu,
+    ],
   )
 
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -645,6 +796,15 @@ export function CardEditor({ card }: { card: Card }) {
           active={menuActive}
           onHover={setMenuActive}
           onPick={applySlashItem}
+        />
+      )}
+      {refMenuOpen && (
+        <CardRefMenu
+          pos={refMenuPos}
+          query={refMenuQuery}
+          active={refMenuActive}
+          onHover={setRefMenuActive}
+          onPick={applyCardRefHit}
         />
       )}
     </div>

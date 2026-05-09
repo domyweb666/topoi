@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import type {
   CardboxElement,
+  CardRefElement,
   CustomText,
   ListItemElement,
   NumberedListItemElement,
@@ -10,9 +11,22 @@ import type {
 } from './markdown'
 import { computeNumberedIndex, mdToSlate } from './markdown'
 import { TableView } from './TableView'
+import { CardRefChip } from './CardRefChip'
+
+type InlineChild = CustomText | CardRefElement
+function isCardRef(c: InlineChild): c is CardRefElement {
+  return 'type' in c && c.type === 'card-ref'
+}
 
 // 預覽渲染:跟 Slate 編輯時用同一份結構,確保編輯/預覽 0 誤差
 // 不依賴 react-markdown(放棄 table 之類複雜結構,但換來一致性)
+
+function renderInline(child: InlineChild, key: number): ReactNode {
+  if (isCardRef(child)) {
+    return <CardRefChip key={key} targetId={child.targetId} />
+  }
+  return renderText(child, key)
+}
 
 function renderText(child: CustomText, key: number): ReactNode {
   let out: ReactNode = child.text
@@ -47,7 +61,7 @@ function renderBlock(
   // 空 block 用 <br> 撐起一個行高,跟 Slate 編輯器空段落視覺一致
   const children = isEmptyBlock(node)
     ? [<br key="empty" />]
-    : node.children.map((c, i) => renderText(c, i))
+    : node.children.map((c, i) => renderInline(c, i))
   switch (node.type) {
     case 'heading-1':
       return <h1 key={key}>{children}</h1>

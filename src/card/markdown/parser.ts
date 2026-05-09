@@ -1,12 +1,15 @@
-import type { CardboxElement, CustomText } from './types'
+import type { CardRefElement, CardboxElement, CustomText } from './types'
+
+type InlineChild = CustomText | CardRefElement
 
 // 行內 markdown 解析
-// 順序:**bold** → ==highlight== → *italic* → `code`
+// 順序:**bold** → ==highlight== → *italic* → `code` → [[wikilink]]
 // 不處理 nested(*** 或 *_ 等)和跨行
-const INLINE_RE = /(\*\*([^*\n]+?)\*\*|==([^=\n]+?)==|\*([^*\n]+?)\*|`([^`\n]+?)`)/g
+const INLINE_RE =
+  /(\*\*([^*\n]+?)\*\*|==([^=\n]+?)==|\*([^*\n]+?)\*|`([^`\n]+?)`|\[\[([a-zA-Z0-9_-]{6,})\]\])/g
 
-export function parseInlineText(text: string): CustomText[] {
-  const tokens: CustomText[] = []
+export function parseInlineText(text: string): InlineChild[] {
+  const tokens: InlineChild[] = []
   let lastEnd = 0
   let m: RegExpExecArray | null
   INLINE_RE.lastIndex = 0
@@ -16,10 +19,29 @@ export function parseInlineText(text: string): CustomText[] {
     else if (m[3] !== undefined) tokens.push({ text: m[3], highlight: true })
     else if (m[4] !== undefined) tokens.push({ text: m[4], italic: true })
     else if (m[5] !== undefined) tokens.push({ text: m[5], code: true })
+    else if (m[6] !== undefined) {
+      // wikilink:inline void Slate node(text 必須有空字串 children)
+      tokens.push({
+        type: 'card-ref',
+        targetId: m[6],
+        children: [{ text: '' }],
+      })
+    }
     lastEnd = m.index + m[0].length
   }
   if (lastEnd < text.length) tokens.push({ text: text.slice(lastEnd) })
+  // Slate 規則:inline void 前後必須各有一個 text node(不然 selection 會壞)
+  // 若整段就一個 card-ref,前後補空 text;若 token 流不是「text-開頭/結尾」也補
   if (tokens.length === 0) tokens.push({ text: '' })
+  if ('type' in tokens[0]) tokens.unshift({ text: '' })
+  if ('type' in tokens[tokens.length - 1]) tokens.push({ text: '' })
+  // 兩個 card-ref 相鄰之間補一個空 text
+  for (let i = 1; i < tokens.length; i++) {
+    if ('type' in tokens[i] && 'type' in tokens[i - 1]) {
+      tokens.splice(i, 0, { text: '' })
+      i++
+    }
+  }
   return tokens
 }
 

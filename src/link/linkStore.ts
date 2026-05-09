@@ -2,11 +2,12 @@ import { create } from 'zustand'
 
 // 卡片之間的雙向連結。階段 3 只用 type='manual';
 // 'sequence' 留給盧曼編號自動串接,'semantic' 留給階段 4 語意搜尋
+// 'wikilink' 是 B5 的 [[id]] 內嵌引用(單向:from 包含 [[id]],to 是被引用)
 export type Link = {
   id: string
   fromId: string
   toId: string
-  type: 'manual' | 'sequence' | 'semantic'
+  type: 'manual' | 'sequence' | 'semantic' | 'wikilink'
   createdAt: number
 }
 
@@ -21,6 +22,8 @@ type LinkState = {
   removeLink: (id: string) => void
   // 移除涉及某張卡的所有 link(配合卡片刪除做級聯清理)
   removeLinksForCard: (cardId: string) => void
+  // B5:diff-replace 一張卡的所有 wikilink。內部新增 / 刪除避免抖動全部重建
+  replaceWikilinks: (fromId: string, toIds: readonly string[]) => void
 }
 
 function recountAll(links: Map<string, Link>): Map<string, number> {
@@ -68,4 +71,42 @@ export const useLinkStore = create<LinkState>((set) => ({
       })
       return changed ? { links: next, countByCardId: recountAll(next) } : s
     }),
+
+  replaceWikilinks: (fromId, toIds) =>
+    set((s) => {
+      const want = new Set(toIds)
+      const have = new Map<string, string>() // toId -> link id
+      s.links.forEach((l, id) => {
+        if (l.type === 'wikilink' && l.fromId === fromId) have.set(l.toId, id)
+      })
+      let changed = false
+      const next = new Map(s.links)
+      // 刪掉現有但不再被引用的
+      have.forEach((id, toId) => {
+        if (!want.has(toId)) {
+          next.delete(id)
+          changed = true
+        }
+      })
+      // 新增缺少的(同一個 toId 不重複加)
+      want.forEach((toId) => {
+        if (!have.has(toId)) {
+          const id = `wl_${fromId}_${toId}`
+          next.set(id, {
+            id,
+            fromId,
+            toId,
+            type: 'wikilink',
+            createdAt: Date.now(),
+          })
+          changed = true
+        }
+      })
+      return changed ? { links: next, countByCardId: recountAll(next) } : s
+    }),
 }))
+
+// 對外 helper(避免 caller 寫 useLinkStore.getState().replaceWikilinks)
+export function replaceWikilinks(fromId: string, toIds: readonly string[]): void {
+  useLinkStore.getState().replaceWikilinks(fromId, toIds)
+}
