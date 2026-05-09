@@ -5,10 +5,12 @@ import type {
   MouseEvent as ReactMouseEvent,
 } from 'react'
 import { useCameraStore } from '../store/cameraStore'
+import { useCardStore } from '../store/cardStore'
 import { useSectionStore } from './sectionStore'
 import { SectionEditor } from './SectionEditor'
 import { getVisibleBounds } from '../canvas/Viewport'
 import { applyResize, cursorFor, type ResizeDir } from '../card/resizeHandles'
+import { pushHistory } from '../history/historyStore'
 
 // 視口內 section 過濾(sections 數量少,直接掃 + bbox 相交即可,不用 rbush)
 // 跟 InfiniteCanvas 的 paddingPx 對齊,避免邊緣彈跳
@@ -109,6 +111,21 @@ function SectionFrame({
       window.removeEventListener('pointerup', r.onUp)
       window.removeEventListener('pointercancel', r.onUp)
       resizeRef.current = null
+      const after = useSectionStore.getState().sections.get(section.id)
+      if (
+        after &&
+        (after.x !== r.startBox.x ||
+          after.y !== r.startBox.y ||
+          after.width !== r.startBox.width ||
+          after.height !== r.startBox.height)
+      ) {
+        pushHistory({
+          kind: 'resizeSection',
+          id: section.id,
+          before: r.startBox,
+          after: { x: after.x, y: after.y, width: after.width, height: after.height },
+        })
+      }
     }
     resizeRef.current = {
       dir,
@@ -130,13 +147,18 @@ function SectionFrame({
   }
 
   const beginDrag = (clientX: number, clientY: number) => {
+    // 在拖曳開始的當下鎖定「框內卡片」名單,整段拖曳都用這份;
+    // 不重算才不會把拖曳中飄進框內的卡也黏走
+    const insideIds = useSectionStore.getState().beginMoveSection(section.id)
+    let totalDx = 0
+    let totalDy = 0
     const onMove = (e: PointerEvent) => {
       const d = dragRef.current
       if (!d) return
       if (!d.moved) {
-        const totalDx = e.clientX - d.startClientX
-        const totalDy = e.clientY - d.startClientY
-        if (Math.abs(totalDx) < DRAG_THRESHOLD && Math.abs(totalDy) < DRAG_THRESHOLD) return
+        const tdx = e.clientX - d.startClientX
+        const tdy = e.clientY - d.startClientY
+        if (Math.abs(tdx) < DRAG_THRESHOLD && Math.abs(tdy) < DRAG_THRESHOLD) return
         d.moved = true
         setIsDragging(true)
       }
@@ -145,7 +167,12 @@ function SectionFrame({
       const dy = (e.clientY - d.lastClientY) / zoom
       d.lastClientX = e.clientX
       d.lastClientY = e.clientY
-      useSectionStore.getState().moveSection(section.id, dx, dy)
+      totalDx += dx
+      totalDy += dy
+      useSectionStore.getState().shiftSection(section.id, dx, dy)
+      if (insideIds.length > 0) {
+        useCardStore.getState().batchMove(insideIds, dx, dy)
+      }
     }
     const onUp = () => {
       const d = dragRef.current
@@ -155,6 +182,9 @@ function SectionFrame({
       window.removeEventListener('pointercancel', d.onUp)
       dragRef.current = null
       setIsDragging(false)
+      if (totalDx !== 0 || totalDy !== 0) {
+        pushHistory({ kind: 'shiftSection', id: section.id, dx: totalDx, dy: totalDy, cardIds: insideIds })
+      }
     }
     dragRef.current = {
       startClientX: clientX,

@@ -12,6 +12,8 @@ import { SectionRenderer } from '../section/SectionRenderer'
 import { SnapGuides } from './SnapGuides'
 import { LinkRenderer } from '../link/LinkRenderer'
 import { useLinkStore } from '../link/linkStore'
+import type { Link } from '../link/linkStore'
+import { pushHistory } from '../history/historyStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useLinkSelection } from '../link/linkSelection'
 import { CanvasLayer } from './CanvasLayer'
@@ -92,8 +94,17 @@ export function InfiniteCanvas() {
           if (window.confirm(`刪除 ${selIds.size} 張卡片?`)) {
             const ids = Array.from(selIds)
             for (const id of ids) {
+              const card = useCardStore.getState().cards.get(id)
+              const placement = useCardStore.getState().placements.get(id)
+              const affectedLinks: Link[] = []
+              useLinkStore.getState().links.forEach((l) => {
+                if (l.fromId === id || l.toId === id) affectedLinks.push(l)
+              })
               useLinkStore.getState().removeLinksForCard(id)
               useCardStore.getState().removeCard(id)
+              if (card && placement) {
+                pushHistory({ kind: 'removeCard', card, placement, affectedLinks })
+              }
             }
             useSelectionStore.getState().clear()
           }
@@ -102,8 +113,10 @@ export function InfiniteCanvas() {
         const linkSel = useLinkSelection.getState().selectedLinkId
         if (linkSel) {
           e.preventDefault()
+          const link = useLinkStore.getState().links.get(linkSel)
           useLinkStore.getState().removeLink(linkSel)
           useLinkSelection.getState().select(null)
+          if (link) pushHistory({ kind: 'removeLink', link })
         }
       }
     }
@@ -135,13 +148,15 @@ export function InfiniteCanvas() {
           (l) => l.fromId === fromId && l.toId === targetId,
         )
         if (!existing) {
-          useLinkStore.getState().addLink({
+          const link: Link = {
             id: crypto.randomUUID(),
             fromId,
             toId: targetId,
             type: 'manual',
             createdAt: Date.now(),
-          })
+          }
+          useLinkStore.getState().addLink(link)
+          pushHistory({ kind: 'addLink', link })
         }
       }
     }
@@ -163,6 +178,7 @@ export function InfiniteCanvas() {
     const w = screenToWorld(sx, sy, cam)
     const { card, placement } = makeNewCard(w.x, w.y)
     useCardStore.getState().addCard(card, placement)
+    pushHistory({ kind: 'addCard', card, placement })
     useEditingStore.getState().setEditing(card.id)
   }
 

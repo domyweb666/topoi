@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSectionStore } from './sectionStore'
+import { pushHistory } from '../history/historyStore'
 
 // Section 的「重新命名 / 換色 / 刪除」彈窗,雙擊 label 或右鍵框觸發
 // 為什麼用 fixed 浮層而不就地編輯:
@@ -53,7 +54,9 @@ export function SectionEditor({
 
   const remove = () => {
     if (!window.confirm('刪除這個 Section?(框內卡片不會被刪)')) return
+    const section = useSectionStore.getState().sections.get(sectionId)
     useSectionStore.getState().removeSection(sectionId)
+    if (section) pushHistory({ kind: 'removeSection', section })
     onClose()
   }
 

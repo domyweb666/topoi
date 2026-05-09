@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useLinkStore } from '../link/linkStore'
+import type { Link } from '../link/linkStore'
+import { pushHistory } from '../history/historyStore'
 import {
   exportCardsAsPdf,
   exportCardsAsPng,
@@ -74,8 +76,16 @@ export function CardContextMenu() {
     if (useEditingStore.getState().editingCardId === cardId) {
       useEditingStore.getState().setEditing(null)
     }
+    const placement = useCardStore.getState().placements.get(cardId)
+    const affectedLinks: Link[] = []
+    useLinkStore.getState().links.forEach((l) => {
+      if (l.fromId === cardId || l.toId === cardId) affectedLinks.push(l)
+    })
     useLinkStore.getState().removeLinksForCard(cardId)
     useCardStore.getState().removeCard(cardId)
+    if (placement) {
+      pushHistory({ kind: 'removeCard', card, placement, affectedLinks })
+    }
   }
 
   // 視口邊界保護:選單超出右邊或下邊時往內推

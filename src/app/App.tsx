@@ -13,6 +13,7 @@ import { useSectionStore } from '../section/sectionStore'
 import { clearAll, getStorageAdapter, loadAll } from '../persistence/db'
 import { flushNow, startAutosave } from '../persistence/autosave'
 import { loadEmbeddingCache } from '../search/semantic'
+import { useHistoryStore } from '../history/historyStore'
 import { generateFakeData, generateWelcomeData } from './fakeData'
 
 // seed 完直接寫進儲存,讓 startAutosave 的 baseline 一致
@@ -87,10 +88,38 @@ export default function App() {
     window.addEventListener('beforeunload', onBeforeUnload)
 
     // Ctrl+\ 切換右側 sidebar(階段 6 chunk A3)
+    // Ctrl+Z / Ctrl+Shift+Z 全域 undo/redo;在編輯器內(contenteditable / input / textarea)讓 Slate 自己處理
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
         e.preventDefault()
         useUiStore.getState().toggleSidebar()
+        return
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+        const tgt = e.target as HTMLElement | null
+        if (
+          tgt?.isContentEditable ||
+          tgt?.tagName === 'INPUT' ||
+          tgt?.tagName === 'TEXTAREA'
+        ) {
+          return
+        }
+        e.preventDefault()
+        if (e.shiftKey) useHistoryStore.getState().redo()
+        else useHistoryStore.getState().undo()
+        return
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+        const tgt = e.target as HTMLElement | null
+        if (
+          tgt?.isContentEditable ||
+          tgt?.tagName === 'INPUT' ||
+          tgt?.tagName === 'TEXTAREA'
+        ) {
+          return
+        }
+        e.preventDefault()
+        useHistoryStore.getState().redo()
       }
     }
     window.addEventListener('keydown', onKey)

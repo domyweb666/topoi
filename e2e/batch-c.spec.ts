@@ -80,7 +80,13 @@ test('C1:拖 section 框 → 框內卡片一起移', async ({ page }) => {
       useCardStore: { getState: () => { placements: Map<string, { cardId: string; x: number; y: number; width: number; height: number }> } }
     }
     const sectionModule = await import('/src/section/sectionStore.ts' as never) as {
-      useSectionStore: { getState: () => { sections: Map<string, { id: string; x: number; y: number; width: number; height: number }>; moveSection: (id: string, dx: number, dy: number) => void } }
+      useSectionStore: {
+        getState: () => {
+          sections: Map<string, { id: string; x: number; y: number; width: number; height: number }>
+          shiftSection: (id: string, dx: number, dy: number) => void
+          beginMoveSection: (id: string) => string[]
+        }
+      }
     }
     const placements = cardModule.useCardStore.getState().placements
     const sections = sectionModule.useSectionStore.getState().sections
@@ -91,8 +97,12 @@ test('C1:拖 section 框 → 框內卡片一起移', async ({ page }) => {
       const p = placements.get(id)
       return p ? { id, x: p.x, y: p.y } : null
     })
-    sectionModule.useSectionStore.getState().moveSection(firstSec.id, 50, 70)
-    // moveSection 同步呼叫 batchMove
+    // 模擬一次 SectionRenderer 拖曳:先 beginMoveSection 鎖名單,再 shift + batchMove
+    const ss = sectionModule.useSectionStore.getState()
+    const ids = ss.beginMoveSection(firstSec.id)
+    ss.shiftSection(firstSec.id, 50, 70)
+    const cs = cardModule.useCardStore.getState() as unknown as { batchMove: (ids: string[], dx: number, dy: number) => void }
+    cs.batchMove(ids, 50, 70)
     const placements2 = cardModule.useCardStore.getState().placements
     const after = beforeIds.map((id) => {
       const p = placements2.get(id)

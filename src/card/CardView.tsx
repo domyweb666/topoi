@@ -16,6 +16,7 @@ import { applyResize, cursorFor, type ResizeDir } from './resizeHandles'
 import { computeSnap } from '../canvas/snap'
 import { useSnapStore } from '../store/snapStore'
 import { queryBounds } from '../store/spatialIndex'
+import { pushHistory } from '../history/historyStore'
 
 // collapsed 卡高(只夠塞一行標題)
 const COLLAPSED_HEIGHT = 36
@@ -75,6 +76,8 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     startBoxY: number
     snapDx: number
     snapDy: number
+    // history 用:整批的起始位置,pointerUp 時跟最終位置 diff 推一筆 movePlacements
+    startPositions: { id: string; x: number; y: number }[]
   } | null>(null)
   const DRAG_THRESHOLD = 4
   const [isDragging, setIsDragging] = useState(false)
@@ -134,6 +137,13 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       ids = [card.id]
     }
 
+    const placementsNow = useCardStore.getState().placements
+    const startPositions = ids
+      .map((id) => {
+        const p = placementsNow.get(id)
+        return p ? { id, x: p.x, y: p.y } : null
+      })
+      .filter((v): v is { id: string; x: number; y: number } => v !== null)
     dragRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -146,6 +156,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       startBoxY: placement.y,
       snapDx: 0,
       snapDy: 0,
+      startPositions,
     }
     e.currentTarget.setPointerCapture(e.pointerId)
     // 不立刻 setIsDragging(true),要等過 threshold
@@ -217,9 +228,23 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     if (!drag) return
     e.currentTarget.releasePointerCapture(e.pointerId)
     const wasClick = !drag.moved
+    const startPositions = drag.startPositions
     dragRef.current = null
     setIsDragging(false)
     useSnapStore.getState().clear()
+    // 真正有移動才推 history(避免 0 位移也記一筆)
+    if (!wasClick) {
+      const placementsNow = useCardStore.getState().placements
+      const records = startPositions
+        .map((s) => {
+          const p = placementsNow.get(s.id)
+          if (!p) return null
+          if (p.x === s.x && p.y === s.y) return null
+          return { id: s.id, fromX: s.x, fromY: s.y, toX: p.x, toY: p.y }
+        })
+        .filter((v): v is { id: string; fromX: number; fromY: number; toX: number; toY: number } => v !== null)
+      if (records.length > 0) pushHistory({ kind: 'movePlacements', cards: records })
+    }
     // 沒拖動 → 視為單擊 → 進入編輯(對齊 Heptabase);collapsed 卡片不進編輯
     if (wasClick && !collapsed) {
       useEditingStore.getState().setEditing(card.id)
@@ -294,10 +319,20 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   }
 
   const onResizeUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!resizeRef.current) return
+    const r = resizeRef.current
+    if (!r) return
     e.currentTarget.releasePointerCapture(e.pointerId)
     resizeRef.current = null
     setIsResizing(false)
+    const after = useCardStore.getState().placements.get(card.id)
+    if (after && (after.x !== r.startX || after.y !== r.startY || after.width !== r.startW || after.height !== r.startH)) {
+      pushHistory({
+        kind: 'resizeCard',
+        id: card.id,
+        before: { x: r.startX, y: r.startY, width: r.startW, height: r.startH },
+        after: { x: after.x, y: after.y, width: after.width, height: after.height },
+      })
+    }
   }
 
   // collapsed 時鎖卡高 = 36px;展開恢復 placement.height

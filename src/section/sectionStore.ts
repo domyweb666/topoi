@@ -24,10 +24,13 @@ type SectionState = {
   updateSection: (id: string, partial: Partial<Omit<Section, 'id' | 'createdAt'>>) => void
   removeSection: (id: string) => void
 
-  // 拖框移動 = 框本身移 + 框內 placement 一起移
-  // 為什麼放在這裡而不是 component 內呼叫兩個 store:
-  // moveSection 是「邏輯原子操作」,封裝起來避免外部漏掉同步搬卡
-  moveSection: (id: string, dx: number, dy: number) => void
+  // 純移動框本身,不動卡片。caller 負責決定誰要跟著移
+  shiftSection: (id: string, dx: number, dy: number) => void
+
+  // 開始拖曳時呼叫:回傳「當下框內」的卡片 id,caller 鎖住這份名單在整段拖曳期間用
+  // 為什麼不在 shiftSection 每次 pointermove 重算:
+  // 重算會把「拖曳中飄進框內」的卡片也黏走,使用者預期框碰到卡時不影響卡
+  beginMoveSection: (id: string) => string[]
 
   // 8 向 resize:只改框本身,卡片是否在框內由幾何關係決定(不主動跟著移)
   resizeSection: (id: string, x: number, y: number, width: number, height: number) => void
@@ -63,20 +66,19 @@ export const useSectionStore = create<SectionState>((set, get) => ({
       return { sections: next }
     }),
 
-  moveSection: (id, dx, dy) => {
-    const s = get().sections.get(id)
-    if (!s) return
-    // 先抓「移動前」框內的卡片,免得框跟卡同時偏移後 cardsInSection 結果飄掉
-    const placements = useCardStore.getState().placements
-    const insideIds = cardsInSection(s, placements)
+  shiftSection: (id, dx, dy) =>
     set((st) => {
+      const s = st.sections.get(id)
+      if (!s) return st
       const next = new Map(st.sections)
       next.set(id, { ...s, x: s.x + dx, y: s.y + dy })
       return { sections: next }
-    })
-    if (insideIds.length > 0) {
-      useCardStore.getState().batchMove(insideIds, dx, dy)
-    }
+    }),
+
+  beginMoveSection: (id) => {
+    const s = get().sections.get(id)
+    if (!s) return []
+    return cardsInSection(s, useCardStore.getState().placements)
   },
 
   resizeSection: (id, x, y, width, height) =>

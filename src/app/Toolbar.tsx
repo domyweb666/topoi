@@ -14,6 +14,7 @@ import { ensureTodayJournal } from '../journal/journal'
 import { screenToWorld } from '../canvas/Viewport'
 import { AI_UNAVAILABLE_HINT, askClaude, isAiAvailable } from '../ai/claudeBridge'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
+import { pushHistory } from '../history/historyStore'
 
 // 左上工具列。匯出按鈕若有多選 → 對選中的卡片操作;沒選 → 全部
 // 階段 6 chunk C1 / C2:加「+ Section」與「Today」
@@ -200,7 +201,7 @@ function createSectionFromSelectionOrCenter(): void {
   }
 
   const id = crypto.randomUUID()
-  useSectionStore.getState().addSection({
+  const section = {
     id,
     label: 'Section',
     x: frame.x,
@@ -209,7 +210,9 @@ function createSectionFromSelectionOrCenter(): void {
     height: frame.height,
     color: SECTION_COLORS[0],
     createdAt: Date.now(),
-  })
+  }
+  useSectionStore.getState().addSection(section)
+  pushHistory({ kind: 'addSection', section })
   // 建立完要清掉多選(避免 Del 之類誤刪框內所有卡)
   if (selIds.size > 0) useSelectionStore.getState().clear()
   // 不主動進編輯 SectionEditor;label 雙擊或右鍵才開,避免每次建都跳 modal 干擾
