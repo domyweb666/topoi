@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { Minimap } from '../canvas/Minimap'
 import { SearchBar } from '../search/SearchBar'
+import { Toolbar } from './Toolbar'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
 import { clearAll, db, loadAll } from '../persistence/db'
@@ -103,6 +104,7 @@ export default function App() {
       <InfiniteCanvas />
       <Minimap />
       <SearchBar />
+      <Toolbar />
     </div>
   )
 }

@@ -36,6 +36,9 @@ type CardState = {
   // 移動卡片(只改 placement,不動卡片本體)
   movePlacement: (cardId: string, x: number, y: number) => void
 
+  // 改卡片大小(只改 placement.width/height,不動 x/y)
+  resizePlacement: (cardId: string, width: number, height: number) => void
+
   // 刪除卡片(連同 placement)
   removeCard: (id: string) => void
 }
@@ -74,6 +77,15 @@ export const useCardStore = create<CardState>((set) => ({
       if (!existing) return s
       const placements = new Map(s.placements)
       placements.set(cardId, { ...existing, x, y })
+      return { placements }
+    }),
+
+  resizePlacement: (cardId, width, height) =>
+    set((s) => {
+      const existing = s.placements.get(cardId)
+      if (!existing) return s
+      const placements = new Map(s.placements)
+      placements.set(cardId, { ...existing, width, height })
       return { placements }
     }),
 

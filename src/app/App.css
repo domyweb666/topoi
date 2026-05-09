@@ -26,15 +26,15 @@ body,
 
 .cardbox-link-handle {
   position: absolute;
+  top: 4px;
   right: 4px;
-  bottom: 4px;
   width: 20px;
   height: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #4a9eff;
+  background: #222;
   color: #fff;
   font-size: 13px;
   line-height: 1;
@@ -51,6 +51,40 @@ body,
   pointer-events: auto;
 }
 
+.cardbox-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms;
+  /* 視覺:右下角的小三角形 */
+  background: linear-gradient(135deg, transparent 50%, rgba(74, 158, 255, 0.6) 50%);
+  border-bottom-right-radius: 5px;
+}
+
+.cardbox-card:hover .cardbox-resize-handle {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cardbox-importance-dot {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.cardbox-card:hover .cardbox-importance-dot {
+  opacity: 1;
+}
+
 .cardbox-card-body {
   white-space: pre-wrap;
   word-break: break-word;
@@ -58,6 +92,39 @@ body,
 
 /* 不在 :active 用 grabbing,因為 :active 在 pointer capture 下行為不一致。
    實際 pan 時的 cursor 改由 InfiniteCanvas 用 inline style 控制(只在 isPanning 時) */
+
+.cardbox-toolbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 6px;
+  z-index: 100;
+}
+
+.cardbox-toolbar button {
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d0d4d8;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  user-select: none;
+  color: #333;
+}
+
+.cardbox-toolbar button:hover:not(:disabled) {
+  background: #fff;
+  border-color: #4a9eff;
+  color: #4a9eff;
+}
+
+.cardbox-toolbar button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 
 .cardbox-hud {
   position: absolute;

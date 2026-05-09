@@ -1,9 +1,26 @@
 import { memo, useMemo } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
+import type { CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useLinkDraft } from './linkDraft'
 import { useLinkSelection } from './linkSelection'
 import { useLinkStore } from './linkStore'
+
+// 從 placement 中心,沿 (towardX, towardY) 方向找到卡片矩形邊界上的點
+// 用來讓連線從卡片邊緣出發,不是從中心穿過去
+function rectBoundary(p: CardPlacement, towardX: number, towardY: number) {
+  const cx = p.x + p.width / 2
+  const cy = p.y + p.height / 2
+  const dx = towardX - cx
+  const dy = towardY - cy
+  if (dx === 0 && dy === 0) return { x: cx, y: cy }
+  const hw = p.width / 2
+  const hh = p.height / 2
+  const tx = dx === 0 ? Infinity : hw / Math.abs(dx)
+  const ty = dy === 0 ? Infinity : hh / Math.abs(dy)
+  const t = Math.min(tx, ty)
+  return { x: cx + dx * t, y: cy + dy * t }
+}
 
 interface Props {
   visibleCardIds: string[]
@@ -41,11 +58,14 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
       const from = placements.get(link.fromId)
       const to = placements.get(link.toId)
       if (!from || !to) return
-      const x1 = from.x + from.width / 2
-      const y1 = from.y + from.height / 2
-      const x2 = to.x + to.width / 2
-      const y2 = to.y + to.height / 2
-      out.push({ id: link.id, d: bezierPath(x1, y1, x2, y2) })
+      const fromCx = from.x + from.width / 2
+      const fromCy = from.y + from.height / 2
+      const toCx = to.x + to.width / 2
+      const toCy = to.y + to.height / 2
+      // 從來源卡邊緣朝目標中心,從目標卡邊緣朝來源中心
+      const s = rectBoundary(from, toCx, toCy)
+      const e = rectBoundary(to, fromCx, fromCy)
+      out.push({ id: link.id, d: bezierPath(s.x, s.y, e.x, e.y) })
     })
     return out
   }, [links, placements, visibleSet])
@@ -54,7 +74,9 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
     if (!draftFromId) return null
     const from = placements.get(draftFromId)
     if (!from) return null
-    return bezierPath(from.x + from.width / 2, from.y + from.height / 2, draftToX, draftToY)
+    // 拖線時從來源卡邊緣朝游標位置出發
+    const s = rectBoundary(from, draftToX, draftToY)
+    return bezierPath(s.x, s.y, draftToX, draftToY)
   }, [draftFromId, draftToX, draftToY, placements])
 
   const onLinkClick = (id: string) => (e: ReactMouseEvent<SVGElement>) => {

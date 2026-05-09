@@ -62,15 +62,10 @@ function ImportanceDot({ tier, count }: { tier: ImportanceTier; count: number })
       className="cardbox-importance-dot"
       title={`${count} 條連線`}
       style={{
-        position: 'absolute',
-        top: 6,
-        right: 6,
         width: size,
         height: size,
-        borderRadius: '50%',
         background: color,
         boxShadow: `0 0 ${size}px ${color}`,
-        pointerEvents: 'none',
       }}
     />
   )
@@ -81,6 +76,14 @@ function ImportanceDot({ tier, count }: { tier: ImportanceTier; count: number })
 function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacement }) {
   const dragRef = useRef<{ pointerId: number; lastX: number; lastY: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const resizeRef = useRef<{
+    pointerId: number
+    startClientX: number
+    startClientY: number
+    startW: number
+    startH: number
+  } | null>(null)
+  const [isResizing, setIsResizing] = useState(false)
   const isEditing = useEditingStore((s) => s.editingCardId === card.id)
   // 重要度:訂閱「自己這張卡」的連線數,只有自己 count 變才 re-render
   const linkCount = useLinkStore((s) => s.countByCardId.get(card.id) ?? 0)
@@ -129,6 +132,21 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     useEditingStore.getState().setEditing(card.id)
   }
 
+  // 右鍵 = 確認刪除卡片(連帶刪 link)。
+  // MVP 用原生 confirm,UI 樣式之後可再升級
+  const onContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const firstLine = card.md.split('\n')[0]?.trim() || '(空白卡)'
+    const preview = firstLine.length > 30 ? firstLine.slice(0, 30) + '…' : firstLine
+    if (!window.confirm(`刪除這張卡片?\n${preview}`)) return
+    if (useEditingStore.getState().editingCardId === card.id) {
+      useEditingStore.getState().setEditing(null)
+    }
+    useLinkStore.getState().removeLinksForCard(card.id)
+    useCardStore.getState().removeCard(card.id)
+  }
+
   // 拖線 handle pointerdown:啟動 link draft,座標暫設為來源卡中心
   // 後續 pointermove/up 由 InfiniteCanvas 全域監聽處理(用 elementFromPoint 找目標)
   const onLinkHandleDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -137,6 +155,45 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     const cx = placement.x + placement.width / 2
     const cy = placement.y + placement.height / 2
     useLinkDraft.getState().start(card.id, cx, cy)
+  }
+
+  // Resize handle:拖右下角同時改 width/height
+  const MIN_W = 140
+  const MIN_H = 80
+  const MAX_W = 1200
+  const MAX_H = 1200
+
+  const onResizeDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    resizeRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startW: placement.width,
+      startH: placement.height,
+    }
+    setIsResizing(true)
+  }
+
+  const onResizeMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const r = resizeRef.current
+    if (!r || r.pointerId !== e.pointerId) return
+    const zoom = useCameraStore.getState().zoom
+    const dx = (e.clientX - r.startClientX) / zoom
+    const dy = (e.clientY - r.startClientY) / zoom
+    const w = Math.max(MIN_W, Math.min(MAX_W, r.startW + dx))
+    const h = Math.max(MIN_H, Math.min(MAX_H, r.startH + dy))
+    useCardStore.getState().resizePlacement(card.id, w, h)
+  }
+
+  const onResizeUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!resizeRef.current) return
+    e.currentTarget.releasePointerCapture(e.pointerId)
+    resizeRef.current = null
+    setIsResizing(false)
   }
 
   return (
@@ -148,7 +205,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         top: placement.y,
         width: placement.width,
         height: placement.height,
-        zIndex: isEditing ? 2000 : isDragging ? 1000 : 0,
+        zIndex: isEditing ? 2000 : isDragging || isResizing ? 1000 : 0,
         cursor: isEditing ? 'text' : isDragging ? 'grabbing' : undefined,
         outline: isEditing ? '2px solid #4a9eff' : 'none',
         // 重要度視覺:連線越多 → 邊框越粗越橘、背景泛黃、有光暈、角落出現圓點
@@ -163,6 +220,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onDoubleClick={onDoubleClick}
+      onContextMenu={onContextMenu}
     >
       {isEditing ? (
         <CardEditor card={card} />
@@ -170,7 +228,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         <div className="cardbox-card-body">{card.md}</div>
       )}
       <ImportanceDot tier={tier} count={linkCount} />
-      {/* 拖線 handle:hover 卡片才出現,從這裡 pointerdown 開始拖線 */}
+      {/* 拖線 handle:左下,hover 卡片才出現 */}
       <div
         className="cardbox-link-handle"
         onPointerDown={onLinkHandleDown}
@@ -178,6 +236,15 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       >
         →
       </div>
+      {/* Resize handle:右下角,hover 卡片才出現 */}
+      <div
+        className="cardbox-resize-handle"
+        onPointerDown={onResizeDown}
+        onPointerMove={onResizeMove}
+        onPointerUp={onResizeUp}
+        onPointerCancel={onResizeUp}
+        title="拖曳改變卡片大小"
+      />
     </div>
   )
 }
