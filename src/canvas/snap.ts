@@ -1,7 +1,10 @@
-// 拖卡對齊邏輯。對齊「其他卡」的左/中/右 + 上/中/下 共 6 條線。
-// 給定當前 dragged box(已套用滑鼠 delta 的位置)+ 候選 others,
-// 算出最接近的對齊位置與要回送的 dx / dy 修正(讓 dragged 「貼」到對齊線)。
-// 同時回傳要顯示的紅色參考線(世界座標)。
+// 拖卡對齊邏輯。
+// 兩階段:
+// 1) 用「最近一條」決定要 snap 多少(deltaX / deltaY)
+// 2) 套上 delta 後,把 dragged 的 6 條線(left/centerX/right + top/centerY/bottom)
+//    跟 *所有* others 的對應線比對,完全重合的全部畫成 guide。
+//    這就是 Heptabase 那種「同時三線對齊」效果 — 等寬同列卡片會一次顯示
+//    左邊、中央、右邊三條紅線。
 
 export type Box = { x: number; y: number; width: number; height: number }
 
@@ -10,78 +13,108 @@ export type SnapGuide =
   | { axis: 'horizontal'; y: number; minX: number; maxX: number }
 
 export type SnapResult = {
-  // 修正後的 box 位置(只動 x/y)
   x: number
   y: number
   guides: SnapGuide[]
 }
 
-// threshold 是世界座標的容忍距離 — 以螢幕 6px 為基準在 caller 換算成 6 / zoom
+// 同一條對齊線(座標差 < EPS)就算重合
+const EPS = 0.5
+
 export function computeSnap(dragged: Box, others: Box[], threshold: number): SnapResult {
-  const draggedLines = {
-    left: dragged.x,
-    centerX: dragged.x + dragged.width / 2,
-    right: dragged.x + dragged.width,
-    top: dragged.y,
-    centerY: dragged.y + dragged.height / 2,
-    bottom: dragged.y + dragged.height,
+  if (others.length === 0) {
+    return { x: dragged.x, y: dragged.y, guides: [] }
   }
-  // 在所有 others 上收集候選對齊線
-  const verticalLines: { x: number; refMinY: number; refMaxY: number }[] = []
-  const horizontalLines: { y: number; refMinX: number; refMaxX: number }[] = []
+
+  // 收集 others 的所有 vertical / horizontal 線
+  const verticalLines: { x: number; minY: number; maxY: number }[] = []
+  const horizontalLines: { y: number; minX: number; maxX: number }[] = []
   for (const o of others) {
+    const ox2 = o.x + o.width
+    const oy2 = o.y + o.height
     verticalLines.push(
-      { x: o.x, refMinY: o.y, refMaxY: o.y + o.height },
-      { x: o.x + o.width / 2, refMinY: o.y, refMaxY: o.y + o.height },
-      { x: o.x + o.width, refMinY: o.y, refMaxY: o.y + o.height }
+      { x: o.x, minY: o.y, maxY: oy2 },
+      { x: o.x + o.width / 2, minY: o.y, maxY: oy2 },
+      { x: ox2, minY: o.y, maxY: oy2 }
     )
     horizontalLines.push(
-      { y: o.y, refMinX: o.x, refMaxX: o.x + o.width },
-      { y: o.y + o.height / 2, refMinX: o.x, refMaxX: o.x + o.width },
-      { y: o.y + o.height, refMinX: o.x, refMaxX: o.x + o.width }
+      { y: o.y, minX: o.x, maxX: ox2 },
+      { y: o.y + o.height / 2, minX: o.x, maxX: ox2 },
+      { y: oy2, minX: o.x, maxX: ox2 }
     )
   }
 
-  // 找 vertical:dragged 的 left/centerX/right 跟任何 other 的 vertical line 距離在 threshold 內
-  let bestX: { delta: number; line: number; ref: { refMinY: number; refMaxY: number } } | null = null
-  for (const dragLineKey of ['left', 'centerX', 'right'] as const) {
-    const dragX = draggedLines[dragLineKey]
+  // 階段 1:找最佳 deltaX、deltaY(只看絕對值最小的那條,決定吸附力道)
+  const dragLeft = dragged.x
+  const dragCenterX = dragged.x + dragged.width / 2
+  const dragRight = dragged.x + dragged.width
+  const dragTop = dragged.y
+  const dragCenterY = dragged.y + dragged.height / 2
+  const dragBottom = dragged.y + dragged.height
+
+  let bestDx: number | null = null
+  for (const dx of [dragLeft, dragCenterX, dragRight]) {
     for (const v of verticalLines) {
-      const delta = v.x - dragX
+      const delta = v.x - dx
       if (Math.abs(delta) <= threshold) {
-        if (bestX === null || Math.abs(delta) < Math.abs(bestX.delta)) {
-          bestX = { delta, line: v.x, ref: { refMinY: v.refMinY, refMaxY: v.refMaxY } }
-        }
+        if (bestDx === null || Math.abs(delta) < Math.abs(bestDx)) bestDx = delta
       }
     }
   }
-
-  let bestY: { delta: number; line: number; ref: { refMinX: number; refMaxX: number } } | null = null
-  for (const dragLineKey of ['top', 'centerY', 'bottom'] as const) {
-    const dragY = draggedLines[dragLineKey]
+  let bestDy: number | null = null
+  for (const dy of [dragTop, dragCenterY, dragBottom]) {
     for (const h of horizontalLines) {
-      const delta = h.y - dragY
+      const delta = h.y - dy
       if (Math.abs(delta) <= threshold) {
-        if (bestY === null || Math.abs(delta) < Math.abs(bestY.delta)) {
-          bestY = { delta, line: h.y, ref: { refMinX: h.refMinX, refMaxX: h.refMaxX } }
+        if (bestDy === null || Math.abs(delta) < Math.abs(bestDy)) bestDy = delta
+      }
+    }
+  }
+
+  const snapDx = bestDx ?? 0
+  const snapDy = bestDy ?? 0
+  const finalX = dragged.x + snapDx
+  const finalY = dragged.y + snapDy
+
+  // 階段 2:套上 delta 後,把 dragged 的 6 條線跟所有 others 的對應線比對,
+  // EPS 內重合就加進 guides。同一條 vertical x 出現多次只保留一筆。
+  const guides: SnapGuide[] = []
+
+  if (bestDx !== null) {
+    const draggedXs = [finalX, finalX + dragged.width / 2, finalX + dragged.width]
+    const matchedX = new Set<number>()
+    for (const dx of draggedXs) {
+      for (const v of verticalLines) {
+        if (Math.abs(v.x - dx) < EPS) {
+          // 取整避免浮點誤差讓兩條本該疊的線分開
+          const key = Math.round(v.x * 100)
+          if (matchedX.has(key)) continue
+          matchedX.add(key)
+          // 線的範圍:涵蓋 dragged 與 ref 的合集
+          const minY = Math.min(finalY, v.minY)
+          const maxY = Math.max(finalY + dragged.height, v.maxY)
+          guides.push({ axis: 'vertical', x: v.x, minY, maxY })
         }
       }
     }
   }
 
-  const x = bestX !== null ? dragged.x + bestX.delta : dragged.x
-  const y = bestY !== null ? dragged.y + bestY.delta : dragged.y
-  const guides: SnapGuide[] = []
-  if (bestX !== null) {
-    // 線涵蓋 dragged 與 ref box 的 y 範圍合集,看起來像 Heptabase 那種跨兩個 box 的長線
-    const minY = Math.min(y, bestX.ref.refMinY)
-    const maxY = Math.max(y + dragged.height, bestX.ref.refMaxY)
-    guides.push({ axis: 'vertical', x: bestX.line, minY, maxY })
+  if (bestDy !== null) {
+    const draggedYs = [finalY, finalY + dragged.height / 2, finalY + dragged.height]
+    const matchedY = new Set<number>()
+    for (const dy of draggedYs) {
+      for (const h of horizontalLines) {
+        if (Math.abs(h.y - dy) < EPS) {
+          const key = Math.round(h.y * 100)
+          if (matchedY.has(key)) continue
+          matchedY.add(key)
+          const minX = Math.min(finalX, h.minX)
+          const maxX = Math.max(finalX + dragged.width, h.maxX)
+          guides.push({ axis: 'horizontal', y: h.y, minX, maxX })
+        }
+      }
+    }
   }
-  if (bestY !== null) {
-    const minX = Math.min(x, bestY.ref.refMinX)
-    const maxX = Math.max(x + dragged.width, bestY.ref.refMaxX)
-    guides.push({ axis: 'horizontal', y: bestY.line, minX, maxX })
-  }
-  return { x, y, guides }
+
+  return { x: finalX, y: finalY, guides }
 }
