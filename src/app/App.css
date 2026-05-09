@@ -672,6 +672,112 @@ body,
   text-align: center;
 }
 
+/* 右側 sidebar(階段 6 chunk A3) */
+.cardbox-sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: #ffffff;
+  border-left: 0.5px solid #e8e8ed;
+  box-shadow: -2px 0 8px rgba(15, 15, 30, 0.04);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  color: #3a3a45;
+}
+
+.cardbox-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 0.5px solid #e8e8ed;
+  font-weight: 500;
+  font-size: 13px;
+  color: #0f0f17;
+  user-select: none;
+}
+
+.cardbox-sidebar-close {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  color: #5b5b6b;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cardbox-sidebar-close:hover {
+  background: #f4f4f6;
+  color: #0f0f17;
+}
+
+.cardbox-sidebar-section {
+  padding: 12px 14px;
+  border-bottom: 0.5px solid #f0f0f3;
+}
+
+.cardbox-sidebar-section h3 {
+  margin: 0 0 6px 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: #9b9bab;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.cardbox-sidebar-empty {
+  padding: 16px 14px;
+  font-size: 12px;
+  color: #9b9bab;
+  text-align: center;
+}
+
+.cardbox-sidebar-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  margin: 1px 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #3a3a45;
+}
+
+.cardbox-sidebar-item:hover {
+  background: #f4f0ff;
+  color: #0f0f17;
+}
+
+.cardbox-sidebar-item-title {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardbox-sidebar-item-meta {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 11px;
+  color: #9b9bab;
+  flex-shrink: 0;
+}
+
 .cardbox-minimap {
   position: absolute;
   bottom: 12px;

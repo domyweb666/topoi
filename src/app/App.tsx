@@ -4,6 +4,8 @@ import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { Minimap } from '../canvas/Minimap'
 import { SearchBar } from '../search/SearchBar'
 import { Toolbar } from './Toolbar'
+import { RightSidebar } from './RightSidebar'
+import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
 import { clearAll, db, loadAll } from '../persistence/db'
@@ -77,9 +79,19 @@ export default function App() {
     }
     window.addEventListener('beforeunload', onBeforeUnload)
 
+    // Ctrl+\ 切換右側 sidebar(階段 6 chunk A3)
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
+        e.preventDefault()
+        useUiStore.getState().toggleSidebar()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+
     return () => {
       mounted = false
       window.removeEventListener('beforeunload', onBeforeUnload)
+      window.removeEventListener('keydown', onKey)
     }
   }, [])
 
@@ -107,6 +119,7 @@ export default function App() {
       <SearchBar />
       <Toolbar />
       <CardContextMenu />
+      <RightSidebar />
     </div>
   )
 }

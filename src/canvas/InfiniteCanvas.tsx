@@ -5,6 +5,7 @@ import { useCardStore } from '../store/cardStore'
 import type { Card, CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
+import { useUiStore } from '../store/uiStore'
 import { queryBounds } from '../store/spatialIndex'
 import { CardView } from '../card/CardView'
 import { LinkRenderer } from '../link/LinkRenderer'
@@ -17,6 +18,10 @@ import { useGestures } from './useGestures'
 
 // LOD 閾值:卡片螢幕寬 < 此值改走 Canvas 2D。見 DECISIONS.md 2026-05-09
 const LOD_DOM_THRESHOLD_PX = 60
+
+// 右側 sidebar 寬度,開啟時要從可見邊界扣掉這麼多 px
+// 為什麼在這裡 hardcode 而不從 RightSidebar export:避免 InfiniteCanvas → app/ 的反向依賴
+const SIDEBAR_WIDTH = 320
 
 const NEW_CARD_WIDTH = 240
 const NEW_CARD_HEIGHT = 140
@@ -227,7 +232,10 @@ export function InfiniteCanvas() {
   }
 
   // 視口內卡片 ID(rbush 查詢,O(log n + k))
-  const visibleIds = size.w > 0 ? queryBounds(getVisibleBounds(cam, size.w, size.h)) : []
+  // sidebar 開啟時可見寬度扣掉 sidebar 寬度(避免遮在 sidebar 底下的卡也被多渲染)
+  const sidebarOpen = useUiStore((s) => s.sidebarOpen)
+  const effectiveW = sidebarOpen ? Math.max(0, size.w - SIDEBAR_WIDTH) : size.w
+  const visibleIds = effectiveW > 0 ? queryBounds(getVisibleBounds(cam, effectiveW, size.h)) : []
 
   // LOD:DOM tier 是疊加層,Canvas 永遠畫全部
   // 螢幕寬 ≥ 閾值的卡片才在 DOM 多渲染一份(可編輯、可互動)
