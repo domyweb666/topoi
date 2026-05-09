@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
+import { Minimap } from '../canvas/Minimap'
 import { SearchBar } from '../search/SearchBar'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
@@ -96,6 +97,7 @@ export default function App() {
   return (
     <div id="cardbox-canvas-root">
       <InfiniteCanvas />
+      <Minimap />
       <SearchBar />
     </div>
   )

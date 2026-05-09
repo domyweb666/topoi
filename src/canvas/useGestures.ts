@@ -49,8 +49,15 @@ export function useGestures(target: HTMLElement | null) {
       if (!isLeft && !isMiddle) return
       if (isLeft) {
         const t = e.target as Element | null
-        // 卡片或 link 的點擊由它們自己接,不觸發平移
-        if (t?.closest('[data-card]') || t?.closest('[data-link]')) return
+        // 卡片、link、HUD 內的 button(時光機等)的點擊由它們自己接,不觸發平移
+        // 不擋下來會被 setPointerCapture 把後續 pointerup 吃掉,button onClick 不會觸發
+        if (
+          t?.closest('[data-card]') ||
+          t?.closest('[data-link]') ||
+          t?.closest('button')
+        ) {
+          return
+        }
       }
       // 阻止瀏覽器中鍵 auto-scroll 預設行為
       if (isMiddle) e.preventDefault()

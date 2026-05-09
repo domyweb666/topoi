@@ -74,6 +74,7 @@ body,
   pointer-events: none;
 }
 
+
 .cardbox-searchbar {
   position: absolute;
   top: 12px;
@@ -148,3 +149,20 @@ body,
   font-size: 13px;
   text-align: center;
 }
+
+.cardbox-minimap {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #d0d4d8;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  z-index: 50;
+}
+
+.cardbox-minimap:hover {
+  border-color: #4a9eff;
+}
+
