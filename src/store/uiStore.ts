@@ -10,19 +10,24 @@ type UiState = {
   sidebarOpen: boolean
   sidebarTab: SidebarTab
   selectedTag: string | null
+  // 批次 D:askAi modal 開啟狀態。值 = 源卡 id;null = 關閉
+  askAiCardId: string | null
   toggleSidebar: () => void
   setSidebarOpen: (v: boolean) => void
   setSidebarTab: (t: SidebarTab) => void
   setSelectedTag: (t: string | null) => void
+  setAskAiCardId: (id: string | null) => void
 }
 
 export const useUiStore = create<UiState>((set) => ({
   sidebarOpen: false,
   sidebarTab: 'backlinks',
   selectedTag: null,
+  askAiCardId: null,
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarOpen: (v) => set({ sidebarOpen: v }),
   setSidebarTab: (t) => set({ sidebarTab: t }),
+  setAskAiCardId: (id) => set({ askAiCardId: id }),
   // 點 tag chip 時:同時設定 tag、強制切到 Tags 分頁、開 sidebar
   setSelectedTag: (t) =>
     set((s) => {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AskAiModal } from '../ai/AskAiModal'
 import { CardContextMenu } from '../card/CardContextMenu'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { Minimap } from '../canvas/Minimap'
@@ -126,6 +127,7 @@ export default function App() {
       <Toolbar />
       <CardContextMenu />
       <RightSidebar />
+      <AskAiModal />
     </div>
   )
 }

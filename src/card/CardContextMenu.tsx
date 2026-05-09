@@ -8,6 +8,8 @@ import {
   exportSingleCardAsMarkdown,
 } from '../persistence/export'
 import { useCardContextMenu } from './cardContextMenuStore'
+import { useUiStore } from '../store/uiStore'
+import { isAiAvailable, AI_UNAVAILABLE_HINT } from '../ai/claudeBridge'
 
 // 單一全域選單(放在 App 裡 mount 一次)
 // 點空白 / Esc / 點選項都會關
@@ -57,6 +59,12 @@ export function CardContextMenu() {
   const onExportPng = () => safeFire(() => exportCardsAsPng([cardId]))
   const onExportPdf = () => safeFire(() => exportCardsAsPdf([cardId]))
   const onExportMd = () => safeFire(() => exportSingleCardAsMarkdown(card))
+  const aiOk = isAiAvailable()
+  const onAskAi = () => {
+    if (!aiOk) return
+    close()
+    useUiStore.getState().setAskAiCardId(cardId)
+  }
 
   const onDelete = () => {
     const firstLine = card.md.split('\n')[0]?.trim() || '(空白卡)'
@@ -83,6 +91,17 @@ export function CardContextMenu() {
       style={{ left: safeX, top: safeY }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      <button
+        type="button"
+        onClick={onAskAi}
+        disabled={!aiOk}
+        title={aiOk ? '送出問題,把回答存成新卡並連回此卡' : AI_UNAVAILABLE_HINT}
+        data-ai-button="ask"
+      >
+        <span className="icon">✨</span>
+        <span className="label">問 AI…</span>
+      </button>
+      <div className="cardbox-context-menu-divider" />
       <button type="button" onClick={onExportMd}>
         <span className="icon">📥</span>
         <span className="label">匯出為 .md</span>
