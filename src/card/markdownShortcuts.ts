@@ -6,7 +6,7 @@ import {
   Text,
   Transforms,
 } from 'slate'
-import type { CardboxBlockType } from './markdown'
+import type { CardboxBlockType, CustomText } from './markdown'
 
 // 區塊 shortcut:行首 prefix + 空白 → 換成對應區塊類型
 const BLOCK_SHORTCUTS: Record<string, CardboxBlockType> = {
@@ -76,12 +76,17 @@ function tryApplyInlineMark(editor: Editor): boolean {
     anchor: { path: [...blockPath, 0], offset: found.start },
     focus: { path: [...blockPath, 0], offset: found.end },
   }
-  // 選取 markers + 內文 → 刪掉 → 插入有 mark 的純文字
+  // 選取 markers + 內文 → 刪掉 → 直接 insertNodes 一個帶 mark 的 text node
+  // 為什麼不用 Transforms.insertText + addMark:Slate 0.124 的 insertText 會繼承
+  // 當前 selection leaf 的 marks(此時為空 paragraph 的空 text leaf,沒 mark),
+  // 不會用 editor.marks pending 狀態。直接 insertNodes 才能可靠帶 mark
   Transforms.select(editor, range)
   Transforms.delete(editor)
-  Editor.addMark(editor, found.mark, true)
-  Transforms.insertText(editor, found.innerText)
-  Editor.removeMark(editor, found.mark)
+  const markObj: Partial<CustomText> = { [found.mark]: true }
+  Transforms.insertNodes(editor, { text: found.innerText, ...markObj })
+  // insertNodes 後游標會落在新 text 後,再 insert 一個空 text(沒 mark)讓繼續輸入
+  // 不會繼承 highlight。否則繼續打字會一直黃底
+  Transforms.insertNodes(editor, { text: '' })
   return true
 }
 
@@ -126,7 +131,9 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
           )
           return
         }
-        // todo:`- [ ]` / `- [x]` 開頭 → todo-item
+        // todo:從 paragraph 一次打 `- [ ] ` 走這邊,但實際使用者體驗 `-`+空白會
+        // 先被 BLOCK_SHORTCUTS 攔截變成 list-item。所以再處理「list-item 內行首
+        // `[ ]` 或 `[x]` + 空白」的升級路徑(下方 inListItem 區塊處理)
         const todoMatch = /^- \[( |x|X)\]$/.exec(beforeText)
         if (inParagraph && todoMatch) {
           Transforms.select(editor, range)
@@ -137,6 +144,24 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
               type: 'todo-item',
               indent: 0,
               checked: todoMatch[1].toLowerCase() === 'x',
+            },
+            { match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n) },
+          )
+          return
+        }
+        // 升級路徑:已在 list-item,行首打 `[ ]` 或 `[x]` + 空白 → todo
+        // 這條 catch 使用者打 `- [ ] ` 中段被 list-item shortcut 搶走後的情境
+        const inListItem = SlateElement.isElement(block) && block.type === 'list-item'
+        const upgradeMatch = /^\[( |x|X)\]$/.exec(beforeText)
+        if (inListItem && upgradeMatch) {
+          Transforms.select(editor, range)
+          Transforms.delete(editor)
+          Transforms.setNodes(
+            editor,
+            {
+              type: 'todo-item',
+              indent: 0,
+              checked: upgradeMatch[1].toLowerCase() === 'x',
             },
             { match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n) },
           )

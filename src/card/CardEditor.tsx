@@ -356,6 +356,11 @@ function DraggableBlock({
     dragRef.current = null
   }
 
+  // inline element(card-ref)不能用 div wrap,會破壞 <p><div> HTML 規則
+  // 也沒必要拖曳(只有頂層 block reorder)
+  if (!draggable) {
+    return <>{children}</>
+  }
   return (
     <div
       ref={wrapRef}

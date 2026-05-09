@@ -132,7 +132,35 @@
 - [x] A3 反向連結 Sidebar(右側 320px,Ctrl+\\ 切換,InfiniteCanvas 視口寬扣 sidebar)
 - [x] A4 Tag chip + 自動偵測(extractTags + LRU 50,fence code block 排除)
 
-批次 B / C / D 待開工。
+批次 B — Markdown 解析(完成):
+
+- [x] B0 拆 markdown.ts → markdown/{types,parser,serializer,cache,index}.ts
+  + 後續再加 numbered.ts / table.ts / wikilinks.ts(對齊 §2.1 400 行上限)
+- [x] B1 Numbered list(`1. ` 自動編號,序號渲染時重算,共用 indent / Tab)
+- [x] B2 Todo list(`- [ ] ` 觸發,checkbox 即時切 checked、F5 仍勾)
+  + 升級路徑:list-item 內行首打 `[ ]` + 空白也升 todo
+  (因為 `-`+空白 會先被 BLOCK_SHORTCUTS 攔截變成 list-item)
+- [x] B3 Table (GFM) — **退化方案**:Slate 巢狀 cell 在 IME / selection 邊界
+  太多坑(§5.2 又禁止改 ime.ts),改成 void block + 內容存 raw md + 雙擊 textarea。
+  仍能正確 round-trip。
+- [x] B4 Highlight `==xxx==` inline mark
+  + 修了既有 `addMark + insertText` 不繼承 mark 的 bug(改用 insertNodes 直接帶 mark)
+- [x] B5 內嵌卡片連結 `[[id]]`
+  - inline void node 'card-ref',紫色 chip,顯示目標卡 md 第一行 + 截 20 字
+  - 編輯器打 `[[` 觸發 CardRefMenu(重用 searchFulltext,空 query 列最近編輯)
+  - 點 chip → panToWorld + 進編輯
+  - linkStore 加 'wikilink' type + replaceWikilinks(fromId, toIds) diff
+  - save 流程同步抓 [[id]] 寫進 linkStore(過濾自身 / 不存在卡)
+
+批次 B 驗收(`e2e/batch-b.spec.ts`,5/5 全綠;既有 16/16 全綠;total 21/21)
+- [x] `npm run build` 通過
+- [x] B1 `1. ` 自動編號
+- [x] B2 todo 勾選 F5 仍勾
+- [x] B3 slash → Table 3×3 出現
+- [x] B4 `==重點==` 黃底 mark
+- [x] B5 `[[` 跳搜尋,選一張卡 → 紫 chip 點跳轉
+
+批次 C / D 待開工。
 
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
