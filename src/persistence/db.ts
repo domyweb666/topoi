@@ -58,32 +58,55 @@ class CardboxDB extends Dexie {
 
 export const db = new CardboxDB()
 
+// 共存資料層工廠(批次 D)。
+// 偵測 __TAURI_INTERNALS__ → fsAdapter(寫純檔到 $APPDATA/cardbox/)
+// 否則 → dexieAdapter(IndexedDB,web 版)
+//
+// 為什麼把切換邏輯放在 db.ts:
+// 既有大量檔案 import 'persistence/db' 抓 loadAll/clearAll/db,
+// 改 import path 太 invasive,改成 db.ts 對外仍同名 export,內部分流。
+
+import type { StorageAdapter } from './storageAdapter'
+import { dexieAdapter } from './dexieAdapter'
+
+export function isTauriRuntime(): boolean {
+  if (typeof window === 'undefined') return false
+  return Boolean((window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__)
+}
+
+let adapterPromise: Promise<StorageAdapter> | null = null
+export function getStorageAdapter(): Promise<StorageAdapter> {
+  if (adapterPromise) return adapterPromise
+  adapterPromise = (async () => {
+    if (isTauriRuntime()) {
+      // dynamic import 確保 web build 不需要 plugin-fs runtime(它會嘗試呼叫 IPC)
+      const [{ fsAdapter }, { maybeMigrateDexieToFs }] = await Promise.all([
+        import('./fsAdapter'),
+        import('./migrate'),
+      ])
+      try {
+        await maybeMigrateDexieToFs()
+      } catch (err) {
+        console.error('[db] migrate 失敗,改用 fsAdapter 空白起步', err)
+      }
+      return fsAdapter
+    }
+    return dexieAdapter
+  })()
+  return adapterPromise
+}
+
 export async function loadAll(): Promise<{
   cards: Card[]
   placements: CardPlacement[]
   links: Link[]
   sections: Section[]
 }> {
-  const [cards, placements, links, sections] = await Promise.all([
-    db.cards.toArray(),
-    db.placements.toArray(),
-    db.links.toArray(),
-    db.sections.toArray(),
-  ])
-  return { cards, placements, links, sections }
+  const a = await getStorageAdapter()
+  return a.loadAll()
 }
 
 export async function clearAll(): Promise<void> {
-  // 超過 5 個 table 要用陣列簽名
-  await db.transaction(
-    'rw',
-    [db.cards, db.placements, db.links, db.embeddings, db.sections],
-    async () => {
-      await db.cards.clear()
-      await db.placements.clear()
-      await db.links.clear()
-      await db.embeddings.clear()
-      await db.sections.clear()
-    },
-  )
+  const a = await getStorageAdapter()
+  await a.clearAll()
 }

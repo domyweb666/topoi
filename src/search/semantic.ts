@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Card } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
-import { db } from '../persistence/db'
+import { getStorageAdapter } from '../persistence/db'
 import type { EmbeddingRow } from '../persistence/db'
 
 // 模型:Xenova/multilingual-e5-small。多語言、384 維、~110MB
@@ -47,7 +47,8 @@ function hashStr(s: string): string {
 const cache = new Map<string, EmbeddingRow>()
 
 export async function loadEmbeddingCache(): Promise<void> {
-  const rows = await db.embeddings.toArray()
+  const adapter = await getStorageAdapter()
+  const rows = await adapter.loadEmbeddings()
   for (const r of rows) cache.set(r.cardId, r)
   useSemanticStatus.getState().setEmbeddedCount(cache.size)
 }
@@ -104,7 +105,8 @@ async function embedAndStore(card: Card): Promise<void> {
     generatedAt: Date.now(),
   }
   cache.set(card.id, row)
-  await db.embeddings.put(row)
+  const adapter = await getStorageAdapter()
+  await adapter.saveEmbeddings([row], [])
 }
 
 // 找下一張需要(重新)embed 的卡:沒有 cache 或 mdHash 對不上
@@ -175,7 +177,7 @@ useCardStore.subscribe((state) => {
   })
   if (toDelete.length === 0) return
   for (const id of toDelete) cache.delete(id)
-  void db.embeddings.bulkDelete(toDelete)
+  void getStorageAdapter().then((a) => a.saveEmbeddings([], toDelete))
   useSemanticStatus.getState().setEmbeddedCount(cache.size)
 })
 

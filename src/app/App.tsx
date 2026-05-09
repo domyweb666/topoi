@@ -9,18 +9,17 @@ import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
 import { useSectionStore } from '../section/sectionStore'
-import { clearAll, db, loadAll } from '../persistence/db'
+import { clearAll, getStorageAdapter, loadAll } from '../persistence/db'
 import { flushNow, startAutosave } from '../persistence/autosave'
 import { loadEmbeddingCache } from '../search/semantic'
 import { generateFakeData, generateWelcomeData } from './fakeData'
 
-// seed 完直接寫進 DB,讓 startAutosave 的 baseline 一致
+// seed 完直接寫進儲存,讓 startAutosave 的 baseline 一致
 async function seedIntoDb(data: ReturnType<typeof generateWelcomeData>) {
-  await db.transaction('rw', db.cards, db.placements, db.links, async () => {
-    await db.cards.bulkPut(data.cards)
-    await db.placements.bulkPut(data.placements)
-    if (data.links.length) await db.links.bulkPut(data.links)
-  })
+  const adapter = await getStorageAdapter()
+  await adapter.saveCards(data.cards, [])
+  await adapter.savePlacements(data.placements, [])
+  if (data.links.length) await adapter.saveLinks(data.links, [])
 }
 
 function hydrateAll(data: {

@@ -4,7 +4,7 @@ import type { Link } from '../link/linkStore'
 import { useLinkStore } from '../link/linkStore'
 import type { Section } from '../section/sectionStore'
 import { useSectionStore } from '../section/sectionStore'
-import { db } from './db'
+import { getStorageAdapter } from './db'
 
 const SAVE_DEBOUNCE_MS = 1000
 
@@ -115,23 +115,12 @@ async function flush(): Promise<void> {
   }
 
   try {
-    await db.transaction(
-      'rw',
-      db.cards,
-      db.placements,
-      db.links,
-      db.sections,
-      async () => {
-        if (cardsToWrite.length) await db.cards.bulkPut(cardsToWrite)
-        if (placementsToWrite.length) await db.placements.bulkPut(placementsToWrite)
-        if (linksToWrite.length) await db.links.bulkPut(linksToWrite)
-        if (sectionsToWrite.length) await db.sections.bulkPut(sectionsToWrite)
-        if (cardsToDelete.length) await db.cards.bulkDelete(cardsToDelete)
-        if (placementsToDelete.length) await db.placements.bulkDelete(placementsToDelete)
-        if (linksToDelete.length) await db.links.bulkDelete(linksToDelete)
-        if (sectionsToDelete.length) await db.sections.bulkDelete(sectionsToDelete)
-      },
-    )
+    // 透過 adapter 統一處理(web=Dexie / Tauri=fs);adapter 各自決定事務性語意
+    const adapter = await getStorageAdapter()
+    await adapter.saveCards(cardsToWrite, cardsToDelete)
+    await adapter.savePlacements(placementsToWrite, placementsToDelete)
+    await adapter.saveLinks(linksToWrite, linksToDelete)
+    await adapter.saveSections(sectionsToWrite, sectionsToDelete)
     lastSavedCards = cardState.cards
     lastSavedPlacements = cardState.placements
     lastSavedLinks = linkState.links
