@@ -12,7 +12,9 @@
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",
     "dexie": "^4.4.2",
+    "html-to-image": "^1.11.13",
     "immer": "^11.1.7",
+    "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
     "minisearch": "^7.2.0",
     "rbush": "^4.0.1",

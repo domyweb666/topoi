@@ -43,24 +43,9 @@ export function useGestures(target: HTMLElement | null) {
     let lastY = 0
 
     const onPointerDown = (e: PointerEvent) => {
-      // 左鍵在空白處 = 平移;中鍵任何位置 = 平移(穿透卡片);其餘忽略
-      const isLeft = e.button === 0
+      // Heptabase 風:中鍵 = 平移;左鍵不平移(空白左鍵 = 框選由 InfiniteCanvas 接)
       const isMiddle = e.button === 1
-      if (!isLeft && !isMiddle) return
-      if (isLeft) {
-        // Shift + 左鍵 = 框選,讓 InfiniteCanvas 接,不啟動平移
-        if (e.shiftKey) return
-        const t = e.target as Element | null
-        // 卡片、link、HUD 內的 button(時光機等)的點擊由它們自己接,不觸發平移
-        // 不擋下來會被 setPointerCapture 把後續 pointerup 吃掉,button onClick 不會觸發
-        if (
-          t?.closest('[data-card]') ||
-          t?.closest('[data-link]') ||
-          t?.closest('button')
-        ) {
-          return
-        }
-      }
+      if (!isMiddle) return
       // 阻止瀏覽器中鍵 auto-scroll 預設行為
       if (isMiddle) e.preventDefault()
       dragging = true

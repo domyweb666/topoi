@@ -172,34 +172,20 @@ export function InfiniteCanvas() {
     startY: number
   } | null>(null)
 
-  // 點空白:依修飾鍵切流程
-  // - Shift + 拖 = 框選
-  // - 普通(沒 shift) = 取消編輯 / link selection / 多選
-  // 注意:link 與 card 的 click 已 stopPropagation,這裡只接到真正空白的 pointerdown
+  // 左鍵點空白 = 開始框選(像 Heptabase)
+  // 框選結束時若沒移動(只是點一下)則當作「清空所有狀態」
+  // 平移走中鍵(useGestures 處理)
   const onPointerDownEmpty = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
     const t = e.target as HTMLElement | null
     if (t?.closest('[data-card]') || t?.closest('[data-link]')) return
 
-    if (e.shiftKey && e.button === 0) {
-      const rect = e.currentTarget.getBoundingClientRect()
-      const sx = e.clientX - rect.left
-      const sy = e.clientY - rect.top
-      boxRef.current = { pointerId: e.pointerId, startX: sx, startY: sy }
-      setBoxRect({ x: sx, y: sy, w: 0, h: 0 })
-      e.currentTarget.setPointerCapture(e.pointerId)
-      return
-    }
-
-    // 普通點空白:清狀態
-    if (useEditingStore.getState().editingCardId !== null) {
-      useEditingStore.getState().setEditing(null)
-    }
-    if (useLinkSelection.getState().selectedLinkId !== null) {
-      useLinkSelection.getState().select(null)
-    }
-    if (useSelectionStore.getState().selectedIds.size > 0) {
-      useSelectionStore.getState().clear()
-    }
+    const rect = e.currentTarget.getBoundingClientRect()
+    const sx = e.clientX - rect.left
+    const sy = e.clientY - rect.top
+    boxRef.current = { pointerId: e.pointerId, startX: sx, startY: sy }
+    setBoxRect({ x: sx, y: sy, w: 0, h: 0 })
+    e.currentTarget.setPointerCapture(e.pointerId)
   }
 
   const onContainerPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -224,6 +210,17 @@ export function InfiniteCanvas() {
       const br = screenToWorld(boxRect.x + boxRect.w, boxRect.y + boxRect.h, cam)
       const ids = queryBounds({ minX: tl.x, minY: tl.y, maxX: br.x, maxY: br.y })
       useSelectionStore.getState().set(ids)
+    } else {
+      // 沒拖出框 → 視為單純點空白,清狀態
+      if (useEditingStore.getState().editingCardId !== null) {
+        useEditingStore.getState().setEditing(null)
+      }
+      if (useLinkSelection.getState().selectedLinkId !== null) {
+        useLinkSelection.getState().select(null)
+      }
+      if (useSelectionStore.getState().selectedIds.size > 0) {
+        useSelectionStore.getState().clear()
+      }
     }
     boxRef.current = null
     setBoxRect(null)

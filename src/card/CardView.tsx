@@ -7,6 +7,7 @@ import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useLinkStore } from '../link/linkStore'
+import { useCardContextMenu } from './cardContextMenuStore'
 
 // Slate 編輯器 lazy load:第一次有人雙擊卡進編輯才下載
 // (主 bundle 不背 Slate 的 100KB+,進入編輯時 Suspense fallback 顯示靜態內容)
@@ -23,6 +24,7 @@ function importanceTier(linkCount: number): ImportanceTier {
   return 'high'
 }
 
+// 極簡現代雙層陰影(Linear Modern)
 const STANDARD_SHADOW =
   '0 1px 2px rgba(15, 15, 30, 0.04), 0 8px 24px -12px rgba(15, 15, 30, 0.08)'
 
@@ -35,7 +37,7 @@ function importanceStyle(tier: ImportanceTier) {
     case 'mid': // 3-5 條
       return { boxShadow: STANDARD_SHADOW, borderColor: '#5d5d6c', borderWidth: '2.5px' }
     case 'high': // 6+ 條
-      return { boxShadow: STANDARD_SHADOW, borderColor: '#0f0f17', borderWidth: '4px' }
+      return { boxShadow: STANDARD_SHADOW, borderColor: '#0f0f17', borderWidth: '3px' }
   }
 }
 
@@ -125,19 +127,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     useEditingStore.getState().setEditing(card.id)
   }
 
-  // 右鍵 = 確認刪除卡片(連帶刪 link)。
-  // MVP 用原生 confirm,UI 樣式之後可再升級
+  // 右鍵 = 開自訂選單(刪除 / 匯出 PNG / PDF / .md)
   const onContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
     e.preventDefault()
     e.stopPropagation()
-    const firstLine = card.md.split('\n')[0]?.trim() || '(空白卡)'
-    const preview = firstLine.length > 30 ? firstLine.slice(0, 30) + '…' : firstLine
-    if (!window.confirm(`刪除這張卡片?\n${preview}`)) return
-    if (useEditingStore.getState().editingCardId === card.id) {
-      useEditingStore.getState().setEditing(null)
-    }
-    useLinkStore.getState().removeLinksForCard(card.id)
-    useCardStore.getState().removeCard(card.id)
+    useCardContextMenu.getState().open(card.id, e.clientX, e.clientY)
   }
 
   // 拖線 handle pointerdown:啟動 link draft,座標暫設為來源卡中心
@@ -201,12 +195,12 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         zIndex: isEditing ? 2000 : isDragging || isResizing ? 1000 : 0,
         cursor: isEditing ? 'text' : isDragging ? 'grabbing' : undefined,
         outline: isEditing
-          ? '2px solid #4a9eff'
+          ? '2px solid #7c5cff'
           : isSelected
-            ? '2px dashed #4a9eff'
+            ? '2px dashed #7c5cff'
             : 'none',
         outlineOffset: isSelected && !isEditing ? '2px' : undefined,
-        // 重要度只在外框反映:連線越多越深越粗
+        // 重要度只反映在外框:連線越多越深越粗
         boxShadow: importance.boxShadow,
         borderColor: importance.borderColor,
         borderWidth: importance.borderWidth,

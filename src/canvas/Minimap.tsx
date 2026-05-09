@@ -95,9 +95,9 @@ export function Minimap() {
     const wMaxY = (vh - camY) / camZoom
     const tl = w2m(wMinX, wMinY)
     const br = w2m(wMaxX, wMaxY)
-    ctx.strokeStyle = '#4a9eff'
+    ctx.strokeStyle = '#7c5cff'
     ctx.lineWidth = 1.5
-    ctx.fillStyle = 'rgba(74, 158, 255, 0.10)'
+    ctx.fillStyle = 'rgba(124, 92, 255, 0.10)'
     ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
   }, [placements, transform, camX, camY, camZoom])

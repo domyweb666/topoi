@@ -35,7 +35,7 @@ export function CanvasLayer({ allIds, size, cam }: Props) {
     // 在 screen space 畫:每張遠景卡片轉成螢幕 rect
     // 卡片視覺對齊 .cardbox-card:白底 + 淺灰邊
     ctx.fillStyle = '#ffffff'
-    ctx.strokeStyle = '#e0e0e0'
+    ctx.strokeStyle = '#e8e8ed'
     ctx.lineWidth = 1
 
     for (const id of allIds) {

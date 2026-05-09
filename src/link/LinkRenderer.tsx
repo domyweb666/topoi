@@ -111,7 +111,7 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
             {/* 視覺線 */}
             <path
               d={l.d}
-              stroke={selected ? '#4a9eff' : '#a0a8b0'}
+              stroke={selected ? '#7c5cff' : '#a0a8b0'}
               strokeWidth={selected ? 2.5 : 1.5}
               fill="none"
               pointerEvents="none"
@@ -122,7 +122,7 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
       {draftPath && (
         <path
           d={draftPath}
-          stroke="#4a9eff"
+          stroke="#7c5cff"
           strokeWidth={2}
           strokeDasharray="6 4"
           fill="none"

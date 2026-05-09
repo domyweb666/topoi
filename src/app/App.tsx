@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { CardContextMenu } from '../card/CardContextMenu'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { Minimap } from '../canvas/Minimap'
 import { SearchBar } from '../search/SearchBar'
@@ -105,6 +106,7 @@ export default function App() {
       <Minimap />
       <SearchBar />
       <Toolbar />
+      <CardContextMenu />
     </div>
   )
 }
