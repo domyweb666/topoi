@@ -19,11 +19,12 @@ test('HUD 顯示 cards 計數', async ({ page }) => {
 test('Toolbar 三個匯出按鈕都在', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('.cardbox-toolbar button')
+  // 階段 6 chunk C 後 Toolbar 多了「+ Section」「Today」前面兩顆,匯出按鈕從 index 2 開始
   const buttons = page.locator('.cardbox-toolbar button')
-  await expect(buttons).toHaveCount(3)
-  await expect(buttons.nth(0)).toContainText('.md')
-  await expect(buttons.nth(1)).toContainText('PNG')
-  await expect(buttons.nth(2)).toContainText('PDF')
+  await expect(buttons).toHaveCount(5)
+  await expect(buttons.nth(2)).toContainText('.md')
+  await expect(buttons.nth(3)).toContainText('PNG')
+  await expect(buttons.nth(4)).toContainText('PDF')
 })
 
 test('SearchBar 全文搜尋找得到歡迎卡', async ({ page }) => {

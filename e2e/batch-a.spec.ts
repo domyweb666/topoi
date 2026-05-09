@@ -53,7 +53,8 @@ test('批次 A3:Ctrl+\\ 開 sidebar 看到 backlinks / outgoing', async ({ page 
   await page.keyboard.press('Control+\\')
   await page.waitForTimeout(150)
   await expect(page.locator('.cardbox-sidebar')).toBeVisible()
-  await expect(page.locator('.cardbox-sidebar h3').first()).toContainText('Backlinks')
+  // C2 後改成分頁式,Backlinks 是其中一個 tab 按鈕
+  await expect(page.locator('[data-sidebar-tab="backlinks"]')).toContainText('Backlinks')
   await page.screenshot({ path: path.join(SHOTS, 'a3-sidebar.png'), fullPage: false })
 
   // 再按一次關掉

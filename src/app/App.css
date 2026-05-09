@@ -872,6 +872,109 @@ body,
   color: #0f0f17;
 }
 
+/* Sidebar 分頁列(階段 6 chunk C2) */
+.cardbox-sidebar-tabs {
+  display: flex;
+  border-bottom: 0.5px solid #e8e8ed;
+  padding: 0 4px;
+}
+
+.cardbox-sidebar-tab {
+  flex: 1;
+  padding: 8px 6px;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  color: #5b5b6b;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  user-select: none;
+}
+
+.cardbox-sidebar-tab:hover {
+  color: #0f0f17;
+}
+
+.cardbox-sidebar-tab.is-active {
+  color: #7c5cff;
+  border-bottom-color: #7c5cff;
+  font-weight: 500;
+}
+
+.cardbox-sidebar-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.cardbox-sidebar-tags-list {
+  padding: 6px 6px;
+}
+
+.cardbox-sidebar-tag-row {
+  margin-bottom: 2px;
+}
+
+.cardbox-sidebar-tag-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #3a3a45;
+  cursor: pointer;
+}
+
+.cardbox-sidebar-tag-header:hover {
+  background: #f4f0ff;
+  color: #0f0f17;
+}
+
+.cardbox-sidebar-tag-header.is-expanded {
+  background: #f4f0ff;
+  color: #7c5cff;
+}
+
+.cardbox-sidebar-tag-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardbox-sidebar-tag-count {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 11px;
+  color: #9b9bab;
+}
+
+.cardbox-sidebar-tag-cards {
+  padding: 2px 8px 6px 18px;
+}
+
+.cardbox-sidebar-today-btn {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #7c5cff;
+  background: #7c5cff;
+  color: #fff;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cardbox-sidebar-today-btn:hover {
+  background: #6d4dee;
+}
+
 .cardbox-sidebar-section {
   padding: 12px 14px;
   border-bottom: 0.5px solid #f0f0f3;

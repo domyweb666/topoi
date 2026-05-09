@@ -160,7 +160,32 @@
 - [x] B4 `==重點==` 黃底 mark
 - [x] B5 `[[` 跳搜尋,選一張卡 → 紫 chip 點跳轉
 
-批次 C / D 待開工。
+批次 C — 組織(完成):
+
+- [x] C1 Section(框框版)
+  - sectionStore + sectionGeometry(cardsInSection 用中心點落在框內;bboxOfPlacements 用於框選 → section)
+  - SectionRenderer + SectionEditor:圓角矩形 + 左上 label,雙擊 label / 右鍵框 → 改名 / 6 色 chip / 刪除
+  - Dexie schema v5 + autosave sections diff
+  - Toolbar「+ Section」按鈕 + Ctrl+G 全域快捷鍵:selection ≥ 2 用 bbox+80 padding,否則視口中央 400×300
+  - 拖 section label / 邊框 hit bar = 連同框內卡片 batchMove;用 window-level pointermove/up listener(避免 React 19 setPointerCapture 在 mouse emulation 下掉事件)
+  - InfiniteCanvas 排除 section label 不啟動框選
+
+- [x] C2 Tags + Journal sidebar 分頁
+  - uiStore 加 sidebarTab 與 setSidebarTab;setSelectedTag 自動切到 tags 分頁 + 開 sidebar
+  - RightSidebar 改寫成 Backlinks / Outgoing / Tags / Journal 四分頁
+  - Tags:遍歷所有卡 extractTags 聚合,排序卡片數 desc + alphabetical;點 tag 展開卡片清單,scrollIntoView
+  - Journal:列 metadata.journal === 'YYYY-MM-DD' 的卡,日期 desc;頂部「+ Today」按鈕
+  - journal.ts:getTodayDateStr / findTodayJournalCard / ensureTodayJournal
+  - Toolbar「Today」按鈕 + Ctrl+Shift+T 全域快捷鍵
+
+批次 C 驗收(`e2e/batch-c.spec.ts`,4/4 全綠;既有 21/21 全綠;total 25/25)
+- [x] `npm run build` 通過
+- [x] 框選 2 卡 + Ctrl+G → section 出現,卡片仍在內
+- [x] moveSection(50, 70)→ 框內 ≥ 2 卡 batchMove 成功
+- [x] 打 #批次C測試 → Tags 分頁看到該 tag
+- [x] Ctrl+Shift+T → 建 today journal,Journal 分頁出現此卡
+
+批次 D 待開工。
 
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
