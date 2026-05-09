@@ -12,12 +12,16 @@ import { bboxOfPlacements } from '../section/sectionGeometry'
 import { SECTION_COLORS } from '../section/SectionEditor'
 import { ensureTodayJournal } from '../journal/journal'
 import { screenToWorld } from '../canvas/Viewport'
+import { AI_UNAVAILABLE_HINT, askClaude, isAiAvailable } from '../ai/claudeBridge'
+import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
 
 // 左上工具列。匯出按鈕若有多選 → 對選中的卡片操作;沒選 → 全部
 // 階段 6 chunk C1 / C2:加「+ Section」與「Today」
 export function Toolbar() {
   const [busy, setBusy] = useState<null | 'md' | 'png' | 'pdf'>(null)
+  const [aiBusy, setAiBusy] = useState(false)
   const selectedIds = useSelectionStore((s) => s.selectedIds)
+  const aiOk = isAiAvailable()
 
   const targetIds = (): string[] | null => (selectedIds.size > 0 ? Array.from(selectedIds) : null)
 
@@ -72,6 +76,55 @@ export function Toolbar() {
 
   const sectionLabel = selectedIds.size >= 2 ? `框選 ${selectedIds.size} 卡 → Section` : '+ Section'
 
+  // D3:多選 ≥ 2 → AI 摘要新卡
+  const canSummarize = selectedIds.size >= 2 && aiOk && !aiBusy
+  const summarizeTooltip = !aiOk
+    ? AI_UNAVAILABLE_HINT
+    : selectedIds.size < 2
+      ? '請先多選 2 張以上卡片'
+      : `用 claude 摘要這 ${selectedIds.size} 張卡的共同主題`
+  const onSummarize = async () => {
+    if (!canSummarize) return
+    setAiBusy(true)
+    try {
+      const placements = useCardStore.getState().placements
+      const cardsMap = useCardStore.getState().cards
+      const ids = Array.from(selectedIds)
+      const cards = ids.map((id) => cardsMap.get(id)).filter((c): c is NonNullable<typeof c> => !!c)
+      if (cards.length < 2) return
+
+      // 算 selection bbox(只用 placement,不用 sectionGeometry 的 padding 變體
+      // — 我們要原始 bbox,自己加 80px 上方 offset)
+      let minX = Infinity, minY = Infinity, maxX = -Infinity
+      for (const id of ids) {
+        const p = placements.get(id)
+        if (!p) continue
+        if (p.x < minX) minX = p.x
+        if (p.y < minY) minY = p.y
+        if (p.x + p.width > maxX) maxX = p.x + p.width
+      }
+      const NEW_W = 320
+      const placeX = (minX + maxX) / 2 - NEW_W / 2
+      const placeY = minY - 80 - 220 // 80px 間隔 + 預估高 220 → 整張在 selection 上方
+
+      const prompt = buildSummaryPrompt(cards)
+      const reply = await askClaude(prompt)
+      spawnAiCard({
+        md: reply,
+        metadata: {
+          aiSummaryOf: ids,
+        },
+        sourceCardIds: ids,
+        placement: { x: placeX, y: placeY, width: NEW_W, height: 220 },
+      })
+    } catch (err) {
+      console.error('[ai summary]', err)
+      window.alert(`摘要失敗:${err instanceof Error ? err.message : String(err)}`)
+    } finally {
+      setAiBusy(false)
+    }
+  }
+
   return (
     <div className="cardbox-toolbar">
       <button
@@ -88,6 +141,17 @@ export function Toolbar() {
       >
         📅 Today
       </button>
+      {selectedIds.size >= 2 && (
+        <button
+          type="button"
+          onClick={onSummarize}
+          disabled={!canSummarize}
+          title={summarizeTooltip}
+          data-ai-button="summarize"
+        >
+          {aiBusy ? '摘要中…' : `✨ 摘要 ${selectedIds.size} 卡`}
+        </button>
+      )}
       <button
         type="button"
         disabled={busy !== null}

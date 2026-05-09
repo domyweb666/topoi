@@ -185,7 +185,32 @@
 - [x] 打 #批次C測試 → Tags 分頁看到該 tag
 - [x] Ctrl+Shift+T → 建 today journal,Journal 分頁出現此卡
 
-批次 D 待開工。
+批次 D — Tauri 化 + AI(完成):
+
+- [x] D1 Tauri 化 + 共存資料層
+  - 安裝 @tauri-apps/cli/api/plugin-{shell,fs,dialog};手動建 src-tauri/{Cargo.toml,build.rs,tauri.conf.json,src/main.rs,src/lib.rs,capabilities/default.json,icons/icon.png}(因 cargo 不在 PATH 沒跑 tauri init)
+  - StorageAdapter 介面 + dexieAdapter(包既有 Dexie)+ fsAdapter(寫 $APPDATA/cardbox/cards/<id>.md + index.json)
+  - migrate.ts:首次 Tauri 啟動偵測 IndexedDB 有資料 → 搬到 fs,寫 .migrated-from-dexie marker
+  - db.ts 對外保留 loadAll/clearAll/getStorageAdapter,內部依 __TAURI_INTERNALS__ 分流
+  - autosave / App.tsx hydrate / semantic.ts 全部改走 adapter
+- [x] D2 問 AI(右鍵 → 新卡 + 自動連線)
+  - claudeBridge.ts:Command.create('claude', ['-p', prompt]),isAiAvailable 判斷
+  - AskAiModal.tsx:中央浮層 textarea + 思考中… + Ctrl+Enter 送出 + 串流預覽
+  - 完成後 spawnAiCard:placement = 源卡右側 +400/+120 → addCard + addLink('manual') + 進編輯
+  - CardContextMenu 加「問 AI…」項,web 版 disabled + tooltip
+- [x] D3 多選 → AI 摘要
+  - Toolbar selection ≥ 2 顯示「✨ 摘要 N 卡」按鈕,web 版 disabled
+  - prompt = buildSummaryPrompt(cards),placement = bbox 上方 80px
+  - addCard + 為每張源卡 addLink → 新卡 + 進編輯
+
+批次 D 驗收(`e2e/batch-d.spec.ts` 3/3 全綠;既有 25/25 全綠;total 28/28)
+- [x] `npm run build` 通過
+- [x] D2 右鍵「問 AI」按鈕 disabled + tooltip
+- [x] D3 多選 ≥ 2 → 摘要按鈕出現 + disabled + tooltip
+- [x] D3 沒選時不顯示摘要按鈕
+- [ ] `npm run tauri:dev` / `npm run tauri:build` — 卡關:此環境無 cargo,留給多米親跑
+
+階段 6 全部批次(A-D)完成。
 
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
@@ -232,4 +257,7 @@ AI 整合(用 Claude Code 訂閱,需先轉 Tauri):
 
 ## 卡關紀錄
 
-(暫無)
+- 2026-05-10 批次 D:此開發環境無 Rust toolchain(cargo 不在 PATH),
+  src-tauri/ 骨架是手動建的,`tauri init` / `tauri:dev` / `tauri:build` 留給多米
+  在裝有 Rust 的機器上親跑。所有前端程式碼(adapter / claudeBridge / modal / toolbar)
+  已寫好,e2e 在 web 版全綠;Tauri 版要等真的 build 起來才能驗。
