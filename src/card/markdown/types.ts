@@ -29,6 +29,13 @@ export type NumberedListItemElement = {
   indent?: number
   children: CustomText[]
 }
+// todo-item:checkbox 狀態存在 element 上,點 checkbox 用 setNodes 切換
+export type TodoItemElement = {
+  type: 'todo-item'
+  checked: boolean
+  indent?: number
+  children: CustomText[]
+}
 export type BlockQuoteElement = { type: 'block-quote'; children: CustomText[] }
 export type CodeBlockElement = { type: 'code-block'; children: CustomText[] }
 
@@ -39,6 +46,7 @@ export type CardboxElement =
   | Heading3Element
   | ListItemElement
   | NumberedListItemElement
+  | TodoItemElement
   | BlockQuoteElement
   | CodeBlockElement
 

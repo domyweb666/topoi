@@ -36,6 +36,17 @@ export function parseLine(line: string): CardboxElement {
     return { type: 'heading-1', children: parseInlineText(stripped.slice(2)) }
   if (stripped.startsWith('> '))
     return { type: 'block-quote', children: parseInlineText(stripped.slice(2)) }
+  // todo-item 必須在 list-item 之前測,因為 `- [ ] ` 也會 match `- `
+  const todo = /^- \[( |x|X)\] (.*)$/.exec(stripped)
+  if (todo) {
+    const indent = Math.min(4, Math.floor(leadingSpaces / 2))
+    return {
+      type: 'todo-item',
+      checked: todo[1].toLowerCase() === 'x',
+      indent,
+      children: parseInlineText(todo[2]),
+    }
+  }
   if (stripped.startsWith('- ') || stripped.startsWith('* ')) {
     const indent = Math.min(4, Math.floor(leadingSpaces / 2))
     return {

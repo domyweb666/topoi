@@ -33,6 +33,11 @@ export function serializeBlock(node: CardboxElement): string {
       const indent = node.indent ?? 0
       return `${'  '.repeat(indent)}1. ${serializeInlineText(node.children)}`
     }
+    case 'todo-item': {
+      const indent = node.indent ?? 0
+      const mark = node.checked ? 'x' : ' '
+      return `${'  '.repeat(indent)}- [${mark}] ${serializeInlineText(node.children)}`
+    }
     case 'block-quote':
       return `> ${serializeInlineText(node.children)}`
     case 'code-block':

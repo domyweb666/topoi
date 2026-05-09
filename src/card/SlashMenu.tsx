@@ -16,6 +16,7 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: 'h3', label: 'Heading 3', icon: 'H3', type: 'heading-3' },
   { id: 'bullet', label: 'Bullet list', icon: '•', type: 'list-item' },
   { id: 'numbered', label: 'Numbered list', icon: '1.', type: 'numbered-list-item' },
+  { id: 'todo', label: 'To-do list', icon: '☐', type: 'todo-item' },
   { id: 'quote', label: 'Quote', icon: '“', type: 'block-quote' },
   { id: 'code', label: 'Code block', icon: '</>', type: 'code-block' },
 ]

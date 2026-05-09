@@ -15,6 +15,7 @@ export type {
   Heading3Element,
   ListItemElement,
   NumberedListItemElement,
+  TodoItemElement,
   BlockQuoteElement,
   CodeBlockElement,
   CardboxElement,

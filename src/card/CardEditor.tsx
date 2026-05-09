@@ -23,7 +23,12 @@ import type { Card } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { computeNumberedIndex, mdToSlate, slateToMd } from './markdown'
-import type { CardboxElement, ListItemElement, NumberedListItemElement } from './markdown'
+import type {
+  CardboxElement,
+  ListItemElement,
+  NumberedListItemElement,
+  TodoItemElement,
+} from './markdown'
 import { withMarkdownShortcuts } from './markdownShortcuts'
 import { useImeGuard } from './ime'
 import { SlashMenu, filterSlashItems, type SlashItem } from './SlashMenu'
@@ -60,6 +65,36 @@ function renderElementInner(
           style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
           {...attributes}
         >
+          {children}
+        </div>
+      )
+    }
+    case 'todo-item': {
+      const todo = element as TodoItemElement
+      const indent = todo.indent ?? 0
+      const onCheckboxChange = () => {
+        try {
+          const path = ReactEditor.findPath(editor, element)
+          Transforms.setNodes(editor, { checked: !todo.checked }, { at: path })
+        } catch {
+          // findPath 偶爾在 unmount 期間失敗,忽略
+        }
+      }
+      return (
+        <div
+          className={`cardbox-edit-li cardbox-edit-todo${todo.checked ? ' is-checked' : ''}`}
+          style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
+          {...attributes}
+        >
+          <span contentEditable={false} className="cardbox-todo-checkbox">
+            <input
+              type="checkbox"
+              checked={todo.checked}
+              onChange={onCheckboxChange}
+              // 禁止點擊冒泡到 wrap 觸發拖曳 / 進入編輯
+              onMouseDown={(e) => e.preventDefault()}
+            />
+          </span>
           {children}
         </div>
       )
@@ -332,11 +367,15 @@ export function CardEditor({ card }: { card: Card }) {
       // 從 / 到目前游標的範圍 = / 加上 filter 字
       Transforms.select(editor, { anchor: slash, focus: sel.anchor })
       Transforms.delete(editor)
-      Transforms.setNodes(
-        editor,
-        { type: item.type },
-        { match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n) },
-      )
+      const blockMatch = (n: unknown) =>
+        SlateElement.isElement(n) && Editor.isBlock(editor, n)
+      if (item.type === 'todo-item') {
+        Transforms.setNodes(editor, { type: 'todo-item', checked: false }, { match: blockMatch })
+      } else {
+        Transforms.setNodes(editor, { type: item.type }, { match: blockMatch })
+        // 從 todo-item 切到別種時,清掉殘留的 checked 欄位避免型別污染
+        Transforms.unsetNodes(editor, 'checked', { match: blockMatch })
+      }
       closeMenu()
     },
     [editor, closeMenu],
@@ -445,11 +484,16 @@ export function CardEditor({ card }: { card: Card }) {
         const [match] = Editor.nodes(editor, {
           match: (n) =>
             SlateElement.isElement(n) &&
-            (n.type === 'list-item' || n.type === 'numbered-list-item'),
+            (n.type === 'list-item' ||
+              n.type === 'numbered-list-item' ||
+              n.type === 'todo-item'),
         })
         if (!match) return
         e.preventDefault()
-        const block = match[0] as ListItemElement | NumberedListItemElement
+        const block = match[0] as
+          | ListItemElement
+          | NumberedListItemElement
+          | TodoItemElement
         const current = block.indent ?? 0
         const next = e.shiftKey
           ? Math.max(0, current - 1)

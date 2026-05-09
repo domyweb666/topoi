@@ -122,6 +122,22 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
           )
           return
         }
+        // todo:`- [ ]` / `- [x]` 開頭 → todo-item
+        const todoMatch = /^- \[( |x|X)\]$/.exec(beforeText)
+        if (inParagraph && todoMatch) {
+          Transforms.select(editor, range)
+          Transforms.delete(editor)
+          Transforms.setNodes(
+            editor,
+            {
+              type: 'todo-item',
+              indent: 0,
+              checked: todoMatch[1].toLowerCase() === 'x',
+            },
+            { match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n) },
+          )
+          return
+        }
       }
     }
 
@@ -147,9 +163,11 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
           block.type !== 'paragraph' &&
           Point.equals(selection.anchor, start)
         ) {
-          // list-item / numbered-list-item 縮排優先:有 indent 先退一階
+          // list / numbered / todo 縮排優先:有 indent 先退一階
           if (
-            (block.type === 'list-item' || block.type === 'numbered-list-item') &&
+            (block.type === 'list-item' ||
+              block.type === 'numbered-list-item' ||
+              block.type === 'todo-item') &&
             (block.indent ?? 0) > 0
           ) {
             Transforms.setNodes(editor, { indent: (block.indent ?? 0) - 1 })
@@ -181,11 +199,13 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
           Transforms.setNodes(editor, { type: 'paragraph' })
           return
         }
-        // list-item / numbered-list-item 在空 item 上按 Enter:
+        // list / numbered / todo 在空 item 上按 Enter:
         // 有 indent 先退一階,沒 indent 則跳出回 paragraph
         if (
           SlateElement.isElement(block) &&
-          (block.type === 'list-item' || block.type === 'numbered-list-item') &&
+          (block.type === 'list-item' ||
+            block.type === 'numbered-list-item' ||
+            block.type === 'todo-item') &&
           block.children.every((c) => 'text' in c && c.text === '')
         ) {
           if ((block.indent ?? 0) > 0) {

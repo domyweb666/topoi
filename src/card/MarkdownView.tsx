@@ -5,6 +5,7 @@ import type {
   CustomText,
   ListItemElement,
   NumberedListItemElement,
+  TodoItemElement,
 } from './markdown'
 import { computeNumberedIndex, mdToSlate } from './markdown'
 
@@ -51,6 +52,22 @@ function renderBlock(
           className="cardbox-edit-li"
           style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
         >
+          {children}
+        </div>
+      )
+    }
+    case 'todo-item': {
+      const todo = node as TodoItemElement
+      const indent = todo.indent ?? 0
+      return (
+        <div
+          key={key}
+          className={`cardbox-edit-li cardbox-edit-todo${todo.checked ? ' is-checked' : ''}`}
+          style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
+        >
+          <span className="cardbox-todo-checkbox">
+            <input type="checkbox" checked={todo.checked} readOnly />
+          </span>
           {children}
         </div>
       )

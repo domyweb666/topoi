@@ -498,6 +498,28 @@ body,
   padding-left: 1.6em;
 }
 
+/* todo-item:checkbox 在左,checked 時文字加灰 + 刪除線 */
+.cardbox-edit-todo::before {
+  content: none;
+}
+.cardbox-edit-todo {
+  padding-left: 1.7em;
+}
+.cardbox-todo-checkbox {
+  position: absolute;
+  left: 0.2em;
+  top: 0.15em;
+  user-select: none;
+}
+.cardbox-todo-checkbox input {
+  cursor: pointer;
+  accent-color: #7c5cff;
+}
+.cardbox-edit-todo.is-checked {
+  color: #9aa0aa;
+  text-decoration: line-through;
+}
+
 /* 不在 :active 用 grabbing,因為 :active 在 pointer capture 下行為不一致。
    實際 pan 時的 cursor 改由 InfiniteCanvas 用 inline style 控制(只在 isPanning 時) */
 
