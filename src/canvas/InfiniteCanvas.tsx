@@ -8,6 +8,7 @@ import { useSelectionStore } from '../store/selectionStore'
 import { useUiStore } from '../store/uiStore'
 import { queryBounds } from '../store/spatialIndex'
 import { CardView } from '../card/CardView'
+import { SectionRenderer } from '../section/SectionRenderer'
 import { LinkRenderer } from '../link/LinkRenderer'
 import { useLinkStore } from '../link/linkStore'
 import { useLinkDraft } from '../link/linkDraft'
@@ -183,7 +184,14 @@ export function InfiniteCanvas() {
   const onPointerDownEmpty = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
     const t = e.target as HTMLElement | null
-    if (t?.closest('[data-card]') || t?.closest('[data-link]')) return
+    // section label / 邊框 hit bar 也要排除,否則拖 section 時框選會搶走 pointer capture
+    if (
+      t?.closest('[data-card]') ||
+      t?.closest('[data-link]') ||
+      t?.closest('[data-section]') ||
+      t?.closest('[data-section-label]')
+    )
+      return
 
     const rect = e.currentTarget.getBoundingClientRect()
     const sx = e.clientX - rect.left
@@ -281,6 +289,8 @@ export function InfiniteCanvas() {
           willChange: 'transform',
         }}
       >
+        {/* Section 框框,掛在卡片之下(以 zIndex:-1 後退) */}
+        <SectionRenderer />
         {/* SVG 連線跨 tier 全畫(端點是 Canvas tier 也照樣連) */}
         <LinkRenderer visibleCardIds={visibleIds} />
         {/* DOM tier:只渲染近景卡片 */}

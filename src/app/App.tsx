@@ -8,6 +8,7 @@ import { RightSidebar } from './RightSidebar'
 import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
+import { useSectionStore } from '../section/sectionStore'
 import { clearAll, db, loadAll } from '../persistence/db'
 import { flushNow, startAutosave } from '../persistence/autosave'
 import { loadEmbeddingCache } from '../search/semantic'
@@ -22,9 +23,15 @@ async function seedIntoDb(data: ReturnType<typeof generateWelcomeData>) {
   })
 }
 
-function hydrateAll(data: { cards: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[0]; placements: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[1]; links: Parameters<ReturnType<typeof useLinkStore.getState>['hydrate']>[0] }) {
+function hydrateAll(data: {
+  cards: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[0]
+  placements: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[1]
+  links: Parameters<ReturnType<typeof useLinkStore.getState>['hydrate']>[0]
+  sections?: Parameters<ReturnType<typeof useSectionStore.getState>['hydrate']>[0]
+}) {
   useCardStore.getState().hydrate(data.cards, data.placements)
   useLinkStore.getState().hydrate(data.links)
+  useSectionStore.getState().hydrate(data.sections ?? [])
 }
 
 // Module 級 init promise — useEffect cleanup 不會中斷它,
