@@ -89,9 +89,11 @@ export const useLinkStore = create<LinkState>((set) => ({
         }
       })
       // 新增缺少的(同一個 toId 不重複加)
+      // id 用 crypto.randomUUID() 跟其他 link 風格一致;idempotency 由
+      // 上方的 have map(以 toId 為 key)保證,不靠 deterministic id
       want.forEach((toId) => {
         if (!have.has(toId)) {
-          const id = `wl_${fromId}_${toId}`
+          const id = crypto.randomUUID()
           next.set(id, {
             id,
             fromId,

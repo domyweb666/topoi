@@ -28,7 +28,6 @@ function lruSet(key: string, value: string[]): void {
 }
 
 // 把 ``` ... ``` 圍住的 fence code block 整段挖掉,避免從程式碼內抓出假 tag
-// TODO:行內 `code` 與 [text](url#anchor) 也會誤抓,目前先處理影響最大的 fence
 function stripFencedCode(md: string): string {
   // 用最簡 state machine 跨越 ``` 區塊
   const lines = md.split('\n')
@@ -46,10 +45,21 @@ function stripFencedCode(md: string): string {
   return out.join('\n')
 }
 
+// 把行內 `code` 與 markdown link 的 url 部分挖掉
+// 為什麼:`#include` 或 [link](http://x.com#anchor) 的 # 不是 tag,
+// 留著會讓使用者貼程式碼或附連結時冒出假 chip
+function stripInlineNoise(md: string): string {
+  // 行內 code:單一對 backtick(GFM 多 backtick 罕見,先放過)
+  let s = md.replace(/`[^`\n]*`/g, '')
+  // markdown link 的 url 部分:[text](url) → 只保留 text
+  s = s.replace(/\[([^\]\n]+)\]\([^)\n]*\)/g, '$1')
+  return s
+}
+
 export function extractTags(md: string): string[] {
   const cached = lruGet(md)
   if (cached) return cached
-  const cleaned = stripFencedCode(md)
+  const cleaned = stripInlineNoise(stripFencedCode(md))
   const seen = new Set<string>()
   const result: string[] = []
   let m: RegExpExecArray | null
