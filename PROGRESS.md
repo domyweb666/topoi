@@ -4,7 +4,7 @@
 
 ## 目前階段
 
-**階段 3 完成,待進入階段 4(產品靈魂 — 搜尋 + 差異化功能)**
+**階段 4 完成,Cardbox 進入「自用級可運作」狀態**
 
 ## 已完成
 
@@ -67,18 +67,46 @@
 - 連線端點對齊卡片邊緣(目前中心到中心,留拋光)
 - 多選 / 框選
 
+### 階段 4 — 產品靈魂(搜尋 + 差異化 + 鳥瞰)
+
+- [x] LOD scope B(Canvas 2D 中景渲染,推翻 2026-05-08 不做 LOD 決定)
+  - 詳見 DECISIONS.md 2026-05-09
+  - MIN_ZOOM 0.3 → 0.05,真正具備鳥瞰能力
+  - DOM tier(可編輯) + Canvas tier(色塊唯讀),60px 螢幕寬閾值
+- [x] Chunk J — MiniSearch 全文搜尋(右上永久搜尋框)
+  - 即時搜尋、CJK 切詞、Ctrl/Cmd+K 全域聚焦
+  - ↑↓ 預覽跳轉、Enter 進入編輯、Esc 清空
+- [x] Chunk M — Minimap 鳥瞰圖(右下)
+  - Canvas 2D 自動 fit 全部卡片
+  - 灰色 dots = 卡片,藍色框 = 視口
+  - 點 / 拖跳轉
+- [x] Chunk N — 語意搜尋(本地 transformers.js)
+  - Xenova/multilingual-e5-small,384 維、多語言、~110MB
+  - lazy load:第一次切「語意」分頁才載模型
+  - 背景 embedding,setTimeout 0 yield 主執行緒
+  - Dexie schema v3 持久化 embedding
+  - 搜尋框「全文 / 語意」分頁切換 + 進度徽章
+
+階段 4 過程中拿掉 / 不做(以後若需要再加):
+- 附近卡片面板(實測使用者覺得用不到)
+- 時光機(實測使用者覺得用不到)
+- 盧曼編號自動生成(目標還不明確)
+
 ## 進行中
 
-(無 — 等使用者下指令進入階段 4。階段 4 是「產品靈魂」,做不好整個 app 沒有差異化)
+(無 — Cardbox 核心功能完成,進入階段 5「拋光」或實際使用養 bug)
 
-## 下一步(階段 4 — 產品靈魂)
+## 下一步(階段 5 — 拋光,可選)
 
-- [ ] MiniSearch 全文搜尋索引
-- [ ] 「附近卡片」面板(空間記憶解方)
-- [ ] 時光機(隨機冒出 30 天沒看過的舊卡 — 偶然性解方)
-- [ ] transformers.js 本地 embedding + 語意搜尋
-- [ ] 「語意鄰居」推薦(跨領域抽象連結解方)
-- [ ] **這階段做完才是真正的 Cardbox**
+- [ ] 完整 markdown 解析(粗體 / 標題 / 清單 / 表格 / 數學公式)
+- [ ] 純 markdown 檔匯出(File System Access API)
+- [ ] PDF / PNG 匯出
+- [ ] 連線端點對齊卡片邊緣(目前中心到中心)
+- [ ] 卡片 Resize handles
+- [ ] 卡片刪除 UI
+- [ ] 多選 / 框選
+- [ ] Playwright E2E 測試 IME 與 selection
+- [ ] 程式碼分割(主 bundle 從 164kB 拆得更小)
 
 ## 待辦池(尚未排序)
 
