@@ -37,20 +37,18 @@ function importanceTier(linkCount: number): ImportanceTier {
   return 'high'
 }
 
-// 極簡現代雙層陰影(Linear Modern)
-const STANDARD_SHADOW =
-  '0 1px 2px rgba(15, 15, 30, 0.04), 0 8px 24px -12px rgba(15, 15, 30, 0.08)'
-
+// 重要度只用邊框表達,陰影由 .cardbox-card CSS 統一控制(才能 hover 抬升)
+// none 用 transparent 讓「沒重要度」的卡看起來無邊框,只剩陰影(對齊 Heptabase 視覺)
 function importanceStyle(tier: ImportanceTier) {
   switch (tier) {
     case 'none':
-      return { boxShadow: STANDARD_SHADOW, borderColor: '#e8e8ed', borderWidth: '0.5px' }
+      return { borderColor: 'transparent', borderWidth: '0.5px' }
     case 'low': // 1-2 條
-      return { boxShadow: STANDARD_SHADOW, borderColor: '#c8c8d0', borderWidth: '1.5px' }
+      return { borderColor: '#c8c8d0', borderWidth: '1.5px' }
     case 'mid': // 3-5 條
-      return { boxShadow: STANDARD_SHADOW, borderColor: '#5d5d6c', borderWidth: '2.5px' }
+      return { borderColor: '#5d5d6c', borderWidth: '2.5px' }
     case 'high': // 6+ 條
-      return { boxShadow: STANDARD_SHADOW, borderColor: '#0f0f17', borderWidth: '3px' }
+      return { borderColor: '#0f0f17', borderWidth: '3px' }
   }
 }
 
@@ -265,8 +263,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
             ? '2px dashed #7c5cff'
             : 'none',
         outlineOffset: isSelected && !isEditing ? '2px' : undefined,
-        // 重要度只反映在外框:連線越多越深越粗
-        boxShadow: importance.boxShadow,
+        // 重要度只反映在外框:連線越多越深越粗。陰影交給 CSS 統一處理。
         borderColor: importance.borderColor,
         borderWidth: importance.borderWidth,
         padding: collapsed ? '8px 14px' : undefined,

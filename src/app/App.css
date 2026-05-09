@@ -16,18 +16,32 @@ body,
 }
 
 /* 極簡現代 Linear Modern:純白卡 + 0.5px 冷灰邊 + 雙層淺影
-   配色見「極簡現代」色票表(2026-05-09 user spec) */
+   配色見「極簡現代」色票表(2026-05-09 user spec)
+   2026-05-10 對齊 Heptabase:base 陰影搬到 CSS 才能 hover 抬升;
+   none 重要度的 borderColor=transparent,看起來無邊框只剩陰影 */
 .cardbox-card {
   background: #ffffff;
   border: 0.5px solid #e8e8ed;
   border-radius: 10px;
   padding: 16px 18px;
   font-size: 14px;
-  line-height: 1.7;
+  line-height: 1.6;
   color: #3a3a45;
   letter-spacing: -0.005em;
   overflow: hidden;
   user-select: none;
+  box-shadow:
+    0 1px 2px rgba(15, 15, 30, 0.04),
+    0 4px 12px -4px rgba(15, 15, 30, 0.06);
+  transition: box-shadow 140ms ease, transform 140ms ease;
+}
+
+/* hover 抬升:微微浮起 + 陰影更深(編輯中 / 拖曳中不抬,避免抖動) */
+.cardbox-card:not(:has([contenteditable='true'])):hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 2px 4px rgba(15, 15, 30, 0.06),
+    0 12px 28px -8px rgba(15, 15, 30, 0.12);
 }
 
 /* 卡片頂部工具列(階段 6 chunk A1) */
@@ -330,9 +344,10 @@ body,
   margin: 0.6em 0 0.3em;
   line-height: 1.3;
 }
-.cardbox-card-body h1 { font-size: 1.4em; }
-.cardbox-card-body h2 { font-size: 1.25em; }
-.cardbox-card-body h3 { font-size: 1.1em; }
+/* 對齊 Heptabase:階層差距收斂,讓條列文字本身更主角 */
+.cardbox-card-body h1 { font-size: 1.25em; }
+.cardbox-card-body h2 { font-size: 1.12em; }
+.cardbox-card-body h3 { font-size: 1.05em; }
 .cardbox-card-body h4,
 .cardbox-card-body h5,
 .cardbox-card-body h6 { font-size: 1em; }
