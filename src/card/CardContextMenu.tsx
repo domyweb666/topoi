@@ -12,6 +12,19 @@ import {
 import { useCardContextMenu } from './cardContextMenuStore'
 import { useUiStore } from '../store/uiStore'
 import { isAiAvailable, AI_UNAVAILABLE_HINT } from '../ai/claudeBridge'
+import { extractTags } from './tags'
+
+// 卡片配色 — 跟 SECTION_COLORS 同套,但「無色」放第一個讓使用者退回預設
+const CARD_COLORS = [
+  null, // 無色
+  '#ef4444', // red
+  '#f97316', // orange
+  '#eab308', // yellow
+  '#22c55e', // green
+  '#3b82f6', // blue
+  '#8b5cf6', // violet
+  '#0f0f17', // black
+] as const
 
 // 單一全域選單(放在 App 裡 mount 一次)
 // 點空白 / Esc / 點選項都會關
@@ -62,6 +75,21 @@ export function CardContextMenu() {
   const onExportPdf = () => safeFire(() => exportCardsAsPdf([cardId]))
   const onExportMd = () => safeFire(() => exportSingleCardAsMarkdown(card))
   const aiOk = isAiAvailable()
+  const currentColor = (card.metadata['color'] as string | undefined) ?? null
+  const onColorClick = (c: string | null) => {
+    useCardStore.getState().setMetadata(cardId, { color: c })
+  }
+  const tags = extractTags(card.md)
+  const onRemoveTag = (tag: string) => {
+    // 把所有 `#tag` 出現的位置移除(連同前面的空白與後面的單一空白)
+    const re = new RegExp(`\\s?#${tag.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}(?![\\p{Script=Han}A-Za-z0-9_-])`, 'gu')
+    const nextMd = card.md.replace(re, '')
+    useCardStore.getState().updateMd(cardId, nextMd)
+  }
+  // 卡片資訊
+  const wordCount = card.md.replace(/\s+/g, '').length // 中文/混合內容,字元數比「英文 word」更直覺
+  const charCount = card.md.length
+  const fmt = (ts: number) => new Date(ts).toISOString().slice(0, 10)
   const onAskAi = () => {
     if (!aiOk) return
     close()
@@ -89,8 +117,8 @@ export function CardContextMenu() {
   }
 
   // 視口邊界保護:選單超出右邊或下邊時往內推
-  const MENU_W = 220
-  const MENU_H = 240
+  const MENU_W = 240
+  const MENU_H = 420
   const safeX = Math.min(x, window.innerWidth - MENU_W - 8)
   const safeY = Math.min(y, window.innerHeight - MENU_H - 8)
 
@@ -101,6 +129,53 @@ export function CardContextMenu() {
       style={{ left: safeX, top: safeY }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {/* 卡片色彩 */}
+      <div className="cardbox-context-menu-section-label">卡片色彩</div>
+      <div className="cardbox-context-menu-colors">
+        {CARD_COLORS.map((c, i) => (
+          <button
+            key={i}
+            type="button"
+            className={`cardbox-color-swatch${currentColor === c ? ' is-active' : ''}`}
+            style={{ background: c ?? 'transparent', border: c ? '1px solid rgba(0,0,0,0.05)' : '1px dashed #c8c8d0' }}
+            onClick={() => onColorClick(c)}
+            title={c ?? '無色'}
+          >
+            {c === null && <span style={{ fontSize: 11, color: '#9b9bab' }}>×</span>}
+          </button>
+        ))}
+      </div>
+      <div className="cardbox-context-menu-divider" />
+      {/* 管理 Tag */}
+      <div className="cardbox-context-menu-section-label">標籤</div>
+      <div className="cardbox-context-menu-tags">
+        {tags.length === 0 ? (
+          <span className="cardbox-context-menu-tags-empty">(無 tag,在內文打 #xxx 自動加)</span>
+        ) : (
+          tags.map((t) => (
+            <span key={t} className="cardbox-context-menu-tag-pill">
+              <span>#{t}</span>
+              <button
+                type="button"
+                className="cardbox-context-menu-tag-remove"
+                onClick={() => onRemoveTag(t)}
+                title="移除這個 tag"
+              >
+                ×
+              </button>
+            </span>
+          ))
+        )}
+      </div>
+      <div className="cardbox-context-menu-divider" />
+      {/* 卡片資訊 */}
+      <div className="cardbox-context-menu-info">
+        <div><span className="k">建立</span><span className="v">{fmt(card.createdAt)}</span></div>
+        <div><span className="k">更新</span><span className="v">{fmt(card.updatedAt)}</span></div>
+        <div><span className="k">字元</span><span className="v">{charCount}</span></div>
+        <div><span className="k">字數</span><span className="v">{wordCount}</span></div>
+      </div>
+      <div className="cardbox-context-menu-divider" />
       <button
         type="button"
         onClick={onAskAi}

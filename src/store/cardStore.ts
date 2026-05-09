@@ -52,6 +52,9 @@ type CardState = {
   // 切換 collapsed(卡片摺疊只顯示標題)
   setCollapsed: (cardId: string, v: boolean) => void
 
+  // 寫卡片 metadata 的某幾個欄位(color / tag manage / journal 用)
+  setMetadata: (cardId: string, partial: Record<string, unknown>) => void
+
   // 刪除卡片(連同 placement)
   removeCard: (id: string) => void
 }
@@ -133,6 +136,19 @@ export const useCardStore = create<CardState>((set) => ({
       const placements = new Map(s.placements)
       placements.set(cardId, { ...existing, collapsed: v })
       return { placements }
+    }),
+
+  setMetadata: (cardId, partial) =>
+    set((s) => {
+      const existing = s.cards.get(cardId)
+      if (!existing) return s
+      const cards = new Map(s.cards)
+      cards.set(cardId, {
+        ...existing,
+        metadata: { ...existing.metadata, ...partial },
+        updatedAt: Date.now(),
+      })
+      return { cards }
     }),
 
   removeCard: (id) =>

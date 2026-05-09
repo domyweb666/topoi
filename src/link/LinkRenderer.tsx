@@ -124,7 +124,6 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
           d={draftPath}
           stroke="#7c5cff"
           strokeWidth={2}
-          strokeDasharray="6 4"
           fill="none"
           pointerEvents="none"
         />

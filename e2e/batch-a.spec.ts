@@ -23,7 +23,8 @@ test('批次 A1:hover 卡片頂部工具列 + 摺疊 + focus', async ({ page }) 
   // 工具列出現
   const toolbar = card.locator('[data-card-toolbar]')
   await expect(toolbar).toBeVisible()
-  await expect(toolbar.locator('button')).toHaveCount(3)
+  // 二次重排:左群 2 (Fold/Open) + 右群 3 (More/AI/Connection) = 5
+  await expect(toolbar.locator('button')).toHaveCount(5)
   await page.screenshot({ path: path.join(SHOTS, 'a1-toolbar.png'), fullPage: false })
 
   // 點 v 摺疊(直接 dispatch click 事件繞過 Toolbar 遮擋)
@@ -33,7 +34,7 @@ test('批次 A1:hover 卡片頂部工具列 + 摺疊 + focus', async ({ page }) 
   // boundingBox 會包含 border / outline 故略有偏差)
   await expect.poll(async () => {
     return await card.evaluate((el) => (el as HTMLElement).style.height)
-  }, { timeout: 5000 }).toBe('36px')
+  }, { timeout: 5000 }).toBe('52px')
   await page.screenshot({ path: path.join(SHOTS, 'a1-collapsed.png'), fullPage: false })
 
   // 再點工具列上的 v(現在符號是 ›)展開回去

@@ -7,7 +7,6 @@ import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { useUiStore } from '../store/uiStore'
-import { useLinkDraft } from '../link/linkDraft'
 import { useLinkStore } from '../link/linkStore'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { CardHeaderToolbar } from './CardHeaderToolbar'
@@ -19,7 +18,8 @@ import { queryBounds } from '../store/spatialIndex'
 import { pushHistory } from '../history/historyStore'
 
 // collapsed 卡高(只夠塞一行標題)
-const COLLAPSED_HEIGHT = 36
+// 摺疊卡高度 — 跟標題字級 + padding 配合,讓「知勝」這種兩字標題視覺夠飽滿
+const COLLAPSED_HEIGHT = 52
 
 // 取卡片 md 的第一行當標題,去掉行首 markdown heading 標記與 list bullet
 function firstLineTitle(md: string): string {
@@ -268,15 +268,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     useCardContextMenu.getState().open(card.id, e.clientX, e.clientY)
   }
 
-  // 拖線 handle pointerdown:啟動 link draft,座標暫設為來源卡中心
-  // 後續 pointermove/up 由 InfiniteCanvas 全域監聽處理(用 elementFromPoint 找目標)
-  const onLinkHandleDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    e.stopPropagation()
-    e.preventDefault()
-    const cx = placement.x + placement.width / 2
-    const cy = placement.y + placement.height / 2
-    useLinkDraft.getState().start(card.id, cx, cy)
-  }
+  // 拉連線改由 toolbar 右側按鈕觸發(CardHeaderToolbar),這裡不再有獨立 handle
 
   // Resize handle:拖右下角同時改 width/height
   const MIN_W = 140
@@ -349,6 +341,9 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     useUiStore.getState().setSidebarOpen(true)
   }
 
+  // metadata.color → 卡片左側 4px 細色條(可選)
+  const colorAccent = (card.metadata['color'] as string | undefined) ?? null
+
   return (
     <div
       data-card={card.id}
@@ -379,6 +374,22 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
     >
+      {colorAccent && (
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 4,
+            background: colorAccent,
+            borderTopLeftRadius: 'inherit',
+            borderBottomLeftRadius: 'inherit',
+            pointerEvents: 'none',
+          }}
+        />
+      )}
       {/* 頂部工具列(hover 才出現),編輯時不顯示避免遮擋輸入 */}
       {!isEditing && <CardHeaderToolbar cardId={card.id} placement={placement} />}
 
@@ -412,16 +423,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           </div>
         </>
       )}
-      {/* 拖線 handle:左下,hover 卡片才出現(collapsed 時隱藏) */}
-      {!collapsed && (
-        <div
-          className="cardbox-link-handle"
-          onPointerDown={onLinkHandleDown}
-          title="拖到另一張卡建立連結"
-        >
-          →
-        </div>
-      )}
+      {/* 拉連線移到 toolbar 右側按鈕,移除右上角獨立 handle */}
       {/* 8 向 resize handles:四邊 + 四角(collapsed 時隱藏) */}
       {!collapsed &&
         (['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as ResizeDir[]).map((dir) => (

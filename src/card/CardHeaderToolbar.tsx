@@ -1,19 +1,20 @@
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore, type CardPlacement } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
+import { useLinkDraft } from '../link/linkDraft'
+import { useCardContextMenu } from './cardContextMenuStore'
+import { isAiAvailable } from '../ai/claudeBridge'
 
-// 卡片頂部工具列(階段 6 chunk A1):hover 卡片時於頂部 fade-in
-// 三個圖示:v 摺疊 / ↗ focus 模式 / □ 切 sidebar
-// 為什麼用 pointerdown stopPropagation:CardView 自己也綁 pointerdown 觸發拖曳/編輯,
-// 工具列按鈕點擊不應該被它接管。
+// 卡片頂部工具列(階段 6 chunk A1 / 二次重排):hover 卡片時 fade-in
+// 左群:v 摺疊 / ↗ 置中放大(Open)
+// 右群:⤳ 拉連線 / 💬 問 AI / ⋯ More
 
 type Props = {
   cardId: string
   placement: CardPlacement
 }
 
-// focus 模式:目標讓此卡螢幕寬 = 視窗寬 60%
 function focusZoomFor(cardWidth: number): number {
   if (typeof window === 'undefined') return 1
   const targetScreenW = window.innerWidth * 0.6
@@ -23,19 +24,20 @@ function focusZoomFor(cardWidth: number): number {
 export function CardHeaderToolbar({ cardId, placement }: Props) {
   const collapsed = placement.collapsed === true
 
-  // 為什麼只 stopPropagation 不 preventDefault:preventDefault on pointerdown
-  // 會阻止後續 click 事件,按鈕的 onClick 就不 fire 了。stopPropagation 已足夠
-  // 阻止 CardView 的 onPointerDown 接到。
+  // pointerdown stopPropagation 阻止 CardView 接管;不 preventDefault 才不會吞 onClick
   const stop = (e: ReactPointerEvent<HTMLButtonElement>) => {
     e.stopPropagation()
   }
+  const stopDiv = (e: ReactPointerEvent<HTMLDivElement>) => {
+    e.stopPropagation()
+  }
 
-  const onCollapseClick = (e: React.MouseEvent) => {
+  const onCollapseClick = (e: ReactMouseEvent) => {
     e.stopPropagation()
     useCardStore.getState().setCollapsed(cardId, !collapsed)
   }
 
-  const onFocusClick = (e: React.MouseEvent) => {
+  const onFocusClick = (e: ReactMouseEvent) => {
     e.stopPropagation()
     const cx = placement.x + placement.width / 2
     const cy = placement.y + placement.height / 2
@@ -43,40 +45,81 @@ export function CardHeaderToolbar({ cardId, placement }: Props) {
     useCameraStore.getState().panToWorld(cx, cy, z)
   }
 
-  const onSidebarClick = (e: React.MouseEvent) => {
+  // 拉連線:用 pointerdown 啟動 link draft,後續由 InfiniteCanvas 的 window listener 接
+  const onConnectionDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return
     e.stopPropagation()
-    useUiStore.getState().toggleSidebar()
+    e.preventDefault()
+    const cx = placement.x + placement.width / 2
+    const cy = placement.y + placement.height / 2
+    useLinkDraft.getState().start(cardId, cx, cy)
+  }
+
+  const aiOk = isAiAvailable()
+  const onAskAi = (e: ReactMouseEvent) => {
+    e.stopPropagation()
+    if (!aiOk) return
+    useUiStore.getState().setAskAiCardId(cardId)
+  }
+
+  // ⋯ More 開 CardContextMenu:座標放在按鈕下方
+  const onMoreClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation()
+    const rect = e.currentTarget.getBoundingClientRect()
+    useCardContextMenu.getState().open(cardId, rect.left, rect.bottom + 4)
   }
 
   return (
-    <div className="cardbox-card-toolbar" data-card-toolbar>
-      <button
-        type="button"
-        className="cardbox-card-toolbar-btn"
-        title={collapsed ? '展開卡片' : '摺疊只顯示標題'}
-        onPointerDown={stop}
-        onClick={onCollapseClick}
-      >
-        {collapsed ? '›' : 'v'}
-      </button>
-      <button
-        type="button"
-        className="cardbox-card-toolbar-btn"
-        title="聚焦此卡(置中放大)"
-        onPointerDown={stop}
-        onClick={onFocusClick}
-      >
-        ↗
-      </button>
-      <button
-        type="button"
-        className="cardbox-card-toolbar-btn"
-        title="切換右側資訊面板 (Ctrl+\\)"
-        onPointerDown={stop}
-        onClick={onSidebarClick}
-      >
-        □
-      </button>
+    <div className="cardbox-card-toolbar" data-card-toolbar onPointerDown={stopDiv}>
+      <div className="cardbox-card-toolbar-group">
+        <button
+          type="button"
+          className="cardbox-card-toolbar-btn"
+          title={collapsed ? '展開卡片' : '摺疊只顯示標題'}
+          onPointerDown={stop}
+          onClick={onCollapseClick}
+        >
+          {collapsed ? '›' : 'v'}
+        </button>
+        <button
+          type="button"
+          className="cardbox-card-toolbar-btn"
+          title="聚焦此卡(置中放大)"
+          onPointerDown={stop}
+          onClick={onFocusClick}
+        >
+          ↗
+        </button>
+      </div>
+      <div className="cardbox-card-toolbar-group">
+        <button
+          type="button"
+          className="cardbox-card-toolbar-btn"
+          title="更多動作 …"
+          onPointerDown={stop}
+          onClick={onMoreClick}
+        >
+          ⋯
+        </button>
+        <button
+          type="button"
+          className="cardbox-card-toolbar-btn"
+          title={aiOk ? '問 AI(以此卡為背景)' : 'AI 功能僅在 Tauri 桌面版提供'}
+          onPointerDown={stop}
+          onClick={onAskAi}
+          disabled={!aiOk}
+        >
+          💬
+        </button>
+        <button
+          type="button"
+          className="cardbox-card-toolbar-btn"
+          title="拖到別張卡建立連線"
+          onPointerDown={onConnectionDown}
+        >
+          ↪
+        </button>
+      </div>
     </div>
   )
 }
