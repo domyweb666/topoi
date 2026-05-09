@@ -1,4 +1,3 @@
-import JSZip from 'jszip'
 import type { Card } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 
@@ -85,7 +84,8 @@ export async function exportAllCardsAsMarkdown(): Promise<{
     }
   }
 
-  // Zip 下載 fallback
+  // Zip 下載 fallback — JSZip 走 lazy import,主 bundle 不背它的 ~30KB
+  const { default: JSZip } = await import('jszip')
   const zip = new JSZip()
   for (const card of cards) {
     zip.file(finalName(makeFilename(card)), card.md)

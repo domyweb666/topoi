@@ -1,15 +1,19 @@
-import { memo, useRef, useState } from 'react'
+import { Suspense, lazy, memo, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type { Card, CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
+import { useSelectionStore } from '../store/selectionStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useLinkStore } from '../link/linkStore'
-import { CardEditor } from './CardEditor'
 
-// 連線數 → 重要度視覺。離散 4 級,讓「重要卡片」一眼能辨識
-// 顏色用暖橘金(避免跟「編輯中藍框」「link 選中藍」混淆)
+// Slate 編輯器 lazy load:第一次有人雙擊卡進編輯才下載
+// (主 bundle 不背 Slate 的 100KB+,進入編輯時 Suspense fallback 顯示靜態內容)
+const CardEditor = lazy(() => import('./CardEditor').then((m) => ({ default: m.CardEditor })))
+
+// 連線數 → 重要度。只用「外框粗細與深淺」做區分(中性灰階,無色彩干擾)
+// 卡片本身的內容、背景、陰影都不變,只是邊框越深越粗
 type ImportanceTier = 'none' | 'low' | 'mid' | 'high'
 
 function importanceTier(linkCount: number): ImportanceTier {
@@ -19,63 +23,35 @@ function importanceTier(linkCount: number): ImportanceTier {
   return 'high'
 }
 
+const STANDARD_SHADOW =
+  '0 1px 2px rgba(15, 15, 30, 0.04), 0 8px 24px -12px rgba(15, 15, 30, 0.08)'
+
 function importanceStyle(tier: ImportanceTier) {
   switch (tier) {
     case 'none':
-      return {
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
-        borderColor: '#e0e0e0',
-        borderWidth: '1px',
-        background: '#fff',
-      }
-    case 'low':
-      return {
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06), 0 0 6px rgba(245, 158, 11, 0.18)',
-        borderColor: '#fcd9a3',
-        borderWidth: '1px',
-        background: '#fffdf5',
-      }
-    case 'mid':
-      return {
-        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.08), 0 0 12px rgba(245, 158, 11, 0.32)',
-        borderColor: '#f59e0b',
-        borderWidth: '2px',
-        background: '#fff8e6',
-      }
-    case 'high':
-      return {
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.10), 0 0 24px rgba(217, 119, 6, 0.45)',
-        borderColor: '#d97706',
-        borderWidth: '2.5px',
-        background: '#fef3c7',
-      }
+      return { boxShadow: STANDARD_SHADOW, borderColor: '#e8e8ed', borderWidth: '0.5px' }
+    case 'low': // 1-2 條
+      return { boxShadow: STANDARD_SHADOW, borderColor: '#c8c8d0', borderWidth: '1.5px' }
+    case 'mid': // 3-5 條
+      return { boxShadow: STANDARD_SHADOW, borderColor: '#5d5d6c', borderWidth: '2.5px' }
+    case 'high': // 6+ 條
+      return { boxShadow: STANDARD_SHADOW, borderColor: '#0f0f17', borderWidth: '4px' }
   }
-}
-
-// 角落小圓點(顏色 + 大小隨等級),hover title 顯示連線數
-function ImportanceDot({ tier, count }: { tier: ImportanceTier; count: number }) {
-  if (tier === 'none' || tier === 'low') return null
-  const color = tier === 'high' ? '#d97706' : '#f59e0b'
-  const size = tier === 'high' ? 12 : 9
-  return (
-    <div
-      className="cardbox-importance-dot"
-      title={`${count} 條連線`}
-      style={{
-        width: size,
-        height: size,
-        background: color,
-        boxShadow: `0 0 ${size}px ${color}`,
-      }}
-    />
-  )
 }
 
 // 階段 2 chunk B:雙模式分流(static / editing)。
 // chunk C 會把 isEditing 分支接成 <CardEditor/>(目前只是視覺差異)
 function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacement }) {
-  const dragRef = useRef<{ pointerId: number; lastX: number; lastY: number } | null>(null)
+  // dragRef.ids 是「這次 drag 要一起動的卡片 ID 集合」
+  // — 普通拖 = 只動自己;選中後拖 = 整批一起動
+  const dragRef = useRef<{
+    pointerId: number
+    lastX: number
+    lastY: number
+    ids: string[]
+  } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const isSelected = useSelectionStore((s) => s.selectedIds.has(card.id))
   const resizeRef = useRef<{
     pointerId: number
     startClientX: number
@@ -93,14 +69,33 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
     e.stopPropagation()
-    // 編輯中不啟動 drag(讓裡面的編輯器接事件)
     if (isEditing) return
-    // 動別張卡 = 退出他卡的編輯(讓 CardEditor 的 unmount cleanup flush 存檔)
+
+    // Cmd/Ctrl + 點 = toggle 多選,不啟動 drag
+    if (e.metaKey || e.ctrlKey) {
+      useSelectionStore.getState().toggle(card.id)
+      return
+    }
+
+    // 動別張卡 = 退出他卡的編輯(讓 CardEditor unmount cleanup flush 存檔)
     const editingId = useEditingStore.getState().editingCardId
     if (editingId !== null && editingId !== card.id) {
       useEditingStore.getState().setEditing(null)
     }
-    dragRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY }
+
+    // 決定本次 drag 帶誰一起動:
+    // 點到的卡在多選裡 → 整批一起拖
+    // 點到的卡不在多選裡 → 清空多選,單獨拖自己
+    const sel = useSelectionStore.getState().selectedIds
+    let ids: string[]
+    if (sel.has(card.id)) {
+      ids = Array.from(sel)
+    } else {
+      if (sel.size > 0) useSelectionStore.getState().clear()
+      ids = [card.id]
+    }
+
+    dragRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, ids }
     e.currentTarget.setPointerCapture(e.pointerId)
     setIsDragging(true)
   }
@@ -113,10 +108,8 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     const dy = (e.clientY - drag.lastY) / zoom
     drag.lastX = e.clientX
     drag.lastY = e.clientY
-    // 從 store 讀最新 placement,避免 event 比 React re-render 快的競態
-    const current = useCardStore.getState().placements.get(card.id)
-    if (!current) return
-    useCardStore.getState().movePlacement(card.id, current.x + dx, current.y + dy)
+    // batchMove 一次更新所有選中卡片(單卡時退化成只動一張)
+    useCardStore.getState().batchMove(drag.ids, dx, dy)
   }
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -207,12 +200,16 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         height: placement.height,
         zIndex: isEditing ? 2000 : isDragging || isResizing ? 1000 : 0,
         cursor: isEditing ? 'text' : isDragging ? 'grabbing' : undefined,
-        outline: isEditing ? '2px solid #4a9eff' : 'none',
-        // 重要度視覺:連線越多 → 邊框越粗越橘、背景泛黃、有光暈、角落出現圓點
+        outline: isEditing
+          ? '2px solid #4a9eff'
+          : isSelected
+            ? '2px dashed #4a9eff'
+            : 'none',
+        outlineOffset: isSelected && !isEditing ? '2px' : undefined,
+        // 重要度只在外框反映:連線越多越深越粗
         boxShadow: importance.boxShadow,
         borderColor: importance.borderColor,
         borderWidth: importance.borderWidth,
-        background: importance.background,
       }}
       className="cardbox-card"
       onPointerDown={onPointerDown}
@@ -223,11 +220,12 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       onContextMenu={onContextMenu}
     >
       {isEditing ? (
-        <CardEditor card={card} />
+        <Suspense fallback={<div className="cardbox-card-body">{card.md}</div>}>
+          <CardEditor card={card} />
+        </Suspense>
       ) : (
         <div className="cardbox-card-body">{card.md}</div>
       )}
-      <ImportanceDot tier={tier} count={linkCount} />
       {/* 拖線 handle:左下,hover 卡片才出現 */}
       <div
         className="cardbox-link-handle"

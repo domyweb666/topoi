@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { MouseEvent as ReactMouseEvent } from 'react'
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import type { Card, CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
+import { useSelectionStore } from '../store/selectionStore'
 import { queryBounds } from '../store/spatialIndex'
 import { CardView } from '../card/CardView'
 import { LinkRenderer } from '../link/LinkRenderer'
@@ -64,23 +65,37 @@ export function InfiniteCanvas() {
     return () => ro.disconnect()
   }, [container])
 
-  // Esc 退出編輯 / 取消拖線 / 取消 link 選中
-  // Del/Backspace 刪除選中的 link(編輯中時不接管,讓編輯器處理刪字)
+  // Esc:退出編輯 / 取消拖線 / 取消 link 選中 / 取消多選
+  // Del/Backspace:多選優先刪卡(批次 confirm),否則刪 link
+  // 編輯中不接管,讓 Slate 自己處理刪字
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         useEditingStore.getState().setEditing(null)
         useLinkDraft.getState().end()
         useLinkSelection.getState().select(null)
+        useSelectionStore.getState().clear()
         return
       }
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        // 編輯中讓 Slate 處理(別把 backspace 吃掉變成刪 link)
         if (useEditingStore.getState().editingCardId !== null) return
-        const sel = useLinkSelection.getState().selectedLinkId
-        if (sel) {
+        const selIds = useSelectionStore.getState().selectedIds
+        if (selIds.size > 0) {
           e.preventDefault()
-          useLinkStore.getState().removeLink(sel)
+          if (window.confirm(`刪除 ${selIds.size} 張卡片?`)) {
+            const ids = Array.from(selIds)
+            for (const id of ids) {
+              useLinkStore.getState().removeLinksForCard(id)
+              useCardStore.getState().removeCard(id)
+            }
+            useSelectionStore.getState().clear()
+          }
+          return
+        }
+        const linkSel = useLinkSelection.getState().selectedLinkId
+        if (linkSel) {
+          e.preventDefault()
+          useLinkStore.getState().removeLink(linkSel)
           useLinkSelection.getState().select(null)
         }
       }
@@ -144,17 +159,74 @@ export function InfiniteCanvas() {
     useEditingStore.getState().setEditing(card.id)
   }
 
-  // 點空白(單擊)= 退出編輯 + 取消 link 選中
-  // 注意:link click 已 stopPropagation,所以這裡不會被 link click 觸發
-  const onPointerDownEmpty = (e: ReactMouseEvent<HTMLDivElement>) => {
+  // 框選暫態:框的螢幕座標(left, top, width, height)
+  const [boxRect, setBoxRect] = useState<{
+    x: number
+    y: number
+    w: number
+    h: number
+  } | null>(null)
+  const boxRef = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+  } | null>(null)
+
+  // 點空白:依修飾鍵切流程
+  // - Shift + 拖 = 框選
+  // - 普通(沒 shift) = 取消編輯 / link selection / 多選
+  // 注意:link 與 card 的 click 已 stopPropagation,這裡只接到真正空白的 pointerdown
+  const onPointerDownEmpty = (e: ReactPointerEvent<HTMLDivElement>) => {
     const t = e.target as HTMLElement | null
-    if (t?.closest('[data-card]')) return
+    if (t?.closest('[data-card]') || t?.closest('[data-link]')) return
+
+    if (e.shiftKey && e.button === 0) {
+      const rect = e.currentTarget.getBoundingClientRect()
+      const sx = e.clientX - rect.left
+      const sy = e.clientY - rect.top
+      boxRef.current = { pointerId: e.pointerId, startX: sx, startY: sy }
+      setBoxRect({ x: sx, y: sy, w: 0, h: 0 })
+      e.currentTarget.setPointerCapture(e.pointerId)
+      return
+    }
+
+    // 普通點空白:清狀態
     if (useEditingStore.getState().editingCardId !== null) {
       useEditingStore.getState().setEditing(null)
     }
     if (useLinkSelection.getState().selectedLinkId !== null) {
       useLinkSelection.getState().select(null)
     }
+    if (useSelectionStore.getState().selectedIds.size > 0) {
+      useSelectionStore.getState().clear()
+    }
+  }
+
+  const onContainerPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!boxRef.current || boxRef.current.pointerId !== e.pointerId) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const cx = e.clientX - rect.left
+    const cy = e.clientY - rect.top
+    setBoxRect({
+      x: Math.min(boxRef.current.startX, cx),
+      y: Math.min(boxRef.current.startY, cy),
+      w: Math.abs(cx - boxRef.current.startX),
+      h: Math.abs(cy - boxRef.current.startY),
+    })
+  }
+
+  const onContainerPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!boxRef.current) return
+    e.currentTarget.releasePointerCapture(e.pointerId)
+    if (boxRect && boxRect.w > 4 && boxRect.h > 4) {
+      // 螢幕 box → 世界 box
+      const tl = screenToWorld(boxRect.x, boxRect.y, cam)
+      const br = screenToWorld(boxRect.x + boxRect.w, boxRect.y + boxRect.h, cam)
+      const ids = queryBounds({ minX: tl.x, minY: tl.y, maxX: br.x, maxY: br.y })
+      useSelectionStore.getState().set(ids)
+    }
+    boxRef.current = null
+    setBoxRect(null)
   }
 
   // 視口內卡片 ID(rbush 查詢,O(log n + k))
@@ -184,6 +256,9 @@ export function InfiniteCanvas() {
       }}
       onDoubleClick={onDoubleClick}
       onPointerDown={onPointerDownEmpty}
+      onPointerMove={onContainerPointerMove}
+      onPointerUp={onContainerPointerUp}
+      onPointerCancel={onContainerPointerUp}
     >
       {/* LOD 底層:Canvas 永遠把可見卡片畫成色塊。DOM tier 是疊加 */}
       <CanvasLayer allIds={visibleIds} size={size} cam={cam} />
@@ -212,6 +287,21 @@ export function InfiniteCanvas() {
           ) : null
         })}
       </div>
+
+      {/* 框選矩形 — 只在 shift+drag 期間顯示 */}
+      {boxRect && (
+        <div
+          className="cardbox-box-select"
+          style={{
+            position: 'absolute',
+            left: boxRect.x,
+            top: boxRect.y,
+            width: boxRect.w,
+            height: boxRect.h,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
 
       <div className="cardbox-hud">
         <span>cards: {cards.size}</span>

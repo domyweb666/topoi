@@ -48,6 +48,8 @@ export function useGestures(target: HTMLElement | null) {
       const isMiddle = e.button === 1
       if (!isLeft && !isMiddle) return
       if (isLeft) {
+        // Shift + 左鍵 = 框選,讓 InfiniteCanvas 接,不啟動平移
+        if (e.shiftKey) return
         const t = e.target as Element | null
         // 卡片、link、HUD 內的 button(時光機等)的點擊由它們自己接,不觸發平移
         // 不擋下來會被 setPointerCapture 把後續 pointerup 吃掉,button onClick 不會觸發
