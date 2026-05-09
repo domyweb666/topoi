@@ -10,8 +10,12 @@ import { LinkRenderer } from '../link/LinkRenderer'
 import { useLinkStore } from '../link/linkStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useLinkSelection } from '../link/linkSelection'
+import { CanvasLayer } from './CanvasLayer'
 import { getVisibleBounds, screenToWorld } from './Viewport'
 import { useGestures } from './useGestures'
+
+// LOD 閾值:卡片螢幕寬 < 此值改走 Canvas 2D。見 DECISIONS.md 2026-05-09
+const LOD_DOM_THRESHOLD_PX = 60
 
 const NEW_CARD_WIDTH = 240
 const NEW_CARD_HEIGHT = 140
@@ -156,6 +160,17 @@ export function InfiniteCanvas() {
   // 視口內卡片 ID(rbush 查詢,O(log n + k))
   const visibleIds = size.w > 0 ? queryBounds(getVisibleBounds(cam, size.w, size.h)) : []
 
+  // LOD:DOM tier 是疊加層,Canvas 永遠畫全部
+  // 螢幕寬 ≥ 閾值的卡片才在 DOM 多渲染一份(可編輯、可互動)
+  // 切換 tier 時 Canvas 色塊已就緒,視覺無空白
+  const closeIds: string[] = []
+  for (const id of visibleIds) {
+    const p = placements.get(id)
+    if (!p) continue
+    if (p.width * cam.zoom >= LOD_DOM_THRESHOLD_PX) closeIds.push(id)
+  }
+  const farCount = visibleIds.length - closeIds.length
+
   return (
     <div
       ref={containerRef}
@@ -170,6 +185,9 @@ export function InfiniteCanvas() {
       onDoubleClick={onDoubleClick}
       onPointerDown={onPointerDownEmpty}
     >
+      {/* LOD 底層:Canvas 永遠把可見卡片畫成色塊。DOM tier 是疊加 */}
+      <CanvasLayer allIds={visibleIds} size={size} cam={cam} />
+
       <div
         className="cardbox-world"
         style={{
@@ -183,9 +201,10 @@ export function InfiniteCanvas() {
           willChange: 'transform',
         }}
       >
-        {/* SVG 連線在 cards 之前渲染 → 卡片視覺上蓋過連線 */}
+        {/* SVG 連線跨 tier 全畫(端點是 Canvas tier 也照樣連) */}
         <LinkRenderer visibleCardIds={visibleIds} />
-        {visibleIds.map((id) => {
+        {/* DOM tier:只渲染近景卡片 */}
+        {closeIds.map((id) => {
           const card = cards.get(id)
           const placement = placements.get(id)
           return card && placement ? (
@@ -196,7 +215,8 @@ export function InfiniteCanvas() {
 
       <div className="cardbox-hud">
         <span>cards: {cards.size}</span>
-        <span>visible: {visibleIds.length}</span>
+        <span>DOM: {closeIds.length}</span>
+        <span>canvas: {farCount}</span>
         <span>zoom: {cam.zoom.toFixed(2)}</span>
       </div>
     </div>

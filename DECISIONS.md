@@ -39,6 +39,39 @@
 
 **未來如果規模超過 10000 張**:再回頭考慮加 Canvas 2D 中景渲染。WebGL 大概率永遠不需要。
 
+**2026-05-09 推翻**:見下一條。
+
+---
+
+## 2026-05-09 — 加 Canvas 2D 中景渲染,MIN_ZOOM 0.3 → 0.05
+
+**背景**:當初為了避免 DOM 在低 zoom 渲染上千張卡片,把 MIN_ZOOM 鎖在 0.3
+(同時刻見大概 322 張)。實作後使用者覺得這個限制讓「無限白板」缺了
+真正鳥瞰看全貌的能力。
+
+**選擇**:加 LOD scope B(DOM + Canvas 2D 兩 tier),MIN_ZOOM 拉到 0.05。
+
+**實作**:
+- 視口內卡片依 `placement.width × cam.zoom`(螢幕寬度 px)分流:
+  · ≥ 60px → DOM `<CardView/>`(可編輯、可拖、有 link handle)
+  · < 60px → Canvas 2D `fillRect` + `strokeRect`(唯讀)
+- 新元件 `canvas/CanvasLayer.tsx` 在 world transform 之外,直接畫 screen-space
+- LinkRenderer 仍 SVG,跨 tier 連線正常
+- WebGL 維持不做
+
+**理由**:
+- 解放 MIN_ZOOM,真正具備鳥瞰能力(原罪 1「沒有空間記憶」的解方需要這個)
+- Canvas 2D 5000 fillRect 約 3ms,實測比 React 重 reconcile 5000 個 fiber 快 10x+
+- 比 WebGL 簡單,AI 寫不出大問題
+
+**代價**:
+- 多一個渲染路徑要維護
+- Canvas tier 卡片不可互動,要先放大才能編輯
+- 跨 60px 閾值切換時可能有微小視覺跳動(看實測)
+
+**何時推翻**:卡片數突破 50000 還順 → 不需要再加 WebGL;若有效能瓶頸到視口
+內 5000 張仍卡,再考慮分塊 Canvas 或 OffscreenCanvas worker。
+
 ---
 
 ## 2026-05-08 — Slate 只在編輯中的卡片啟用

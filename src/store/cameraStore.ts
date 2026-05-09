@@ -13,12 +13,14 @@ type CameraState = Camera & {
   panBy: (dx: number, dy: number) => void
   // 以螢幕座標為錨點縮放,讓游標下的世界點不動
   zoomAt: (screenX: number, screenY: number, factor: number) => void
+  // 把世界座標 (wx, wy) 移到視口中央。可選 targetZoom 切到指定縮放
+  // 視口尺寸用 window.innerWidth/Height(畫布鋪滿視窗的前提下夠準)
+  panToWorld: (wx: number, wy: number, targetZoom?: number) => void
 }
 
-// MIN_ZOOM 0.3 是刻意選的:5000 張卡片在 320 stride 撒下時,zoom 0.3
-// 視口可見約 60-100 張,順暢。再往外縮會塞 2700+ 張進 DOM,掉幀。
-// 看全貌靠 minimap(階段 4),不靠縮放。對齊 CLAUDE.md §0「不需要鳥瞰星雲」。
-const MIN_ZOOM = 0.3
+// MIN_ZOOM 0.05 = 真正鳥瞰能力。當卡片螢幕寬 < 60px 時走 Canvas 2D LOD,
+// 不進 React,因此可以承受 5000+ 張同時可見。見 DECISIONS.md 2026-05-09
+const MIN_ZOOM = 0.05
 const MAX_ZOOM = 4
 
 export const useCameraStore = create<CameraState>((set) => ({
@@ -38,6 +40,19 @@ export const useCameraStore = create<CameraState>((set) => ({
         zoom: newZoom,
         x: screenX - (screenX - s.x) * realFactor,
         y: screenY - (screenY - s.y) * realFactor,
+      }
+    }),
+  panToWorld: (wx, wy, targetZoom) =>
+    set((s) => {
+      const z = targetZoom !== undefined
+        ? Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, targetZoom))
+        : s.zoom
+      const w = typeof window !== 'undefined' ? window.innerWidth : 1280
+      const h = typeof window !== 'undefined' ? window.innerHeight : 720
+      return {
+        zoom: z,
+        x: w / 2 - wx * z,
+        y: h / 2 - wy * z,
       }
     }),
 }))

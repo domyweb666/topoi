@@ -10,7 +10,7 @@ function worldToScreen(wx, wy, cam) {
   return { x: wx * cam.zoom + cam.x, y: wy * cam.zoom + cam.y }
 }
 function zoomAt(cam, screenX, screenY, factor) {
-  const newZoom = Math.min(4, Math.max(0.3, cam.zoom * factor))
+  const newZoom = Math.min(4, Math.max(0.05, cam.zoom * factor))
   const realFactor = newZoom / cam.zoom
   return {
     zoom: newZoom,
@@ -51,9 +51,9 @@ function getVisibleBounds(cam, w, h, pad = 200) {
 
 // 3. zoom clamp
 {
-  const cam = { x: 0, y: 0, zoom: 0.4 }
+  const cam = { x: 0, y: 0, zoom: 0.1 }
   const tooSmall = zoomAt(cam, 0, 0, 0.001)
-  assert.equal(tooSmall.zoom, 0.3, 'zoom clamp min')
+  assert.equal(tooSmall.zoom, 0.05, 'zoom clamp min')
   const tooBig = zoomAt({ x: 0, y: 0, zoom: 3.5 }, 0, 0, 100)
   assert.equal(tooBig.zoom, 4, 'zoom clamp max')
 }
@@ -123,12 +123,23 @@ function getVisibleBounds(cam, w, h, pad = 200) {
     })
   }
   tree.load(items)
-  const camFar = { x: 0, y: 0, zoom: 0.3 } // 縮到最遠(MIN_ZOOM)
+  // 加 LOD 後 MIN_ZOOM 拉到 0.05 — 現在所有可見卡片都允許,但 < 60px 走 Canvas
+  const LOD_THRESHOLD = 60
+  const camFar = { x: 0, y: 0, zoom: 0.05 }
   const bounds = getVisibleBounds(camFar, 1920, 1080, 200)
   const visible = tree.search(bounds)
-  console.log(`  zoom 0.3 時 visible: ${visible.length} 張`)
-  // 從 zoom 0.1 的 2747 張降到 ~322 張,memo + 純 div 在這個量級順
-  assert.ok(visible.length < 500, `zoom 0.3 時 visible 應 < 500,實際 ${visible.length}`)
+  // 模擬 LOD 分流:< 60px 走 canvas tier
+  let domCount = 0
+  let canvasCount = 0
+  for (const it of visible) {
+    const screenW = (it.maxX - it.minX) * camFar.zoom
+    if (screenW >= LOD_THRESHOLD) domCount++
+    else canvasCount++
+  }
+  console.log(`  zoom 0.05 視口卡片: ${visible.length} 張 (DOM ${domCount} / Canvas ${canvasCount})`)
+  // 在 zoom 0.05 + card 寬 240,螢幕寬 = 12px,全部走 canvas tier(預期)
+  assert.equal(domCount, 0, '在最低 zoom 不該有 DOM tier 卡片')
+  assert.ok(canvasCount > 1000, '最低 zoom 視口內應該大量 Canvas tier 卡片')
 }
 
 console.log('\n✅ 所有 smoke test 通過')

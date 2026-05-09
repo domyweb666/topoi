@@ -14,9 +14,8 @@ export function useGestures(target: HTMLElement | null) {
 
     const onWheel = (e: WheelEvent) => {
       // 滾輪語意:
-      // - 編輯中卡片內 = 卡片內容捲動
-      // - 非編輯卡上 = 吃掉(不縮放畫布,內容也不動)
-      // - 白板空白處 = 縮放(以游標為錨)
+      // - 編輯中卡片內 = 卡片內容捲動(吃掉,不縮放畫布)
+      // - 預覽卡 / 白板 / Canvas tier = 縮放(以游標為錨)
       e.preventDefault()
       const t = e.target as HTMLElement | null
       const cardDiv = t?.closest('[data-card]') as HTMLElement | null
@@ -26,10 +25,11 @@ export function useGestures(target: HTMLElement | null) {
         if (cardId === editingId) {
           const editorEl = cardDiv.querySelector('[data-card-editor]') as HTMLElement | null
           if (editorEl) editorEl.scrollTop += e.deltaY
+          return
         }
-        return
+        // 非編輯卡:穿透,fall through 到下面的縮放
       }
-      // 白板空白處 = 縮放
+      // 縮放
       const rect = target.getBoundingClientRect()
       const sx = e.clientX - rect.left
       const sy = e.clientY - rect.top
