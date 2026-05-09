@@ -12,6 +12,7 @@ import {
 import type { Descendant, Point } from 'slate'
 import {
   Editable,
+  ReactEditor,
   Slate,
   withReact,
   type RenderElementProps,
@@ -26,13 +27,19 @@ import type { ListItemElement } from './markdown'
 import { withMarkdownShortcuts } from './markdownShortcuts'
 import { useImeGuard } from './ime'
 import { SlashMenu, filterSlashItems, type SlashItem } from './SlashMenu'
+import {
+  DRAG_THRESHOLD,
+  dropTargetAtPoint,
+  isImeComposing,
+  useBlockDnd,
+} from './blockDnd'
 
 const MAX_INDENT = 4
 
 const SAVE_DEBOUNCE_MS = 500
 
-// Slate 區塊渲染:讓 heading / list-item / quote / code-block 在編輯時就有真正的視覺
-function renderElement({ attributes, children, element }: RenderElementProps) {
+// 純 element 視覺(不含 DnD wrapper)— heading / list-item / quote / code-block / paragraph
+function renderElementInner({ attributes, children, element }: RenderElementProps) {
   switch (element.type) {
     case 'heading-1':
       return <h1 {...attributes}>{children}</h1>
@@ -63,6 +70,152 @@ function renderElement({ attributes, children, element }: RenderElementProps) {
     default:
       return <p {...attributes}>{children}</p>
   }
+}
+
+// 拖曳 wrapper:接收頂層 block 的 pointerdown,過 threshold 才搶 capture 開始拖
+// 為什麼包在 DOM 外層而不直接 hook 進 renderElementInner 的 attributes?
+// Slate 的 attributes.ref 一定要綁在「同一個 DOM 節點」上,我們在外層加一層 div
+// 並把 data-block-path 標在外層,dropTargetAtPoint 用它定位插入點。
+function DraggableBlock({
+  editor,
+  element,
+  children,
+}: {
+  editor: Editor
+  element: SlateElement
+  children: React.ReactNode
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    captured: boolean
+  } | null>(null)
+
+  // 此 block 的當前路徑(只取頂層 — list-item 透過 indent 縮排,不參與 DnD)
+  let path: Path | null = null
+  try {
+    path = ReactEditor.findPath(editor, element)
+  } catch {
+    path = null
+  }
+  // 只有頂層 block(path.length === 1)才當拖曳目標
+  const draggable = path !== null && path.length === 1
+
+  const dndState = useBlockDnd()
+  const isDragging =
+    dndState.draggingPath !== null && path !== null && Path.equals(dndState.draggingPath, path)
+  const dropHere =
+    dndState.dropTarget !== null && path !== null && Path.equals(dndState.dropTarget.path, path)
+      ? dndState.dropTarget.position
+      : null
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!draggable || e.button !== 0) return
+    // IME 組字中拒絕進入 dnd
+    if (isImeComposing()) return
+    // 只記錄起點,不 preventDefault — 讓 Slate 反白與點擊正常運作
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      captured: false,
+    }
+  }
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== e.pointerId) return
+    if (!drag.captured) {
+      const dx = Math.abs(e.clientX - drag.startX)
+      const dy = Math.abs(e.clientY - drag.startY)
+      if (dx < DRAG_THRESHOLD && dy < DRAG_THRESHOLD) return
+      // 過 threshold:搶 capture、清原生反白、進入 dnd 模式
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId)
+      } catch {
+        // 某些瀏覽器在元素已移出時會丟,忽略
+      }
+      const sel = window.getSelection()
+      if (sel) sel.removeAllRanges()
+      drag.captured = true
+      if (path) useBlockDnd.getState().start(path)
+    }
+    // 更新 drop target
+    const t = dropTargetAtPoint(e.clientX, e.clientY)
+    // 不允許 drop 到自己同一個位置(視覺乾淨)
+    if (
+      t &&
+      path &&
+      Path.equals(t.path, path)
+    ) {
+      useBlockDnd.getState().setDropTarget(null)
+    } else {
+      useBlockDnd.getState().setDropTarget(t)
+    }
+  }
+
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== e.pointerId) {
+      return
+    }
+    const wasDragging = drag.captured
+    dragRef.current = null
+    if (!wasDragging) {
+      // 沒過 threshold → Slate 接管,什麼都不做
+      return
+    }
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      // ignore
+    }
+    const target = useBlockDnd.getState().dropTarget
+    const source = useBlockDnd.getState().draggingPath
+    useBlockDnd.getState().end()
+    if (!source || !target) return
+    if (Path.equals(source, target.path)) return
+    // 計算最終插入索引(target before/after → 索引)
+    let toIndex = target.path[0]
+    if (target.position === 'after') toIndex += 1
+    // 如果搬離原位置在前,索引要 -1(移除後後面的 index 退一格)
+    if (source[0] < toIndex) toIndex -= 1
+    if (source[0] === toIndex) return
+    Transforms.moveNodes(editor, {
+      at: source,
+      to: [toIndex],
+    })
+  }
+
+  const onPointerCancel = () => {
+    if (dragRef.current?.captured) {
+      useBlockDnd.getState().end()
+    }
+    dragRef.current = null
+  }
+
+  return (
+    <div
+      ref={wrapRef}
+      data-block-path={path ? JSON.stringify(path) : undefined}
+      className={[
+        'cardbox-block-wrap',
+        isDragging ? 'is-dragging' : '',
+        dropHere === 'before' ? 'drop-before' : '',
+        dropHere === 'after' ? 'drop-after' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+    >
+      {children}
+    </div>
+  )
 }
 
 // Leaf 渲染:把 decorate 標出的 bold/italic/code 加上樣式
@@ -298,7 +451,11 @@ export function CardEditor({ card }: { card: Card }) {
         <Editable
           autoFocus
           placeholder="開始寫…"
-          renderElement={renderElement}
+          renderElement={(props) => (
+            <DraggableBlock editor={editor} element={props.element}>
+              {renderElementInner(props)}
+            </DraggableBlock>
+          )}
           renderLeaf={renderLeaf}
           onCompositionStart={ime.handlers.onCompositionStart}
           onCompositionEnd={ime.handlers.onCompositionEnd}

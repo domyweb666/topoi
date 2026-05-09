@@ -437,6 +437,37 @@ body,
   text-decoration: line-through;
 }
 
+/* Block DnD wrapper(階段 6 chunk A2)
+   為什麼要 position:relative:drop indicator 用絕對定位畫在 wrapper 邊界
+   為什麼 cursor 預設不是 grab:會干擾文字選取游標,只有真的進入 dnd 才換 */
+.cardbox-block-wrap {
+  position: relative;
+}
+
+.cardbox-block-wrap.is-dragging {
+  opacity: 0.4;
+}
+
+.cardbox-block-wrap.drop-before::before,
+.cardbox-block-wrap.drop-after::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #7c5cff;
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.cardbox-block-wrap.drop-before::before {
+  top: -1px;
+}
+
+.cardbox-block-wrap.drop-after::after {
+  bottom: -1px;
+}
+
 /* Slate 編輯模式專屬:list-item 用 ::before 畫 bullet,不用包 ul */
 .cardbox-edit-li {
   position: relative;
