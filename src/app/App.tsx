@@ -6,6 +6,7 @@ import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
 import { clearAll, db, loadAll } from '../persistence/db'
 import { flushNow, startAutosave } from '../persistence/autosave'
+import { loadEmbeddingCache } from '../search/semantic'
 import { generateFakeData, generateWelcomeData } from './fakeData'
 
 // seed 完直接寫進 DB,讓 startAutosave 的 baseline 一致
@@ -32,6 +33,9 @@ function initApp(): Promise<void> {
     const params = new URLSearchParams(window.location.search)
     const seedParam = params.get('seed')
     const seedN = seedParam ? Number.parseInt(seedParam, 10) : NaN
+
+    // 載入 embedding cache(快,不阻塞主流程)
+    await loadEmbeddingCache()
 
     if (Number.isFinite(seedN) && seedN > 0) {
       // ?seed=N:清空後 seed N 張假卡(同步寫進 DB)

@@ -78,9 +78,69 @@ body,
 .cardbox-searchbar {
   position: absolute;
   top: 12px;
-  right: 12px;
-  width: 280px;
+  right: 80px;
+  width: 320px;
+  max-width: calc(100vw - 96px);
   z-index: 100;
+}
+
+.cardbox-search-mode {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+
+.cardbox-search-mode button {
+  padding: 3px 10px;
+  border: 1px solid #d0d4d8;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11px;
+  color: #555;
+}
+
+.cardbox-search-mode button.is-active {
+  background: #4a9eff;
+  border-color: #4a9eff;
+  color: #fff;
+}
+
+.cardbox-search-mode .badge {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+}
+
+.cardbox-search-mode .badge.loading {
+  background: #fff3cd;
+  color: #886200;
+}
+.cardbox-search-mode .badge.error {
+  background: #fee;
+  color: #b00;
+}
+.cardbox-search-mode .badge.progress {
+  background: #e8f4ff;
+  color: #2976cc;
+}
+.cardbox-search-mode .badge.ready {
+  background: #e6f7ea;
+  color: #1d6f3a;
+}
+
+.cardbox-search-result .score {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 10px;
+  color: #aaa;
+  flex-shrink: 0;
+  margin-left: 6px;
 }
 
 .cardbox-searchbar > input {

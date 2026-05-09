@@ -4,9 +4,12 @@ import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { searchFulltext } from './fulltext'
+import { searchSemantic, startBackgroundEmbedding, useSemanticStatus } from './semantic'
 
 const MAX_RESULTS = 10
 const RESULT_PREVIEW_LEN = 60
+
+type Mode = 'fulltext' | 'semantic'
 
 function previewMd(md: string): string {
   const flat = md.replace(/\s+/g, ' ').trim()
@@ -16,32 +19,68 @@ function previewMd(md: string): string {
 export function SearchBar() {
   const [query, setQuery] = useState('')
   const [activeIdx, setActiveIdx] = useState(0)
+  const [mode, setMode] = useState<Mode>('fulltext')
+  const [semanticHits, setSemanticHits] = useState<{ id: string; score: number }[]>([])
+  const [semanticLoading, setSemanticLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const cards = useCardStore((s) => s.cards)
   const placements = useCardStore((s) => s.placements)
+  const semaStatus = useSemanticStatus()
 
-  // 搜尋結果隨 query / cards 變動;cards 變動是因為 ms 索引同步後我們會看到新結果
-  const hits = useMemo(() => searchFulltext(query, MAX_RESULTS), [query, cards])
+  // 全文模式:同步算
+  const fulltextHits = useMemo(
+    () => (mode === 'fulltext' ? searchFulltext(query, MAX_RESULTS) : []),
+    [query, cards, mode],
+  )
+
+  // 語意模式:async,debounce 300ms 才送
+  useEffect(() => {
+    if (mode !== 'semantic') return
+    if (!query.trim()) {
+      setSemanticHits([])
+      return
+    }
+    let cancelled = false
+    setSemanticLoading(true)
+    const timer = setTimeout(async () => {
+      try {
+        const hits = await searchSemantic(query, MAX_RESULTS)
+        if (!cancelled) setSemanticHits(hits)
+      } finally {
+        if (!cancelled) setSemanticLoading(false)
+      }
+    }, 300)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [query, mode, semaStatus.embeddedCount])
+
+  const hits = mode === 'fulltext' ? fulltextHits : semanticHits
 
   useEffect(() => {
     setActiveIdx(0)
-  }, [query])
+  }, [query, mode])
 
-  // Cmd/Ctrl+K 聚焦搜尋框(就算右上有框,快捷鍵也方便)
+  // 第一次切到語意 → 啟動模型載入 + 背景 embedding
   useEffect(() => {
-    const onKey = (e: KeyboardEvent | globalThis.KeyboardEvent) => {
+    if (mode === 'semantic') {
+      startBackgroundEmbedding()
+    }
+  }, [mode])
+
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         inputRef.current?.focus()
         inputRef.current?.select()
       }
     }
-    window.addEventListener('keydown', onKey as EventListener)
-    return () => window.removeEventListener('keydown', onKey as EventListener)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // 跳轉到卡片。preview = true 只移動視角,不進入編輯(↑↓ 比對用);
-  // false = 進入編輯(Enter / 點擊用)
   const jumpToCard = (id: string, preview: boolean) => {
     const placement = placements.get(id)
     if (!placement) return
@@ -83,44 +122,84 @@ export function SearchBar() {
     }
   }
 
+  const semanticBadge = (() => {
+    if (mode !== 'semantic') return null
+    if (semaStatus.modelLoading) return <span className="badge loading">載模型中…</span>
+    if (semaStatus.modelError) return <span className="badge error">模型載入失敗</span>
+    if (semaStatus.queueRemaining > 0) {
+      return (
+        <span className="badge progress">
+          embedding {semaStatus.embeddedCount}/{semaStatus.embeddedCount + semaStatus.queueRemaining}
+        </span>
+      )
+    }
+    if (semaStatus.modelReady) return <span className="badge ready">語意就緒</span>
+    return null
+  })()
+
   return (
     <div className="cardbox-searchbar">
+      <div className="cardbox-search-mode">
+        <button
+          type="button"
+          className={mode === 'fulltext' ? 'is-active' : ''}
+          onClick={() => setMode('fulltext')}
+        >
+          全文
+        </button>
+        <button
+          type="button"
+          className={mode === 'semantic' ? 'is-active' : ''}
+          onClick={() => setMode('semantic')}
+        >
+          語意
+        </button>
+        {semanticBadge}
+      </div>
       <input
         ref={inputRef}
         type="text"
-        placeholder="搜尋卡片(Ctrl/Cmd+K)"
+        placeholder={mode === 'fulltext' ? '搜尋卡片(Ctrl/Cmd+K)' : '輸入概念(語意搜尋)'}
         value={query}
         onChange={onChange}
         onKeyDown={onKeyDown}
         spellCheck={false}
         autoComplete="off"
       />
-      {query && hits.length > 0 && (
+      {query && (
         <div className="cardbox-search-results">
-          {hits.map((hit, i) => {
-            const card = cards.get(hit.id)
-            if (!card) return null
-            return (
-              <button
-                key={hit.id}
-                type="button"
-                className={`cardbox-search-result ${i === activeIdx ? 'is-active' : ''}`}
-                onMouseEnter={() => setActiveIdx(i)}
-                onClick={() => {
-                  jumpToCard(hit.id, false)
-                  inputRef.current?.focus()
-                }}
-              >
-                {card.luhmannId && <span className="luhmann">{card.luhmannId}</span>}
-                <span className="preview">{previewMd(card.md) || '(空白卡)'}</span>
-              </button>
-            )
-          })}
-        </div>
-      )}
-      {query && hits.length === 0 && (
-        <div className="cardbox-search-results">
-          <div className="cardbox-search-empty">沒有結果</div>
+          {mode === 'semantic' && semanticLoading && hits.length === 0 ? (
+            <div className="cardbox-search-empty">搜尋中…</div>
+          ) : hits.length === 0 ? (
+            <div className="cardbox-search-empty">
+              {mode === 'semantic' && semaStatus.embeddedCount === 0
+                ? '語意索引建立中,請稍候'
+                : '沒有結果'}
+            </div>
+          ) : (
+            hits.map((hit, i) => {
+              const card = cards.get(hit.id)
+              if (!card) return null
+              return (
+                <button
+                  key={hit.id}
+                  type="button"
+                  className={`cardbox-search-result ${i === activeIdx ? 'is-active' : ''}`}
+                  onMouseEnter={() => setActiveIdx(i)}
+                  onClick={() => {
+                    jumpToCard(hit.id, false)
+                    inputRef.current?.focus()
+                  }}
+                >
+                  {card.luhmannId && <span className="luhmann">{card.luhmannId}</span>}
+                  <span className="preview">{previewMd(card.md) || '(空白卡)'}</span>
+                  {mode === 'semantic' && 'score' in hit && (
+                    <span className="score">{(hit.score * 100).toFixed(0)}</span>
+                  )}
+                </button>
+              )
+            })
+          )}
         </div>
       )}
     </div>

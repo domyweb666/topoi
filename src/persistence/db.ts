@@ -2,23 +2,39 @@ import Dexie, { type Table } from 'dexie'
 import type { Card, CardPlacement } from '../store/cardStore'
 import type { Link } from '../link/linkStore'
 
+// 語意搜尋 embedding(階段 4 chunk N)
+// vec 是已 normalize 的 Float32Array,cosine 相似度 = 內積
+export type EmbeddingRow = {
+  cardId: string
+  vec: Float32Array
+  mdHash: string
+  generatedAt: number
+}
+
 class CardboxDB extends Dexie {
   cards!: Table<Card, string>
   placements!: Table<CardPlacement, string>
   links!: Table<Link, string>
+  embeddings!: Table<EmbeddingRow, string>
 
   constructor() {
     super('cardbox')
-    // schema 升版時加新的 .version().stores() — 不要動 v1
+    // schema 升版時加新的 .version().stores() — 不要動舊版
     this.version(1).stores({
       cards: 'id, updatedAt',
       placements: 'cardId',
     })
-    // v2:加 links。Dexie 自動把現有 v1 資料保留並補上空的 links table
     this.version(2).stores({
       cards: 'id, updatedAt',
       placements: 'cardId',
       links: 'id, fromId, toId',
+    })
+    // v3:加 embeddings,Dexie 自動把舊資料保留 + 補上空的 embeddings table
+    this.version(3).stores({
+      cards: 'id, updatedAt',
+      placements: 'cardId',
+      links: 'id, fromId, toId',
+      embeddings: 'cardId',
     })
   }
 }
@@ -39,9 +55,10 @@ export async function loadAll(): Promise<{
 }
 
 export async function clearAll(): Promise<void> {
-  await db.transaction('rw', db.cards, db.placements, db.links, async () => {
+  await db.transaction('rw', db.cards, db.placements, db.links, db.embeddings, async () => {
     await db.cards.clear()
     await db.placements.clear()
     await db.links.clear()
+    await db.embeddings.clear()
   })
 }
