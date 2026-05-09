@@ -1,0 +1,52 @@
+import type { BaseEditor, BaseRange } from 'slate'
+import type { ReactEditor } from 'slate-react'
+import type { HistoryEditor } from 'slate-history'
+
+// 卡片內 markdown ↔ Slate 的型別
+// 階段 5 起 inline marks(bold/italic/code)是 Slate mark 不是文字
+// 編輯時看不到 ** / * / ` 標記符,跟預覽渲染 0 誤差
+
+export type CustomText = {
+  text: string
+  bold?: boolean
+  italic?: boolean
+  code?: boolean
+}
+
+export type ParagraphElement = { type: 'paragraph'; children: CustomText[] }
+export type Heading1Element = { type: 'heading-1'; children: CustomText[] }
+export type Heading2Element = { type: 'heading-2'; children: CustomText[] }
+export type Heading3Element = { type: 'heading-3'; children: CustomText[] }
+export type ListItemElement = {
+  type: 'list-item'
+  indent?: number
+  children: CustomText[]
+}
+export type BlockQuoteElement = { type: 'block-quote'; children: CustomText[] }
+export type CodeBlockElement = { type: 'code-block'; children: CustomText[] }
+
+export type CardboxElement =
+  | ParagraphElement
+  | Heading1Element
+  | Heading2Element
+  | Heading3Element
+  | ListItemElement
+  | BlockQuoteElement
+  | CodeBlockElement
+
+export type CardboxRange = BaseRange & {
+  bold?: boolean
+  italic?: boolean
+  code?: boolean
+}
+
+declare module 'slate' {
+  interface CustomTypes {
+    Editor: BaseEditor & ReactEditor & HistoryEditor
+    Element: CardboxElement
+    Text: CustomText
+    Range: CardboxRange
+  }
+}
+
+export type CardboxBlockType = CardboxElement['type']
