@@ -1,6 +1,7 @@
 import { Suspense, lazy, memo, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type { Card, CardPlacement } from '../store/cardStore'
+import { MarkdownView } from './MarkdownView'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
@@ -44,14 +45,18 @@ function importanceStyle(tier: ImportanceTier) {
 // 階段 2 chunk B:雙模式分流(static / editing)。
 // chunk C 會把 isEditing 分支接成 <CardEditor/>(目前只是視覺差異)
 function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacement }) {
-  // dragRef.ids 是「這次 drag 要一起動的卡片 ID 集合」
-  // — 普通拖 = 只動自己;選中後拖 = 整批一起動
+  // dragRef.ids 是「這次要一起動的卡片 ID 集合」
+  // moved=false 直到滑超過 threshold 才算真正在拖,不然當作單擊 → 進編輯
   const dragRef = useRef<{
     pointerId: number
+    startX: number
+    startY: number
     lastX: number
     lastY: number
+    moved: boolean
     ids: string[]
   } | null>(null)
+  const DRAG_THRESHOLD = 4
   const [isDragging, setIsDragging] = useState(false)
   const isSelected = useSelectionStore((s) => s.selectedIds.has(card.id))
   const resizeRef = useRef<{
@@ -97,28 +102,49 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       ids = [card.id]
     }
 
-    dragRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, ids }
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      moved: false,
+      ids,
+    }
     e.currentTarget.setPointerCapture(e.pointerId)
-    setIsDragging(true)
+    // 不立刻 setIsDragging(true),要等過 threshold
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
     if (!drag || drag.pointerId !== e.pointerId) return
+    if (!drag.moved) {
+      // 只有移動超過 threshold 才當作真正在拖
+      const totalDx = e.clientX - drag.startX
+      const totalDy = e.clientY - drag.startY
+      if (Math.abs(totalDx) < DRAG_THRESHOLD && Math.abs(totalDy) < DRAG_THRESHOLD) return
+      drag.moved = true
+      setIsDragging(true)
+    }
     const zoom = useCameraStore.getState().zoom
     const dx = (e.clientX - drag.lastX) / zoom
     const dy = (e.clientY - drag.lastY) / zoom
     drag.lastX = e.clientX
     drag.lastY = e.clientY
-    // batchMove 一次更新所有選中卡片(單卡時退化成只動一張)
     useCardStore.getState().batchMove(drag.ids, dx, dy)
   }
 
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current) return
+    const drag = dragRef.current
+    if (!drag) return
     e.currentTarget.releasePointerCapture(e.pointerId)
+    const wasClick = !drag.moved
     dragRef.current = null
     setIsDragging(false)
+    // 沒拖動 → 視為單擊 → 進入編輯(對齊 Heptabase)
+    if (wasClick) {
+      useEditingStore.getState().setEditing(card.id)
+    }
   }
 
   // 雙擊 = 進入編輯
@@ -218,7 +244,9 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           <CardEditor card={card} />
         </Suspense>
       ) : (
-        <div className="cardbox-card-body">{card.md}</div>
+        <div className="cardbox-card-body">
+          {card.md.length > 0 ? <MarkdownView md={card.md} /> : null}
+        </div>
       )}
       {/* 拖線 handle:左下,hover 卡片才出現 */}
       <div

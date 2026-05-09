@@ -1,0 +1,66 @@
+import type { ReactNode } from 'react'
+import { useMemo } from 'react'
+import type { CardboxElement, CustomText, ListItemElement } from './markdown'
+import { mdToSlate } from './markdown'
+
+// 預覽渲染:跟 Slate 編輯時用同一份結構,確保編輯/預覽 0 誤差
+// 不依賴 react-markdown(放棄 table 之類複雜結構,但換來一致性)
+
+function renderText(child: CustomText, key: number): ReactNode {
+  let out: ReactNode = child.text
+  if (child.code) out = <code key={`c${key}`}>{out}</code>
+  if (child.italic) out = <em key={`i${key}`}>{out}</em>
+  if (child.bold) out = <strong key={`b${key}`}>{out}</strong>
+  return <span key={key}>{out}</span>
+}
+
+function isEmptyBlock(node: CardboxElement): boolean {
+  return (
+    node.children.length === 1 &&
+    'text' in node.children[0] &&
+    node.children[0].text === ''
+  )
+}
+
+function renderBlock(node: CardboxElement, key: number): ReactNode {
+  // 空 block 用 <br> 撐起一個行高,跟 Slate 編輯器空段落視覺一致
+  const children = isEmptyBlock(node)
+    ? [<br key="empty" />]
+    : node.children.map((c, i) => renderText(c, i))
+  switch (node.type) {
+    case 'heading-1':
+      return <h1 key={key}>{children}</h1>
+    case 'heading-2':
+      return <h2 key={key}>{children}</h2>
+    case 'heading-3':
+      return <h3 key={key}>{children}</h3>
+    case 'list-item': {
+      const indent = (node as ListItemElement).indent ?? 0
+      return (
+        <div
+          key={key}
+          className="cardbox-edit-li"
+          style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
+        >
+          {children}
+        </div>
+      )
+    }
+    case 'block-quote':
+      return <blockquote key={key}>{children}</blockquote>
+    case 'code-block':
+      // code-block 的內容在我們的 markdown.ts 是純文字(沒做 inline mark),直接 render
+      return (
+        <pre key={key}>
+          <code>{node.children.map((c) => c.text).join('')}</code>
+        </pre>
+      )
+    default:
+      return <p key={key}>{children}</p>
+  }
+}
+
+export function MarkdownView({ md }: { md: string }) {
+  const blocks = useMemo(() => mdToSlate(md) as CardboxElement[], [md])
+  return <>{blocks.map((node, i) => renderBlock(node, i))}</>
+}

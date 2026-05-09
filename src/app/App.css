@@ -154,9 +154,216 @@ body,
   margin: 4px 6px;
 }
 
+/* Slash menu(編輯時打 / 跳出) */
+.cardbox-slash-menu {
+  position: fixed;
+  z-index: 1100;
+  width: 240px;
+  max-height: 320px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 0.5px solid #e8e8ed;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(15, 15, 30, 0.10),
+    0 1px 3px rgba(15, 15, 30, 0.06);
+  padding: 4px;
+  font-size: 13px;
+  user-select: none;
+}
+
+.cardbox-slash-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #3a3a45;
+}
+
+.cardbox-slash-menu button:hover,
+.cardbox-slash-menu button.is-active {
+  background: #f4f0ff;
+  color: #0f0f17;
+}
+
+.cardbox-slash-icon {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 11px;
+  color: #5b5b6b;
+  background: #f4f4f6;
+  border-radius: 4px;
+  letter-spacing: 0;
+}
+
+.cardbox-slash-label {
+  flex: 1;
+}
+
+.cardbox-slash-empty {
+  padding: 12px;
+  color: #9b9bab;
+  font-size: 12px;
+  text-align: center;
+}
+
 .cardbox-card-body {
-  white-space: pre-wrap;
   word-break: break-word;
+  font-family: inherit;
+}
+
+/* Markdown 渲染樣式(react-markdown 輸出的元素) */
+.cardbox-card-body > :first-child {
+  margin-top: 0;
+}
+.cardbox-card-body > :last-child {
+  margin-bottom: 0;
+}
+
+.cardbox-card-body h1,
+.cardbox-card-body h2,
+.cardbox-card-body h3,
+.cardbox-card-body h4,
+.cardbox-card-body h5,
+.cardbox-card-body h6 {
+  color: #0f0f17;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0.6em 0 0.3em;
+  line-height: 1.3;
+}
+.cardbox-card-body h1 { font-size: 1.4em; }
+.cardbox-card-body h2 { font-size: 1.25em; }
+.cardbox-card-body h3 { font-size: 1.1em; }
+.cardbox-card-body h4,
+.cardbox-card-body h5,
+.cardbox-card-body h6 { font-size: 1em; }
+
+.cardbox-card-body p {
+  margin: 0.4em 0;
+}
+
+.cardbox-card-body strong {
+  color: #0f0f17;
+  font-weight: 600;
+}
+
+.cardbox-card-body em {
+  font-style: italic;
+}
+
+.cardbox-card-body code {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 0.9em;
+  background: #f4f4f6;
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: #5b5b6b;
+}
+
+.cardbox-card-body pre {
+  background: #f4f4f6;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin: 0.5em 0;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.cardbox-card-body pre code {
+  background: transparent;
+  padding: 0;
+  color: #3a3a45;
+}
+
+.cardbox-card-body blockquote {
+  margin: 0.5em 0;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid #c8c8d0;
+  color: #5b5b6b;
+}
+
+.cardbox-card-body ul,
+.cardbox-card-body ol {
+  padding-left: 1.4em;
+  margin: 0.4em 0;
+}
+
+.cardbox-card-body li {
+  margin: 0.15em 0;
+}
+
+.cardbox-card-body li > p {
+  margin: 0;
+}
+
+.cardbox-card-body a {
+  color: #7c5cff;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(124, 92, 255, 0.3);
+}
+.cardbox-card-body a:hover {
+  border-bottom-color: #7c5cff;
+}
+
+.cardbox-card-body hr {
+  border: none;
+  border-top: 1px solid #e8e8ed;
+  margin: 0.8em 0;
+}
+
+.cardbox-card-body table {
+  border-collapse: collapse;
+  margin: 0.5em 0;
+  font-size: 13px;
+}
+.cardbox-card-body th,
+.cardbox-card-body td {
+  border: 1px solid #e8e8ed;
+  padding: 4px 8px;
+  text-align: left;
+}
+.cardbox-card-body th {
+  background: #f4f4f6;
+  font-weight: 600;
+}
+
+.cardbox-card-body input[type='checkbox'] {
+  margin-right: 6px;
+  accent-color: #7c5cff;
+}
+
+.cardbox-card-body del {
+  color: #9b9bab;
+  text-decoration: line-through;
+}
+
+/* Slate 編輯模式專屬:list-item 用 ::before 畫 bullet,不用包 ul */
+.cardbox-edit-li {
+  position: relative;
+  padding-left: 1.4em;
+  margin: 0.15em 0;
+}
+.cardbox-edit-li::before {
+  content: '•';
+  position: absolute;
+  left: 0.4em;
+  color: #5b5b6b;
+  font-size: 1em;
+  line-height: 1.7;
 }
 
 /* 不在 :active 用 grabbing,因為 :active 在 pointer capture 下行為不一致。
