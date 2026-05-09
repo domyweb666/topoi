@@ -13,7 +13,15 @@ import { useSectionStore } from '../section/sectionStore'
 import { clearAll, getStorageAdapter, loadAll } from '../persistence/db'
 import { flushNow, startAutosave } from '../persistence/autosave'
 import { loadEmbeddingCache } from '../search/semantic'
-import { useHistoryStore } from '../history/historyStore'
+import { useHistoryStore, pushHistory } from '../history/historyStore'
+import { useEditingStore } from '../store/editingStore'
+
+// 從 :hover 抓被滑鼠停留的卡 id(Ctrl+Shift+Enter 沒 editing 時備援)
+function hoveredCardId(): string | null {
+  if (typeof document === 'undefined') return null
+  const el = document.querySelector<HTMLElement>('[data-card]:hover')
+  return el?.getAttribute('data-card') ?? null
+}
 import { generateFakeData, generateWelcomeData } from './fakeData'
 
 // seed 完直接寫進儲存,讓 startAutosave 的 baseline 一致
@@ -89,10 +97,27 @@ export default function App() {
 
     // Ctrl+\ 切換右側 sidebar(階段 6 chunk A3)
     // Ctrl+Z / Ctrl+Shift+Z 全域 undo/redo;在編輯器內(contenteditable / input / textarea)讓 Slate 自己處理
+    // Ctrl+Shift+Enter 摺疊 / 展開「當前編輯卡」(對齊 Heptabase Fold 快捷鍵)
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
         e.preventDefault()
         useUiStore.getState().toggleSidebar()
+        return
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
+        const editingId = useEditingStore.getState().editingCardId
+        const targetId = editingId ?? hoveredCardId()
+        if (!targetId) return
+        e.preventDefault()
+        const p = useCardStore.getState().placements.get(targetId)
+        if (!p) return
+        const next = !(p.collapsed === true)
+        useCardStore.getState().setCollapsed(targetId, next)
+        // 摺疊時退出編輯避免內容被遮
+        if (next && editingId === targetId) {
+          useEditingStore.getState().setEditing(null)
+        }
+        pushHistory({ kind: 'setCollapsed', id: targetId, from: !next, to: next })
         return
       }
       if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {

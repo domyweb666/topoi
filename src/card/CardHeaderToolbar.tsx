@@ -5,6 +5,14 @@ import { useUiStore } from '../store/uiStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { isAiAvailable } from '../ai/claudeBridge'
+import {
+  IconAi,
+  IconChevronDown,
+  IconChevronRight,
+  IconConnection,
+  IconMore,
+  IconOpen,
+} from './icons'
 
 // 卡片頂部工具列(階段 6 chunk A1 / 二次重排):hover 卡片時 fade-in
 // 左群:v 摺疊 / ↗ 置中放大(Open)
@@ -75,11 +83,11 @@ export function CardHeaderToolbar({ cardId, placement }: Props) {
         <button
           type="button"
           className="cardbox-card-toolbar-btn"
-          title={collapsed ? '展開卡片' : '摺疊只顯示標題'}
+          title={collapsed ? '展開卡片 (Ctrl+Shift+Enter)' : '摺疊只顯示標題 (Ctrl+Shift+Enter)'}
           onPointerDown={stop}
           onClick={onCollapseClick}
         >
-          {collapsed ? '›' : 'v'}
+          {collapsed ? <IconChevronRight /> : <IconChevronDown />}
         </button>
         <button
           type="button"
@@ -88,7 +96,7 @@ export function CardHeaderToolbar({ cardId, placement }: Props) {
           onPointerDown={stop}
           onClick={onFocusClick}
         >
-          ↗
+          <IconOpen />
         </button>
       </div>
       <div className="cardbox-card-toolbar-group">
@@ -99,7 +107,7 @@ export function CardHeaderToolbar({ cardId, placement }: Props) {
           onPointerDown={stop}
           onClick={onMoreClick}
         >
-          ⋯
+          <IconMore />
         </button>
         <button
           type="button"
@@ -109,7 +117,7 @@ export function CardHeaderToolbar({ cardId, placement }: Props) {
           onClick={onAskAi}
           disabled={!aiOk}
         >
-          💬
+          <IconAi />
         </button>
         <button
           type="button"
@@ -117,7 +125,7 @@ export function CardHeaderToolbar({ cardId, placement }: Props) {
           title="拖到別張卡建立連線"
           onPointerDown={onConnectionDown}
         >
-          ↪
+          <IconConnection />
         </button>
       </div>
     </div>

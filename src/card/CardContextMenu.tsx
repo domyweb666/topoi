@@ -90,6 +90,47 @@ export function CardContextMenu() {
   const wordCount = card.md.replace(/\s+/g, '').length // 中文/混合內容,字元數比「英文 word」更直覺
   const charCount = card.md.length
   const fmt = (ts: number) => new Date(ts).toISOString().slice(0, 10)
+
+  // Default size:回到 280×200(對齊既有 makeNewCard 預設)
+  const onDefaultSize = () => {
+    close()
+    const p = useCardStore.getState().placements.get(cardId)
+    if (!p) return
+    pushHistory({
+      kind: 'resizeCard',
+      id: cardId,
+      before: { x: p.x, y: p.y, width: p.width, height: p.height },
+      after: { x: p.x, y: p.y, width: 280, height: 200 },
+    })
+    useCardStore.getState().setPlacementBox(cardId, p.x, p.y, 280, 200)
+  }
+
+  // Fit to content:量測實際內容高度後縮到合適大小
+  // 用 querySelector 取此卡的 .cardbox-card-body scrollHeight,寬度保留
+  const onFitToContent = () => {
+    close()
+    const p = useCardStore.getState().placements.get(cardId)
+    if (!p) return
+    // 等下一個 frame,讓 close() 後的 DOM 穩下來
+    requestAnimationFrame(() => {
+      const cardEl = document.querySelector<HTMLElement>(`[data-card="${cardId}"]`)
+      if (!cardEl) return
+      const body = cardEl.querySelector<HTMLElement>('.cardbox-card-body')
+      // 編輯中沒有 .cardbox-card-body,改抓 contenteditable
+      const measureEl = body ?? cardEl.querySelector<HTMLElement>('[contenteditable="true"]')
+      if (!measureEl) return
+      // 預留 padding(卡片本身 16+16 = 32)+ tag chip 區
+      const contentHeight = measureEl.scrollHeight
+      const newH = Math.max(80, Math.min(1200, contentHeight + 40))
+      pushHistory({
+        kind: 'resizeCard',
+        id: cardId,
+        before: { x: p.x, y: p.y, width: p.width, height: p.height },
+        after: { x: p.x, y: p.y, width: p.width, height: newH },
+      })
+      useCardStore.getState().setPlacementBox(cardId, p.x, p.y, p.width, newH)
+    })
+  }
   const onAskAi = () => {
     if (!aiOk) return
     close()
@@ -175,6 +216,15 @@ export function CardContextMenu() {
         <div><span className="k">字元</span><span className="v">{charCount}</span></div>
         <div><span className="k">字數</span><span className="v">{wordCount}</span></div>
       </div>
+      <div className="cardbox-context-menu-divider" />
+      <button type="button" onClick={onDefaultSize}>
+        <span className="icon">▭</span>
+        <span className="label">Default size</span>
+      </button>
+      <button type="button" onClick={onFitToContent}>
+        <span className="icon">⇲</span>
+        <span className="label">Fit to content</span>
+      </button>
       <div className="cardbox-context-menu-divider" />
       <button
         type="button"

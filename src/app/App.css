@@ -76,13 +76,12 @@ body,
 }
 
 .cardbox-card-toolbar-btn {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border: none;
   background: transparent;
   border-radius: 4px;
   color: #5b5b6b;
-  font-size: 12px;
   font-family: inherit;
   cursor: pointer;
   display: inline-flex;
@@ -95,6 +94,16 @@ body,
 .cardbox-card-toolbar-btn:hover {
   background: #f4f0ff;
   color: #7c5cff;
+}
+
+.cardbox-card-toolbar-btn[disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cardbox-card-toolbar-btn[disabled]:hover {
+  background: transparent;
+  color: #5b5b6b;
 }
 
 /* 摺疊狀態:卡內只有標題,水平 + 垂直置中,字大一點,顯眼但不噪 */
