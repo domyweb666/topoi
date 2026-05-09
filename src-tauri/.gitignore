@@ -1,0 +1,4 @@
+# tauri build artifacts
+target/
+gen/
+Cargo.lock
