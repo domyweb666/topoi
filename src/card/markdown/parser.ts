@@ -3,10 +3,10 @@ import type { CardRefElement, CardboxElement, CustomText } from './types'
 type InlineChild = CustomText | CardRefElement
 
 // 行內 markdown 解析
-// 順序:**bold** → ==highlight== → *italic* → `code` → [[wikilink]]
+// 順序:**bold** → ==highlight== → ~~strike~~ → *italic* → `code` → [[wikilink]]
 // 不處理 nested(*** 或 *_ 等)和跨行
 const INLINE_RE =
-  /(\*\*([^*\n]+?)\*\*|==([^=\n]+?)==|\*([^*\n]+?)\*|`([^`\n]+?)`|\[\[([a-zA-Z0-9_-]{6,})\]\])/g
+  /(\*\*([^*\n]+?)\*\*|==([^=\n]+?)==|~~([^~\n]+?)~~|\*([^*\n]+?)\*|`([^`\n]+?)`|\[\[([a-zA-Z0-9_-]{6,})\]\])/g
 
 export function parseInlineText(text: string): InlineChild[] {
   const tokens: InlineChild[] = []
@@ -17,13 +17,14 @@ export function parseInlineText(text: string): InlineChild[] {
     if (m.index > lastEnd) tokens.push({ text: text.slice(lastEnd, m.index) })
     if (m[2] !== undefined) tokens.push({ text: m[2], bold: true })
     else if (m[3] !== undefined) tokens.push({ text: m[3], highlight: true })
-    else if (m[4] !== undefined) tokens.push({ text: m[4], italic: true })
-    else if (m[5] !== undefined) tokens.push({ text: m[5], code: true })
-    else if (m[6] !== undefined) {
+    else if (m[4] !== undefined) tokens.push({ text: m[4], strikethrough: true })
+    else if (m[5] !== undefined) tokens.push({ text: m[5], italic: true })
+    else if (m[6] !== undefined) tokens.push({ text: m[6], code: true })
+    else if (m[7] !== undefined) {
       // wikilink:inline void Slate node(text 必須有空字串 children)
       tokens.push({
         type: 'card-ref',
-        targetId: m[6],
+        targetId: m[7],
         children: [{ text: '' }],
       })
     }

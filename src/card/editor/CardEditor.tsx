@@ -21,6 +21,7 @@ import { createCardEditor, type SlashCallbacks } from './createCardEditor'
 import { applyCardRefHit as doApplyCardRefHit, applySlashItem as doApplySlashItem } from './SlashApply'
 import { computeRefFilter, computeSlashFilter } from './menuFilter'
 import { writeAndSyncWikilinks } from './wikilinkSync'
+import { BubbleMenu } from './BubbleMenu'
 
 const MAX_INDENT = 4
 const SAVE_DEBOUNCE_MS = 500
@@ -297,6 +298,7 @@ export function CardEditor({ card }: { card: Card }) {
             minHeight: '100%',
           }}
         />
+        <BubbleMenu />
       </Slate>
       {menuOpen && (
         <SlashMenu

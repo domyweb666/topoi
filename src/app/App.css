@@ -156,6 +156,174 @@ body,
 
 /* 舊版右上角拉連線圓圈已移除 — 由 toolbar 右側 ↪ 按鈕接管 */
 
+/* Bubble menu(浮動格式工具列,對齊 Heptabase) */
+.cardbox-bubble-menu {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 4px 6px;
+  height: 36px;
+  font-size: 13px;
+  color: #1f2328;
+  user-select: none;
+}
+
+.cardbox-bubble-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  color: #3a3a45;
+}
+
+.cardbox-bubble-block:hover {
+  background: #f3f4f6;
+}
+
+.cardbox-bubble-chev {
+  font-size: 9px;
+  color: #9b9bab;
+}
+
+.cardbox-bubble-block-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  padding: 4px;
+  min-width: 160px;
+  z-index: 1;
+}
+
+.cardbox-bubble-block-menu button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  text-align: left;
+  font-family: inherit;
+  font-size: 13px;
+  color: #3a3a45;
+  cursor: pointer;
+}
+
+.cardbox-bubble-block-menu button:hover,
+.cardbox-bubble-block-menu button.is-active {
+  background: #f3f4f6;
+}
+
+.cardbox-bubble-sep {
+  width: 1px;
+  height: 20px;
+  background: #e5e7eb;
+  margin: 0 4px;
+}
+
+.cardbox-bubble-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #5b5b6b;
+  cursor: pointer;
+}
+
+.cardbox-bubble-btn:hover {
+  background: #f3f4f6;
+  color: #1f2328;
+}
+
+.cardbox-bubble-btn.is-active {
+  background: #e5e7eb;
+  color: #1f2328;
+}
+
+/* 全螢幕單卡(Open in new tab,對齊 Heptabase) */
+.cardbox-fullscreen {
+  position: fixed;
+  inset: 0;
+  background: #ffffff;
+  z-index: 5000;
+  display: flex;
+  flex-direction: column;
+  user-select: text;
+}
+
+.cardbox-fullscreen-topbar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 16px;
+  border-bottom: 1px solid #f0f0ee;
+  flex-shrink: 0;
+}
+
+.cardbox-fullscreen-close {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 18px;
+  color: #5b5b6b;
+  cursor: pointer;
+}
+
+.cardbox-fullscreen-close:hover {
+  background: #f3f4f6;
+  color: #1f1f2a;
+}
+
+.cardbox-fullscreen-body {
+  flex: 1;
+  overflow: auto;
+  /* 排版:水平居中 + 最大寬 720px,padding 對齊 Heptabase */
+  padding: 56px 32px 80px;
+}
+
+.cardbox-fullscreen-body > * {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* 全螢幕內的 CardEditor 字級放大,對齊 Heptabase 全螢幕視覺 */
+.cardbox-fullscreen-body .cardbox-card-body {
+  font-size: 16px;
+  line-height: 1.75;
+  padding: 0;
+}
+
+.cardbox-fullscreen-body .cardbox-card-body h1 {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 16px;
+  color: #0d0d0d;
+}
+
 /* 8 向 resize:透明 hit area,沿邊 / 角放,完全靠 cursor 提示 */
 .cardbox-resize-edge {
   position: absolute;

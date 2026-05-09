@@ -12,6 +12,10 @@ export type CustomText = {
   italic?: boolean
   code?: boolean
   highlight?: boolean
+  // 階段 6:浮動工具列加上的 marks。strikethrough 走 GFM `~~xxx~~`,
+  // underline 不在 Markdown 標準內,只在編輯期保留(序列化會丟失)
+  strikethrough?: boolean
+  underline?: boolean
 }
 
 // inline children 可以混 text + card-ref(B5)。在 type 定義拆檔時宣告,
@@ -77,6 +81,8 @@ export type CardboxRange = BaseRange & {
   italic?: boolean
   code?: boolean
   highlight?: boolean
+  strikethrough?: boolean
+  underline?: boolean
 }
 
 declare module 'slate' {

@@ -32,6 +32,8 @@ function renderText(child: CustomText, key: number): ReactNode {
   let out: ReactNode = child.text
   if (child.code) out = <code key={`c${key}`}>{out}</code>
   if (child.italic) out = <em key={`i${key}`}>{out}</em>
+  if (child.strikethrough) out = <s key={`s${key}`}>{out}</s>
+  if (child.underline) out = <u key={`u${key}`}>{out}</u>
   if (child.highlight)
     out = (
       <mark

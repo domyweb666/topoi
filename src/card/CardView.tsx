@@ -93,7 +93,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     startH: number
   } | null>(null)
   const [isResizing, setIsResizing] = useState(false)
-  const isEditing = useEditingStore((s) => s.editingCardId === card.id)
+  const isEditingRaw = useEditingStore((s) => s.editingCardId === card.id)
+  const fullscreenCardId = useUiStore((s) => s.fullscreenCardId)
+  // 全螢幕開啟時,FullscreenCard 自己掛一個 Slate editor;這張卡 inline 不再渲染 editor
+  // 避免雙 Slate 同源衝突(autosave / undo / IME 都會打架)
+  const isEditing = isEditingRaw && fullscreenCardId !== card.id
   // 重要度:訂閱「自己這張卡」的連線數,只有自己 count 變才 re-render
   const linkCount = useLinkStore((s) => s.countByCardId.get(card.id) ?? 0)
   const tier = importanceTier(linkCount)
@@ -341,8 +345,12 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     useUiStore.getState().setSidebarOpen(true)
   }
 
-  // metadata.color → 卡片左側 4px 細色條(可選)
+  // metadata.color → 整張卡背景色(對齊 Heptabase 視覺;原本 4px 左條已棄用)
+  // 用 color-mix 取低飽和度色票:18% 飽和疊在白底
   const colorAccent = (card.metadata['color'] as string | undefined) ?? null
+  const cardBg = colorAccent
+    ? `color-mix(in srgb, ${colorAccent} 22%, white)`
+    : '#ffffff'
 
   return (
     <div
@@ -365,6 +373,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         borderColor: importance.borderColor,
         borderWidth: importance.borderWidth,
         padding: collapsed ? '8px 14px' : undefined,
+        background: cardBg,
       }}
       className="cardbox-card"
       onPointerDown={onPointerDown}
@@ -374,22 +383,6 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
     >
-      {colorAccent && (
-        <div
-          aria-hidden
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 4,
-            background: colorAccent,
-            borderTopLeftRadius: 'inherit',
-            borderBottomLeftRadius: 'inherit',
-            pointerEvents: 'none',
-          }}
-        />
-      )}
       {/* 頂部工具列(hover 才出現),編輯時不顯示避免遮擋輸入 */}
       {!isEditing && <CardHeaderToolbar cardId={card.id} placement={placement} />}
 

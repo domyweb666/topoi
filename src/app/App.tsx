@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AskAiModal } from '../ai/AskAiModal'
 import { CardContextMenu } from '../card/CardContextMenu'
+import { FullscreenCard } from '../card/FullscreenCard'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { Minimap } from '../canvas/Minimap'
 import { SearchBar } from '../search/SearchBar'
@@ -104,6 +105,21 @@ export default function App() {
         useUiStore.getState().toggleSidebar()
         return
       }
+      // Ctrl+Enter:全螢幕 / 退出全螢幕(對齊 Heptabase「Open in new tab」)
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'Enter') {
+        const fs = useUiStore.getState().fullscreenCardId
+        if (fs) {
+          e.preventDefault()
+          useUiStore.getState().setFullscreenCardId(null)
+          return
+        }
+        const editingId = useEditingStore.getState().editingCardId
+        const targetId = editingId ?? hoveredCardId()
+        if (!targetId) return
+        e.preventDefault()
+        useUiStore.getState().setFullscreenCardId(targetId)
+        return
+      }
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
         const editingId = useEditingStore.getState().editingCardId
         const targetId = editingId ?? hoveredCardId()
@@ -180,6 +196,7 @@ export default function App() {
       <SearchBar />
       <Toolbar />
       <CardContextMenu />
+      <FullscreenCard />
       <RightSidebar />
       <AskAiModal />
     </div>

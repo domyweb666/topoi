@@ -5,6 +5,8 @@ export function renderLeaf({ attributes, children, leaf }: RenderLeafProps) {
   let rendered = children
   if (leaf.code) rendered = <code>{rendered}</code>
   if (leaf.italic) rendered = <em>{rendered}</em>
+  if (leaf.strikethrough) rendered = <s>{rendered}</s>
+  if (leaf.underline) rendered = <u>{rendered}</u>
   if (leaf.highlight)
     rendered = (
       <mark style={{ background: '#fff59d', padding: '0 2px', borderRadius: 2 }}>

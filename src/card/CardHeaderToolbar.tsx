@@ -1,5 +1,4 @@
 import type { PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent } from 'react'
-import { useCameraStore } from '../store/cameraStore'
 import { useCardStore, type CardPlacement } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { useLinkDraft } from '../link/linkDraft'
@@ -23,12 +22,6 @@ type Props = {
   placement: CardPlacement
 }
 
-function focusZoomFor(cardWidth: number): number {
-  if (typeof window === 'undefined') return 1
-  const targetScreenW = window.innerWidth * 0.6
-  return targetScreenW / cardWidth
-}
-
 export function CardHeaderToolbar({ cardId, placement }: Props) {
   const collapsed = placement.collapsed === true
 
@@ -47,10 +40,7 @@ export function CardHeaderToolbar({ cardId, placement }: Props) {
 
   const onFocusClick = (e: ReactMouseEvent) => {
     e.stopPropagation()
-    const cx = placement.x + placement.width / 2
-    const cy = placement.y + placement.height / 2
-    const z = focusZoomFor(placement.width)
-    useCameraStore.getState().panToWorld(cx, cy, z)
+    useUiStore.getState().setFullscreenCardId(cardId)
   }
 
   // 拉連線:用 pointerdown 啟動 link draft,後續由 InfiniteCanvas 的 window listener 接
@@ -92,7 +82,7 @@ export function CardHeaderToolbar({ cardId, placement }: Props) {
         <button
           type="button"
           className="cardbox-card-toolbar-btn"
-          title="聚焦此卡(置中放大)"
+          title="開啟為全螢幕 (Ctrl+Enter)"
           onPointerDown={stop}
           onClick={onFocusClick}
         >

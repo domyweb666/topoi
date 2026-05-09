@@ -1,0 +1,61 @@
+import { Suspense, lazy, useEffect } from 'react'
+import { useCardStore } from '../store/cardStore'
+import { useUiStore } from '../store/uiStore'
+import { useEditingStore } from '../store/editingStore'
+
+// 全螢幕單卡視圖(對齊 Heptabase「Open in new tab」)
+// - 不開新瀏覽器分頁(我們是純前端 SPA),改全視窗 overlay
+// - 內部直接掛 CardEditor,使用者可邊看邊編輯
+// - Esc 關閉
+// - CardView 同步偵測 fullscreenCardId,把該卡的 inline editor 跳過,避免雙 Slate 同源衝突
+
+const CardEditor = lazy(() => import('./CardEditor').then((m) => ({ default: m.CardEditor })))
+
+export function FullscreenCard() {
+  const id = useUiStore((s) => s.fullscreenCardId)
+  const setId = useUiStore((s) => s.setFullscreenCardId)
+
+  useEffect(() => {
+    if (!id) return
+    // 進入全螢幕時,把 editingStore 的編輯卡也設成這張(autosave 流程一致)
+    useEditingStore.getState().setEditing(id)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setId(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      // 退出時讓 editor unmount flush 存檔
+      if (useEditingStore.getState().editingCardId === id) {
+        useEditingStore.getState().setEditing(null)
+      }
+    }
+  }, [id, setId])
+
+  if (!id) return null
+  const card = useCardStore.getState().cards.get(id)
+  if (!card) return null
+
+  return (
+    <div className="cardbox-fullscreen">
+      <div className="cardbox-fullscreen-topbar">
+        <button
+          type="button"
+          className="cardbox-fullscreen-close"
+          onClick={() => setId(null)}
+          title="關閉(Esc)"
+        >
+          ×
+        </button>
+      </div>
+      <div className="cardbox-fullscreen-body">
+        <Suspense fallback={<pre style={{ whiteSpace: 'pre-wrap' }}>{card.md}</pre>}>
+          <CardEditor card={card} />
+        </Suspense>
+      </div>
+    </div>
+  )
+}

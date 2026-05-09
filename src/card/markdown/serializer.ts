@@ -13,10 +13,11 @@ export function serializeInlineText(children: InlineChild[]): string {
     .map((c) => {
       if (isCardRef(c)) return `[[${c.targetId}]]`
       let t = c.text
-      // 內到外:code → italic → highlight → bold
-      // 任務規格:bold > italic > highlight > code,且 highlight 不包 code(簡單版用此順序)
+      // 內到外:code → italic → strikethrough → highlight → bold
+      // underline 不在 Markdown 標準內,序列化會丟失(編輯期才有)
       if (c.code) t = '`' + t + '`'
       if (c.italic) t = '*' + t + '*'
+      if (c.strikethrough) t = '~~' + t + '~~'
       if (c.highlight) t = '==' + t + '=='
       if (c.bold) t = '**' + t + '**'
       return t

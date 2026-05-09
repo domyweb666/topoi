@@ -96,6 +96,42 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
         pointerEvents: 'none',
       }}
     >
+      <defs>
+        {/* 三角實心箭頭,跟線顏色一致(stroke=currentColor 在 SVG 不通用,只好兩版顏色) */}
+        <marker
+          id="cardbox-arrow"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#a0a8b0" />
+        </marker>
+        <marker
+          id="cardbox-arrow-active"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c5cff" />
+        </marker>
+        <marker
+          id="cardbox-arrow-draft"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c5cff" />
+        </marker>
+      </defs>
       {lines.map((l) => {
         const selected = l.id === selectedLinkId
         return (
@@ -108,13 +144,14 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
               fill="none"
               style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
             />
-            {/* 視覺線 */}
+            {/* 視覺線 + 箭頭 */}
             <path
               d={l.d}
               stroke={selected ? '#7c5cff' : '#a0a8b0'}
               strokeWidth={selected ? 2.5 : 1.5}
               fill="none"
               pointerEvents="none"
+              markerEnd={selected ? 'url(#cardbox-arrow-active)' : 'url(#cardbox-arrow)'}
             />
           </g>
         )
@@ -126,6 +163,7 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
           strokeWidth={2}
           fill="none"
           pointerEvents="none"
+          markerEnd="url(#cardbox-arrow-draft)"
         />
       )}
     </svg>
