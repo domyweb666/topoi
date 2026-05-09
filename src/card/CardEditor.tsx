@@ -27,8 +27,10 @@ import type {
   CardboxElement,
   ListItemElement,
   NumberedListItemElement,
+  TableElement,
   TodoItemElement,
 } from './markdown'
+import { TableView } from './TableView'
 import { withMarkdownShortcuts } from './markdownShortcuts'
 import { useImeGuard } from './ime'
 import { SlashMenu, filterSlashItems, type SlashItem } from './SlashMenu'
@@ -123,6 +125,16 @@ function renderElementInner(
         </div>
       )
     }
+    case 'table':
+      return (
+        <TableVoid
+          editor={editor}
+          element={element as TableElement}
+          attributes={attributes}
+        >
+          {children}
+        </TableVoid>
+      )
     case 'block-quote':
       return <blockquote {...attributes}>{children}</blockquote>
     case 'code-block':
@@ -134,6 +146,68 @@ function renderElementInner(
     default:
       return <p {...attributes}>{children}</p>
   }
+}
+
+// Slate void block 的編輯介面:雙擊變 textarea,blur 寫回 raw
+// 為什麼不用巢狀 cell?Slate 巢狀 + IME + selection 邊界太多坑;
+// §5.2 也不准動 ime.ts。退化方案:cell 純文字、整塊一段 raw md。
+function TableVoid({
+  editor,
+  element,
+  attributes,
+  children,
+}: {
+  editor: Editor
+  element: TableElement
+  attributes: RenderElementProps['attributes']
+  children: React.ReactNode
+}) {
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(element.raw)
+
+  const commit = useCallback(() => {
+    setEditing(false)
+    if (draft === element.raw) return
+    try {
+      const path = ReactEditor.findPath(editor, element)
+      Transforms.setNodes(editor, { raw: draft }, { at: path })
+    } catch {
+      // ignore
+    }
+  }, [draft, editor, element])
+
+  return (
+    <div {...attributes} className="cardbox-table-block">
+      <div contentEditable={false} className="cardbox-table-shell">
+        {editing ? (
+          <textarea
+            className="cardbox-table-edit"
+            autoFocus
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => {
+              // Ctrl/Cmd+Enter 收工;Tab 直接讓 textarea 接管(輸入 \t)
+              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                e.preventDefault()
+                commit()
+              }
+              if (e.key === 'Escape') {
+                e.preventDefault()
+                setDraft(element.raw)
+                setEditing(false)
+              }
+            }}
+          />
+        ) : (
+          <div onDoubleClick={() => setEditing(true)} title="雙擊編輯表格">
+            <TableView raw={element.raw} />
+          </div>
+        )}
+      </div>
+      {children}
+    </div>
+  )
 }
 
 // 拖曳 wrapper:接收頂層 block 的 pointerdown,過 threshold 才搶 capture 開始拖
@@ -306,6 +380,9 @@ export function CardEditor({ card }: { card: Card }) {
 
   const editor = useMemo(() => {
     const e = withMarkdownShortcuts(withHistory(withReact(createEditor())))
+    // table = void block。card-ref(B5 inline void)在 B5 chunk 才加進來
+    const { isVoid } = e
+    e.isVoid = (n) => (n.type === 'table' ? true : isVoid(n))
     const { insertText } = e
     e.insertText = (text) => {
       insertText(text)
@@ -371,6 +448,20 @@ export function CardEditor({ card }: { card: Card }) {
         SlateElement.isElement(n) && Editor.isBlock(editor, n)
       if (item.type === 'todo-item') {
         Transforms.setNodes(editor, { type: 'todo-item', checked: false }, { match: blockMatch })
+      } else if (item.type === 'table') {
+        // table 是 void block,要插入新節點而不是 setNodes
+        // 預設 3×3 GFM 模板
+        const template = [
+          '|  |  |  |',
+          '|---|---|---|',
+          '|  |  |  |',
+          '|  |  |  |',
+        ].join('\n')
+        Transforms.insertNodes(editor, {
+          type: 'table',
+          raw: template,
+          children: [{ text: '' }],
+        })
       } else {
         Transforms.setNodes(editor, { type: item.type }, { match: blockMatch })
         // 從 todo-item 切到別種時,清掉殘留的 checked 欄位避免型別污染

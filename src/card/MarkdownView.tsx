@@ -5,9 +5,11 @@ import type {
   CustomText,
   ListItemElement,
   NumberedListItemElement,
+  TableElement,
   TodoItemElement,
 } from './markdown'
 import { computeNumberedIndex, mdToSlate } from './markdown'
+import { TableView } from './TableView'
 
 // 預覽渲染:跟 Slate 編輯時用同一份結構,確保編輯/預覽 0 誤差
 // 不依賴 react-markdown(放棄 table 之類複雜結構,但換來一致性)
@@ -86,6 +88,8 @@ function renderBlock(
         </div>
       )
     }
+    case 'table':
+      return <TableView key={key} raw={(node as TableElement).raw} />
     case 'block-quote':
       return <blockquote key={key}>{children}</blockquote>
     case 'code-block':

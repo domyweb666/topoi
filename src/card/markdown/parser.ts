@@ -68,12 +68,20 @@ export function parseLine(line: string): CardboxElement {
   return { type: 'paragraph', children: parseInlineText(line) }
 }
 
+// GFM table 對齊行:|---|---|... 或 | :---: | :---|
+const TABLE_ALIGN_RE = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/
+
+function isTableHeaderLine(line: string): boolean {
+  return /^\|.*\|$/.test(line.trim()) || /^\|/.test(line.trim())
+}
+
 export function parse(md: string): CardboxElement[] {
   const lines = md.length === 0 ? [''] : md.split('\n')
   const result: CardboxElement[] = []
   let inCode = false
   let codeBuffer: string[] = []
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
     if (inCode) {
       if (line.trim() === '```') {
         result.push({ type: 'code-block', children: [{ text: codeBuffer.join('\n') }] })
@@ -82,11 +90,29 @@ export function parse(md: string): CardboxElement[] {
       } else {
         codeBuffer.push(line)
       }
-    } else if (line.trim() === '```') {
-      inCode = true
-    } else {
-      result.push(parseLine(line))
+      continue
     }
+    if (line.trim() === '```') {
+      inCode = true
+      continue
+    }
+    // GFM table:第 i 行以 `|` 開頭 + 第 i+1 行是對齊行 → 收集連續 | 行
+    if (
+      isTableHeaderLine(line) &&
+      i + 1 < lines.length &&
+      TABLE_ALIGN_RE.test(lines[i + 1])
+    ) {
+      const buf: string[] = [line, lines[i + 1]]
+      let j = i + 2
+      while (j < lines.length && isTableHeaderLine(lines[j])) {
+        buf.push(lines[j])
+        j++
+      }
+      result.push({ type: 'table', raw: buf.join('\n'), children: [{ text: '' }] })
+      i = j - 1
+      continue
+    }
+    result.push(parseLine(line))
   }
   if (inCode) {
     result.push({ type: 'code-block', children: [{ text: codeBuffer.join('\n') }] })

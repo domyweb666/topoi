@@ -520,6 +520,47 @@ body,
   text-decoration: line-through;
 }
 
+/* GFM table:雙擊整塊變 textarea 編輯;不嘗試巢狀 cell selection */
+.cardbox-table {
+  border-collapse: collapse;
+  margin: 0.4em 0;
+  font-size: 0.95em;
+  width: 100%;
+}
+.cardbox-table th,
+.cardbox-table td {
+  border: 1px solid #d4d6db;
+  padding: 4px 8px;
+}
+.cardbox-table th {
+  background: #f4f5f7;
+  font-weight: 600;
+}
+.cardbox-table-block {
+  position: relative;
+}
+.cardbox-table-shell {
+  margin: 0.4em 0;
+}
+.cardbox-table-edit {
+  width: 100%;
+  min-height: 100px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 0.9em;
+  padding: 6px 8px;
+  border: 1px dashed #7c5cff;
+  border-radius: 4px;
+  background: #faf9ff;
+  resize: vertical;
+}
+.cardbox-table-fallback {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-size: 0.85em;
+  background: #fff4f4;
+  border: 1px dashed #d96a6a;
+  padding: 8px;
+}
+
 /* 不在 :active 用 grabbing,因為 :active 在 pointer capture 下行為不一致。
    實際 pan 時的 cursor 改由 InfiniteCanvas 用 inline style 控制(只在 isPanning 時) */
 

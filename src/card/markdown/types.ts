@@ -37,6 +37,15 @@ export type TodoItemElement = {
   children: CustomText[]
 }
 export type BlockQuoteElement = { type: 'block-quote'; children: CustomText[] }
+// table 為 void block,內容存純 markdown(GFM 連續 |...|)。退化方案:
+// Slate 巢狀 cell + IME + selection tracking 邊界太多,改成「整塊 = 一段 raw md,
+// 雙擊變 textarea 編輯」。在 commit message 標明取捨。children 必須有一個空 text
+// 滿足 Slate void node 要求。
+export type TableElement = {
+  type: 'table'
+  raw: string
+  children: [CustomText]
+}
 export type CodeBlockElement = { type: 'code-block'; children: CustomText[] }
 
 export type CardboxElement =
@@ -47,6 +56,7 @@ export type CardboxElement =
   | ListItemElement
   | NumberedListItemElement
   | TodoItemElement
+  | TableElement
   | BlockQuoteElement
   | CodeBlockElement
 

@@ -43,6 +43,9 @@ export function serializeBlock(node: CardboxElement): string {
     case 'code-block':
       // code-block 不處理 inline marks(原樣 round-trip)
       return `\`\`\`\n${node.children.map((c) => c.text).join('')}\n\`\`\``
+    case 'table':
+      // void block,內容直接輸出 raw GFM 段
+      return node.raw
     default:
       return serializeInlineText(node.children)
   }

@@ -16,6 +16,7 @@ export type {
   ListItemElement,
   NumberedListItemElement,
   TodoItemElement,
+  TableElement,
   BlockQuoteElement,
   CodeBlockElement,
   CardboxElement,
@@ -24,6 +25,8 @@ export type {
 } from './types'
 
 export { computeNumberedIndex } from './numbered'
+export { parseTable } from './table'
+export type { ParsedTable, TableAlign } from './table'
 
 const cache = new LRU<string, CardboxElement[]>(50)
 
