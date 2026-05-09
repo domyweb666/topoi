@@ -4,7 +4,7 @@
 
 ## 目前階段
 
-**階段 4 完成,Cardbox 進入「自用級可運作」狀態**
+**階段 5 完成,Cardbox 已對齊 Heptabase 核心使用體驗**
 
 ## 已完成
 
@@ -92,21 +92,66 @@
 - 時光機(實測使用者覺得用不到)
 - 盧曼編號自動生成(目標還不明確)
 
+### 階段 5 — 拋光(全做完)
+
+- [x] Chunk O 卡片刪除 UI(後升級成右鍵自訂選單)
+- [x] Chunk P 純 markdown 檔匯出(File System Access API + zip fallback)
+- [x] Chunk Q 連線端點對齊卡片邊緣(rectBoundary)
+- [x] Chunk R 卡片 Resize handles(右下角拖曳改 width/height)
+- [x] Chunk S 完整 markdown 解析(WYSIWYG):
+  - 區塊 shortcut: `# / ## / ### / - / > ` 行首觸發
+  - 行內 shortcut:`**xxx**` `*xxx*` `` `xxx` `` 即時轉成結構化 mark
+  - Tab / Shift+Tab 改 list-item indent
+  - 編輯 / 預覽用同一份 mdToSlate + renderBlock(0 誤差)
+- [x] Chunk T PDF / PNG 匯出(html-to-image + jspdf,lazy load)
+- [x] Chunk U 多選 / 框選 + batch 操作(左鍵框選,Cmd 多選,Del 批次刪)
+- [x] Chunk V 程式碼分割(主 bundle 110kB,Slate / jspdf / transformers 全 lazy)
+- [x] Chunk W Playwright E2E(12 測試,~14 秒全過)
+
+階段 5 額外做的:
+- 極簡現代配色(冷灰 + 紫 #7c5cff,使用者提供色票)
+- Slash menu(`/` 跳出選單,7 種 block 類型)
+- 自訂右鍵選單(取代 native confirm)
+- 重要度視覺改為純外框粗細 / 深淺(0.5px → 3px)
+- 點一下卡片 = 進入編輯(Heptabase 風,區分 click vs drag)
+- 白板左鍵框選、中鍵平移(Heptabase 風)
+
+階段 5 過程中拿掉 / 失敗(以後若需要再加):
+- 左側 gutter 把手(對齊不準,使用者請砍掉)
+- 附近卡片面板(階段 4 已拿掉)
+- 時光機(階段 4 已拿掉)
+
 ## 進行中
 
-(無 — Cardbox 核心功能完成,進入階段 5「拋光」或實際使用養 bug)
+(無 — Cardbox 已對齊 Heptabase 核心使用體驗。等使用者下一步指令)
 
-## 下一步(階段 5 — 拋光,可選)
+## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
-- [ ] 完整 markdown 解析(粗體 / 標題 / 清單 / 表格 / 數學公式)
-- [ ] 純 markdown 檔匯出(File System Access API)
-- [ ] PDF / PNG 匯出
-- [ ] 連線端點對齊卡片邊緣(目前中心到中心)
-- [ ] 卡片 Resize handles
-- [ ] 卡片刪除 UI
-- [ ] 多選 / 框選
-- [ ] Playwright E2E 測試 IME 與 selection
-- [ ] 程式碼分割(主 bundle 從 164kB 拆得更小)
+編輯器 / 卡片 UI:
+- [ ] Block 拖曳重排(避開 gutter handle 的失敗,改用「滑鼠按住 block 任意處 + 拖出時插入線」)
+- [ ] 卡片頂部工具列(collapse / focus / sidebar 等)
+- [ ] 卡片摺疊(只顯示標題)
+- [ ] 反向連結(backlinks)右側 sidebar
+- [ ] Tag chip(`#tag` 自動偵測)
+
+Markdown 編輯:
+- [ ] Numbered list(`1. ` 自動編號)
+- [ ] Todo list(`- [ ]` checkbox)
+- [ ] Table(GFM 表格)
+- [ ] Toggle list(可摺疊段落)
+- [ ] Highlight(`==xxx==`)
+- [ ] 內嵌卡片連結(`[[id]]` chip)
+
+組織:
+- [ ] Section(白板上的群組框)
+- [ ] Mindmap 渲染(連線多時樹狀排版)
+- [ ] Journal(每日筆記)
+- [ ] Tag 索引
+
+AI 整合(用 Claude Code 訂閱,需先轉 Tauri):
+- [ ] AI 對話卡(右鍵問 AI,回答存新卡)
+- [ ] AI 摘要(多卡 → 摘要新卡)
+- [ ] 轉 Tauri 桌面 app(資料改本機檔案,啟用 spawn claude CLI)
 
 ## 待辦池(尚未排序)
 
