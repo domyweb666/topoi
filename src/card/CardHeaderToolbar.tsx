@@ -23,9 +23,11 @@ function focusZoomFor(cardWidth: number): number {
 export function CardHeaderToolbar({ cardId, placement }: Props) {
   const collapsed = placement.collapsed === true
 
+  // 為什麼只 stopPropagation 不 preventDefault:preventDefault on pointerdown
+  // 會阻止後續 click 事件,按鈕的 onClick 就不 fire 了。stopPropagation 已足夠
+  // 阻止 CardView 的 onPointerDown 接到。
   const stop = (e: ReactPointerEvent<HTMLButtonElement>) => {
     e.stopPropagation()
-    e.preventDefault()
   }
 
   const onCollapseClick = (e: React.MouseEvent) => {

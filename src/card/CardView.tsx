@@ -6,10 +6,12 @@ import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
+import { useUiStore } from '../store/uiStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useLinkStore } from '../link/linkStore'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { CardHeaderToolbar } from './CardHeaderToolbar'
+import { extractTags } from './tags'
 
 // collapsed 卡高(只夠塞一行標題)
 const COLLAPSED_HEIGHT = 36
@@ -235,6 +237,17 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   // collapsed 時鎖卡高 = 36px;展開恢復 placement.height
   const renderHeight = collapsed ? COLLAPSED_HEIGHT : placement.height
 
+  // tags(非編輯非 collapsed 時顯示)— extractTags 自帶 LRU,5000 卡上限不會爆
+  const tags = !isEditing && !collapsed ? extractTags(card.md) : []
+  const visibleTags = tags.slice(0, 3)
+  const moreTags = tags.length - visibleTags.length
+
+  const onTagClick = (tag: string) => (e: ReactMouseEvent<HTMLSpanElement>) => {
+    e.stopPropagation()
+    useUiStore.getState().setSelectedTag(tag)
+    useUiStore.getState().setSidebarOpen(true)
+  }
+
   return (
     <div
       data-card={card.id}
@@ -278,9 +291,26 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           <CardEditor card={card} />
         </Suspense>
       ) : (
-        <div className="cardbox-card-body">
-          {card.md.length > 0 ? <MarkdownView md={card.md} /> : null}
-        </div>
+        <>
+          {visibleTags.length > 0 && (
+            <div className="cardbox-card-tags">
+              {visibleTags.map((t) => (
+                <span
+                  key={t}
+                  className="cardbox-tag-chip"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={onTagClick(t)}
+                >
+                  #{t}
+                </span>
+              ))}
+              {moreTags > 0 && <span className="cardbox-tag-more">+{moreTags}</span>}
+            </div>
+          )}
+          <div className="cardbox-card-body">
+            {card.md.length > 0 ? <MarkdownView md={card.md} /> : null}
+          </div>
+        </>
       )}
       {/* 拖線 handle:左下,hover 卡片才出現(collapsed 時隱藏) */}
       {!collapsed && (

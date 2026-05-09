@@ -123,7 +123,16 @@
 
 ## 進行中
 
-(無 — Cardbox 已對齊 Heptabase 核心使用體驗。等使用者下一步指令)
+### 階段 6 — Heptabase 對齊(進行中)
+
+批次 A — 編輯器 / 卡片 UI(完成):
+
+- [x] A1 卡片頂部工具列 + collapse(v / ↗ / □ 三圖示;Dexie schema v4)
+- [x] A2 Block 拖曳重排(按住任意處 + 4px threshold + IME 守衛)
+- [x] A3 反向連結 Sidebar(右側 320px,Ctrl+\\ 切換,InfiniteCanvas 視口寬扣 sidebar)
+- [x] A4 Tag chip + 自動偵測(extractTags + LRU 50,fence code block 排除)
+
+批次 B / C / D 待開工。
 
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
