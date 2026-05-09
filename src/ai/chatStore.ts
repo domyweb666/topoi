@@ -54,7 +54,7 @@ function titleFromFirst(content: string): string {
   return line.length > 30 ? line.slice(0, 30) + '…' : line || '新對話'
 }
 
-export const useChatStore = create<ChatState>((set, get) => ({
+export const useChatStore = create<ChatState>((set) => ({
   conversations: new Map(),
   activeId: null,
 

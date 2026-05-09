@@ -59,6 +59,15 @@ export function createCardEditor(callbacksRef: { current: SlashCallbacks }) {
         callbacksRef.current.onWikilinkOpen(anchorBeforeBrackets, getDomRect())
       }
     }
+    // @ 觸發卡片提及 — 跟 [[ 共用 CardRefMenu。anchor 指向 @ 本身,後續打字
+    // 累進 query;選中後刪掉 @<query> 換成 card-ref void node
+    if (text === '@' && sel.anchor.offset >= 1) {
+      const anchorBeforeAt: Point = {
+        path: sel.anchor.path,
+        offset: sel.anchor.offset - 1,
+      }
+      callbacksRef.current.onWikilinkOpen(anchorBeforeAt, getDomRect())
+    }
   }
   return e
 }

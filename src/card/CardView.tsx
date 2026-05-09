@@ -102,6 +102,14 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   const linkCount = useLinkStore((s) => s.countByCardId.get(card.id) ?? 0)
   const tier = importanceTier(linkCount)
   const importance = importanceStyle(tier)
+  // 反向連結數:有別卡指過來才顯示徽章。回傳 primitive 讓 zustand Object.is 短路 re-render
+  const backlinkCount = useLinkStore((s) => {
+    let n = 0
+    s.links.forEach((l) => {
+      if (l.toId === card.id) n += 1
+    })
+    return n
+  })
 
   const collapsed = placement.collapsed === true
 
@@ -385,6 +393,21 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     >
       {/* 頂部工具列(hover 才出現),編輯時不顯示避免遮擋輸入 */}
       {!isEditing && <CardHeaderToolbar cardId={card.id} placement={placement} />}
+      {!isEditing && !collapsed && backlinkCount > 0 && (
+        <span
+          className="cardbox-backlink-badge"
+          title={`${backlinkCount} 張卡連到這裡`}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation()
+            useUiStore.getState().setSidebarOpen(true)
+            useUiStore.getState().setSidebarTab('backlinks')
+            useEditingStore.getState().setEditing(card.id)
+          }}
+        >
+          ↩ {backlinkCount}
+        </span>
+      )}
 
       {collapsed ? (
         <div className="cardbox-card-collapsed-title">
