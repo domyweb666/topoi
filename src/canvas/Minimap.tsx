@@ -19,22 +19,25 @@ export function Minimap() {
   const camY = useCameraStore((s) => s.y)
   const camZoom = useCameraStore((s) => s.zoom)
 
-  // 用 tick 把 cardStore 變動「節流」進 React 渲染,每幀最多 +1。
-  // 注意:tick 用來觸發 bounds 等 useMemo 重算,**不**用來驅動 canvas 重畫
-  // (canvas 重畫在下面的 useEffect 內部用 subscribe + rAF 自己排)
+  // 用 tick 節流 cardStore 變動;**用 100ms setTimeout,不是 16ms rAF**。
+  // Minimap 是鳥瞰圖,使用者不需要 60Hz 即時跟拍游標 — 10Hz(每 100ms 更新一次)
+  // 視覺上一樣順、且工作量直接降 6×。1001 fillRect × 60Hz 變 ×10Hz,差很多。
+  //
+  // 2026-05-11 多米回報 1000+ 卡片拖曳頓挫,Minimap 的 bounds 全掃 + canvas 全重畫
+  // 是其中一個熱點。改 100ms 後配合 spatialIndex 增量,瓶頸進一步降低。
   const [tick, setTick] = useState(0)
   useEffect(() => {
-    let rafId: number | null = null
+    let timer: number | null = null
     const schedule = () => {
-      if (rafId !== null) return
-      rafId = requestAnimationFrame(() => {
-        rafId = null
+      if (timer !== null) return
+      timer = window.setTimeout(() => {
+        timer = null
         setTick((t) => t + 1)
-      })
+      }, 100)
     }
     const unsub = useCardStore.subscribe(schedule)
     return () => {
-      if (rafId !== null) cancelAnimationFrame(rafId)
+      if (timer !== null) window.clearTimeout(timer)
       unsub()
     }
   }, [])

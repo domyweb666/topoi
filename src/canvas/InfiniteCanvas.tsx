@@ -22,6 +22,7 @@ import { useLinkDraftGlobal } from './useLinkDraftGlobal'
 import { useBoxSelect } from './useBoxSelect'
 import { useFoveaIds } from './useFoveaIds'
 import { useVisibleIds } from './useVisibleIds'
+import { useSnapshotProgressStore } from './snapshotProgressStore'
 
 // 右側 sidebar 寬度,開啟時要從可見邊界扣掉這麼多 px
 // 為什麼在這裡 hardcode 而不從 RightSidebar export:避免 InfiniteCanvas → app/ 的反向依賴
@@ -62,6 +63,13 @@ export function InfiniteCanvas() {
   // 不訂閱 placements:movePlacement 觸發的整個 Map ref 變動會把 InfiniteCanvas
   // 整棵子樹拉去 re-render;改用 useVisibleIds(下方)做結構性比較,只有 id 集合
   // 真的變才更新
+
+  // snapshot 進度同步:total = 卡片總數
+  const progressTotal = useSnapshotProgressStore((s) => s.total)
+  const progressDone = useSnapshotProgressStore((s) => s.done)
+  useEffect(() => {
+    useSnapshotProgressStore.getState().setTotal(cardsCount)
+  }, [cardsCount])
 
   useLayoutEffect(() => {
     if (containerRef.current) setContainer(containerRef.current)
@@ -266,6 +274,20 @@ export function InfiniteCanvas() {
         />
       )}
 
+      {progressTotal > 0 && progressDone < progressTotal && (
+        <div className="cardbox-hud-progress">
+          <div>
+            預覽快取 {progressDone} / {progressTotal}{' '}
+            ({Math.round((progressDone / progressTotal) * 100)}%)
+          </div>
+          <div className="cardbox-hud-progress-bar">
+            <div
+              className="cardbox-hud-progress-bar-fill"
+              style={{ width: `${(progressDone / progressTotal) * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
       <div className="cardbox-hud">
         <span>cards: {cardsCount}</span>
         <span>DOM: {closeIds.length}</span>

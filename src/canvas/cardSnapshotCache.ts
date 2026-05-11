@@ -19,6 +19,7 @@
 // - 重開 app 後不全量 hydrate(2000 × 300KB = 600MB 太重),lazy 等視口需要才載
 
 import { getStorageAdapter } from '../persistence/db'
+import { useSnapshotProgressStore } from './snapshotProgressStore'
 
 // 記憶體 cache:HTMLCanvasElement(新拍的)或 ImageBitmap(從持久層解的),都能丟給 drawImage
 export type SnapshotImage = HTMLCanvasElement | ImageBitmap
@@ -33,6 +34,14 @@ const inflightDisk = new Set<string>()
 // 持久層確認沒有的 key:同步 getSnapshot miss 時就不要再查
 const diskMiss = new Set<string>()
 const MAX_DISK_MISS = 5000
+
+// 已被計入 HUD「快取進度」的 cardId(避免同張卡的不同 key 版本重複計數)
+const countedCardIds = new Set<string>()
+function markProgress(cardId: string): void {
+  if (countedCardIds.has(cardId)) return
+  countedCardIds.add(cardId)
+  useSnapshotProgressStore.getState().incDone()
+}
 
 // 監聽器:任何 IDB 載入完成、或新 snapshot 進 cache,通知者(CanvasLayer)排 rAF
 const loadedListeners = new Set<() => void>()
@@ -100,6 +109,9 @@ async function loadFromDisk(key: string): Promise<void> {
       const oldest = cache.keys().next().value
       if (oldest) cache.delete(oldest)
     }
+    // key 一定有 `cardId@` 前綴
+    const at = key.indexOf('@')
+    if (at > 0) markProgress(key.slice(0, at))
     notifyLoaded()
     // 不在這裡刪同卡舊 record:那是 setSnapshot 寫入新版本時的責任,
     // 讀路徑不能根據單一 key 就 assume 它是「最新版本」
@@ -146,6 +158,9 @@ export function setSnapshot(k: SnapKey, canvas: HTMLCanvasElement): void {
     const oldest = cache.keys().next().value
     if (oldest) cache.delete(oldest)
   }
+  markProgress(k.cardId)
+  // 通知 CanvasLayer 排 rAF 重畫 + 通知 SnapshotPreloader 推進下一張
+  notifyLoaded()
   // 非同步寫進持久層:不卡住主執行緒,失敗也只是少一份持久化,記憶體 cache 仍生效
   void persistToDisk(key, k.cardId, canvas)
 }

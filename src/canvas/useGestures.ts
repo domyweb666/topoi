@@ -41,6 +41,22 @@ export function useGestures(target: HTMLElement | null) {
     let dragging = false
     let lastX = 0
     let lastY = 0
+    // 累積本幀的位移,rAF 才真正套用到 cameraStore。
+    // 之前每個 pointermove(120Hz)直接 panBy → cameraStore 訂閱鏈整片炸開
+    // (InfiniteCanvas / CanvasLayer / Minimap / SectionRenderer 全部 re-render),
+    // 1000+ 卡時可感頓挫。
+    let pendingDx = 0
+    let pendingDy = 0
+    let rafId: number | null = null
+    const flushPan = () => {
+      rafId = null
+      if (pendingDx === 0 && pendingDy === 0) return
+      const dx = pendingDx
+      const dy = pendingDy
+      pendingDx = 0
+      pendingDy = 0
+      useCameraStore.getState().panBy(dx, dy)
+    }
 
     const onPointerDown = (e: PointerEvent) => {
       // Heptabase 風:中鍵 = 平移;左鍵不平移(空白左鍵 = 框選由 InfiniteCanvas 接)
@@ -57,17 +73,23 @@ export function useGestures(target: HTMLElement | null) {
 
     const onPointerMove = (e: PointerEvent) => {
       if (!dragging) return
-      const dx = e.clientX - lastX
-      const dy = e.clientY - lastY
+      pendingDx += e.clientX - lastX
+      pendingDy += e.clientY - lastY
       lastX = e.clientX
       lastY = e.clientY
-      useCameraStore.getState().panBy(dx, dy)
+      if (rafId === null) rafId = requestAnimationFrame(flushPan)
     }
 
     const onPointerUp = (e: PointerEvent) => {
       if (!dragging) return
       dragging = false
       target.releasePointerCapture(e.pointerId)
+      // 放開前 flush 累積的位移(避免最後一格被吃掉)
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+        rafId = null
+        flushPan()
+      }
       setIsPanning(false)
     }
 
@@ -83,6 +105,7 @@ export function useGestures(target: HTMLElement | null) {
       target.removeEventListener('pointermove', onPointerMove)
       target.removeEventListener('pointerup', onPointerUp)
       target.removeEventListener('pointercancel', onPointerUp)
+      if (rafId !== null) cancelAnimationFrame(rafId)
     }
   }, [target])
 

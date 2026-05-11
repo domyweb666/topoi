@@ -7,6 +7,7 @@ import { SectionContextMenu } from '../section/SectionContextMenu'
 import { FullscreenCard } from '../card/FullscreenCard'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { Minimap } from '../canvas/Minimap'
+import { SnapshotPreloader } from '../canvas/SnapshotPreloader'
 import { SearchBar } from '../search/SearchBar'
 import { LeftSidebar } from './LeftSidebar'
 import { LeftEdgeTab, RightEdgeTab } from './EdgeTabs'
@@ -220,6 +221,8 @@ export default function App() {
       <RightSidebar />
       <AiAssistantPanel />
       {import.meta.env.DEV && <StressTestButton />}
+      {/* 背景預生 snapshot:跑在看不見的角落,跑完所有卡就自動停止 */}
+      <SnapshotPreloader />
     </div>
   )
 }

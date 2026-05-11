@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import type {
   CardboxElement,
   CardRefElement,
@@ -182,7 +182,11 @@ function renderBlock(
   }
 }
 
-export function MarkdownView({ md }: { md: string }) {
+// memo on `md`:拖曳那張卡其 placement 變但 md 不變,memo 跳過整個 render
+// (本來每幀都要重 map 所有 block,加上 CardRefChip 子元件的 reconcile,有量)
+function MarkdownViewImpl({ md }: { md: string }) {
   const blocks = useMemo(() => mdToSlate(md) as CardboxElement[], [md])
   return <>{blocks.map((node, i) => renderBlock(node, i, blocks))}</>
 }
+
+export const MarkdownView = memo(MarkdownViewImpl)
