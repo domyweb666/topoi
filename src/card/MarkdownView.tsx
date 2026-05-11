@@ -12,7 +12,7 @@ import type {
   ToggleElement,
   ToggleSummaryElement,
 } from './markdown'
-import { computeNumberedIndex, mdToSlate, HIGHLIGHT_BG } from './markdown'
+import { computeNumberedIndex, mdToSlateReadonly, HIGHLIGHT_BG } from './markdown'
 import { TableView } from './TableView'
 import { CardRefChip } from './CardRefChip'
 import { openExternal } from './openExternal'
@@ -185,7 +185,7 @@ function renderBlock(
 // memo on `md`:拖曳那張卡其 placement 變但 md 不變,memo 跳過整個 render
 // (本來每幀都要重 map 所有 block,加上 CardRefChip 子元件的 reconcile,有量)
 function MarkdownViewImpl({ md }: { md: string }) {
-  const blocks = useMemo(() => mdToSlate(md) as CardboxElement[], [md])
+  const blocks = useMemo(() => mdToSlateReadonly(md) as CardboxElement[], [md])
   return <>{blocks.map((node, i) => renderBlock(node, i, blocks))}</>
 }
 

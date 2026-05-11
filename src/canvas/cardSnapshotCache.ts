@@ -43,6 +43,16 @@ function markProgress(cardId: string): void {
   useSnapshotProgressStore.getState().incDone()
 }
 
+// App 啟動時掃 disk 把已存在的 cardId 加進來,讓 HUD 開始就反映「不必重生」的事實
+// (F5 不會清 disk,只清記憶體 cache。disk 上的 PNG 都還在,只是 lazy 載入)
+export function seedProgressFromDisk(cardIds: Iterable<string>): void {
+  for (const id of cardIds) {
+    if (countedCardIds.has(id)) continue
+    countedCardIds.add(id)
+    useSnapshotProgressStore.getState().incDone()
+  }
+}
+
 // 監聽器:任何 IDB 載入完成、或新 snapshot 進 cache,通知者(CanvasLayer)排 rAF
 const loadedListeners = new Set<() => void>()
 

@@ -386,4 +386,13 @@ export const fsAdapter: StorageAdapter = {
       }
     }
   },
+
+  async listSnapshotCardIds(): Promise<string[]> {
+    if (!(await exists(SNAPSHOTS_DIR, APPDATA))) return []
+    const entries = await readDir(SNAPSHOTS_DIR, APPDATA).catch(() => [])
+    // snapshots/ 下每個 cardId 一個子資料夾 → 過濾出資料夾(非 file)的 name
+    return entries
+      .filter((e) => !e.isFile && typeof e.name === 'string')
+      .map((e) => e.name as string)
+  },
 }

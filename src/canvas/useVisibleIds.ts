@@ -10,6 +10,11 @@ import type { Bounds } from './Viewport'
 // 的卡還在視口內)。我們只在 id 集合「結構性改變」(有 id 進來/離開)才回傳新陣列;
 // 其他時候保留前一次的 array ref → InfiniteCanvas 不會 re-render → CanvasLayer
 // 不會被父層觸發重畫
+//
+// B3 收斂(2026-05-11):
+// 1. 改成只在 placements Map ref 變動時 schedule — 編輯卡片 md 不會觸發,免除
+//    打字時的隱形稅(原本 queryBounds + sort 跑 0.5-2ms)
+// 2. 多次 schedule 用 rAF 合併,確保一幀內最多一次 queryBounds
 export function useVisibleIds(bounds: Bounds | null): string[] {
   const [ids, setIds] = useState<string[]>([])
 
@@ -38,9 +43,26 @@ export function useVisibleIds(bounds: Bounds | null): string[] {
     }
 
     recompute()
-    // cardStore 任何變動都重算;但 setIds 用結構比較把無效更新吃掉
-    const unsub = useCardStore.subscribe(recompute)
-    return unsub
+
+    let rafId: number | null = null
+    let lastPlacements = useCardStore.getState().placements
+    const schedule = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(() => {
+        rafId = null
+        recompute()
+      })
+    }
+    const unsub = useCardStore.subscribe((state) => {
+      // 只在 placements Map ref 真的換過才重算(編輯 md 不會換 Map ref)
+      if (state.placements === lastPlacements) return
+      lastPlacements = state.placements
+      schedule()
+    })
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId)
+      unsub()
+    }
   }, [bounds?.minX, bounds?.minY, bounds?.maxX, bounds?.maxY])
 
   return ids

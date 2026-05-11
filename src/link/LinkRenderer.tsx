@@ -58,6 +58,7 @@ function bezierPath(x1: number, y1: number, x2: number, y2: number): string {
 
 function LinkRendererImpl({ visibleCardIds }: Props) {
   const links = useLinkStore((s) => s.links)
+  const linkIdsByCardId = useLinkStore((s) => s.linkIdsByCardId)
   const selectedLinkId = useLinkSelection((s) => s.selectedLinkId)
 
   // 拆三個 selector 避免每次回傳新 object 觸發無窮 re-render
@@ -90,23 +91,33 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
   const lines = useMemo(() => {
     const placements = useCardStore.getState().placements
     const out: { id: string; d: string }[] = []
-    links.forEach((link) => {
-      if (!visibleSet.has(link.fromId) && !visibleSet.has(link.toId)) return
-      const from = placements.get(link.fromId)
-      const to = placements.get(link.toId)
-      if (!from || !to) return
-      const fromCx = from.x + from.width / 2
-      const fromCy = from.y + visibleH(from) / 2
-      const toCx = to.x + to.width / 2
-      const toCy = to.y + visibleH(to) / 2
-      // 從來源卡邊緣朝目標中心,從目標卡邊緣朝來源中心
-      const s = rectBoundary(from, toCx, toCy)
-      const e = rectBoundary(to, fromCx, fromCy)
-      out.push({ id: link.id, d: bezierPath(s.x, s.y, e.x, e.y) })
+    // 走「按卡的反向索引」union 視口內所有 link id,避免 forEach 全 links。
+    // 用 Set 去重(同一條 link 兩端都可能在視口內,會被加兩次)
+    const seenLinks = new Set<string>()
+    visibleSet.forEach((cardId) => {
+      const ids = linkIdsByCardId.get(cardId)
+      if (!ids) return
+      ids.forEach((linkId) => {
+        if (seenLinks.has(linkId)) return
+        seenLinks.add(linkId)
+        const link = links.get(linkId)
+        if (!link) return
+        const from = placements.get(link.fromId)
+        const to = placements.get(link.toId)
+        if (!from || !to) return
+        const fromCx = from.x + from.width / 2
+        const fromCy = from.y + visibleH(from) / 2
+        const toCx = to.x + to.width / 2
+        const toCy = to.y + visibleH(to) / 2
+        // 從來源卡邊緣朝目標中心,從目標卡邊緣朝來源中心
+        const s = rectBoundary(from, toCx, toCy)
+        const e = rectBoundary(to, fromCx, fromCy)
+        out.push({ id: link.id, d: bezierPath(s.x, s.y, e.x, e.y) })
+      })
     })
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [links, visibleSet, tick])
+  }, [links, linkIdsByCardId, visibleSet, tick])
 
   const draftPath = useMemo(() => {
     if (!draftFromId) return null

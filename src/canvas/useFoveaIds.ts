@@ -6,10 +6,12 @@ const LOD_DOM_THRESHOLD_PX = 60
 
 // Foveated rendering(2026-05-11):全域 DOM 上限,離視口中心最近的 N 張才 DOM 渲染,
 // 其他降級成 Canvas tier(snap)。
-const FOVEA_DOM_CAP = 200
-// zoom 偏低時(0.4–0.5)卡片小、可見數多,200 張 DOM 在拖曳/平移時太重,
-// 降到 80 張只給最靠近視口中心的,其他降級 medium。
-const FOVEA_DOM_CAP_LOW = 80
+const FOVEA_DOM_CAP = 300
+// zoom 偏低時(0.4–0.5)卡片小、可見數多。
+// 2026-05-11 多米:從 80 提到 300,跟 high tier 持平。原本 80 是擔心 DOM 太重,
+// 但加完 memo / spatialIndex 增量 / 各種訂閱優化後,DOM 成本降低,卡片小到還是
+// canvas/DOM 混雜會「頭暈」,raise cap 換視覺一致性比較划算
+const FOVEA_DOM_CAP_LOW = 300
 const LOW_DOM_ZOOM_THRESHOLD = 0.5
 // zoom < 此閾值時,所有卡走 medium tier(snap),不給任何 DOM(編輯中那張例外)
 // 設計:卡片夠大才值得花 React mount 成本;縮太遠看不清細節用 snap 就夠

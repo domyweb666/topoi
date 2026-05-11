@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
@@ -209,6 +209,8 @@ export function InfiniteCanvas() {
     sizeH: size.h,
     editingId,
   })
+  // closeIds → Set 給 CanvasLayer 用(in DOM = 不畫 snapshot)
+  const domIdsSet = useMemo(() => new Set(closeIds), [closeIds])
 
   return (
     <div
@@ -230,8 +232,15 @@ export function InfiniteCanvas() {
       onDragOver={onCanvasDragOver}
       onDrop={onCanvasDrop}
     >
-      {/* LOD 底層:Canvas 永遠把可見卡片畫成色塊。DOM tier 是疊加 */}
-      <CanvasLayer allIds={visibleIds} size={size} cam={cam} />
+      {/* LOD 底層:Canvas 永遠把可見卡片畫成色塊。DOM tier 是疊加。
+          domIds 讓 CanvasLayer 知道哪些卡有 DOM 蓋上去,只畫白底不畫內容,
+          避免 pan 時 DOM/snapshot 兩層不同步看起來像殘影 */}
+      <CanvasLayer
+        allIds={visibleIds}
+        domIds={domIdsSet}
+        size={size}
+        cam={cam}
+      />
 
       <div
         className="cardbox-world"

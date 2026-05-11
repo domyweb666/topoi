@@ -18,6 +18,10 @@ import type { SnapKey } from './cardSnapshotCache'
 // - placement.collapsed → 跳(useCardSnapshot 對其無作為)
 // - hasSnapshot 已命中 → 跳
 // - hasFailed → 跳(避免無限重試空白/透明卡)
+//
+// **重點:setActiveSlots 的 updater 不能含 side effect**(StrictMode 雙叫
+// updater 會把 nextIdxRef 撐爆 → 槽位空轉直到 timeout)。所有計算搬到
+// setState 外面同步做完,setState 收到的是最終結果不是計算 fn。
 
 const PARALLEL_COUNT = 4
 const TIMEOUT_MS = 30000
@@ -45,13 +49,16 @@ function isCardDone(cardId: string): boolean {
 
 export function SnapshotPreloader() {
   const [queue, setQueue] = useState<string[]>([])
-  // 4 個槽位,每位裝一張當前正在處理的 cardId。null 代表槽閒置。
   const [activeSlots, setActiveSlots] = useState<(string | null)[]>(
     () => new Array(PARALLEL_COUNT).fill(null),
   )
-  // 下一個要取的 queue index;ref 讓 closure 看得到最新值
+
+  // 用 ref 持有「當下真正的 activeSlots」,讓 refillSlots 同步讀寫,
+  // 避免靠 setState 的 functional updater(StrictMode 會雙叫 → side effect 跑兩次)
+  const activeSlotsRef = useRef<(string | null)[]>(activeSlots)
+  activeSlotsRef.current = activeSlots
+
   const nextIdxRef = useRef(0)
-  // 每槽進場時間戳,用於 timeout 偵測
   const slotStartTimeRef = useRef<(number | null)[]>(
     new Array(PARALLEL_COUNT).fill(null),
   )
@@ -79,7 +86,8 @@ export function SnapshotPreloader() {
     const now = Date.now()
     for (let i = 0; i < PARALLEL_COUNT; i++) {
       if (nextIdxRef.current < need.length) {
-        initial.push(need[nextIdxRef.current++])
+        initial.push(need[nextIdxRef.current])
+        nextIdxRef.current++
         startTimes.push(now)
       } else {
         initial.push(null)
@@ -87,55 +95,61 @@ export function SnapshotPreloader() {
       }
     }
     slotStartTimeRef.current = startTimes
+    activeSlotsRef.current = initial
     setActiveSlots(initial)
   }, [cardsCount, placementsCount])
 
-  // 槽位 refill 邏輯:任何槽完成(或 timeout)→ 補下一張
+  // 槽位 refill 邏輯
   useEffect(() => {
     if (queue.length === 0) return
     let cancelled = false
 
     const refillSlots = () => {
       if (cancelled) return
-      setActiveSlots((prev) => {
-        const startTimes = slotStartTimeRef.current
-        const now = Date.now()
-        let changed = false
-        const next = prev.map((id, slotIdx) => {
+      const startTimes = slotStartTimeRef.current
+      const now = Date.now()
+      const cur = activeSlotsRef.current
+      const next: (string | null)[] = cur.slice()
+      let changed = false
+
+      for (let i = 0; i < next.length; i++) {
+        const id = next[i]
+
+        if (id === null) {
           // 空槽:從 queue 補
-          if (id === null) {
-            if (nextIdxRef.current < queue.length) {
-              changed = true
-              startTimes[slotIdx] = now
-              return queue[nextIdxRef.current++]
-            }
-            return null
-          }
-          // 完成 / timeout → 換下一張
-          const startTime = startTimes[slotIdx] ?? now
-          const expired = now - startTime > TIMEOUT_MS
-          if (isCardDone(id) || expired) {
-            if (expired) console.warn('[preloader] timeout for', id)
-            if (nextIdxRef.current < queue.length) {
-              changed = true
-              startTimes[slotIdx] = now
-              return queue[nextIdxRef.current++]
-            }
+          if (nextIdxRef.current < queue.length) {
+            next[i] = queue[nextIdxRef.current]
+            nextIdxRef.current++
+            startTimes[i] = now
             changed = true
-            startTimes[slotIdx] = null
-            return null
           }
-          return id
-        })
-        return changed ? next : prev
-      })
+          continue
+        }
+
+        const startTime = startTimes[i] ?? now
+        const expired = now - startTime > TIMEOUT_MS
+        if (isCardDone(id) || expired) {
+          if (expired) console.warn('[preloader] timeout for', id)
+          if (nextIdxRef.current < queue.length) {
+            next[i] = queue[nextIdxRef.current]
+            nextIdxRef.current++
+            startTimes[i] = now
+          } else {
+            next[i] = null
+            startTimes[i] = null
+          }
+          changed = true
+        }
+      }
+
+      if (changed) {
+        activeSlotsRef.current = next
+        setActiveSlots(next)
+      }
     }
 
-    // 事件驅動:snapshot 進 cache 就檢查所有槽
     const unsub = onSnapshotLoaded(refillSlots)
-    // 安全網:5 秒輪詢一次,處理 timeout 跟 onSnapshotLoaded 漏網
     const interval = window.setInterval(refillSlots, 5000)
-    // 立即跑一次(處理槽位已塞的卡也許 cache 已有的情況)
     refillSlots()
 
     return () => {
@@ -145,12 +159,9 @@ export function SnapshotPreloader() {
     }
   }, [queue])
 
-  // 全空 → 不渲染
   const hasAnyActive = activeSlots.some((id) => id !== null)
   if (!hasAnyActive) return null
 
-  // 看不見的角落掛 4 張卡。CardView 內部用 placement.x/y 做絕對定位 → 整個飄到螢幕外。
-  // 不能用 visibility:hidden(modern-screenshot 會拍出空白)。
   return (
     <div
       aria-hidden="true"

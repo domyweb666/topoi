@@ -22,6 +22,7 @@ import { useSectionStore } from '../section/sectionStore'
 import { clearAll, getStorageAdapter, loadAll } from '../persistence/db'
 import { flushNow, startAutosave } from '../persistence/autosave'
 import { loadEmbeddingCache } from '../search/semantic'
+import { seedProgressFromDisk } from '../canvas/cardSnapshotCache'
 import { useHistoryStore, pushHistory } from '../history/historyStore'
 import { useEditingStore } from '../store/editingStore'
 
@@ -83,6 +84,21 @@ function initApp(): Promise<void> {
         hydrateAll(loaded)
       }
     }
+
+    // HUD 進度 seed:掃 disk 上已有 snapshot 的 cardId,filter 到當前卡 id,
+    // 加到 done counter,讓 HUD 一開就反映「F5 不必重生」,而不是從 0 開始
+    // 跑在 startAutosave 後面當背景作業,不阻塞 ready
+    void (async () => {
+      try {
+        const adapter = await getStorageAdapter()
+        const diskCardIds = await adapter.listSnapshotCardIds()
+        const currentCardIds = new Set(useCardStore.getState().cards.keys())
+        const valid = diskCardIds.filter((id) => currentCardIds.has(id))
+        seedProgressFromDisk(valid)
+      } catch (err) {
+        console.warn('[snapshot] seed progress from disk failed', err)
+      }
+    })()
 
     startAutosave()
   })()

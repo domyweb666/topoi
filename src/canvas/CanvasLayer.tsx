@@ -10,6 +10,10 @@ import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
 interface Props {
   // 視口內所有卡片 ID。tier 策略由 zoom 決定(見 draw 函式內部註解)
   allIds: string[]
+  // 走 DOM tier 的卡片 ID。CanvasLayer 對這些卡只畫白底邊框,
+  // 內容讓上層 DOM 蓋過去 — 不然 medium tier(zoom 0.2-0.5)會在 DOM 卡下面
+  // 多畫一層 snapshot,pan 時兩層不同步看起來像有殘影
+  domIds: Set<string>
   size: { w: number; h: number }
   cam: Camera
 }
@@ -23,13 +27,13 @@ interface Props {
 // - 改成內部 rAF 迴圈 + useCardStore.subscribe;store 任何變動只是「排程」一次 rAF,
 //   多次 schedule 自動合併 → 拖曳 120Hz pointermove 也只畫 60fps
 // - props(allIds/size/cam)變動也只是排程,不直接觸發 useEffect 整段重跑
-export function CanvasLayer({ allIds, size, cam }: Props) {
+export function CanvasLayer({ allIds, domIds, size, cam }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const tagFilter = useUiStore((s) => s.tagFilter)
 
   // 把最新 props 鎖進 ref,讓 rAF callback 永遠讀到 fresh 值(不重建 callback)
-  const propsRef = useRef({ allIds, size, cam, tagFilter })
-  propsRef.current = { allIds, size, cam, tagFilter }
+  const propsRef = useRef({ allIds, domIds, size, cam, tagFilter })
+  propsRef.current = { allIds, domIds, size, cam, tagFilter }
 
   useEffect(() => {
     let rafId: number | null = null
@@ -37,7 +41,7 @@ export function CanvasLayer({ allIds, size, cam }: Props) {
     const draw = () => {
       rafId = null
       const canvas = canvasRef.current
-      const { allIds, size, cam, tagFilter } = propsRef.current
+      const { allIds, domIds, size, cam, tagFilter } = propsRef.current
       if (!canvas || size.w === 0) return
       const ctx = canvas.getContext('2d')
       if (!ctx) return
@@ -69,6 +73,11 @@ export function CanvasLayer({ allIds, size, cam }: Props) {
         const sx = p.x * cam.zoom + cam.x
         const sy = p.y * cam.zoom + cam.y
         if (sx + sw < 0 || sy + sh < 0 || sx > size.w || sy > size.h) continue
+
+        // 這卡有 DOM 蓋上去 → CanvasLayer 完全不畫(連白底邊框都不畫)
+        // 之前畫白底 → pan 時 canvas rAF 比 DOM CSS transform 慢 1 幀 → 看到白底殘影。
+        // DOM 卡本身有 background:#fff + border,canvas 不畫不影響視覺
+        if (domIds.has(id)) continue
 
         const card = cards.get(id)
         const dimmed =
