@@ -8,12 +8,45 @@
 //
 // LRU(用 Map 順序模擬):500 張 ~ 280×320 × 4 × 2² ≈ 280MB(dpr=2 上限),可接受。
 // failedKeys 也走 LRU(上限 200),避免無限成長 + 同卡新版本失敗時別卡到舊版重試。
+//
+// 2026-05-11 持久化(多米要求):
+// - setSnapshot 寫入記憶體 cache + 非同步寫到 StorageAdapter
+//   (Tauri = fs PNG 檔到 $APPDATA/cardbox/snapshots/<cardId>/;web fallback = Dexie Blob)
+// - getSnapshot 同步:記憶體命中直接回;miss 時背景 fire adapter 查詢,目前畫面用
+//   markdown fallback 撐著;載入後 decode 成 ImageBitmap 進 cache,通知監聽者
+//   (CanvasLayer)排 rAF redraw
+// - 同卡新版本進來時舊 record 一併刪(只動單一 cardId 範圍,其他卡完全不影響)
+// - 重開 app 後不全量 hydrate(2000 × 300KB = 600MB 太重),lazy 等視口需要才載
 
-const cache = new Map<string, HTMLCanvasElement>()
+import { getStorageAdapter } from '../persistence/db'
+
+// 記憶體 cache:HTMLCanvasElement(新拍的)或 ImageBitmap(從持久層解的),都能丟給 drawImage
+export type SnapshotImage = HTMLCanvasElement | ImageBitmap
+const cache = new Map<string, SnapshotImage>()
 // 2026-05-11 多米要求:snap 預設長存,卡多時 LRU 才淘汰。2000 張 × ~300KB ≈ 600MB 上限,可接受
 const MAX_SNAPSHOTS = 2000
 const failed = new Map<string, true>()
 const MAX_FAILED = 200
+
+// 持久層載入中的 key:同步 getSnapshot 第一次 miss 時開查,中間再被叫不重複查
+const inflightDisk = new Set<string>()
+// 持久層確認沒有的 key:同步 getSnapshot miss 時就不要再查
+const diskMiss = new Set<string>()
+const MAX_DISK_MISS = 5000
+
+// 監聽器:任何 IDB 載入完成、或新 snapshot 進 cache,通知者(CanvasLayer)排 rAF
+const loadedListeners = new Set<() => void>()
+
+export function onSnapshotLoaded(cb: () => void): () => void {
+  loadedListeners.add(cb)
+  return () => {
+    loadedListeners.delete(cb)
+  }
+}
+
+function notifyLoaded(): void {
+  loadedListeners.forEach((cb) => cb())
+}
 
 export interface SnapKey {
   cardId: string
@@ -28,7 +61,7 @@ function keyOf(k: SnapKey): string {
   return `${k.cardId}@${k.updatedAt}@${k.color ?? ''}@${k.collapsed ? 'c' : 'x'}@${Math.round(k.width)}x${Math.round(k.height)}`
 }
 
-export function getSnapshot(k: SnapKey): HTMLCanvasElement | null {
+export function getSnapshot(k: SnapKey): SnapshotImage | null {
   const key = keyOf(k)
   const v = cache.get(key)
   if (v) {
@@ -36,7 +69,43 @@ export function getSnapshot(k: SnapKey): HTMLCanvasElement | null {
     cache.set(key, v)
     return v
   }
+  // 記憶體 miss:這個 key 還沒查過持久層 → 背景啟動查詢;查過 confirmed miss → 不再查
+  if (!diskMiss.has(key) && !inflightDisk.has(key)) {
+    inflightDisk.add(key)
+    loadFromDisk(key).catch((err) => {
+      console.warn('[snapshot] disk load failed', key, err)
+      inflightDisk.delete(key)
+    })
+  }
   return null
+}
+
+async function loadFromDisk(key: string): Promise<void> {
+  try {
+    const adapter = await getStorageAdapter()
+    const blob = await adapter.getSnapshot(key)
+    if (!blob) {
+      diskMiss.add(key)
+      if (diskMiss.size > MAX_DISK_MISS) {
+        const oldest = diskMiss.values().next().value
+        if (oldest) diskMiss.delete(oldest)
+      }
+      return
+    }
+    // 二次檢查:同步邏輯可能在 disk IO 期間已經塞了新 snapshot,別覆蓋
+    if (cache.has(key)) return
+    const bitmap = await createImageBitmap(blob)
+    cache.set(key, bitmap)
+    if (cache.size > MAX_SNAPSHOTS) {
+      const oldest = cache.keys().next().value
+      if (oldest) cache.delete(oldest)
+    }
+    notifyLoaded()
+    // 不在這裡刪同卡舊 record:那是 setSnapshot 寫入新版本時的責任,
+    // 讀路徑不能根據單一 key 就 assume 它是「最新版本」
+  } finally {
+    inflightDisk.delete(key)
+  }
 }
 
 export function hasSnapshot(k: SnapKey): boolean {
@@ -68,11 +137,36 @@ export function setSnapshot(k: SnapKey, canvas: HTMLCanvasElement): void {
   for (const oldKey of Array.from(failed.keys())) {
     if (oldKey.startsWith(prefix)) failed.delete(oldKey)
   }
+  // 同卡先前在 diskMiss 也清掉(舊版本可能 confirmed 沒,新版本未必沒)
+  for (const oldKey of Array.from(diskMiss)) {
+    if (oldKey.startsWith(prefix)) diskMiss.delete(oldKey)
+  }
   cache.set(key, canvas)
   if (cache.size > MAX_SNAPSHOTS) {
     const oldest = cache.keys().next().value
     if (oldest) cache.delete(oldest)
   }
+  // 非同步寫進持久層:不卡住主執行緒,失敗也只是少一份持久化,記憶體 cache 仍生效
+  void persistToDisk(key, k.cardId, canvas)
+}
+
+async function persistToDisk(key: string, cardId: string, canvas: HTMLCanvasElement): Promise<void> {
+  try {
+    const blob = await canvasToBlob(canvas)
+    if (!blob) return
+    const adapter = await getStorageAdapter()
+    // 同卡所有舊版本 record 先刪(只動這張卡的範圍,其他卡完全不影響)
+    await adapter.deleteSnapshotsByCardExcept(cardId, key)
+    await adapter.putSnapshot(key, cardId, blob)
+  } catch (err) {
+    console.warn('[snapshot] persist failed', key, err)
+  }
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), 'image/png')
+  })
 }
 
 function markFailed(key: string): void {

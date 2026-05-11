@@ -29,4 +29,13 @@ export interface StorageAdapter {
   saveEmbeddings(rows: EmbeddingRow[], deletedIds: string[]): Promise<void>
   loadEmbeddings(): Promise<EmbeddingRow[]>
   clearAll(): Promise<void>
+
+  // LOD snapshot 持久化(2026-05-11):high-tier DOM 拍下來的 PNG 跨重啟保留,
+  // 免去每次冷啟動都得重生 1000+ 張快照。
+  // Tauri 走 fs(寫進 $APPDATA/cardbox/snapshots/<cardId>/<rest>.png);
+  // web fallback 走 Dexie Blob。
+  getSnapshot(key: string): Promise<Blob | null>
+  putSnapshot(key: string, cardId: string, blob: Blob): Promise<void>
+  // 同卡新版本進來時,刪掉這張卡其他 key 的 record(只動單一 cardId 範圍)
+  deleteSnapshotsByCardExcept(cardId: string, keepKey: string): Promise<void>
 }

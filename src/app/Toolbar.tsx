@@ -14,7 +14,6 @@ import { screenToWorld } from '../canvas/Viewport'
 import { AI_UNAVAILABLE_HINT, askClaude, isAiAvailable } from '../ai/claudeBridge'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
 import { pushHistory } from '../history/historyStore'
-import { isTauriRuntime } from '../persistence/db'
 
 // 左上工具列。匯出按鈕若有多選 → 對選中的卡片操作;沒選 → 全部
 // 階段 6 chunk C1 / C2:加「+ Section」與「Today」
@@ -229,21 +228,12 @@ async function debugSnapFirstVisibleCard(): Promise<void> {
       fontEmbedCSSLength: fontEmbedCSS.length,
       fontEmbedCSSSample: fontEmbedCSS.slice(0, 400),
     })
-    if (isTauriRuntime()) {
-      const { BaseDirectory, mkdir, writeFile } = await import('@tauri-apps/plugin-fs')
-      await mkdir('cardbox', { recursive: true, baseDir: BaseDirectory.AppData })
-      const bytes = new Uint8Array(await blob.arrayBuffer())
-      const relPath = `cardbox/${filename}`
-      await writeFile(relPath, bytes, { baseDir: BaseDirectory.AppData })
-      alert(`已存到 $APPDATA\\${relPath}\n(Windows 通常是 C:\\Users\\<user>\\AppData\\Roaming\\${relPath.replace(/\//g, '\\')})`)
-    } else {
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.click()
-      URL.revokeObjectURL(url)
-    }
+    const { BaseDirectory, mkdir, writeFile } = await import('@tauri-apps/plugin-fs')
+    await mkdir('cardbox', { recursive: true, baseDir: BaseDirectory.AppData })
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    const relPath = `cardbox/${filename}`
+    await writeFile(relPath, bytes, { baseDir: BaseDirectory.AppData })
+    alert(`已存到 $APPDATA\\${relPath}\n(Windows 通常是 C:\\Users\\<user>\\AppData\\Roaming\\${relPath.replace(/\//g, '\\')})`)
   } catch (err) {
     console.error('[debug-snap] failed', err)
     alert(`debug snap 失敗: ${(err as Error).message}`)

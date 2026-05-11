@@ -4,7 +4,7 @@ import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { extractTags } from '../card/tags'
 import { drawCardContent } from './cardCanvasRenderer'
-import { getSnapshot } from './cardSnapshotCache'
+import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
 
 interface Props {
   // 視口內所有卡片 ID。tier 策略由 zoom 決定(見 draw 函式內部註解)
@@ -116,11 +116,16 @@ export function CanvasLayer({ allIds, size, cam }: Props) {
     }
 
     // 初始畫 + cardStore / camera / size / tagFilter 任何變動都重排程
+    // 還有「持久層非同步載入完成」事件 — 啟動後第一輪 getSnapshot miss,
+    // 背景從 fs/IDB 載 PNG 解 ImageBitmap 進 cache,完成時通知這裡 schedule rAF
+    // 把畫面上原本是 markdown fallback 的位置替換成 snapshot
     schedule()
     const unsubCard = useCardStore.subscribe(schedule)
+    const unsubSnap = onSnapshotLoaded(schedule)
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId)
       unsubCard()
+      unsubSnap()
     }
   }, [allIds, size.w, size.h, cam.x, cam.y, cam.zoom, tagFilter])
 

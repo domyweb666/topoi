@@ -3,8 +3,10 @@ import {
   exists,
   mkdir,
   readDir,
+  readFile,
   readTextFile,
   remove,
+  writeFile,
   writeTextFile,
 } from '@tauri-apps/plugin-fs'
 import type { Card, CardPlacement } from '../store/cardStore'
@@ -27,7 +29,39 @@ import type { LoadAllResult, StorageAdapter } from './storageAdapter'
 const ROOT = 'cardbox'
 const CARDS_DIR = `${ROOT}/cards`
 const INDEX_PATH = `${ROOT}/index.json`
+// LOD snapshot 持久化(2026-05-11):每張卡一個資料夾,裡面放 PNG。
+// 結構:cardbox/snapshots/<cardId>/<encoded-key-suffix>.png
+// key 是 `cardId@updatedAt@color@collapsed@WxH`,suffix = encodeURIComponent(@ 之後的部分)
+const SNAPSHOTS_DIR = `${ROOT}/snapshots`
 const APPDATA = { baseDir: BaseDirectory.AppData }
+
+function snapKeySuffix(key: string, cardId: string): string {
+  // key 一定以 `${cardId}@` 開頭(由 cardSnapshotCache.keyOf 保證)
+  const rest = key.startsWith(`${cardId}@`) ? key.slice(cardId.length + 1) : key
+  return encodeURIComponent(rest)
+}
+
+function snapDirOf(cardId: string): string {
+  return `${SNAPSHOTS_DIR}/${cardId}`
+}
+
+function snapPath(key: string, cardId: string): string {
+  return `${snapDirOf(cardId)}/${snapKeySuffix(key, cardId)}.png`
+}
+
+async function ensureSnapshotsRoot(): Promise<void> {
+  if (!(await exists(SNAPSHOTS_DIR, APPDATA))) {
+    await mkdir(SNAPSHOTS_DIR, { ...APPDATA, recursive: true })
+  }
+}
+
+async function ensureSnapDir(cardId: string): Promise<void> {
+  await ensureSnapshotsRoot()
+  const dir = snapDirOf(cardId)
+  if (!(await exists(dir, APPDATA))) {
+    await mkdir(dir, { ...APPDATA, recursive: true })
+  }
+}
 
 // frontmatter 用 YAML-ish 簡格式:key: JSON。避開 yaml lib。
 // 為什麼不用標準 YAML:卡片 metadata 我們自己生成,字串 + JSON 互轉夠用,
@@ -295,8 +329,50 @@ export const fsAdapter: StorageAdapter = {
         await remove(`${CARDS_DIR}/${entry.name}`, APPDATA)
       }
     }
+    // snapshots/ 整個刪掉(每張卡 dir 連同 PNG)
+    if (await exists(SNAPSHOTS_DIR, APPDATA)) {
+      await remove(SNAPSHOTS_DIR, { ...APPDATA, recursive: true })
+    }
     indexCache = emptyIndex()
     indexCacheLoaded = true
     await flushIndex()
+  },
+
+  async getSnapshot(key: string): Promise<Blob | null> {
+    // key 一定有 cardId@ 前綴(cardSnapshotCache.keyOf 保證)
+    const at = key.indexOf('@')
+    if (at <= 0) return null
+    const cardId = key.slice(0, at)
+    const path = snapPath(key, cardId)
+    try {
+      if (!(await exists(path, APPDATA))) return null
+      const bytes = await readFile(path, APPDATA)
+      return new Blob([new Uint8Array(bytes)], { type: 'image/png' })
+    } catch (err) {
+      console.warn('[fsAdapter] getSnapshot 讀檔失敗', path, err)
+      return null
+    }
+  },
+
+  async putSnapshot(key: string, cardId: string, blob: Blob): Promise<void> {
+    await ensureSnapDir(cardId)
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    await writeFile(snapPath(key, cardId), bytes, APPDATA)
+  },
+
+  async deleteSnapshotsByCardExcept(cardId: string, keepKey: string): Promise<void> {
+    const dir = snapDirOf(cardId)
+    if (!(await exists(dir, APPDATA))) return
+    const keepSuffix = `${snapKeySuffix(keepKey, cardId)}.png`
+    const entries = await readDir(dir, APPDATA).catch(() => [])
+    for (const entry of entries) {
+      if (!entry.isFile || !entry.name?.endsWith('.png')) continue
+      if (entry.name === keepSuffix) continue
+      try {
+        await remove(`${dir}/${entry.name}`, APPDATA)
+      } catch (err) {
+        console.warn('[fsAdapter] deleteSnapshotsByCardExcept 刪檔失敗', entry.name, err)
+      }
+    }
   },
 }
