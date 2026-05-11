@@ -1,27 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CardView } from '../card/CardView'
 import { useCardStore } from '../store/cardStore'
 import { hasFailed, hasSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
 import type { SnapKey } from './cardSnapshotCache'
 
-// 主動背景預生 snapshot:啟動後一張一張掛 CardView 到看不見的角落,
-// 觸發原本的 useCardSnapshot 拍照流程,完成 → 推進下一張。
+// 主動背景預生 snapshot:啟動後**並行** 4 槽掛 CardView 到看不見的角落,
+// 觸發原本的 useCardSnapshot 拍照流程,任一槽完成 → 從 queue 補下一張。
 //
-// 為什麼不用「直接呼叫 domToCanvas」:
-// 拍照邏輯本來就在 useCardSnapshot 裡(包含等字體、設 dpr、處理 dimmed/collapsed 等),
-// 重寫一份只會落後;reuse 它最穩。代價:每張卡多一次 React mount,但 cap=1(一次只掛一張)
-// 而且 hidden,實際成本 ~ React 一次 reconcile,小。
+// 為什麼 4 槽:配合 snapshotScheduler concurrency=2,4 槽預先排隊讓 scheduler
+// 不會閒置(任務切換沒有 gap)。槽數再多沒幫助(scheduler 是瓶頸)。
 //
-// 推進策略:
-// 1. 用 onSnapshotLoaded 監聽「snapshot 進記憶體 cache」事件,當前卡 hasSnapshot
-//    或進 hasFailed 就 advance
-// 2. 安全網:每張卡最多等 8 秒(極端 markdown 拍不下來就跳)
-// 3. 兩張卡之間插 50ms gap,讓主執行緒呼吸,優先讓使用者互動順
+// 為什麼不用「直接呼叫 domToCanvas」:拍照邏輯本來就在 useCardSnapshot 裡
+// (包含等字體、設 dpr、處理 dimmed/collapsed 等),reuse 它最穩。
 //
-// 跳卡規則:
+// 跳卡規則(在 queue 建立時就 filter):
 // - 沒 placement → 跳(只在卡片庫裡,不在白板上)
+// - placement.collapsed → 跳(useCardSnapshot 對其無作為)
 // - hasSnapshot 已命中 → 跳
 // - hasFailed → 跳(避免無限重試空白/透明卡)
+
+const PARALLEL_COUNT = 4
+const TIMEOUT_MS = 30000
 
 function buildSnapKey(cardId: string): SnapKey | null {
   const card = useCardStore.getState().cards.get(cardId)
@@ -38,13 +37,26 @@ function buildSnapKey(cardId: string): SnapKey | null {
   }
 }
 
+function isCardDone(cardId: string): boolean {
+  const key = buildSnapKey(cardId)
+  if (!key) return true
+  return hasSnapshot(key) || hasFailed(key)
+}
+
 export function SnapshotPreloader() {
   const [queue, setQueue] = useState<string[]>([])
-  const [idx, setIdx] = useState(0)
+  // 4 個槽位,每位裝一張當前正在處理的 cardId。null 代表槽閒置。
+  const [activeSlots, setActiveSlots] = useState<(string | null)[]>(
+    () => new Array(PARALLEL_COUNT).fill(null),
+  )
+  // 下一個要取的 queue index;ref 讓 closure 看得到最新值
+  const nextIdxRef = useRef(0)
+  // 每槽進場時間戳,用於 timeout 偵測
+  const slotStartTimeRef = useRef<(number | null)[]>(
+    new Array(PARALLEL_COUNT).fill(null),
+  )
 
-  // 啟動時:掃所有有 placement 但還沒 snapshot 的卡,入 queue
-  // cards/placements 變動時(新增/刪除卡)整段重建 — 開銷小(只在添加卡片時觸發,
-  // 而拖曳 movePlacement 不會改 cards 跟 placements 的 size 所以這個 effect 不重跑)
+  // 啟動時 / 卡片增刪時重建 queue
   const cardsCount = useCardStore((s) => s.cards.size)
   const placementsCount = useCardStore((s) => s.placements.size)
   useEffect(() => {
@@ -53,81 +65,92 @@ export function SnapshotPreloader() {
     const need: string[] = []
     cards.forEach((_, cardId) => {
       const p = placements.get(cardId)
-      if (!p) return
-      // 跟 useCardSnapshot bail 條件對齊:摺疊卡不會拍 snapshot
-      // (CanvasLayer 摺疊路徑直接畫標題,不走 snapshot)
-      if (p.collapsed) return
+      if (!p || p.collapsed) return
       const key = buildSnapKey(cardId)
       if (!key) return
       if (hasSnapshot(key) || hasFailed(key)) return
       need.push(cardId)
     })
     setQueue(need)
-    setIdx(0)
-  }, [cardsCount, placementsCount])
-
-  // 推進邏輯:onSnapshotLoaded 觸發時檢查當前卡是否完成,完成則 advance
-  // 超時(8 秒)也 advance
-  const currentId = idx < queue.length ? queue[idx] : null
-  useEffect(() => {
-    if (!currentId) return
-    let cancelled = false
-    let timer: number | null = null
-
-    const advance = () => {
-      if (cancelled) return
-      // 給主執行緒呼吸,user 互動優先
-      timer = window.setTimeout(() => {
-        if (cancelled) return
-        setIdx((i) => i + 1)
-      }, 50)
-    }
-
-    const checkDone = (): boolean => {
-      const key = buildSnapKey(currentId)
-      if (!key) return true
-      return hasSnapshot(key) || hasFailed(key)
-    }
-
-    // 立即檢查:可能 mount 那一瞬間就跑完(快取已在)
-    if (checkDone()) {
-      advance()
-      return () => {
-        cancelled = true
-        if (timer !== null) window.clearTimeout(timer)
+    nextIdxRef.current = 0
+    // 初始化 4 槽
+    const initial: (string | null)[] = []
+    const startTimes: (number | null)[] = []
+    const now = Date.now()
+    for (let i = 0; i < PARALLEL_COUNT; i++) {
+      if (nextIdxRef.current < need.length) {
+        initial.push(need[nextIdxRef.current++])
+        startTimes.push(now)
+      } else {
+        initial.push(null)
+        startTimes.push(null)
       }
     }
+    slotStartTimeRef.current = startTimes
+    setActiveSlots(initial)
+  }, [cardsCount, placementsCount])
 
-    // 訂閱 snapshot loaded 事件
-    const unsub = onSnapshotLoaded(() => {
-      if (cancelled) return
-      if (checkDone()) advance()
-    })
+  // 槽位 refill 邏輯:任何槽完成(或 timeout)→ 補下一張
+  useEffect(() => {
+    if (queue.length === 0) return
+    let cancelled = false
 
-    // 安全網:30 秒沒進來就跳。snapshotScheduler 是 serial queue,使用者拖曳時
-    // 會優先處理視口內卡片的 snapshot,preloader 排在後面要等較久。30 秒夠寬鬆。
-    const timeoutId = window.setTimeout(() => {
+    const refillSlots = () => {
       if (cancelled) return
-      console.warn('[preloader] timeout for', currentId)
-      advance()
-    }, 30000)
+      setActiveSlots((prev) => {
+        const startTimes = slotStartTimeRef.current
+        const now = Date.now()
+        let changed = false
+        const next = prev.map((id, slotIdx) => {
+          // 空槽:從 queue 補
+          if (id === null) {
+            if (nextIdxRef.current < queue.length) {
+              changed = true
+              startTimes[slotIdx] = now
+              return queue[nextIdxRef.current++]
+            }
+            return null
+          }
+          // 完成 / timeout → 換下一張
+          const startTime = startTimes[slotIdx] ?? now
+          const expired = now - startTime > TIMEOUT_MS
+          if (isCardDone(id) || expired) {
+            if (expired) console.warn('[preloader] timeout for', id)
+            if (nextIdxRef.current < queue.length) {
+              changed = true
+              startTimes[slotIdx] = now
+              return queue[nextIdxRef.current++]
+            }
+            changed = true
+            startTimes[slotIdx] = null
+            return null
+          }
+          return id
+        })
+        return changed ? next : prev
+      })
+    }
+
+    // 事件驅動:snapshot 進 cache 就檢查所有槽
+    const unsub = onSnapshotLoaded(refillSlots)
+    // 安全網:5 秒輪詢一次,處理 timeout 跟 onSnapshotLoaded 漏網
+    const interval = window.setInterval(refillSlots, 5000)
+    // 立即跑一次(處理槽位已塞的卡也許 cache 已有的情況)
+    refillSlots()
 
     return () => {
       cancelled = true
       unsub()
-      window.clearTimeout(timeoutId)
-      if (timer !== null) window.clearTimeout(timer)
+      window.clearInterval(interval)
     }
-  }, [currentId])
+  }, [queue])
 
-  if (!currentId) return null
+  // 全空 → 不渲染
+  const hasAnyActive = activeSlots.some((id) => id !== null)
+  if (!hasAnyActive) return null
 
-  // 看不見的角落掛當前卡。注意:
-  // - CardView 內部用 placement.x/y 做絕對定位 → 整個飄到螢幕外
-  // - 不能用 visibility: hidden:會讓子層繼承,modern-screenshot 拍出來空白
-  // - 不能 overflow:hidden + 小尺寸限制:絕對定位子元素 layout 不受影響但會被
-  //   modern-screenshot 拿不到正確 box
-  // - 父層 fixed/left:-100000 已經足夠讓使用者看不到,不需要額外隱藏
+  // 看不見的角落掛 4 張卡。CardView 內部用 placement.x/y 做絕對定位 → 整個飄到螢幕外。
+  // 不能用 visibility:hidden(modern-screenshot 會拍出空白)。
   return (
     <div
       aria-hidden="true"
@@ -138,7 +161,9 @@ export function SnapshotPreloader() {
         pointerEvents: 'none',
       }}
     >
-      <CardView cardId={currentId} />
+      {activeSlots.map((id, i) =>
+        id ? <CardView key={`slot-${i}-${id}`} cardId={id} /> : null,
+      )}
     </div>
   )
 }

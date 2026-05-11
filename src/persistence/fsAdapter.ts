@@ -230,19 +230,30 @@ export const fsAdapter: StorageAdapter = {
     await ensureRoot()
     const idx = await loadIndex()
 
-    // 讀 cards/ 下所有 .md 檔
-    const entries = await readDir(CARDS_DIR, APPDATA).catch(() => [])
+    // 讀 cards/ 下所有 .md 檔。
+    // 2026-05-11 多米要求:5000 張卡時序列 Tauri IPC 一個個讀要 25-50 秒。
+    // 改成每批 BATCH 個並行(Promise.all),IPC 在 webview 端會 pipeline,
+    // 5000 張可從 ~30 秒 → ~3 秒(實測視 IPC 開銷而定)。
+    const entries = (await readDir(CARDS_DIR, APPDATA).catch(() => [])).filter(
+      (e) => e.isFile && e.name?.endsWith('.md'),
+    )
     const cards: Card[] = []
-    for (const entry of entries) {
-      if (!entry.isFile || !entry.name?.endsWith('.md')) continue
-      const id = entry.name.slice(0, -3)
-      try {
-        const raw = await readTextFile(`${CARDS_DIR}/${entry.name}`, APPDATA)
-        const card = parseCardFile(id, raw)
-        if (card) cards.push(card)
-      } catch (err) {
-        console.error('[fsAdapter] 讀卡失敗', entry.name, err)
-      }
+    const BATCH = 100
+    for (let i = 0; i < entries.length; i += BATCH) {
+      const slice = entries.slice(i, i + BATCH)
+      const results = await Promise.all(
+        slice.map(async (entry) => {
+          const id = entry.name!.slice(0, -3)
+          try {
+            const raw = await readTextFile(`${CARDS_DIR}/${entry.name}`, APPDATA)
+            return parseCardFile(id, raw)
+          } catch (err) {
+            console.error('[fsAdapter] 讀卡失敗', entry.name, err)
+            return null
+          }
+        }),
+      )
+      for (const c of results) if (c) cards.push(c)
     }
     return {
       cards,

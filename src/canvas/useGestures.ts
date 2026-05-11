@@ -12,6 +12,23 @@ export function useGestures(target: HTMLElement | null) {
   useEffect(() => {
     if (!target) return
 
+    // 滾輪 zoom 也走 rAF 合併:trackpad 一段手勢瞬間爆 60+ event,
+    // 一張幾百張卡時每次都 zoomAt 會把整個 store 訂閱鏈拉爆。
+    // 多次 event 之間累積 factor(乘法),anchor 用最新 event 座標。
+    let pendingFactor = 1
+    let pendingAnchorX = 0
+    let pendingAnchorY = 0
+    let zoomRafId: number | null = null
+    const flushZoom = () => {
+      zoomRafId = null
+      if (pendingFactor === 1) return
+      const f = pendingFactor
+      const ax = pendingAnchorX
+      const ay = pendingAnchorY
+      pendingFactor = 1
+      useCameraStore.getState().zoomAt(ax, ay, f)
+    }
+
     const onWheel = (e: WheelEvent) => {
       // 滾輪語意:
       // - 編輯中卡片內 = 卡片內容捲動(吃掉,不縮放畫布)
@@ -29,13 +46,13 @@ export function useGestures(target: HTMLElement | null) {
         }
         // 非編輯卡:穿透,fall through 到下面的縮放
       }
-      // 縮放
+      // 縮放(rAF 合併)
       const rect = target.getBoundingClientRect()
-      const sx = e.clientX - rect.left
-      const sy = e.clientY - rect.top
+      pendingAnchorX = e.clientX - rect.left
+      pendingAnchorY = e.clientY - rect.top
       // 0.0015 是手感調出來的,不要動
-      const factor = Math.exp(-e.deltaY * 0.0015)
-      useCameraStore.getState().zoomAt(sx, sy, factor)
+      pendingFactor *= Math.exp(-e.deltaY * 0.0015)
+      if (zoomRafId === null) zoomRafId = requestAnimationFrame(flushZoom)
     }
 
     let dragging = false
@@ -106,6 +123,7 @@ export function useGestures(target: HTMLElement | null) {
       target.removeEventListener('pointerup', onPointerUp)
       target.removeEventListener('pointercancel', onPointerUp)
       if (rafId !== null) cancelAnimationFrame(rafId)
+      if (zoomRafId !== null) cancelAnimationFrame(zoomRafId)
     }
   }, [target])
 
