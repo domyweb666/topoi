@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
+import { useCardZOrderStore } from '../store/cardZOrderStore'
 import { applyResize, type ResizeDir } from './resizeHandles'
 import { pushHistory } from '../history/historyStore'
 
@@ -41,6 +42,7 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
       e.stopPropagation()
       e.preventDefault()
       e.currentTarget.setPointerCapture(e.pointerId)
+      useCardZOrderStore.getState().bringToFront(cardId)
       resizeRef.current = {
         pointerId: e.pointerId,
         dir,

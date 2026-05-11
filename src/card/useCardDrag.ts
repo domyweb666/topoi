@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
+import { useCardZOrderStore } from '../store/cardZOrderStore'
 import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { computeSnap } from '../canvas/snap'
@@ -60,6 +61,10 @@ export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): 
     e.stopPropagation()
     const fromToolbar = (e.target as HTMLElement | null)?.closest('[data-card-toolbar]') != null
     if (isEditing && !fromToolbar) return
+
+    // 任何 pointer-down 落在這張卡上 → 把它抬到最上層,即使只是點一下沒拖
+    // 多選 toggle 也算互動,所以放在 metaKey 分支之前
+    useCardZOrderStore.getState().bringToFront(cardId)
 
     if (e.metaKey || e.ctrlKey) {
       useSelectionStore.getState().toggle(cardId)

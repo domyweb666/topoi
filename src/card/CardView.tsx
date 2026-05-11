@@ -7,6 +7,7 @@ import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { useUiStore } from '../store/uiStore'
+import { useCardZOrderStore } from '../store/cardZOrderStore'
 import { useLinkStore } from '../link/linkStore'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { CardHeaderToolbar } from './CardHeaderToolbar'
@@ -66,6 +67,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   const backlinkCount = useLinkStore((s) => s.inboundCountByCardId.get(card.id) ?? 0)
 
   const collapsed = placement.collapsed === true
+
+  // 互動順序 z-index:剛碰過的卡片比靜止卡高,確保重疊時在最上面。
+  // bringToFront 在 useCardDrag.onPointerDown / resize / 進編輯時呼叫(下方各 hook 內處理)。
+  // 這裡只訂閱自己的數值,其他卡互動時這個 selector 回傳值不變 → 不會觸發本卡 re-render。
+  const touchOrder = useCardZOrderStore((s) => s.order.get(card.id) ?? 0)
 
   // tag 篩選:不為 null 時,本卡若沒此 tag 就淡化
   const tagFilter = useUiStore((s) => s.tagFilter)
@@ -129,7 +135,13 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         top: placement.y,
         width: placement.width,
         height: renderHeight,
-        zIndex: isEditing ? 2000 : isDragging || isResizing ? 1000 : 0,
+        // z-index 階層:editing(2000) > dragging/resizing(1000) > touchOrder(動態,> 0)> 0
+        // touchOrder 從 1 開始遞增,所以剛動過的卡都會比沒動過的卡高
+        zIndex: isEditing
+          ? 2000
+          : isDragging || isResizing
+            ? 1000
+            : touchOrder,
         cursor: isEditing ? 'text' : isDragging ? 'grabbing' : undefined,
         outline: isEditing
           ? '2px solid #1f8a5b'
