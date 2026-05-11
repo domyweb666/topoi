@@ -184,6 +184,10 @@ export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): 
       if (Math.abs(totalDx) < DRAG_THRESHOLD && Math.abs(totalDy) < DRAG_THRESHOLD) return
       drag.moved = true
       setIsDragging(true)
+      // 全域鎖游標:Pointer capture 只把事件導向被拖的元素,
+      // 不會強制 cursor 圖案,游標跑出卡片邊界就掉回箭頭。
+      // 改 body 的 cursor + 加 .cardbox-dragging class 統一蓋掉所有元素 cursor。
+      document.body.classList.add('cardbox-dragging')
     }
     // 只記錄最新座標,實際 store 更新留給 rAF callback
     drag.pendingX = e.clientX
@@ -207,6 +211,7 @@ export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): 
     const startPositions = drag.startPositions
     dragRef.current = null
     setIsDragging(false)
+    document.body.classList.remove('cardbox-dragging')
     useSnapStore.getState().clear()
     if (!wasClick) {
       const placementsNow = useCardStore.getState().placements

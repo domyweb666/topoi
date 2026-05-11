@@ -42,6 +42,16 @@ body,
    配色見「極簡現代」色票表(2026-05-09 user spec)
    2026-05-10 對齊 Heptabase:base 陰影搬到 CSS 才能 hover 抬升;
    none 重要度的 borderColor=transparent,看起來無邊框只剩陰影 */
+/* 拖曳中:全域鎖 cursor 為 grabbing,游標跑出卡片邊界也不會掉回箭頭。
+   用 body.cardbox-dragging 是因為 pointer capture 不影響 cursor 顯示,
+   需要 CSS 強制蓋掉所有元素的 cursor。!important 是必要的,
+   許多子元素(buttons, inputs, link)都有自己的 cursor */
+body.cardbox-dragging,
+body.cardbox-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
 .cardbox-card {
   background: #ffffff;
   border: 1px solid var(--hb-border);
@@ -53,6 +63,8 @@ body,
   letter-spacing: -0.005em;
   overflow: hidden;
   user-select: none;
+  /* hover 顯示 grab 手勢提示卡片可拖;編輯中時內聯 style 會覆蓋成 text */
+  cursor: grab;
   box-shadow: var(--hb-shadow-card);
   transition: border-color 140ms ease, box-shadow 140ms ease;
   display: flex;
