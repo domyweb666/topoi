@@ -7,9 +7,7 @@ import { drawCardContent } from './cardCanvasRenderer'
 import { getSnapshot } from './cardSnapshotCache'
 
 interface Props {
-  // 視口內**所有**卡片 ID(不分 tier)
-  // Canvas 永遠把所有可見卡都畫成完整 medium tier(自寫 markdown render),
-  // DOM tier 的 80 張會疊在上面變成完整 high tier(可編輯、可互動)
+  // 視口內所有卡片 ID。tier 策略由 zoom 決定(見 draw 函式內部註解)
   allIds: string[]
   size: { w: number; h: number }
   cam: Camera
@@ -17,78 +15,114 @@ interface Props {
 
 // Plan B:自寫 canvas markdown render(取代 html-to-image snap),完整實作見 cardCanvasRenderer.ts
 // 不再依賴 snap cache;每 frame 重畫,parse 結果靠 WeakMap 快取
+//
+// 2026-05-11 重構:
+// - 不再訂閱 placements / cards Map(避免 movePlacement 的 Map ref 變動把整個
+//   CanvasLayer 拉去 re-render → useEffect 重跑 → 整張 canvas 重畫)
+// - 改成內部 rAF 迴圈 + useCardStore.subscribe;store 任何變動只是「排程」一次 rAF,
+//   多次 schedule 自動合併 → 拖曳 120Hz pointermove 也只畫 60fps
+// - props(allIds/size/cam)變動也只是排程,不直接觸發 useEffect 整段重跑
 export function CanvasLayer({ allIds, size, cam }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const placements = useCardStore((s) => s.placements)
-  const cards = useCardStore((s) => s.cards)
   const tagFilter = useUiStore((s) => s.tagFilter)
 
+  // 把最新 props 鎖進 ref,讓 rAF callback 永遠讀到 fresh 值(不重建 callback)
+  const propsRef = useRef({ allIds, size, cam, tagFilter })
+  propsRef.current = { allIds, size, cam, tagFilter }
+
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas || size.w === 0) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
+    let rafId: number | null = null
 
-    const dpr = window.devicePixelRatio || 1
-    const targetW = Math.ceil(size.w * dpr)
-    const targetH = Math.ceil(size.h * dpr)
-    if (canvas.width !== targetW || canvas.height !== targetH) {
-      canvas.width = targetW
-      canvas.height = targetH
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.clearRect(0, 0, size.w, size.h)
+    const draw = () => {
+      rafId = null
+      const canvas = canvasRef.current
+      const { allIds, size, cam, tagFilter } = propsRef.current
+      if (!canvas || size.w === 0) return
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
 
-    ctx.strokeStyle = '#e8e8ed'
-    ctx.lineWidth = 1
+      // store 從 getState 即時拿,不訂閱
+      const placements = useCardStore.getState().placements
+      const cards = useCardStore.getState().cards
 
-    for (const id of allIds) {
-      const p = placements.get(id)
-      if (!p) continue
-      if (p.collapsed) continue
-      const sw = p.width * cam.zoom
-      const sh = p.height * cam.zoom
-      const sx = p.x * cam.zoom + cam.x
-      const sy = p.y * cam.zoom + cam.y
-      if (sx + sw < 0 || sy + sh < 0 || sx > size.w || sy > size.h) continue
+      const dpr = window.devicePixelRatio || 1
+      const targetW = Math.ceil(size.w * dpr)
+      const targetH = Math.ceil(size.h * dpr)
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW
+        canvas.height = targetH
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, size.w, size.h)
 
-      const card = cards.get(id)
-      const dimmed =
-        tagFilter !== null && card !== undefined && !extractTags(card.md).includes(tagFilter)
-      if (dimmed) ctx.globalAlpha = 0.18
+      ctx.strokeStyle = '#e8e8ed'
+      ctx.lineWidth = 1
 
-      // 1. 白底 + 邊框
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(sx, sy, sw, sh)
-      if (sw > 3 && sh > 3) ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1)
+      for (const id of allIds) {
+        const p = placements.get(id)
+        if (!p) continue
+        // 摺疊卡的視覺高度是 42px(對齊 CardView 的 COLLAPSED_HEIGHT),不是 placement.height
+        // 之前直接 skip 會導致 medium/low tier 看不到摺疊卡 — 2026-05-11 修
+        const sw = p.width * cam.zoom
+        const sh = (p.collapsed ? 42 : p.height) * cam.zoom
+        const sx = p.x * cam.zoom + cam.x
+        const sy = p.y * cam.zoom + cam.y
+        if (sx + sw < 0 || sy + sh < 0 || sx > size.w || sy > size.h) continue
 
-      // zoom < 0.2 → LOW tier:純白底邊框,不畫內容(CPU 不浪費在看不清的文字)
-      if (cam.zoom < 0.2) {
+        const card = cards.get(id)
+        const dimmed =
+          tagFilter !== null && card !== undefined && !extractTags(card.md).includes(tagFilter)
+        if (dimmed) ctx.globalAlpha = 0.18
+
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(sx, sy, sw, sh)
+        if (sw > 3 && sh > 3) ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1)
+
+        // 三段 tier 策略:
+        // 1. zoom < 0.2 → 純白塊(LOW),省 CPU 不畫文字
+        // 2. zoom ≥ 0.5 且這卡走 DOM → 純白塊(content 由 DOM 蓋上去)
+        // 3. zoom ≥ 0.5 但這卡不在 domIds(視口外 / cap 外)→ 純白塊
+        //    → 等同於「zoom ≥ 0.5 一律只畫白塊」,DOM 負責 content
+        // 4. 0.2 ≤ zoom < 0.5 → snapshot / markdown render(medium tier)
+        if (cam.zoom < 0.2 || cam.zoom >= 0.5) {
+          if (dimmed) ctx.globalAlpha = 1
+          continue
+        }
+
+        const colorAccent = (card?.metadata['color'] as string | undefined) ?? null
+        const snap = card
+          ? getSnapshot({
+              cardId: card.id,
+              updatedAt: card.updatedAt,
+              color: colorAccent,
+              collapsed: false,
+              width: p.width,
+              height: p.height,
+            })
+          : null
+        if (snap && snap.width > 0 && snap.height > 0) {
+          ctx.drawImage(snap, sx, sy, sw, sh)
+        } else if (card) {
+          drawCardContent(ctx, card, sx, sy, sw, sh, cam.zoom)
+        }
+
         if (dimmed) ctx.globalAlpha = 1
-        continue
       }
-
-      // 2. 優先用 snap(視覺 100% 等於 high tier);沒 snap 才走自寫 canvas markdown render
-      const colorAccent = (card?.metadata['color'] as string | undefined) ?? null
-      const snap = card
-        ? getSnapshot({
-            cardId: card.id,
-            updatedAt: card.updatedAt,
-            color: colorAccent,
-            collapsed: false,
-            width: p.width,
-            height: p.height,
-          })
-        : null
-      if (snap && snap.width > 0 && snap.height > 0) {
-        ctx.drawImage(snap, sx, sy, sw, sh)
-      } else if (card) {
-        drawCardContent(ctx, card, sx, sy, sw, sh, cam.zoom)
-      }
-
-      if (dimmed) ctx.globalAlpha = 1
     }
-  }, [allIds, size.w, size.h, cam.x, cam.y, cam.zoom, placements, cards, tagFilter])
+
+    const schedule = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(draw)
+    }
+
+    // 初始畫 + cardStore / camera / size / tagFilter 任何變動都重排程
+    schedule()
+    const unsubCard = useCardStore.subscribe(schedule)
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId)
+      unsubCard()
+    }
+  }, [allIds, size.w, size.h, cam.x, cam.y, cam.zoom, tagFilter])
 
   return (
     <canvas

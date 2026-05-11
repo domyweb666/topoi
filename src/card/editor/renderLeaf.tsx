@@ -19,6 +19,14 @@ function LeafInner({ attributes, children, leaf }: RenderLeafProps) {
     )
   }
   if (leaf.bold) rendered = <strong>{rendered}</strong>
+  // F4 搜尋高亮:套在最外層,active 範圍用更亮的顏色
+  // data-search-active 讓 EditorFindBar 能 scrollIntoView 到當前 active
+  if (leaf.searchHit) {
+    const cls = leaf.searchActive
+      ? 'cardbox-search-hit is-active'
+      : 'cardbox-search-hit'
+    rendered = <span className={cls} data-search-active={leaf.searchActive ? 'true' : undefined}>{rendered}</span>
+  }
   return <span {...attributes}>{rendered}</span>
 }
 

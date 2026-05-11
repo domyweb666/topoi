@@ -4,6 +4,7 @@ import type {
   CardboxElement,
   CardRefElement,
   CustomText,
+  LinkElement,
   ListItemElement,
   NumberedListItemElement,
   TableElement,
@@ -14,10 +15,14 @@ import type {
 import { computeNumberedIndex, mdToSlate, HIGHLIGHT_BG } from './markdown'
 import { TableView } from './TableView'
 import { CardRefChip } from './CardRefChip'
+import { openExternal } from './openExternal'
 
-type InlineChild = CustomText | CardRefElement
+type InlineChild = CustomText | CardRefElement | LinkElement
 function isCardRef(c: InlineChild): c is CardRefElement {
   return 'type' in c && c.type === 'card-ref'
+}
+function isLink(c: InlineChild): c is LinkElement {
+  return 'type' in c && c.type === 'link'
 }
 
 // 預覽渲染:跟 Slate 編輯時用同一份結構,確保編輯/預覽 0 誤差
@@ -26,6 +31,26 @@ function isCardRef(c: InlineChild): c is CardRefElement {
 function renderInline(child: InlineChild, key: number): ReactNode {
   if (isCardRef(child)) {
     return <CardRefChip key={key} targetId={child.targetId} />
+  }
+  if (isLink(child)) {
+    const text = child.children.map((t: CustomText) => t.text).join('')
+    const onClick = (e: React.MouseEvent) => {
+      // 預覽模式直接點就開,不必 Ctrl/Cmd(因為這裡不是編輯區,游標不會誤碰)
+      e.preventDefault()
+      e.stopPropagation()
+      openExternal(child.url)
+    }
+    return (
+      <a
+        key={key}
+        href={child.url}
+        className="cardbox-inline-link"
+        onClick={onClick}
+        title={child.url}
+      >
+        {text}
+      </a>
+    )
   }
   return renderText(child, key)
 }
@@ -88,7 +113,7 @@ function renderBlock(
   }
   if (node.type === 'toggle-summary') return null
   // 空 block 用 <br> 撐起一個行高,跟 Slate 編輯器空段落視覺一致
-  const inlineChildren = node.children as readonly (CustomText | CardRefElement)[]
+  const inlineChildren = node.children as readonly InlineChild[]
   const children = isEmptyBlock(node)
     ? [<br key="empty" />]
     : inlineChildren.map((c, i) => renderInline(c, i))

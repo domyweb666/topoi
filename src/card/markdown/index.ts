@@ -19,6 +19,7 @@ export type {
   TodoItemElement,
   TableElement,
   CardRefElement,
+  LinkElement,
   BlockQuoteElement,
   CodeBlockElement,
   ToggleElement,

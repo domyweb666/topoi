@@ -22,11 +22,14 @@ export type CustomText = {
   // underline 不在 Markdown 標準內,只在編輯期保留(序列化會丟失)
   strikethrough?: boolean
   underline?: boolean
+  // F4:Cmd+F 搜尋用,decorate 動態套上,不存進 markdown
+  searchHit?: boolean
+  searchActive?: boolean
 }
 
-// inline children 可以混 text + card-ref(B5)。在 type 定義拆檔時宣告,
-// 避免循環 type 引用後面才宣告 CardRefElement
-type InlineChild = CustomText | CardRefElement
+// inline children 可以混 text + card-ref(B5)+ link(F2)。在 type 定義拆檔時宣告,
+// 避免循環 type 引用後面才宣告 CardRefElement / LinkElement
+type InlineChild = CustomText | CardRefElement | LinkElement
 export type ParagraphElement = { type: 'paragraph'; children: InlineChild[] }
 export type Heading1Element = { type: 'heading-1'; children: InlineChild[] }
 export type Heading2Element = { type: 'heading-2'; children: InlineChild[] }
@@ -57,6 +60,14 @@ export type CardRefElement = {
   type: 'card-ref'
   targetId: string
   children: [CustomText]
+}
+// link:inline(非 void)。children 是可見的 link 文字,可能跟 url 不同(`[text](url)`)。
+// 也支援 autolink `<url>` / 純 URL,這兩種 text === url。
+// 為什麼不做 void:link 內文字要可選取、可編輯、可刪改;void 會把整段當原子。
+export type LinkElement = {
+  type: 'link'
+  url: string
+  children: CustomText[]
 }
 // table 為 void block,內容存純 markdown(GFM 連續 |...|)。退化方案:
 // Slate 巢狀 cell + IME + selection tracking 邊界太多,改成「整塊 = 一段 raw md,
@@ -93,6 +104,7 @@ export type CardboxElement =
   | TodoItemElement
   | TableElement
   | CardRefElement
+  | LinkElement
   | BlockQuoteElement
   | CodeBlockElement
   | ToggleElement
@@ -106,6 +118,8 @@ export type CardboxRange = BaseRange & {
   highlightColor?: HighlightColor
   strikethrough?: boolean
   underline?: boolean
+  searchHit?: boolean
+  searchActive?: boolean
 }
 
 declare module 'slate' {

@@ -5,7 +5,6 @@ import { useCardStore } from '../store/cardStore'
 import type { Card, CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useUiStore } from '../store/uiStore'
-import { queryBounds } from '../store/spatialIndex'
 import { CardView } from '../card/CardView'
 import { SectionRenderer } from '../section/SectionRenderer'
 import { SnapGuides } from './SnapGuides'
@@ -22,6 +21,7 @@ import { useCanvasKeyboard } from './useCanvasKeyboard'
 import { useLinkDraftGlobal } from './useLinkDraftGlobal'
 import { useBoxSelect } from './useBoxSelect'
 import { useFoveaIds } from './useFoveaIds'
+import { useVisibleIds } from './useVisibleIds'
 
 // 右側 sidebar 寬度,開啟時要從可見邊界扣掉這麼多 px
 // 為什麼在這裡 hardcode 而不從 RightSidebar export:避免 InfiniteCanvas → app/ 的反向依賴
@@ -56,8 +56,12 @@ export function InfiniteCanvas() {
   const [size, setSize] = useState({ w: 0, h: 0 })
 
   const cam = useCameraStore()
-  const cards = useCardStore((s) => s.cards)
-  const placements = useCardStore((s) => s.placements)
+  // 只訂閱 cards.size(HUD 用),避免 cards Map ref 變動觸發整棵子樹 re-render。
+  // 卡片本體交給 CardView 內部自己 selector
+  const cardsCount = useCardStore((s) => s.cards.size)
+  // 不訂閱 placements:movePlacement 觸發的整個 Map ref 變動會把 InfiniteCanvas
+  // 整棵子樹拉去 re-render;改用 useVisibleIds(下方)做結構性比較,只有 id 集合
+  // 真的變才更新
 
   useLayoutEffect(() => {
     if (containerRef.current) setContainer(containerRef.current)
@@ -186,12 +190,12 @@ export function InfiniteCanvas() {
       - (leftPanelOpen ? leftSidebarWidth : 0)
       - (aiPanelOpen ? aiPanelWidth : 0),
   )
-  const visibleIds = effectiveW > 0 ? queryBounds(getVisibleBounds(cam, effectiveW, size.h)) : []
+  const bounds = effectiveW > 0 ? getVisibleBounds(cam, effectiveW, size.h) : null
+  const visibleIds = useVisibleIds(bounds)
 
   const editingId = useEditingStore((s) => s.editingCardId)
   const { closeIds, farCount } = useFoveaIds({
     visibleIds,
-    placements,
     cam,
     effectiveW,
     sizeH: size.h,
@@ -238,14 +242,11 @@ export function InfiniteCanvas() {
         <SectionRenderer />
         {/* SVG 連線跨 tier 全畫(端點是 Canvas tier 也照樣連) */}
         <LinkRenderer visibleCardIds={visibleIds} />
-        {/* DOM tier:只渲染近景卡片 */}
-        {closeIds.map((id) => {
-          const card = cards.get(id)
-          const placement = placements.get(id)
-          return card && placement ? (
-            <CardView key={id} card={card} placement={placement} />
-          ) : null
-        })}
+        {/* DOM tier:只渲染近景卡片。CardView 內部自己訂閱 card/placement,
+            父層 re-render 不會帶動所有 CardView re-render */}
+        {closeIds.map((id) => (
+          <CardView key={id} cardId={id} />
+        ))}
         {/* 拖曳對齊紅色參考線(僅單卡拖曳時顯示) */}
         <SnapGuides />
       </div>
@@ -266,7 +267,7 @@ export function InfiniteCanvas() {
       )}
 
       <div className="cardbox-hud">
-        <span>cards: {cards.size}</span>
+        <span>cards: {cardsCount}</span>
         <span>DOM: {closeIds.length}</span>
         <span>canvas: {farCount}</span>
         <span>zoom: {Math.round(cam.zoom * 100)}%</span>

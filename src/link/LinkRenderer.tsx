@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import type { CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
@@ -58,7 +58,6 @@ function bezierPath(x1: number, y1: number, x2: number, y2: number): string {
 
 function LinkRendererImpl({ visibleCardIds }: Props) {
   const links = useLinkStore((s) => s.links)
-  const placements = useCardStore((s) => s.placements)
   const selectedLinkId = useLinkSelection((s) => s.selectedLinkId)
 
   // 拆三個 selector 避免每次回傳新 object 觸發無窮 re-render
@@ -66,9 +65,30 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
   const draftToX = useLinkDraft((s) => s.toX)
   const draftToY = useLinkDraft((s) => s.toY)
 
+  // 不訂閱 placements:cardStore 變動只透過 rAF 排程一次 tick++,把更新頻率
+  // 鎖在 60Hz 並且讓 useMemo 重算一次,而不是每次 movePlacement 都跑一次
+  // 完整的 React reconciliation
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    let rafId: number | null = null
+    const schedule = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(() => {
+        rafId = null
+        setTick((t) => t + 1)
+      })
+    }
+    const unsub = useCardStore.subscribe(schedule)
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId)
+      unsub()
+    }
+  }, [])
+
   const visibleSet = useMemo(() => new Set(visibleCardIds), [visibleCardIds])
 
   const lines = useMemo(() => {
+    const placements = useCardStore.getState().placements
     const out: { id: string; d: string }[] = []
     links.forEach((link) => {
       if (!visibleSet.has(link.fromId) && !visibleSet.has(link.toId)) return
@@ -85,16 +105,19 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
       out.push({ id: link.id, d: bezierPath(s.x, s.y, e.x, e.y) })
     })
     return out
-  }, [links, placements, visibleSet])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [links, visibleSet, tick])
 
   const draftPath = useMemo(() => {
     if (!draftFromId) return null
+    const placements = useCardStore.getState().placements
     const from = placements.get(draftFromId)
     if (!from) return null
     // 拖線時從來源卡邊緣朝游標位置出發
     const s = rectBoundary(from, draftToX, draftToY)
     return bezierPath(s.x, s.y, draftToX, draftToY)
-  }, [draftFromId, draftToX, draftToY, placements])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftFromId, draftToX, draftToY, tick])
 
   const onLinkClick = (id: string) => (e: ReactMouseEvent<SVGElement>) => {
     e.stopPropagation()

@@ -1,18 +1,35 @@
 import { Element as SlateElement, Node } from 'slate'
 import type { Descendant } from 'slate'
-import type { CardboxElement, CardRefElement, CustomText } from './types'
+import type {
+  CardRefElement,
+  CardboxElement,
+  CustomText,
+  LinkElement,
+} from './types'
 import { HIGHLIGHT_CODE } from './highlightColors'
 
-type InlineChild = CustomText | CardRefElement
+type InlineChild = CustomText | CardRefElement | LinkElement
 
 function isCardRef(c: InlineChild): c is CardRefElement {
   return 'type' in c && c.type === 'card-ref'
+}
+
+function isLink(c: InlineChild): c is LinkElement {
+  return 'type' in c && c.type === 'link'
 }
 
 export function serializeInlineText(children: InlineChild[]): string {
   return children
     .map((c) => {
       if (isCardRef(c)) return `[[${c.targetId}]]`
+      if (isLink(c)) {
+        // link 內文 = children 的純文字拼接(link 內理論上不該有 nested link / card-ref,
+        // 真出現也只取 text 部分,避免序列化炸開)
+        const text = c.children.map((t) => t.text).join('')
+        // text === url:寫成 autolink `<url>`,round-trip 比較精簡
+        if (text === c.url) return `<${c.url}>`
+        return `[${text}](${c.url})`
+      }
       let t = c.text
       // 內到外:code → italic → strikethrough → highlight → bold
       // underline 不在 Markdown 標準內,序列化會丟失(編輯期才有)
@@ -65,6 +82,9 @@ export function serializeBlock(node: CardboxElement): string {
     case 'card-ref':
       // card-ref 是 inline,理論不會走 serializeBlock。但 union 含它,做個 safety
       return `[[${node.targetId}]]`
+    case 'link':
+      // link 是 inline,理論不會走 serializeBlock。同上做個 safety
+      return `[${node.children.map((t) => t.text).join('')}](${node.url})`
     case 'toggle': {
       // <details open> = 展開, <details> = 折疊
       // summary 是第一個 child(toggle-summary),其他都是 block

@@ -1,14 +1,15 @@
-import type { CardRefElement, CardboxElement, CustomText } from './types'
+import type { CardRefElement, CardboxElement, CustomText, LinkElement } from './types'
 import { HIGHLIGHT_FROM_CODE } from './highlightColors'
 
-type InlineChild = CustomText | CardRefElement
+type InlineChild = CustomText | CardRefElement | LinkElement
 
 // 行內 markdown 解析
-// 順序:**bold** → ==highlight== → ~~strike~~ → *italic* → `code` → [[wikilink]]
+// 順序:**bold** → ==highlight== → ~~strike~~ → *italic* → `code` → [[wikilink]] → [text](url) → <autolink>
 // highlight 支援可選色彩前綴 `[c]`,c ∈ g/y/b/p/o,預設 green
+// link 順序在 wikilink 後:`[[id]]` 先試,失敗才試 `[text](url)`(避免吞掉 wikilink 的雙 `[`)
 // 不處理 nested(*** 或 *_ 等)和跨行
 const INLINE_RE =
-  /(\*\*([^*\n]+?)\*\*|==(?:\[([gybpo])\])?([^=\n]+?)==|~~([^~\n]+?)~~|\*([^*\n]+?)\*|`([^`\n]+?)`|\[\[([a-zA-Z0-9_-]{6,})\]\])/g
+  /(\*\*([^*\n]+?)\*\*|==(?:\[([gybpo])\])?([^=\n]+?)==|~~([^~\n]+?)~~|\*([^*\n]+?)\*|`([^`\n]+?)`|\[\[([a-zA-Z0-9_-]{6,})\]\]|\[([^\]\n]+?)\]\(([^)\s]+)\)|<(https?:\/\/[^>\s]+)>)/g
 
 export function parseInlineText(text: string): InlineChild[] {
   const tokens: InlineChild[] = []
@@ -35,15 +36,31 @@ export function parseInlineText(text: string): InlineChild[] {
         children: [{ text: '' }],
       })
     }
+    else if (m[9] !== undefined && m[10] !== undefined) {
+      // [text](url):inline 非 void;text 直接當 children,允許後續編輯
+      tokens.push({
+        type: 'link',
+        url: m[10],
+        children: [{ text: m[9] }],
+      })
+    }
+    else if (m[11] !== undefined) {
+      // <url> autolink:text === url
+      tokens.push({
+        type: 'link',
+        url: m[11],
+        children: [{ text: m[11] }],
+      })
+    }
     lastEnd = m.index + m[0].length
   }
   if (lastEnd < text.length) tokens.push({ text: text.slice(lastEnd) })
-  // Slate 規則:inline void 前後必須各有一個 text node(不然 selection 會壞)
-  // 若整段就一個 card-ref,前後補空 text;若 token 流不是「text-開頭/結尾」也補
+  // Slate 規則:inline 元素(void 或非 void)前後必須各有一個 text node(不然 selection 會壞)
+  // 若整段就一個 inline,前後補空 text;若 token 流不是「text-開頭/結尾」也補
   if (tokens.length === 0) tokens.push({ text: '' })
   if ('type' in tokens[0]) tokens.unshift({ text: '' })
   if ('type' in tokens[tokens.length - 1]) tokens.push({ text: '' })
-  // 兩個 card-ref 相鄰之間補一個空 text
+  // 兩個 inline 相鄰之間補一個空 text(card-ref / link 都算)
   for (let i = 1; i < tokens.length; i++) {
     if ('type' in tokens[i] && 'type' in tokens[i - 1]) {
       tokens.splice(i, 0, { text: '' })

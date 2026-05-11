@@ -1,8 +1,10 @@
 import { Editor, Element as SlateElement, Node as SlateNode, Transforms, Text, createEditor } from 'slate'
-import type { Point } from 'slate'
+import type { Descendant, Point } from 'slate'
 import { withReact } from 'slate-react'
 import { withHistory } from 'slate-history'
 import { withMarkdownShortcuts } from '../markdownShortcuts'
+import { mdToSlate } from '../markdown'
+import { htmlToMd } from './htmlToMd'
 
 export type SlashCallbacks = {
   onSlashTyped: (anchor: Point, domRect: DOMRect | null) => void
@@ -18,7 +20,8 @@ export function createCardEditor(callbacksRef: { current: SlashCallbacks }) {
   const e = withMarkdownShortcuts(withHistory(withReact(createEditor())))
   const { isVoid, isInline, normalizeNode } = e
   e.isVoid = (n) => (n.type === 'table' || n.type === 'card-ref' ? true : isVoid(n))
-  e.isInline = (n) => (n.type === 'card-ref' ? true : isInline(n))
+  e.isInline = (n) =>
+    n.type === 'card-ref' || n.type === 'link' ? true : isInline(n)
   // Toggle 結構保護:
   // 1. toggle 一定要至少 2 個 children(summary + 至少一個 body block)
   // 2. toggle 第一個 child 必須是 toggle-summary;若不是,把 summary 補回去
@@ -118,6 +121,45 @@ export function createCardEditor(callbacksRef: { current: SlashCallbacks }) {
       }
       callbacksRef.current.onWikilinkOpen(anchorBeforeAt, getDomRect())
     }
+  }
+  // 貼上處理:HTML → 走 htmlToMd → mdToSlate → insertFragment;
+  // 純 URL → 包成 link inline;其餘走 Slate 預設純文字
+  const { insertData } = e
+  e.insertData = (data) => {
+    const html = data.getData('text/html')
+    const text = data.getData('text/plain')
+    // 1. 純 URL → link inline
+    const trimmed = text.trim()
+    if (
+      !html &&
+      trimmed &&
+      /^https?:\/\/\S+$/.test(trimmed) &&
+      !/\s/.test(trimmed)
+    ) {
+      Transforms.insertNodes(e, {
+        type: 'link',
+        url: trimmed,
+        children: [{ text: trimmed }],
+      })
+      Transforms.move(e, { distance: 1, unit: 'offset' })
+      return
+    }
+    // 2. HTML(且不是 Slate 自己 fragment,Slate 內部 copy 會塞 data-slate-fragment)
+    if (html && !data.types.includes('application/x-slate-fragment')) {
+      try {
+        const md = htmlToMd(html)
+        if (md) {
+          const nodes = mdToSlate(md) as Descendant[]
+          if (nodes.length > 0) {
+            Transforms.insertFragment(e, nodes)
+            return
+          }
+        }
+      } catch {
+        // 失敗就 fallback 預設行為
+      }
+    }
+    insertData(data)
   }
   return e
 }

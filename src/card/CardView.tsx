@@ -218,4 +218,15 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   )
 }
 
-export const CardView = memo(CardViewImpl)
+// 對外只收 cardId,內部自己訂閱 card / placement。這層 memo 對父層而言 cardId 是 string,
+// 拿到一樣的 cardId 就 bail out → 父層(InfiniteCanvas)即使因為其他卡 placement 變動
+// 而 re-render,這層 wrapper 也不會 re-render。實際資料訂閱由 Zustand selector 處理:
+// 只有被訂閱的 card 或 placement ref 真的變,wrapper 才會重畫,CardViewImpl 才會被叫。
+function CardViewWrapper({ cardId }: { cardId: string }) {
+  const card = useCardStore((s) => s.cards.get(cardId))
+  const placement = useCardStore((s) => s.placements.get(cardId))
+  if (!card || !placement) return null
+  return <CardViewImpl card={card} placement={placement} />
+}
+
+export const CardView = memo(CardViewWrapper)

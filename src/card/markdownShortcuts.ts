@@ -90,6 +90,62 @@ function tryApplyInlineMark(editor: Editor): boolean {
   return true
 }
 
+// URL 自動套 link:游標前是 `https://example.com<space>` 的形態時,把 URL 部份
+// 包成 link inline。只在純文字 leaf 上觸發(URL 不在 bold/highlight 等 mark 內),
+// 也避開 code-block。
+const URL_BEFORE_SPACE_RE = /(^|[\s])(https?:\/\/[^\s<>[\]()]+)$/
+function tryAutoLinkUrl(editor: Editor): boolean {
+  const { selection } = editor
+  if (!selection || !Range.isCollapsed(selection)) return false
+
+  const [match] = Editor.nodes(editor, {
+    match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n),
+  })
+  if (!match) return false
+  const [block] = match
+  if (!SlateElement.isElement(block)) return false
+  if (block.type === 'code-block') return false
+
+  // 取游標所在 leaf 的 text;若 leaf 帶 mark(bold/italic/...)就不自動連結,
+  // 避免破壞既有 mark 結構
+  const leafEntry = Editor.leaf(editor, selection.anchor)
+  const [leaf, leafPath] = leafEntry
+  if (!Text.isText(leaf)) return false
+  if (leaf.bold || leaf.italic || leaf.code || leaf.highlight || leaf.strikethrough) return false
+
+  // 游標前的字串(到空白為止已含;Slate 已插入空白,cursor 就在空白後)
+  const cursorOffset = selection.anchor.offset
+  const textBeforeCursor = leaf.text.slice(0, cursorOffset)
+  // textBeforeCursor 結尾應是空白(剛打進去那個);拿掉去看真正的 URL
+  if (!textBeforeCursor.endsWith(' ')) return false
+  const beforeSpace = textBeforeCursor.slice(0, -1)
+  const m = URL_BEFORE_SPACE_RE.exec(beforeSpace)
+  if (!m) return false
+
+  const url = m[2]
+  // URL 起點 = cursor - 1 (剛打的空白) - url.length
+  const urlStart = cursorOffset - 1 - url.length
+  const urlEnd = cursorOffset - 1 // 不含那個空白
+
+  // 選取 URL 範圍 → 刪掉 → 插 link inline + 它後面的空白(維持輸入流暢)
+  const range = {
+    anchor: { path: leafPath, offset: urlStart },
+    focus: { path: leafPath, offset: urlEnd },
+  }
+  Transforms.select(editor, range)
+  Transforms.delete(editor)
+  Transforms.insertNodes(editor, {
+    type: 'link',
+    url,
+    children: [{ text: url }],
+  })
+  // 把游標移到 link 後面(Slate 會自動補空 text node,移到那)
+  // 加回剛剛被吞掉的空白(其實沒被吞,因為剛剛 delete 的是 URL 範圍,不含 cursor 上的空白)
+  // 但 insertNodes 完游標跑到 link 內部,要 move 到外面
+  Transforms.move(editor, { unit: 'offset', distance: 1 })
+  return true
+}
+
 // Slate plugin
 export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
   const { insertText, deleteBackward, insertBreak } = editor
@@ -177,6 +233,10 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
     // 不需要再等空格(跟既有 ** 觸發機制一致)
     if (text === '*' || text === '`' || text === '=') {
       tryApplyInlineMark(editor)
+    }
+    // URL 自動套 link:剛剛打的是空白,且前面是 https?://... → 把 URL 包成 link inline
+    if (text === ' ') {
+      tryAutoLinkUrl(editor)
     }
   }
 

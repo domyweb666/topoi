@@ -5,6 +5,7 @@ import { Editable, Slate } from 'slate-react'
 import type { RenderElementProps } from 'slate-react'
 import type { Card } from '../../store/cardStore'
 import { useEditingStore } from '../../store/editingStore'
+import { useSaveStateStore } from '../../store/saveStateStore'
 import { mdToSlate, slateToMd } from '../markdown'
 import { useImeGuard } from '../ime'
 import { SlashMenu, filterSlashItems, type SlashItem } from '../SlashMenu'
@@ -17,6 +18,8 @@ import { computeRefFilter, computeSlashFilter } from './menuFilter'
 import { writeAndSyncWikilinks } from './wikilinkSync'
 import { BubbleMenu } from './BubbleMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
+import { useEditorFind } from './useEditorFind'
+import { EditorFindBar } from './EditorFindBar'
 import {
   handleListTab,
   handleToggleBackspace,
@@ -120,7 +123,10 @@ export function CardEditor({ card }: { card: Card }) {
   const onChange = useCallback(
     (newValue: Descendant[]) => {
       setValue(newValue)
-      dirtyRef.current = true
+      if (!dirtyRef.current) {
+        dirtyRef.current = true
+        useSaveStateStore.getState().setDirty()
+      }
       if (menuOpen) {
         const slash = slashAnchorRef.current
         const r = slash ? computeSlashFilter(editor, slash) : { close: true as const }
@@ -158,6 +164,7 @@ export function CardEditor({ card }: { card: Card }) {
     if (ime.isComposing()) return
     saveMd(slateToMd(valueRef.current))
     dirtyRef.current = false
+    useSaveStateStore.getState().setSaved()
   }, [ime, saveMd])
 
   useEffect(() => {
@@ -169,11 +176,14 @@ export function CardEditor({ card }: { card: Card }) {
         saveMd(slateToMd(valueRef.current))
         dirtyRef.current = false
       }
+      useSaveStateStore.getState().reset()
     }
   }, [flushIfDirty, ime, saveMd])
 
   const wrapperRef = useRef<HTMLDivElement>(null)
   useCardScrollMemory(card.id, wrapperRef)
+
+  const find = useEditorFind(value)
 
   const stopPropagation = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
     e.stopPropagation()
@@ -237,6 +247,18 @@ export function CardEditor({ card }: { card: Card }) {
         useEditingStore.getState().setEditing(null)
         return
       }
+      // Cmd+S / Ctrl+S:擋掉瀏覽器存頁面,改成立即 flush 編輯內容
+      if ((e.metaKey || e.ctrlKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault()
+        flushIfDirty()
+        return
+      }
+      // Cmd+F / Ctrl+F:卡內搜尋
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'f' || e.key === 'F')) {
+        e.preventDefault()
+        find.openFind()
+        return
+      }
       if (e.key === 'Backspace') {
         if (handleToggleBackspace(editor)) {
           e.preventDefault()
@@ -267,6 +289,8 @@ export function CardEditor({ card }: { card: Card }) {
       refMenuActive,
       applyCardRefHit,
       closeRefMenu,
+      flushIfDirty,
+      find,
     ],
   )
 
@@ -298,6 +322,7 @@ export function CardEditor({ card }: { card: Card }) {
           placeholder="開始寫…"
           renderElement={renderElement}
           renderLeaf={renderLeaf}
+          decorate={find.decorate}
           onCompositionStart={ime.handlers.onCompositionStart}
           onCompositionEnd={ime.handlers.onCompositionEnd}
           style={{
@@ -308,6 +333,17 @@ export function CardEditor({ card }: { card: Card }) {
         />
         <BubbleMenu />
       </Slate>
+      {find.open && (
+        <EditorFindBar
+          query={find.query}
+          onQueryChange={find.setQuery}
+          matchCount={find.matches.length}
+          activeIndex={find.activeIndex}
+          onNext={find.next}
+          onPrev={find.prev}
+          onClose={find.closeFind}
+        />
+      )}
       {menuOpen && (
         <SlashMenu
           pos={menuPos}

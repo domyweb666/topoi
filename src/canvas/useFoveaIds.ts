@@ -1,4 +1,4 @@
-import type { CardPlacement } from '../store/cardStore'
+import { useCardStore } from '../store/cardStore'
 import type { Camera } from '../store/cameraStore'
 
 // LOD 閾值:卡片螢幕寬 < 此值改走 Canvas 2D。見 DECISIONS.md 2026-05-09
@@ -16,9 +16,20 @@ const LOW_DOM_ZOOM_THRESHOLD = 0.5
 // 2026-05-11:0.5 → 0.4,讓 0.2 ≤ zoom < 0.4 都走 medium,擴大 snap 涵蓋範圍
 const HIGH_TIER_ZOOM_THRESHOLD = 0.4
 
+// Hysteresis(2026-05-11):用「進入半徑」「離開半徑」兩個閾值避免邊界震盪。
+// 卡片中心離視口中心:
+// - 距離 ≤ enterR → 升 DOM
+// - enterR < 距離 ≤ exitR + 上幀已是 DOM → 維持 DOM(sticky)
+// - 距離 > exitR → 降 Canvas(白塊)
+// 沒這層 hysteresis 時,使用者把卡拖到視口邊緣附近會看到 DOM 抖動 mount/unmount
+const ENTER_BUFFER_PX = 200
+const EXIT_BUFFER_PX = 600
+
+// 上幀的 DOM 卡 ID。模組級 cache,跨 hook 呼叫保留(單例 InfiniteCanvas 前提下安全)
+let lastCloseIds = new Set<string>()
+
 type Args = {
   visibleIds: string[]
-  placements: Map<string, CardPlacement>
   cam: Camera
   effectiveW: number
   sizeH: number
@@ -28,51 +39,70 @@ type Args = {
 // LOD:DOM tier 是疊加層,Canvas 永遠畫全部
 // 螢幕寬 ≥ 閾值的卡片才在 DOM 多渲染一份(可編輯、可互動)
 // 切換 tier 時 Canvas 色塊已就緒,視覺無空白
+// placements 用 getState() 即時取,不訂閱 — 上游 useVisibleIds 已經做過結構性比較,
+// 這個 hook 只在 visibleIds / cam 變動時被叫,讀當下的 placements 就夠
 export function useFoveaIds({
   visibleIds,
-  placements,
   cam,
   effectiveW,
   sizeH,
   editingId,
 }: Args): { closeIds: string[]; farCount: number } {
+  const placements = useCardStore.getState().placements
   // zoom < 0.4 → 全部走 medium tier(snap),只有編輯中的卡保留 DOM
   if (cam.zoom < HIGH_TIER_ZOOM_THRESHOLD) {
     const closeIds = editingId && visibleIds.includes(editingId) ? [editingId] : []
+    lastCloseIds = new Set(closeIds)
     return { closeIds, farCount: visibleIds.length - closeIds.length }
   }
-  const candidateIds: string[] = []
+
+  // 進/離開半徑(以視口中心為原點的螢幕距離平方)。視口越大,半徑越大
+  const halfDiag = Math.sqrt(effectiveW * effectiveW + sizeH * sizeH) / 2
+  const enterR = halfDiag + ENTER_BUFFER_PX
+  const exitR = halfDiag + EXIT_BUFFER_PX
+  const enterR2 = enterR * enterR
+  const exitR2 = exitR * exitR
+
+  const fovX = effectiveW / 2
+  const fovY = sizeH / 2
+
+  // 一輪掃描:同時做 LOD 閾值、enter/exit 判斷、距離記分
+  const scored: { id: string; d2: number }[] = []
   for (const id of visibleIds) {
     const p = placements.get(id)
     if (!p) continue
-    if (p.width * cam.zoom >= LOD_DOM_THRESHOLD_PX) candidateIds.push(id)
+    if (p.width * cam.zoom < LOD_DOM_THRESHOLD_PX) continue
+
+    const sx = (p.x + p.width / 2) * cam.zoom + cam.x
+    const sy = (p.y + p.height / 2) * cam.zoom + cam.y
+    const dx = sx - fovX
+    const dy = sy - fovY
+    const d2 = dx * dx + dy * dy
+
+    if (d2 <= enterR2) {
+      scored.push({ id, d2 })
+    } else if (lastCloseIds.has(id) && d2 <= exitR2) {
+      // 上幀已是 DOM,還沒超出 exit 半徑 → sticky 維持
+      scored.push({ id, d2 })
+    }
   }
-  // Foveated cap:照「卡片中心到視口中心的螢幕距離」排序,只取前 N 張
-  // editingId 強制保留(避免編輯到一半被 unmount)
+
+  // Hard cap:超過則照距離前 cap 名取
   const cap = cam.zoom < LOW_DOM_ZOOM_THRESHOLD ? FOVEA_DOM_CAP_LOW : FOVEA_DOM_CAP
   let closeIds: string[]
-  if (candidateIds.length <= cap) {
-    closeIds = candidateIds
+  if (scored.length <= cap) {
+    closeIds = scored.map((s) => s.id)
   } else {
-    const fovX = effectiveW / 2
-    const fovY = sizeH / 2
-    const scored: { id: string; d2: number }[] = []
-    for (const id of candidateIds) {
-      const p = placements.get(id)!
-      const sx = (p.x + p.width / 2) * cam.zoom + cam.x
-      const sy = (p.y + p.height / 2) * cam.zoom + cam.y
-      const dx = sx - fovX
-      const dy = sy - fovY
-      scored.push({ id, d2: dx * dx + dy * dy })
-    }
     scored.sort((a, b) => a.d2 - b.d2)
-    const closeSet = new Set<string>()
-    for (let i = 0; i < cap && i < scored.length; i++) {
-      closeSet.add(scored[i].id)
-    }
-    if (editingId && candidateIds.includes(editingId)) closeSet.add(editingId)
-    closeIds = candidateIds.filter((id) => closeSet.has(id))
+    closeIds = scored.slice(0, cap).map((s) => s.id)
   }
+
+  // editingId 強制保留(編輯期間不能 unmount)
+  if (editingId && !closeIds.includes(editingId) && visibleIds.includes(editingId)) {
+    closeIds.push(editingId)
+  }
+
+  lastCloseIds = new Set(closeIds)
   const farCount = visibleIds.length - closeIds.length
   return { closeIds, farCount }
 }

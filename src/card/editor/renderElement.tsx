@@ -8,6 +8,7 @@ import { getNumberedIndex } from './numberedIndexCache'
 import type {
   CardRefElement,
   CardboxElement,
+  LinkElement,
   ListItemElement,
   NumberedListItemElement,
   TableElement,
@@ -16,6 +17,7 @@ import type {
 } from '../markdown'
 import { CardRefChip } from '../CardRefChip'
 import { TableVoid } from './TableVoid'
+import { openExternal } from '../openExternal'
 
 // 為什麼要傳 editor:numbered-list-item 序號是「同卡內前面連續同 indent 數第幾個」,
 // 必須讀 editor.children 重算,沒法從 element 自己得到。
@@ -132,6 +134,29 @@ function ElementRendererInner({
           </span>
           {children}
         </span>
+      )
+    }
+    case 'link': {
+      // inline 非 void:children 是可見文字,Slate 自己渲染。
+      // 編輯期 a 標籤本身要可選中,所以不 contentEditable={false}。
+      // Cmd/Ctrl+click 才開外部連結,避免打字游標移過去時誤觸。
+      const link = element as LinkElement
+      const onClick = (e: React.MouseEvent) => {
+        if (!(e.metaKey || e.ctrlKey)) return
+        e.preventDefault()
+        e.stopPropagation()
+        openExternal(link.url)
+      }
+      return (
+        <a
+          {...attributes}
+          href={link.url}
+          className="cardbox-inline-link"
+          onClick={onClick}
+          title={`Ctrl/Cmd+Click 開啟:${link.url}`}
+        >
+          {children}
+        </a>
       )
     }
     case 'toggle': {

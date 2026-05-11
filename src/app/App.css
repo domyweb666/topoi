@@ -144,6 +144,105 @@ body,
   color: var(--hb-text-muted);
 }
 
+/* 存檔狀態指示燈 — 26x26 圓形,跟 toolbar btn 對齊。
+   dirty:灰實心圓點;saved:綠勾,1.5s 後由 store fade 出去 */
+.cardbox-save-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+  font-weight: 700;
+  user-select: none;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+.cardbox-save-indicator.is-dirty {
+  color: var(--hb-text-muted, #888);
+}
+.cardbox-save-indicator.is-saved {
+  color: #1f8a5b;
+}
+
+/* 行內 link:藍色帶下底線,編輯期 Ctrl/Cmd+Click 才開外部
+   選色用標準 Heptabase-ish blue,跟 highlight 藍色塊不同調 */
+.cardbox-inline-link {
+  color: #2563eb;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: text;
+}
+.cardbox-inline-link:hover {
+  color: #1d4ed8;
+}
+
+/* F4 卡內 Find:浮動小搜尋條,沿用 toolbar 配色 */
+.cardbox-find-bar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: #ffffff;
+  border: 1px solid var(--hb-border, #d4d4d8);
+  border-radius: 8px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  font-size: 13px;
+}
+.cardbox-find-input {
+  width: 160px;
+  padding: 4px 8px;
+  border: 1px solid var(--hb-border, #e4e4e7);
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+}
+.cardbox-find-input:focus {
+  border-color: #2563eb;
+}
+.cardbox-find-count {
+  font-size: 11px;
+  color: var(--hb-text-muted, #888);
+  min-width: 40px;
+  text-align: center;
+  white-space: nowrap;
+}
+.cardbox-find-btn {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--hb-text, #1f1f2a);
+  font-size: 13px;
+}
+.cardbox-find-btn:hover:not([disabled]) {
+  background: rgba(0, 0, 0, 0.05);
+}
+.cardbox-find-btn[disabled] {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* 搜尋命中底色:黃;active 命中:橘 */
+.cardbox-search-hit {
+  background: #fde68a;
+  border-radius: 2px;
+}
+.cardbox-search-hit.is-active {
+  background: #fdba74;
+  outline: 1px solid #ea580c;
+}
+
 /* 摺疊狀態 — 標題塞在 toolbar 中段(對齊 Heptabase pill 觀感)
    不再用 height: 100% 撐 flex 子層,避免被 toolbar 擠壓裁切字形 */
 .cardbox-card-collapsed-title {

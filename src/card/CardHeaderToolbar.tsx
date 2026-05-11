@@ -3,6 +3,7 @@ import { useCardStore, type CardPlacement } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useCardContextMenu } from './cardContextMenuStore'
+import { SaveIndicator } from './SaveIndicator'
 import { isAiAvailable } from '../ai/claudeBridge'
 import {
   IconAi,
@@ -119,6 +120,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
       {/* 右組:內容操作(摺疊時不顯示,讓 pill 只剩最左邊展開鈕 + 標題) */}
       {!collapsed && (
         <div className="cardbox-card-toolbar-group">
+          <SaveIndicator cardId={cardId} />
           <button
             type="button"
             className="cardbox-card-toolbar-btn"

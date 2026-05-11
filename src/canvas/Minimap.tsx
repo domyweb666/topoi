@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
@@ -9,12 +9,35 @@ const MARGIN = 100 // 世界邊距,讓最邊緣的卡片不貼著 minimap 邊框
 
 // 整片白板的鳥瞰圖。CLAUDE.md §6 原罪 1(空間記憶)解方:
 // 隨時看到所有卡片位置 + 當前視口在哪裡,點擊 minimap 跳轉
+//
+// 2026-05-11 重構:不再訂閱 placements(避免拖一張卡時整個 minimap 重畫所有卡)。
+// 改用 rAF + useCardStore.subscribe,store 變動只是排程一次 rAF;draw 內部用
+// getState() 即時讀 placements。bounds 跟 visibility 判斷由 placementsTick 觸發更新。
 export function Minimap() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const placements = useCardStore((s) => s.placements)
   const camX = useCameraStore((s) => s.x)
   const camY = useCameraStore((s) => s.y)
   const camZoom = useCameraStore((s) => s.zoom)
+
+  // 用 tick 把 cardStore 變動「節流」進 React 渲染,每幀最多 +1。
+  // 注意:tick 用來觸發 bounds 等 useMemo 重算,**不**用來驅動 canvas 重畫
+  // (canvas 重畫在下面的 useEffect 內部用 subscribe + rAF 自己排)
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    let rafId: number | null = null
+    const schedule = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(() => {
+        rafId = null
+        setTick((t) => t + 1)
+      })
+    }
+    const unsub = useCardStore.subscribe(schedule)
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId)
+      unsub()
+    }
+  }, [])
 
   // 預設隱藏:符合下列任一條件才顯示
   //   1. 鏡頭縮放縮到 < 0.7(白板縮小,進入鳥瞰心智)
@@ -24,8 +47,9 @@ export function Minimap() {
   const SHOW_RATIO = 1.5
   const SHOW_ZOOM = 0.7
 
-  // 世界邊界 — 含所有卡片 + margin。用 useMemo 只在 placements ref 變動時重算
+  // 世界邊界 — 含所有卡片 + margin。tick 驅動更新(每幀最多一次)
   const bounds = useMemo(() => {
+    const placements = useCardStore.getState().placements
     if (placements.size === 0) {
       return { minX: -500, minY: -500, maxX: 500, maxY: 500 }
     }
@@ -45,7 +69,8 @@ export function Minimap() {
       maxX: maxX + MARGIN,
       maxY: maxY + MARGIN,
     }
-  }, [placements])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick])
 
   // 世界 → minimap 座標的縮放參數
   const transform = useMemo(() => {
@@ -89,6 +114,7 @@ export function Minimap() {
     ctx.fillStyle = '#ffffff'
     ctx.strokeStyle = '#d0d4dc'
     ctx.lineWidth = 1
+    const placements = useCardStore.getState().placements
     placements.forEach((p) => {
       const tl = w2m(p.x, p.y)
       const w = Math.max(1, p.width * transform.scale)
@@ -111,7 +137,8 @@ export function Minimap() {
     ctx.fillStyle = 'rgba(31, 138, 91, 0.10)'
     ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
-  }, [placements, transform, camX, camY, camZoom])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, transform, camX, camY, camZoom])
 
   // 點 / 拖視口框 = 跳到該位置
   const dragRef = useRef<{ pointerId: number } | null>(null)
