@@ -45,10 +45,12 @@ body,
 /* 拖曳中:全域鎖 cursor 為 grabbing,游標跑出卡片邊界也不會掉回箭頭。
    用 body.cardbox-dragging 是因為 pointer capture 不影響 cursor 顯示,
    需要 CSS 強制蓋掉所有元素的 cursor。!important 是必要的,
-   許多子元素(buttons, inputs, link)都有自己的 cursor */
+   許多子元素(buttons, inputs, link)都有自己的 cursor
+   自製 SVG cursor 有黑色外框 + 白色背景描邊,任何背景都看得清;
+   最後的 grabbing 是 fallback,SVG 載不到時退回系統 cursor */
 body.cardbox-dragging,
 body.cardbox-dragging * {
-  cursor: grabbing !important;
+  cursor: url('/cursors/grabbing.svg') 14 14, grabbing !important;
   user-select: none !important;
 }
 
@@ -63,8 +65,9 @@ body.cardbox-dragging * {
   letter-spacing: -0.005em;
   overflow: hidden;
   user-select: none;
-  /* hover 顯示 grab 手勢提示卡片可拖;編輯中時內聯 style 會覆蓋成 text */
-  cursor: grab;
+  /* hover 顯示 grab 手勢提示卡片可拖;編輯中時內聯 style 會覆蓋成 text。
+     自製 SVG 黑框 + 白底描邊,白卡片背景上也清楚 */
+  cursor: url('/cursors/grab.svg') 14 14, grab;
   box-shadow: var(--hb-shadow-card);
   transition: border-color 140ms ease, box-shadow 140ms ease;
   display: flex;

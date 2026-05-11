@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+  <!-- 開掌:4 指張開 + 姆指外撇。
+       雙描技法:白色粗描邊在後作背景輪廓,黑色細描邊在前作主線。
+       這樣任何背景(白卡、淺灰畫布、深色 minimap)都看得清楚。 -->
+  <g fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 14 a8 8 0 0 0 8 9 a8 8 0 0 0 8 -9 v-3"/>
+    <line x1="9" y1="13" x2="9" y2="6"/>
+    <line x1="13" y1="13" x2="13" y2="4"/>
+    <line x1="17" y1="13" x2="17" y2="4"/>
+    <line x1="21" y1="12" x2="21" y2="7"/>
+    <line x1="6" y1="13" x2="5" y2="10"/>
+  </g>
+  <g fill="none" stroke="#000000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 14 a8 8 0 0 0 8 9 a8 8 0 0 0 8 -9 v-3"/>
+    <line x1="9" y1="13" x2="9" y2="6"/>
+    <line x1="13" y1="13" x2="13" y2="4"/>
+    <line x1="17" y1="13" x2="17" y2="4"/>
+    <line x1="21" y1="12" x2="21" y2="7"/>
+    <line x1="6" y1="13" x2="5" y2="10"/>
+  </g>
+</svg>
