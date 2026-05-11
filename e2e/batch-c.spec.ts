@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 // 階段 6 批次 C 驗收
 // C1:框選 ≥ 2 卡 + Ctrl+G → section 出現,卡片仍在內;拖 section → 內部卡一起移
-// C2:Tags 分頁顯示 tag,Journal 分頁 Ctrl+Shift+T 建立今日 journal
+// C2:Tags 分頁顯示 tag(Journal 已移除 2026-05-10)
 
 test('C1:框選 2 卡 + Ctrl+G → section 出現,卡片仍在內', async ({ page }) => {
   await page.goto('/')

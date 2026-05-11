@@ -1,3 +1,26 @@
+/* ===== Heptabase 風格 design tokens ===== */
+:root {
+  --hb-border: #e5e7eb;
+  --hb-border-strong: #d1d5db;
+  --hb-divider: #f0f0ee;
+  --hb-text: #0d0d0d;
+  --hb-text-body: #2a2d33;
+  --hb-text-muted: #6b7280;
+  --hb-bg-hover: #f3f4f6;
+  --hb-bg-active: #e5e7eb;
+  --hb-radius-card: 8px;
+  --hb-radius-pill: 10px;
+  --hb-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --hb-shadow-toolbar:
+    0 4px 12px rgba(0, 0, 0, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.06);
+  /* Topoi 品牌綠 v2(2026-05-11)— Penguin Classics 編輯,書本封面墨綠 */
+  --cb-accent: #1f8a5b;          /* Brand Green — Logo / CTA / 連結 / 選中 */
+  --cb-accent-deep: #136a44;     /* Green Deep — hover / chip 文字 */
+  --cb-accent-bg: rgba(31, 138, 91, 0.12);
+  --cb-accent-bg-hover: rgba(31, 138, 91, 0.18);
+}
+
 html,
 body,
 #root,
@@ -21,67 +44,81 @@ body,
    none 重要度的 borderColor=transparent,看起來無邊框只剩陰影 */
 .cardbox-card {
   background: #ffffff;
-  border: 0.5px solid #e8e8ed;
-  border-radius: 10px;
-  padding: 16px 18px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: #3a3a45;
+  border: 1px solid var(--hb-border);
+  border-radius: var(--hb-radius-card);
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--hb-text-body);
   letter-spacing: -0.005em;
   overflow: hidden;
   user-select: none;
-  box-shadow:
-    0 1px 2px rgba(15, 15, 30, 0.04),
-    0 4px 12px -4px rgba(15, 15, 30, 0.06);
-  transition: box-shadow 140ms ease, transform 140ms ease;
+  box-shadow: var(--hb-shadow-card);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+  display: flex;
+  flex-direction: column;
+  /* 2026-05-11 拿掉 content-visibility:跟 html-to-image snapshot 互衝
+     (off-viewport 邊緣卡會被 skip render → snap 抓到空白) */
 }
 
-/* hover 抬升:微微浮起 + 陰影更深(編輯中 / 拖曳中不抬,避免抖動) */
+/* Heptabase 風格不浮起,只給輕微 border-color hover */
 .cardbox-card:not(:has([contenteditable='true'])):hover {
-  transform: translateY(-1px);
-  box-shadow:
-    0 2px 4px rgba(15, 15, 30, 0.06),
-    0 12px 28px -8px rgba(15, 15, 30, 0.12);
+  border-color: var(--hb-border-strong);
 }
 
 /* 卡片頂部工具列(階段 6 chunk A1) */
 /* Toolbar 二次重排:左右分組,卡頂兩端對齊 */
 .cardbox-card-toolbar {
-  position: absolute;
-  top: 4px;
-  left: 6px;
-  right: 6px;
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  pointer-events: none;
+  padding: 8px 10px;
+  border-bottom: 1px solid transparent;
   opacity: 0;
-  transition: opacity 120ms;
+  pointer-events: none;
+  transition: opacity 120ms ease, border-color 120ms ease;
   z-index: 5;
+  flex-shrink: 0;
+}
+
+/* hover 卡片 / 編輯中卡片才顯示頂部選單;空間預留所以內容不跳動 */
+.cardbox-card:hover > .cardbox-card-toolbar,
+.cardbox-card[data-editing='true'] > .cardbox-card-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+  border-bottom-color: var(--hb-divider);
 }
 
 .cardbox-card-toolbar-group {
   display: flex;
-  gap: 2px;
-  padding: 2px 4px;
-  background: rgba(255, 255, 255, 0.95);
-  border: 0.5px solid #e8e8ed;
-  border-radius: 6px;
-  box-shadow: 0 2px 6px rgba(15, 15, 30, 0.08);
+  gap: 1px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
   pointer-events: auto;
 }
 
-.cardbox-card:hover .cardbox-card-toolbar {
-  opacity: 1;
+/* toolbar 中段 — 摺疊時放標題,展開時為空 */
+.cardbox-card-toolbar-center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  padding: 0 8px;
 }
 
 .cardbox-card-toolbar-btn {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border: none;
   background: transparent;
   border-radius: 4px;
-  color: #5b5b6b;
+  color: var(--hb-text-muted);
   font-family: inherit;
   cursor: pointer;
   display: inline-flex;
@@ -89,11 +126,12 @@ body,
   justify-content: center;
   padding: 0;
   user-select: none;
+  transition: background 120ms ease, color 120ms ease;
 }
 
 .cardbox-card-toolbar-btn:hover {
-  background: #f4f0ff;
-  color: #7c5cff;
+  background: var(--hb-bg-hover);
+  color: var(--hb-text);
 }
 
 .cardbox-card-toolbar-btn[disabled] {
@@ -103,55 +141,75 @@ body,
 
 .cardbox-card-toolbar-btn[disabled]:hover {
   background: transparent;
-  color: #5b5b6b;
+  color: var(--hb-text-muted);
 }
 
-/* 摺疊狀態:卡內只有標題,水平 + 垂直置中,字大一點,顯眼但不噪 */
+/* 摺疊狀態 — 標題塞在 toolbar 中段(對齊 Heptabase pill 觀感)
+   不再用 height: 100% 撐 flex 子層,避免被 toolbar 擠壓裁切字形 */
 .cardbox-card-collapsed-title {
   font-size: 15px;
   font-weight: 600;
-  color: #1f1f2a;
+  color: var(--hb-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1.2;
   text-align: center;
-  width: 100%;
+  max-width: 100%;
+}
+
+/* collapsed 時整張卡更圓,看起來像獨立 pill */
+.cardbox-card[data-collapsed='true'] {
+  border-radius: var(--hb-radius-pill);
+}
+
+/* collapsed 時 toolbar 永遠顯示(整張卡就是這條 toolbar);
+   左右按鈕群預設淡出,hover 時浮現。idle 時只看到置中標題。 */
+.cardbox-card[data-collapsed='true'] > .cardbox-card-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+  border-bottom-color: transparent;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 12px;
+  padding: 0 10px;
+}
+.cardbox-card[data-collapsed='true'] > .cardbox-card-toolbar > .cardbox-card-toolbar-group {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.cardbox-card[data-collapsed='true']:hover > .cardbox-card-toolbar > .cardbox-card-toolbar-group {
+  opacity: 1;
 }
 
 .cardbox-card-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-bottom: 6px;
+  padding: 12px 20px 0;
+  margin: 0;
 }
 
 .cardbox-tag-chip {
   display: inline-block;
-  padding: 1px 7px;
-  background: #f0f0f0;
-  border-radius: 8px;
-  font-size: 11px;
-  color: #5b5b6b;
+  padding: 2px 8px;
+  background: var(--hb-bg-hover);
+  border-radius: 10px;
+  font-size: 11.5px;
+  color: var(--hb-text-muted);
   cursor: pointer;
   user-select: none;
   line-height: 1.5;
+  transition: background 120ms;
 }
 
 .cardbox-tag-chip:hover {
-  background: #ece6ff;
-  color: #7c5cff;
+  background: var(--cb-accent-bg-hover);
+  color: var(--cb-accent);
 }
 
 .cardbox-tag-more {
-  font-size: 11px;
-  color: #9b9bab;
-  align-self: center;
+  font-size: 11.5px;
+  color: var(--hb-text-muted);
+  padding: 2px 4px;
 }
 
 /* 舊版右上角拉連線圓圈已移除 — 由 toolbar 右側 ↪ 按鈕接管 */
@@ -159,151 +217,274 @@ body,
 /* 反向連結徽章:卡左下小膠囊,點擊開 sidebar Backlinks 分頁 */
 .cardbox-backlink-badge {
   position: absolute;
-  left: 8px;
-  bottom: 6px;
-  padding: 1px 7px;
-  background: rgba(124, 92, 255, 0.10);
-  color: #6845e6;
-  border-radius: 8px;
+  right: 10px;
+  bottom: 8px;
+  padding: 2px 8px;
+  background: rgba(31, 138, 91, 0.10);
+  color: #1f8a62;
+  border-radius: 10px;
   font-size: 11px;
   line-height: 1.5;
   cursor: pointer;
   user-select: none;
   font-weight: 500;
   z-index: 4;
-  opacity: 0.7;
-  transition: opacity 120ms;
-}
-
-.cardbox-card:hover .cardbox-backlink-badge {
-  opacity: 1;
+  transition: background 120ms;
 }
 
 .cardbox-backlink-badge:hover {
-  background: rgba(124, 92, 255, 0.18);
+  background: rgba(31, 138, 91, 0.18);
 }
 
-/* Bubble menu(浮動格式工具列,對齊 Heptabase) */
+/* Bubble menu(浮動格式工具列)— 強化層次感
+   為什麼:遮到上一段內文時,如果視覺太淡會像「壓住內容」;
+   多層陰影 + 微漸層 + 入場動畫,看起來才像漂浮在上層 */
 .cardbox-bubble-menu {
   display: flex;
   align-items: center;
-  gap: 2px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.06);
-  padding: 4px 6px;
-  height: 36px;
+  gap: 1px;
+  background: linear-gradient(180deg, #ffffff 0%, #fafafb 100%);
+  border: 1.5px solid #d8d8de;
+  border-radius: 10px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 2px 6px rgba(15, 15, 30, 0.10),
+    0 8px 24px rgba(15, 15, 30, 0.12),
+    0 16px 48px rgba(15, 15, 30, 0.06);
+  backdrop-filter: blur(6px) saturate(1.2);
+  -webkit-backdrop-filter: blur(6px) saturate(1.2);
+  padding: 5px 7px;
+  height: 40px;
   font-size: 13px;
-  color: #1f2328;
+  color: var(--hb-text);
   user-select: none;
+  animation: cardbox-bubble-float-in 140ms cubic-bezier(0.2, 0.8, 0.4, 1);
+}
+
+@keyframes cardbox-bubble-float-in {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .cardbox-bubble-block {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   background: transparent;
   border: none;
-  border-radius: 4px;
-  padding: 4px 8px;
+  border-radius: 5px;
+  padding: 6px 10px;
   cursor: pointer;
   font-family: inherit;
   font-size: 13px;
-  color: #3a3a45;
+  color: var(--hb-text-body);
+  font-weight: 500;
+  transition: background 100ms ease;
 }
 
 .cardbox-bubble-block:hover {
-  background: #f3f4f6;
+  background: rgba(15, 15, 30, 0.06);
 }
 
 .cardbox-bubble-chev {
   font-size: 9px;
-  color: #9b9bab;
+  color: var(--hb-text-muted);
 }
 
 .cardbox-bubble-block-menu {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border: 1.5px solid #d8d8de;
+  border-radius: 8px;
+  box-shadow:
+    0 4px 12px rgba(15, 15, 30, 0.10),
+    0 12px 32px rgba(15, 15, 30, 0.10);
   padding: 4px;
-  min-width: 160px;
+  min-width: 168px;
   z-index: 1;
 }
 
 .cardbox-bubble-block-menu button {
   display: block;
   width: 100%;
-  padding: 6px 10px;
+  padding: 7px 10px;
   border: none;
   background: transparent;
   border-radius: 4px;
   text-align: left;
   font-family: inherit;
   font-size: 13px;
-  color: #3a3a45;
+  color: var(--hb-text-body);
   cursor: pointer;
 }
 
 .cardbox-bubble-block-menu button:hover,
 .cardbox-bubble-block-menu button.is-active {
-  background: #f3f4f6;
+  background: rgba(15, 15, 30, 0.06);
 }
 
 .cardbox-bubble-sep {
   width: 1px;
-  height: 20px;
-  background: #e5e7eb;
-  margin: 0 4px;
+  height: 22px;
+  background: #d8d8de;
+  margin: 0 5px;
 }
 
 .cardbox-bubble-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 26px;
-  height: 26px;
-  padding: 0 6px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
   border: none;
   background: transparent;
-  border-radius: 4px;
+  border-radius: 5px;
   font-family: inherit;
   font-size: 13px;
-  color: #5b5b6b;
+  color: var(--hb-text-muted);
   cursor: pointer;
+  font-weight: 500;
+  transition: background 100ms ease, color 100ms ease;
 }
 
 .cardbox-bubble-btn:hover {
-  background: #f3f4f6;
-  color: #1f2328;
+  background: rgba(15, 15, 30, 0.06);
+  color: var(--hb-text);
 }
 
 .cardbox-bubble-btn.is-active {
-  background: #e5e7eb;
-  color: #1f2328;
+  background: var(--cb-accent-bg-hover);
+  color: var(--cb-accent);
+}
+
+/* 斜體按鈕用襯線體,辨識度更高 */
+.cardbox-bubble-btn[title*='斜體'] {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+}
+
+/* H + ▾ 做成 split button — H 主鈕 toggle、▾ 開色彩選單 */
+.cardbox-bubble-highlight {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+}
+
+.cardbox-bubble-h-main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-right: 5px;
+}
+
+.cardbox-bubble-h-chev {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  min-width: 18px;
+  padding: 0 4px;
+  font-size: 9px;
+  color: var(--hb-text-muted);
+}
+
+/* Highlight 顏色選單 — 一排 5 色 + 清除按鈕,從 H 按鈕下方彈出 */
+.cardbox-bubble-highlight-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 1.5px solid #d8d8de;
+  border-radius: 8px;
+  box-shadow:
+    0 4px 12px rgba(15, 15, 30, 0.10),
+    0 12px 32px rgba(15, 15, 30, 0.10);
+  padding: 6px;
+  z-index: 2;
+}
+
+.cardbox-bubble-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgba(15, 15, 30, 0.08);
+  border-radius: 5px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f1f1f;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 80ms ease, border-color 80ms ease;
+}
+
+.cardbox-bubble-swatch:hover {
+  transform: translateY(-1px);
+  border-color: rgba(15, 15, 30, 0.25);
+}
+
+.cardbox-bubble-swatch.is-active {
+  border-color: var(--cb-accent);
+  box-shadow: 0 0 0 1.5px var(--cb-accent);
+}
+
+.cardbox-bubble-swatch.is-clear {
+  background: #ffffff;
+  color: var(--hb-text-muted);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.cardbox-bubble-swatch.is-clear:hover {
+  color: #1f1f1f;
 }
 
 /* 全螢幕單卡(Open in new tab,對齊 Heptabase) */
-.cardbox-fullscreen {
+/* 點開卡片的「擴大編輯」視窗 — 從整窗覆蓋改成置中 modal(對齊 Heptabase Card View) */
+.cardbox-fullscreen-overlay {
   position: fixed;
   inset: 0;
-  background: #ffffff;
+  background: rgba(15, 15, 30, 0.32);
   z-index: 5000;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
   user-select: text;
 }
 
+.cardbox-fullscreen {
+  width: min(900px, 100%);
+  height: min(85vh, 100%);
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow:
+    0 1px 3px rgba(15, 15, 30, 0.08),
+    0 24px 56px rgba(15, 15, 30, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .cardbox-fullscreen-topbar {
-  height: 44px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding: 0 16px;
+  padding: 0 12px;
   border-bottom: 1px solid #f0f0ee;
   flex-shrink: 0;
 }
@@ -326,9 +507,18 @@ body,
 
 .cardbox-fullscreen-body {
   flex: 1;
-  overflow: auto;
-  /* 排版:水平居中 + 最大寬 720px,padding 對齊 Heptabase */
-  padding: 56px 32px 80px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 排版:水平居中,最大寬 720px,padding 對齊 Heptabase */
+  padding: 40px 56px 56px;
+}
+
+/* 取消 CardEditor 自己的 overflow:auto + height:100%(那是 inline card 用的)
+   modal 模式下交給 .cardbox-fullscreen-body 處理捲動,避免雙層 scrollbar */
+.cardbox-fullscreen-body .cardbox-card-editor {
+  overflow: visible !important;
+  height: auto !important;
+  min-height: 100%;
 }
 
 .cardbox-fullscreen-body > * {
@@ -344,11 +534,12 @@ body,
 }
 
 .cardbox-fullscreen-body .cardbox-card-body h1 {
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  margin: 0 0 16px;
-  color: #0d0d0d;
+  margin: 0 0 18px;
+  color: var(--hb-text);
+  line-height: 1.25;
 }
 
 /* 8 向 resize:透明 hit area,沿邊 / 角放,完全靠 cursor 提示 */
@@ -371,8 +562,8 @@ body,
 
 
 .cardbox-box-select {
-  border: 1px solid #7c5cff;
-  background: rgba(124, 92, 255, 0.1);
+  border: 1px solid var(--cb-accent);
+  background: rgba(31, 138, 91, 0.1);
   border-radius: 2px;
   z-index: 80;
 }
@@ -391,6 +582,174 @@ body,
   font-size: 13px;
   color: #3a3a45;
   user-select: none;
+}
+
+/* 卡片資訊面板(從右鍵選單「卡片資訊」項打開,modal 樣式) */
+.cardbox-card-info-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 15, 30, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: cardbox-fade-in 120ms ease-out;
+}
+@keyframes cardbox-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.cardbox-card-info-panel {
+  background: #ffffff;
+  border: 0.5px solid #e8e8ed;
+  border-radius: 12px;
+  box-shadow: 0 12px 48px rgba(15, 15, 30, 0.18),
+    0 2px 6px rgba(15, 15, 30, 0.08);
+  padding: 6px;
+  font-size: 13px;
+  color: #3a3a45;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+.cardbox-card-info-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid #f0f0f3;
+  margin-bottom: 4px;
+}
+.cardbox-card-info-icon {
+  font-size: 14px;
+}
+.cardbox-card-info-title {
+  font-weight: 600;
+  color: #2563eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cardbox-card-info-row {
+  display: flex;
+  align-items: baseline;
+  padding: 7px 10px;
+  gap: 12px;
+}
+.cardbox-card-info-key {
+  flex-shrink: 0;
+  width: 90px;
+  color: #9b9bab;
+  font-size: 12px;
+}
+.cardbox-card-info-val {
+  flex: 1;
+  color: #3a3a45;
+}
+.cardbox-card-info-val strong {
+  font-weight: 600;
+  color: #1f1f2a;
+}
+.cardbox-card-info-section {
+  border-top: 1px solid #f0f0f3;
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.cardbox-card-info-section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 7px 10px;
+  font-size: 12px;
+  color: #9b9bab;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+.cardbox-card-info-section-head.static {
+  cursor: default;
+}
+.cardbox-card-info-section-head:not(.static):hover {
+  background: #f6f6f8;
+  border-radius: 6px;
+}
+.cardbox-card-info-caret {
+  display: inline-block;
+  transition: transform 120ms;
+  font-size: 10px;
+}
+.cardbox-card-info-caret.is-open {
+  transform: rotate(90deg);
+}
+.cardbox-card-info-backlinks {
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 6px 22px;
+  gap: 2px;
+}
+.cardbox-card-info-backlink {
+  background: #f6f6f8;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: #2563eb;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: inherit;
+}
+.cardbox-card-info-backlink:hover {
+  background: #eef2ff;
+  border-color: #c8d6f7;
+}
+.cardbox-card-info-empty {
+  font-size: 12px;
+  color: #9b9bab;
+  padding: 4px 0;
+  font-style: italic;
+}
+.cardbox-card-info-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 10px 8px;
+}
+.cardbox-card-info-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+.cardbox-card-info-tag-remove {
+  background: transparent;
+  border: none;
+  color: var(--cb-accent);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 2px;
+}
+.cardbox-card-info-tag-remove:hover {
+  color: #c83030;
+}
+.cardbox-card-info-tag-input {
+  flex: 1;
+  min-width: 80px;
+  background: transparent;
+  border: none;
+  font-size: 12px;
+  outline: none;
+  font-family: inherit;
+  color: #3a3a45;
 }
 
 /* More 選單擴充段落:色彩 / Tag / Info */
@@ -426,7 +785,7 @@ body,
 }
 
 .cardbox-color-swatch.is-active {
-  outline: 2px solid #7c5cff;
+  outline: 2px solid var(--cb-accent);
   outline-offset: 1px;
 }
 
@@ -582,7 +941,7 @@ body,
 
 .cardbox-slash-menu button:hover,
 .cardbox-slash-menu button.is-active {
-  background: #f4f0ff;
+  background: var(--cb-accent-bg-hover);
   color: #0f0f17;
 }
 
@@ -613,8 +972,60 @@ body,
 }
 
 .cardbox-card-body {
+  /* padding-right 28(=20+8) 補上編輯模式的 scrollbar-gutter 寬度,
+     讓兩種模式內容寬度一致(編輯有 8px gutter,預覽用 8px 假 padding 對齊) */
+  padding: 16px 28px 20px 20px;
   word-break: break-word;
+  /* anywhere:中英混排 + 長英文字串(IndexedDB / URL)可在任意點斷行,
+     避免單詞撐開讓 <p> 寬度超過容器,也讓預覽/編輯換行一致 */
+  overflow-wrap: anywhere;
   font-family: inherit;
+  flex: 1;
+  /* 預覽模式不顯示捲軸 — 內容超出由 .cardbox-card 的 overflow: hidden 切掉,
+     需要看完整內容請進編輯模式或全螢幕 */
+  overflow: hidden;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+/* 編輯模式:CardEditor 才允許捲動,並用淡灰色客製捲軸 */
+.cardbox-card-editor {
+  padding: 16px 20px 20px;
+  box-sizing: border-box;
+  overflow: auto;
+  /* 預留 scrollbar 槽位,避免捲軸出現/消失時可用寬度抖動 */
+  scrollbar-gutter: stable;
+  /* Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+}
+
+/* Chromium / WebKit:極細淡灰色,僅 hover 滑塊時稍微加深 */
+.cardbox-card-editor::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.cardbox-card-editor::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cardbox-card-editor::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.cardbox-card-editor::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.26);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+
+/* 強制 Slate contenteditable 內的所有元素套相同換行規則,
+   避免某些 inline 結構覆寫導致跟 MarkdownView 預覽行為不同 */
+.cardbox-card-editor [contenteditable='true'],
+.cardbox-card-editor [contenteditable='true'] * {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Markdown 渲染樣式(react-markdown 輸出的元素) */
@@ -625,32 +1036,44 @@ body,
   margin-bottom: 0;
 }
 
+/* Heptabase 風格 — H1 顯著大於內文 */
 .cardbox-card-body h1,
 .cardbox-card-body h2,
-.cardbox-card-body h3,
+.cardbox-card-body h3 {
+  color: var(--hb-text);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+.cardbox-card-body h1 {
+  font-size: 28px;
+  margin: 0 0 14px;
+}
+.cardbox-card-body h2 {
+  font-size: 22px;
+  margin: 0.6em 0 0.3em;
+}
+.cardbox-card-body h3 {
+  font-size: 18px;
+  margin: 0.6em 0 0.3em;
+}
 .cardbox-card-body h4,
 .cardbox-card-body h5,
 .cardbox-card-body h6 {
-  color: #0f0f17;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  color: var(--hb-text);
   margin: 0.6em 0 0.3em;
-  line-height: 1.3;
 }
-/* 對齊 Heptabase:階層差距收斂,讓條列文字本身更主角 */
-.cardbox-card-body h1 { font-size: 1.25em; }
-.cardbox-card-body h2 { font-size: 1.12em; }
-.cardbox-card-body h3 { font-size: 1.05em; }
-.cardbox-card-body h4,
-.cardbox-card-body h5,
-.cardbox-card-body h6 { font-size: 1em; }
 
 .cardbox-card-body p {
-  margin: 0.4em 0;
+  margin: 0.5em 0;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
 .cardbox-card-body strong {
-  color: #0f0f17;
+  color: var(--hb-text);
   font-weight: 600;
 }
 
@@ -705,12 +1128,12 @@ body,
 }
 
 .cardbox-card-body a {
-  color: #7c5cff;
+  color: var(--cb-accent);
   text-decoration: none;
-  border-bottom: 1px solid rgba(124, 92, 255, 0.3);
+  border-bottom: 1px solid rgba(31, 138, 91, 0.3);
 }
 .cardbox-card-body a:hover {
-  border-bottom-color: #7c5cff;
+  border-bottom-color: var(--cb-accent);
 }
 
 .cardbox-card-body hr {
@@ -737,7 +1160,7 @@ body,
 
 .cardbox-card-body input[type='checkbox'] {
   margin-right: 6px;
-  accent-color: #7c5cff;
+  accent-color: var(--cb-accent);
 }
 
 .cardbox-card-body del {
@@ -745,51 +1168,143 @@ body,
   text-decoration: line-through;
 }
 
-/* Block DnD wrapper(階段 6 chunk A2)
-   為什麼要 position:relative:drop indicator 用絕對定位畫在 wrapper 邊界
-   為什麼 cursor 預設不是 grab:會干擾文字選取游標,只有真的進入 dnd 才換 */
-.cardbox-block-wrap {
+/* Toggle list(折疊容器)— Heptabase 風格
+   layout:[chevron 18px] [body(summary 在第一行,其他 block 接在下面)]
+   body 區塊有左側 1px 細線當「巢狀指示」,跟 Notion / Heptabase 一致 */
+.cardbox-toggle {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  column-gap: 2px;
+  align-items: start;
+  margin: 2px 0;
   position: relative;
 }
-
-.cardbox-block-wrap.is-dragging {
-  opacity: 0.4;
+.cardbox-toggle-chevron {
+  grid-column: 1;
+  width: 18px;
+  height: 1.6em;
+  line-height: 1.6em;
+  text-align: center;
+  font-size: 10px;
+  color: var(--hb-text-muted);
+  cursor: pointer;
+  user-select: none;
+  border-radius: 3px;
+  transition: background 0.12s ease, color 0.12s ease;
 }
-
-.cardbox-block-wrap.drop-before::before,
-.cardbox-block-wrap.drop-after::after {
-  content: '';
+.cardbox-toggle-chevron:hover {
+  background: var(--hb-bg-hover);
+  color: var(--hb-text-body);
+}
+.cardbox-toggle-body {
+  grid-column: 2;
+  min-width: 0;
+}
+.cardbox-toggle-summary {
+  font-weight: 500;
+  line-height: 1.6em;
+  position: relative;
+}
+/* 空 summary 顯示 placeholder 「Toggle」(像 Heptabase 那樣) */
+.cardbox-toggle-summary[data-empty='true']::before {
+  content: 'Toggle';
   position: absolute;
   left: 0;
-  right: 0;
-  height: 2px;
-  background: #7c5cff;
-  border-radius: 1px;
+  top: 0;
+  color: var(--hb-text-muted);
   pointer-events: none;
+  font-weight: 400;
+}
+/* 展開時,body 內 summary 之後的 block 縮排(無 guide line — 多米要求) */
+.cardbox-toggle:not(.is-collapsed) .cardbox-toggle-body > *:not(.cardbox-toggle-summary) {
+  padding-left: 10px;
+}
+/* body 為空(只剩空 paragraph)時,在那個空 paragraph 位置顯示 placeholder
+   用 .cardbox-toggle[data-empty-body] 找空 paragraph 加 ::before */
+.cardbox-toggle[data-empty-body='true'] .cardbox-toggle-body > p {
+  position: relative;
+}
+.cardbox-toggle[data-empty-body='true'] .cardbox-toggle-body > p::before {
+  content: 'Empty toggle. Click or drop blocks inside.';
+  position: absolute;
+  left: 10px;
+  top: 0;
+  color: var(--hb-text-muted);
+  pointer-events: none;
+  font-weight: 400;
+  font-size: 14px;
+}
+/* 折疊時藏掉 summary 之外所有 child */
+.cardbox-toggle.is-collapsed .cardbox-toggle-body > *:not(.cardbox-toggle-summary) {
+  display: none;
 }
 
-.cardbox-block-wrap.drop-before::before {
-  top: -1px;
+/* 預覽模式:原生 <details>,跟編輯模式視覺一致 */
+.cardbox-toggle-view {
+  margin: 2px 0;
 }
-
-.cardbox-block-wrap.drop-after::after {
-  bottom: -1px;
+.cardbox-toggle-view > summary {
+  cursor: pointer;
+  font-weight: 500;
+  list-style: none;
+  padding-left: 20px;
+  position: relative;
+  line-height: 1.6em;
+}
+.cardbox-toggle-view > summary::-webkit-details-marker {
+  display: none;
+}
+.cardbox-toggle-view > summary::before {
+  content: '▶';
+  position: absolute;
+  left: 4px;
+  top: 0;
+  font-size: 10px;
+  line-height: 1.6em;
+  color: var(--hb-text-muted);
+}
+.cardbox-toggle-view[open] > summary::before {
+  content: '▼';
+}
+/* 預覽展開時 body 縮排(無 guide line) */
+.cardbox-toggle-view[open] > *:not(summary) {
+  margin-left: 28px;
 }
 
 /* Slate 編輯模式專屬:list-item 用 ::before 畫 bullet,不用包 ul */
+/* 第一層:實心圓 / 第二層以上(inline margin-left):空心圓 */
 .cardbox-edit-li {
   position: relative;
-  padding-left: 1.4em;
-  margin: 0.15em 0;
+  padding-left: 22px;
+  margin: 6px 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--hb-text-body);
 }
 .cardbox-edit-li::before {
-  content: '•';
+  content: '';
   position: absolute;
-  left: 0.4em;
-  color: #5b5b6b;
-  font-size: 1em;
-  line-height: 1.7;
+  left: 8px;
+  top: 12px;
+  width: 5px;
+  height: 5px;
+  background: var(--hb-text-body);
+  border-radius: 50%;
 }
+
+/* 第二層以上(inline margin-left 控制縮排):空心圓 + 字色更淡 */
+.cardbox-edit-li[style*='margin-left'] {
+  font-size: 14.5px;
+  color: var(--hb-text-muted);
+}
+.cardbox-edit-li[style*='margin-left']::before {
+  background: transparent;
+  border: 1.2px solid var(--hb-text-muted);
+  width: 5px;
+  height: 5px;
+  box-sizing: border-box;
+}
+
 /* numbered list:用 .cardbox-edit-numbered 蓋掉 ::before bullet,改用內嵌 marker span */
 .cardbox-edit-numbered::before {
   content: none;
@@ -797,13 +1312,14 @@ body,
 .cardbox-numbered-marker {
   position: absolute;
   left: 0;
-  width: 1.3em;
+  width: 1.5em;
   text-align: right;
-  color: #5b5b6b;
+  color: var(--hb-text-muted);
+  font-size: 14px;
   user-select: none;
 }
 .cardbox-edit-numbered {
-  padding-left: 1.6em;
+  padding-left: 1.8em;
 }
 
 /* todo-item:checkbox 在左,checked 時文字加灰 + 刪除線 */
@@ -811,17 +1327,17 @@ body,
   content: none;
 }
 .cardbox-edit-todo {
-  padding-left: 1.7em;
+  padding-left: 24px;
 }
 .cardbox-todo-checkbox {
   position: absolute;
-  left: 0.2em;
-  top: 0.15em;
+  left: 2px;
+  top: 4px;
   user-select: none;
 }
 .cardbox-todo-checkbox input {
   cursor: pointer;
-  accent-color: #7c5cff;
+  accent-color: var(--cb-accent);
 }
 .cardbox-edit-todo.is-checked {
   color: #9aa0aa;
@@ -856,9 +1372,9 @@ body,
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
   font-size: 0.9em;
   padding: 6px 8px;
-  border: 1px dashed #7c5cff;
+  border: 1px dashed var(--cb-accent);
   border-radius: 4px;
-  background: #faf9ff;
+  background: #f5fbf8;
   resize: vertical;
 }
 .cardbox-table-fallback {
@@ -876,8 +1392,8 @@ body,
 }
 .cardbox-card-ref {
   display: inline-block;
-  background: #ede0ff;
-  color: #6b3fa0;
+  background: var(--cb-accent-bg);
+  color: #1a6b4d;
   padding: 2px 6px;
   border-radius: 4px;
   cursor: pointer;
@@ -888,7 +1404,7 @@ body,
   user-select: none;
 }
 .cardbox-card-ref:hover {
-  background: #dcc4ff;
+  background: #c8ecdb;
 }
 .cardbox-card-ref.is-missing {
   background: #f0e0e0;
@@ -926,13 +1442,13 @@ body,
   color: #2a2b30;
 }
 .cardbox-cardref-menu button.is-active {
-  background: #f0ebff;
+  background: #e6f5ed;
 }
 .cardbox-cardref-id {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.78em;
-  color: #6b3fa0;
-  background: #f0ebff;
+  color: #1a6b4d;
+  background: #e6f5ed;
   padding: 2px 4px;
   border-radius: 3px;
 }
@@ -949,10 +1465,284 @@ body,
 .cardbox-toolbar {
   position: absolute;
   top: 12px;
-  left: 12px;
+  left: 72px;
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   z-index: 100;
+}
+
+/* Topoi lockup — toolbar 最左邊的品牌標,mark 用墨綠、字用墨黑 serif */
+.cardbox-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 6px;
+  margin-right: 4px;
+  user-select: none;
+  color: var(--cb-accent);
+}
+.cardbox-brand-word {
+  font-family: 'Times New Roman', Georgia, serif;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--hb-text);
+  line-height: 1;
+}
+
+/* 左側浮動膠囊 nav — 垂直置中、不佔整高
+   left 由 React 動態設定:面板開時 = 360+8,面板關時 = 12
+   過渡 220ms 跟 LeftSidebar 同步,視覺一起滑出來 */
+.cardbox-leftnav {
+  position: fixed;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  transition: left 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  background: #ffffff;
+  border: 0.5px solid #e8e8ed;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(15, 15, 30, 0.08);
+  z-index: 200;
+}
+
+.cardbox-leftnav-btn {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: #6a6a75;
+  cursor: pointer;
+  transition: background 120ms, color 120ms;
+  padding: 0;
+}
+
+.cardbox-leftnav-btn:hover {
+  background: var(--cb-accent-bg-hover);
+  color: var(--cb-accent);
+}
+
+.cardbox-leftnav-btn.is-active {
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent);
+}
+
+/* 多選浮動工具列 — 顯示在選取範圍上方 */
+.cardbox-multiselect-toolbar {
+  position: fixed;
+  z-index: 250;
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  background: #1f1f2a;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(15, 15, 30, 0.22);
+}
+
+.cardbox-mst-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  color: #d8d8df;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 100ms, color 100ms;
+}
+
+.cardbox-mst-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.10);
+  color: #ffffff;
+}
+
+.cardbox-mst-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cardbox-mst-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffffff;
+  border: 0.5px solid #e8e8ed;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(15, 15, 30, 0.16);
+  padding: 8px;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cardbox-mst-pop-label {
+  font-size: 11px;
+  color: #8a8a95;
+  padding: 4px 4px 2px;
+  user-select: none;
+}
+
+.cardbox-mst-row {
+  display: flex;
+  gap: 4px;
+}
+
+.cardbox-mst-row button {
+  flex: 1;
+  padding: 6px 0;
+  background: #f5f5f7;
+  border: 0.5px solid #e8e8ed;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #3a3a45;
+  cursor: pointer;
+}
+
+.cardbox-mst-row button:hover {
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent);
+  border-color: var(--cb-accent);
+}
+
+.cardbox-mst-colors {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.cardbox-mst-divider {
+  height: 1px;
+  background: #f0f0f3;
+  margin: 4px 0;
+}
+
+.cardbox-mst-input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 0.5px solid #d8d8df;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #2a2a35;
+  outline: none;
+  background: #ffffff;
+}
+
+.cardbox-mst-input:focus {
+  border-color: var(--cb-accent);
+}
+
+.cardbox-mst-add-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: var(--cb-accent);
+  color: #ffffff;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cardbox-mst-add-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cardbox-mst-danger {
+  background: transparent;
+  border: 0.5px solid #fdc6c0;
+  color: #c0392b;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cardbox-mst-danger:hover {
+  background: #fdecea;
+}
+
+/* 白板右鍵選單(空白處) */
+.cardbox-canvas-menu {
+  position: fixed;
+  background: #ffffff;
+  border: 0.5px solid #e8e8ed;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(15, 15, 30, 0.14);
+  padding: 6px;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+  color: #2a2a35;
+}
+
+.cardbox-canvas-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #2a2a35;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.cardbox-canvas-menu-item:hover:not(:disabled) {
+  background: var(--cb-accent-bg-hover);
+  color: #1f8a62;
+}
+
+.cardbox-canvas-menu-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cardbox-canvas-menu-item .label {
+  flex: 1;
+}
+
+.cardbox-canvas-menu-item .hint {
+  font-size: 10px;
+  background: #e8f6ee;
+  color: var(--cb-accent);
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+.cardbox-canvas-menu-divider {
+  height: 1px;
+  background: #f0f0f3;
+  margin: 4px 6px;
 }
 
 .cardbox-toolbar button {
@@ -970,8 +1760,8 @@ body,
 
 .cardbox-toolbar button:hover:not(:disabled) {
   background: #fff;
-  border-color: #7c5cff;
-  color: #7c5cff;
+  border-color: var(--cb-accent);
+  color: var(--cb-accent);
 }
 
 .cardbox-toolbar button:disabled {
@@ -997,11 +1787,13 @@ body,
 
 
 .cardbox-searchbar {
-  position: absolute;
+  position: fixed;
   top: 12px;
-  right: 80px;
-  width: 320px;
-  max-width: calc(100vw - 96px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 480px;
+  max-width: calc(100vw - 720px);
+  min-width: 320px;
   z-index: 100;
 }
 
@@ -1026,8 +1818,8 @@ body,
 }
 
 .cardbox-search-mode button.is-active {
-  background: #7c5cff;
-  border-color: #7c5cff;
+  background: var(--cb-accent);
+  border-color: var(--cb-accent);
   color: #fff;
 }
 
@@ -1048,8 +1840,8 @@ body,
   color: #b00;
 }
 .cardbox-search-mode .badge.progress {
-  background: #f0ecff;
-  color: #5b3fc4;
+  background: #e8f6ee;
+  color: #258f68;
 }
 .cardbox-search-mode .badge.ready {
   background: #f4f4f6;
@@ -1077,8 +1869,8 @@ body,
 }
 
 .cardbox-searchbar > input:focus {
-  border-color: #7c5cff;
-  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18);
+  border-color: var(--cb-accent);
+  box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.18);
 }
 
 .cardbox-search-results {
@@ -1108,7 +1900,7 @@ body,
 }
 
 .cardbox-search-result.is-active {
-  background: #f4f0ff;
+  background: var(--cb-accent-bg-hover);
 }
 
 .cardbox-search-result .luhmann {
@@ -1132,20 +1924,34 @@ body,
   text-align: center;
 }
 
-/* 右側 sidebar(階段 6 chunk A3) */
-.cardbox-sidebar {
+/* 卡片資訊 — 浮動 modal(原右側 sidebar 改成中央浮動)
+   為什麼從 sidebar 改 modal:user 偏好像 Heptabase 的浮動小卡資訊框
+   而不是侵佔右側整片;Esc / 點外面 / × 都可關 */
+.cardbox-info-overlay {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  background: #ffffff;
-  border-left: 0.5px solid #e8e8ed;
-  box-shadow: -2px 0 8px rgba(15, 15, 30, 0.04);
+  inset: 0;
+  background: rgba(15, 15, 23, 0.18);
   z-index: 200;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 96px;
+}
+
+.cardbox-info-modal {
+  position: relative;
+  background: #ffffff;
+  border: 0.5px solid #e8e8ed;
+  border-radius: 12px;
+  box-shadow:
+    0 1px 3px rgba(15, 15, 30, 0.06),
+    0 16px 40px rgba(15, 15, 30, 0.18);
   display: flex;
   flex-direction: column;
   font-size: 13px;
   color: #3a3a45;
+  max-height: calc(100vh - 160px);
+  overflow: hidden;
 }
 
 .cardbox-sidebar-header {
@@ -1205,8 +2011,8 @@ body,
 }
 
 .cardbox-sidebar-tab.is-active {
-  color: #7c5cff;
-  border-bottom-color: #7c5cff;
+  color: var(--cb-accent);
+  border-bottom-color: var(--cb-accent);
   font-weight: 500;
 }
 
@@ -1240,13 +2046,13 @@ body,
 }
 
 .cardbox-sidebar-tag-header:hover {
-  background: #f4f0ff;
+  background: var(--cb-accent-bg-hover);
   color: #0f0f17;
 }
 
 .cardbox-sidebar-tag-header.is-expanded {
-  background: #f4f0ff;
-  color: #7c5cff;
+  background: var(--cb-accent-bg-hover);
+  color: var(--cb-accent);
 }
 
 .cardbox-sidebar-tag-name {
@@ -1269,8 +2075,8 @@ body,
 .cardbox-sidebar-today-btn {
   width: 100%;
   padding: 7px 10px;
-  border: 1px solid #7c5cff;
-  background: #7c5cff;
+  border: 1px solid var(--cb-accent);
+  background: var(--cb-accent);
   color: #fff;
   border-radius: 5px;
   font-family: inherit;
@@ -1280,7 +2086,7 @@ body,
 }
 
 .cardbox-sidebar-today-btn:hover {
-  background: #6d4dee;
+  background: #258f68;
 }
 
 .cardbox-sidebar-section {
@@ -1323,7 +2129,7 @@ body,
 }
 
 .cardbox-sidebar-item:hover {
-  background: #f4f0ff;
+  background: var(--cb-accent-bg-hover);
   color: #0f0f17;
 }
 
@@ -1354,7 +2160,7 @@ body,
 }
 
 .cardbox-minimap:hover {
-  border-color: #7c5cff;
+  border-color: var(--cb-accent);
 }
 
 
@@ -1408,7 +2214,7 @@ body,
   box-sizing: border-box;
 }
 .cardbox-askai-input:focus {
-  border-color: #7c5cff;
+  border-color: var(--cb-accent);
 }
 .cardbox-askai-thinking {
   font-size: 12px;
@@ -1450,9 +2256,9 @@ body,
   cursor: pointer;
 }
 .cardbox-askai-footer button.primary {
-  background: #7c5cff;
+  background: var(--cb-accent);
   color: #ffffff;
-  border-color: #7c5cff;
+  border-color: var(--cb-accent);
 }
 .cardbox-askai-footer button:disabled {
   opacity: 0.5;
@@ -1495,8 +2301,8 @@ body,
   gap: 4px;
 }
 .cardbox-askai-msg.is-user .cardbox-askai-msg-body {
-  background: #f0edff;
-  color: #2a1f6e;
+  background: #e8f6ee;
+  color: #0f3d2c;
 }
 .cardbox-askai-msg.is-assistant .cardbox-askai-msg-body {
   background: #f5f5f7;
@@ -1525,6 +2331,30 @@ body,
 }
 .cardbox-askai-error-inline {
   color: #c0392b;
+}
+/* AI 訊息底下的「存成卡片 / 複製」動作列(對齊 NotebookLM 樣式) */
+.cardbox-askai-msg-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 0.5px dashed #e8e8ed;
+}
+.cardbox-askai-msg-action-btn {
+  font-size: 11px;
+  background: transparent;
+  border: 0.5px solid #d8d8df;
+  border-radius: 10px;
+  padding: 3px 10px;
+  cursor: pointer;
+  color: #5a5a65;
+  font-family: inherit;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.cardbox-askai-msg-action-btn:hover {
+  background: #f4f4f7;
+  color: #1a1a23;
+  border-color: #c0c0cb;
 }
 .cardbox-askai-citations {
   margin-top: 6px;
@@ -1555,7 +2385,845 @@ body,
   white-space: nowrap;
 }
 .cardbox-askai-cite-chip:hover {
-  background: #f0edff;
-  border-color: #7c5cff;
-  color: #2a1f6e;
+  background: #e8f6ee;
+  border-color: var(--cb-accent);
+  color: #0f3d2c;
+}
+
+/* ===== 左側常駐抽屜(2026-05-10 v2:Heptabase 風格全高貼齊左邊) =====
+   面板開時佔最左邊 360px,LeftNav 圖示列推到面板右邊 */
+.cardbox-left-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background: #ffffff;
+  border-right: 1px solid var(--hb-border);
+  box-shadow: 4px 0 18px rgba(15, 15, 30, 0.06);
+  z-index: 180;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+.cardbox-left-sidebar-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+/* Tag 庫 */
+.cardbox-tag-library {
+  display: flex;
+  flex-direction: column;
+}
+.cardbox-tag-toolbar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--hb-divider);
+}
+.cardbox-tag-search {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--hb-border);
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+  font-family: inherit;
+}
+.cardbox-tag-search:focus {
+  border-color: var(--cb-accent);
+}
+.cardbox-tag-new-input {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--cb-accent);
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+  font-family: inherit;
+}
+.cardbox-tag-add-btn {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  background: var(--cb-accent);
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  font-family: inherit;
+}
+.cardbox-tag-add-btn:hover {
+  background: #259a6c;
+}
+.cardbox-tag-row-empty {
+  padding: 4px 10px 8px 22px;
+  font-size: 12px;
+  color: var(--hb-text-muted);
+  font-style: italic;
+}
+.cardbox-tag-filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  margin: 6px 8px;
+  background: var(--cb-accent-bg);
+  border-radius: 6px;
+  font-size: 12px;
+  color: #0f3d2c;
+}
+.cardbox-tag-filter-bar button {
+  background: transparent;
+  border: 1px solid var(--cb-accent);
+  color: var(--cb-accent);
+  border-radius: 5px;
+  font-size: 11px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.cardbox-tag-row {
+  border-bottom: 1px solid var(--hb-divider);
+}
+.cardbox-tag-row.is-filtered {
+  background: var(--cb-accent-bg-hover);
+}
+.cardbox-tag-row-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+}
+.cardbox-tag-row-name {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-size: 13px;
+  color: var(--hb-text-body);
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+.cardbox-tag-row-name:hover {
+  background: var(--hb-bg-hover);
+}
+.cardbox-tag-row-count {
+  color: var(--hb-text-muted);
+  font-size: 12px;
+  margin-left: 6px;
+}
+.cardbox-tag-row-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.cardbox-tag-row:hover .cardbox-tag-row-actions {
+  opacity: 1;
+}
+.cardbox-tag-row-action {
+  width: 22px;
+  height: 22px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--hb-text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0;
+}
+.cardbox-tag-row-action:hover {
+  background: var(--hb-bg-hover);
+  color: var(--hb-text);
+}
+.cardbox-tag-row-action.is-on {
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent);
+}
+.cardbox-tag-row-action.is-danger:hover {
+  background: #fdecec;
+  color: #c83030;
+}
+.cardbox-tag-rename-input {
+  flex: 1;
+  font-size: 13px;
+  padding: 4px 6px;
+  border: 1px solid var(--cb-accent);
+  border-radius: 4px;
+  outline: none;
+  font-family: inherit;
+}
+.cardbox-tag-row-cards {
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 8px 22px;
+  gap: 2px;
+}
+.cardbox-tag-card-item {
+  background: transparent;
+  border: none;
+  text-align: left;
+  font-size: 12px;
+  color: var(--hb-text-body);
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cardbox-tag-card-item:hover {
+  background: var(--hb-bg-hover);
+}
+
+/* 卡片庫 — Heptabase 風格 grid(2026-05-10 v2) */
+.cardbox-library-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.cardbox-library-actionbar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px 0;
+}
+.cardbox-library-add-btn {
+  flex-shrink: 0;
+  background: var(--cb-accent);
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.cardbox-library-add-btn:hover {
+  background: #259a6c;
+}
+.cardbox-library-import-btn {
+  flex-shrink: 0;
+  background: #fff;
+  color: #5b5b6b;
+  border: 1px solid var(--hb-border);
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.cardbox-library-import-btn:hover {
+  background: #f4f4f6;
+  color: #1f1f2a;
+}
+.cardbox-library-search {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid var(--hb-border);
+  border-radius: 6px;
+  font-size: 13px;
+  outline: none;
+  font-family: inherit;
+}
+.cardbox-library-search:focus {
+  border-color: var(--cb-accent);
+}
+.cardbox-library-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 10px 6px;
+  border-bottom: 1px solid var(--hb-divider);
+}
+.cardbox-library-tab {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: 5px 8px;
+  font-size: 12px;
+  color: var(--hb-text-muted);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.cardbox-library-tab:hover {
+  background: var(--hb-bg-hover);
+}
+.cardbox-library-tab.is-active {
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent);
+}
+.cardbox-library-hint {
+  font-size: 11px;
+  color: var(--hb-text-muted);
+  padding: 6px 12px 0;
+}
+.cardbox-library-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  align-content: start;
+}
+.cardbox-library-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--hb-border);
+  border-radius: 8px;
+  background: #ffffff;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 100ms, box-shadow 100ms, transform 100ms;
+}
+.cardbox-library-tile.is-draggable {
+  cursor: grab;
+}
+.cardbox-library-tile.is-draggable:hover {
+  border-color: var(--cb-accent);
+  box-shadow: 0 2px 8px rgba(31, 138, 91, 0.12);
+}
+.cardbox-library-tile.is-draggable:active {
+  cursor: grabbing;
+}
+.cardbox-library-tile.is-in-board {
+  opacity: 0.55;
+  background: #f6f6f8;
+  cursor: not-allowed;
+}
+.cardbox-library-tile.is-in-board:hover {
+  opacity: 0.8;
+  border-color: var(--hb-border-strong);
+  background: #f0f0f3;
+}
+.cardbox-library-tile-lock {
+  margin-right: 3px;
+  font-size: 10px;
+  filter: grayscale(0.3);
+}
+.cardbox-library-tile-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hb-text);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cardbox-library-tile-body {
+  font-size: 11px;
+  color: var(--hb-text-muted);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+.cardbox-library-tile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: auto;
+}
+.cardbox-library-tile-tag {
+  font-size: 10px;
+  color: var(--cb-accent);
+  background: var(--cb-accent-bg);
+  border-radius: 3px;
+  padding: 1px 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.cardbox-library-tile-tag.is-more {
+  color: var(--hb-text-muted);
+  background: var(--hb-divider);
+}
+.cardbox-library-tile-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 9px;
+  color: var(--hb-text-muted);
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 3px;
+  padding: 1px 5px;
+  border: 1px solid var(--hb-border);
+}
+
+/* tagFilter 淡化白板上其他卡 */
+.cardbox-card.is-tag-dimmed {
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+/* ===== 匯入 modal ===== */
+.cardbox-import-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 15, 30, 0.32);
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cardbox-import-modal {
+  width: min(720px, 92vw);
+  max-height: 84vh;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(15, 15, 30, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 13px;
+}
+.cardbox-import-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--hb-divider);
+  font-weight: 600;
+}
+.cardbox-import-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--hb-divider);
+  background: #fafafa;
+  flex-wrap: wrap;
+}
+.cardbox-import-experimental {
+  font-size: 9px;
+  background: #fff2cc;
+  color: #8a6500;
+  border-radius: 4px;
+  padding: 1px 4px;
+  margin-left: 4px;
+}
+.cardbox-import-body {
+  padding: 16px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cardbox-import-hint {
+  font-size: 12px;
+  color: var(--hb-text-muted);
+  margin: 0;
+}
+.cardbox-import-textarea {
+  min-height: 200px;
+  border: 1px solid var(--hb-border);
+  border-radius: 8px;
+  padding: 10px;
+  font-family: 'Menlo', 'Consolas', monospace;
+  font-size: 12px;
+  outline: none;
+  resize: vertical;
+}
+.cardbox-import-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cardbox-import-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.cardbox-import-preview {
+  background: #fafafa;
+  border: 1px solid var(--hb-divider);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.cardbox-import-preview h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.cardbox-import-preview-label {
+  font-size: 11px;
+  color: var(--hb-text-muted);
+  margin-bottom: 4px;
+}
+.cardbox-import-preview pre {
+  margin: 0;
+  padding: 8px;
+  background: #ffffff;
+  border-radius: 4px;
+  font-size: 11px;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cardbox-import-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--hb-divider);
+  background: #fafafa;
+}
+.cardbox-import-footer button {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--hb-border);
+  background: #ffffff;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.cardbox-import-footer button:hover:not(:disabled) {
+  background: var(--hb-bg-hover);
+}
+.cardbox-import-footer button.is-primary {
+  background: var(--cb-accent);
+  color: #ffffff;
+  border-color: var(--cb-accent);
+}
+.cardbox-import-footer button.is-primary:hover:not(:disabled) {
+  background: #259a6c;
+}
+.cardbox-import-footer button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ─────── 左右側收合邊條 tab(panel 收起時顯示) ─────── */
+.cardbox-edge-tab {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 64px;
+  border: 1px solid rgba(15, 15, 30, 0.06);
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9b9bab;
+  font-size: 14px;
+  padding: 0;
+  z-index: 90;
+  transition: background 0.12s ease, color 0.12s ease, width 0.12s ease;
+}
+.cardbox-edge-tab:hover {
+  background: rgba(255, 255, 255, 0.95);
+  color: #1f1f2a;
+  width: 22px;
+}
+.cardbox-edge-tab-left {
+  left: 0;
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+}
+.cardbox-edge-tab-right {
+  right: 0;
+  border-right: none;
+  border-radius: 8px 0 0 8px;
+}
+.cardbox-edge-tab-arrow {
+  line-height: 1;
+  font-weight: 600;
+}
+
+/* ─────── 頂部 hover 工具列(已停用,保留 class 不影響) ─────── */
+.cardbox-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--hb-divider);
+  z-index: 110;
+  box-shadow: 0 2px 12px rgba(15, 15, 30, 0.04);
+}
+.cardbox-topbar-group {
+  display: flex;
+  gap: 4px;
+}
+.cardbox-topbar-spacer {
+  flex: 1;
+}
+.cardbox-topbar-btn {
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: inherit;
+  color: #5b5b6b;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cardbox-topbar-btn:hover {
+  background: #f4f4f6;
+  color: #1f1f2a;
+}
+.cardbox-topbar-btn.is-active {
+  background: #e8f6ee;
+  color: #1f7d56;
+  border-color: rgba(31, 138, 91, 0.3);
+}
+
+/* ─────── 側欄拖曳邊界 + 右側 AI 助理面板 ─────── */
+.cardbox-side-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 102;
+  background: transparent;
+  transition: background 0.12s ease;
+}
+.cardbox-side-resize-handle:hover {
+  background: rgba(31, 138, 91, 0.25);
+}
+.cardbox-side-resize-handle-right {
+  right: -3px;
+}
+.cardbox-side-resize-handle-left {
+  left: -3px;
+}
+
+.cardbox-ai-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: #ffffff;
+  border-left: 1px solid var(--hb-divider);
+  box-shadow: -4px 0 12px rgba(15, 15, 30, 0.04);
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  color: #3a3a45;
+}
+
+.cardbox-ai-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hb-divider);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.cardbox-ai-panel-source {
+  font-size: 11px;
+  font-weight: 400;
+  color: #5b5b6b;
+  background: #f4f4f6;
+  border-radius: 10px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
+}
+.cardbox-ai-panel-source:hover {
+  background: #e8e8ed;
+  color: #1f1f2a;
+}
+
+.cardbox-ai-panel-newconv,
+.cardbox-ai-panel-collapse {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hb-border);
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #5b5b6b;
+  padding: 0;
+}
+.cardbox-ai-panel-newconv:hover,
+.cardbox-ai-panel-collapse:hover {
+  background: #f4f4f6;
+}
+.cardbox-ai-panel-newconv:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cardbox-ai-panel-thread {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 整個 composer 區:textarea + ref chips + footer 包成一個白底卡片
+   參考 Heptabase 風格:input + 來源 chips + send 按鈕一體 */
+.cardbox-ai-panel-composer {
+  margin: 8px 10px 12px;
+  border: 1px solid var(--hb-divider);
+  border-radius: 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 2px rgba(15, 15, 30, 0.04);
+}
+.cardbox-ai-panel-composer:focus-within {
+  border-color: #c8c8d0;
+  box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.08);
+}
+
+.cardbox-ai-panel-input {
+  border: none;
+  padding: 10px 12px 6px;
+  font-family: inherit;
+  font-size: 13px;
+  resize: none;
+  outline: none;
+  background: transparent;
+  color: #1f1f2a;
+  min-height: 48px;
+}
+.cardbox-ai-panel-input::placeholder {
+  color: #b8b8c2;
+}
+.cardbox-ai-panel-input:disabled {
+  opacity: 0.5;
+}
+
+.cardbox-ai-panel-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 10px 6px;
+}
+.cardbox-ai-panel-ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 6px;
+  background: #f4f4f6;
+  border: 1px solid #e8e8ed;
+  border-radius: 6px;
+  font-size: 11px;
+  color: #3a3a45;
+  max-width: 140px;
+}
+.cardbox-ai-panel-ref-icon {
+  font-size: 10px;
+  opacity: 0.7;
+}
+.cardbox-ai-panel-ref-remove {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: 3px;
+  color: #9b9bab;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0;
+}
+.cardbox-ai-panel-ref-remove:hover {
+  background: #e8e8ed;
+  color: #1f1f2a;
+}
+
+.cardbox-ai-panel-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 6px 10px;
+}
+.cardbox-ai-panel-save {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--hb-border);
+  background: #fff;
+  cursor: pointer;
+  font-size: 11px;
+  font-family: inherit;
+  color: #5b5b6b;
+}
+.cardbox-ai-panel-save:hover:not(:disabled) {
+  background: #f4f4f6;
+}
+.cardbox-ai-panel-save:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cardbox-ai-panel-send {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: var(--cb-accent);
+  color: #fff;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0;
+}
+.cardbox-ai-panel-send:hover:not(:disabled) {
+  background: #259a6c;
+}
+.cardbox-ai-panel-send:disabled {
+  background: #d4d4dc;
+  cursor: not-allowed;
+}
+
+/* 收合按鈕(地址列邊上的小箭頭),aside 收合時用 LeftNav / 工具列裡的按鈕重開 */
+.cardbox-sidebar-close {
+  background: none;
+  border: none;
+  font-size: 18px;
+  color: #5b5b6b;
+  cursor: pointer;
+  padding: 0 6px;
+}
+.cardbox-sidebar-close:hover {
+  color: #1f1f2a;
 }

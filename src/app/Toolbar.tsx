@@ -10,11 +10,11 @@ import { useCameraStore } from '../store/cameraStore'
 import { useSectionStore } from '../section/sectionStore'
 import { bboxOfPlacements } from '../section/sectionGeometry'
 import { SECTION_COLORS } from '../section/SectionEditor'
-import { ensureTodayJournal } from '../journal/journal'
 import { screenToWorld } from '../canvas/Viewport'
 import { AI_UNAVAILABLE_HINT, askClaude, isAiAvailable } from '../ai/claudeBridge'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
 import { pushHistory } from '../history/historyStore'
+import { isTauriRuntime } from '../persistence/db'
 
 // 左上工具列。匯出按鈕若有多選 → 對選中的卡片操作;沒選 → 全部
 // 階段 6 chunk C1 / C2:加「+ Section」與「Today」
@@ -49,26 +49,20 @@ export function Toolbar() {
 
   const scopeLabel = selectedIds.size > 0 ? `(選中 ${selectedIds.size})` : '(全部)'
 
-  // 全域 keydown:Ctrl+G 建 Section / Ctrl+Shift+T 跳今日 journal
-  // 為什麼放在 Toolbar 而不是 App.tsx:邏輯就近,Toolbar 本來就是這兩個動作的觸發點
-  // 編輯中的卡片要排除這些快捷鍵,避免吃掉使用者打字
+  // 全域 keydown:Ctrl+G 建 Section
+  // 為什麼放在 Toolbar 而不是 App.tsx:邏輯就近,Toolbar 本來就是這個動作的觸發點
+  // 編輯中的卡片要排除這個快捷鍵,避免吃掉使用者打字
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // 在 contenteditable / input / textarea 上按時略過
       const tgt = e.target as HTMLElement | null
       if (tgt) {
         if (tgt.isContentEditable) return
         const tag = tgt.tagName
         if (tag === 'INPUT' || tag === 'TEXTAREA') return
       }
-
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'g') {
         e.preventDefault()
         createSectionFromSelectionOrCenter()
-      }
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 't') {
-        e.preventDefault()
-        ensureTodayJournal()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -128,19 +122,25 @@ export function Toolbar() {
 
   return (
     <div className="cardbox-toolbar">
+      <div className="cardbox-brand" aria-label="Topoi" title="Topoi">
+        <svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true">
+          <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" strokeWidth="2.5" />
+          <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" strokeWidth="2.5" />
+          <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" strokeWidth="2.5" />
+          <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" strokeWidth="2.5" />
+          <circle cx="16" cy="20" r="4" fill="currentColor" />
+          <circle cx="44" cy="16" r="6" fill="currentColor" />
+          <circle cx="48" cy="44" r="3.5" fill="currentColor" />
+          <circle cx="32" cy="48" r="4.5" fill="currentColor" />
+        </svg>
+        <span className="cardbox-brand-word">Topoi</span>
+      </div>
       <button
         type="button"
         onClick={() => createSectionFromSelectionOrCenter()}
         title="Ctrl+G 建立 Section"
       >
         {sectionLabel}
-      </button>
-      <button
-        type="button"
-        onClick={() => ensureTodayJournal()}
-        title="Ctrl+Shift+T 跳到今日 journal"
-      >
-        📅 Today
       </button>
       {selectedIds.size >= 2 && (
         <button
@@ -177,8 +177,77 @@ export function Toolbar() {
       >
         {busy === 'pdf' ? '匯出中…' : `📄 PDF ${scopeLabel}`}
       </button>
+      <button
+        type="button"
+        onClick={debugSnapFirstVisibleCard}
+        title="把第一張看得到的卡用 useCardSnapshot 同樣參數跑一次 html-to-image,把結果存成 PNG。用來比對 medium tier 為什麼跟 DOM 不一樣"
+      >
+        🐞 Debug snap
+      </button>
     </div>
   )
+}
+
+// Debug: 用 useCardSnapshot 完全相同的 toCanvas 參數拍第一張在 DOM 裡的卡,
+// 把 PNG 存到 $APPDATA/cardbox/debug-snap-*.png(Tauri)或瀏覽器 download(web)。
+// 輸出的圖就是 medium tier 看到的那張 bitmap 的原圖,可以跟卡片實際 DOM 截圖並排比對。
+async function debugSnapFirstVisibleCard(): Promise<void> {
+  const root = document.querySelector<HTMLElement>('[data-card]')
+  if (!root) {
+    alert('找不到任何掛在 DOM 上的卡片')
+    return
+  }
+  const cardId = root.getAttribute('data-card') ?? 'unknown'
+  try {
+    const { toCanvas, getFontEmbedCSS } = await import('html-to-image')
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      await document.fonts.ready
+    }
+    const fontEmbedCSS = await getFontEmbedCSS(document.body)
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const canvas = await toCanvas(root, {
+      pixelRatio: dpr,
+      cacheBust: false,
+      fontEmbedCSS,
+      backgroundColor: '#ffffff',
+    })
+    const filename = `debug-snap-${cardId}-${Date.now()}.png`
+    const blob: Blob | null = await new Promise((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/png'),
+    )
+    if (!blob) {
+      alert('toBlob 失敗')
+      return
+    }
+    console.log('[debug-snap]', {
+      cardId,
+      cardClientWidth: root.clientWidth,
+      cardClientHeight: root.clientHeight,
+      canvasWidth: canvas.width,
+      canvasHeight: canvas.height,
+      dpr,
+      fontEmbedCSSLength: fontEmbedCSS.length,
+      fontEmbedCSSSample: fontEmbedCSS.slice(0, 400),
+    })
+    if (isTauriRuntime()) {
+      const { BaseDirectory, mkdir, writeFile } = await import('@tauri-apps/plugin-fs')
+      await mkdir('cardbox', { recursive: true, baseDir: BaseDirectory.AppData })
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      const relPath = `cardbox/${filename}`
+      await writeFile(relPath, bytes, { baseDir: BaseDirectory.AppData })
+      alert(`已存到 $APPDATA\\${relPath}\n(Windows 通常是 C:\\Users\\<user>\\AppData\\Roaming\\${relPath.replace(/\//g, '\\')})`)
+    } else {
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.click()
+      URL.revokeObjectURL(url)
+    }
+  } catch (err) {
+    console.error('[debug-snap] failed', err)
+    alert(`debug snap 失敗: ${(err as Error).message}`)
+  }
 }
 
 // 建立 section:選中 ≥ 2 張卡 → 用其 bbox + padding;否則在視口中央放 400×300 空 section

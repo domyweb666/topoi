@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react'
-import { AskAiModal } from '../ai/AskAiModal'
+import { AiAssistantPanel } from '../ai/AiAssistantPanel'
 import { CardContextMenu } from '../card/CardContextMenu'
+import { CardInfoPanel } from '../card/CardInfoPanel'
+import { CanvasContextMenu } from '../canvas/CanvasContextMenu'
+import { SectionContextMenu } from '../section/SectionContextMenu'
 import { FullscreenCard } from '../card/FullscreenCard'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { Minimap } from '../canvas/Minimap'
 import { SearchBar } from '../search/SearchBar'
-import { Toolbar } from './Toolbar'
+import { LeftSidebar } from './LeftSidebar'
+import { LeftEdgeTab, RightEdgeTab } from './EdgeTabs'
+import { MultiSelectToolbar } from './MultiSelectToolbar'
+import { StressTestButton } from './StressTestButton'
 import { RightSidebar } from './RightSidebar'
+import { ImportModal } from '../import/ImportModal'
 import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
@@ -26,14 +33,14 @@ function hoveredCardId(): string | null {
 import { generateFakeData, generateWelcomeData } from './fakeData'
 
 // seed 完直接寫進儲存,讓 startAutosave 的 baseline 一致
-async function seedIntoDb(data: ReturnType<typeof generateWelcomeData>) {
+export async function seedIntoDb(data: ReturnType<typeof generateWelcomeData>) {
   const adapter = await getStorageAdapter()
   await adapter.saveCards(data.cards, [])
   await adapter.savePlacements(data.placements, [])
   if (data.links.length) await adapter.saveLinks(data.links, [])
 }
 
-function hydrateAll(data: {
+export function hydrateAll(data: {
   cards: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[0]
   placements: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[1]
   links: Parameters<ReturnType<typeof useLinkStore.getState>['hydrate']>[0]
@@ -103,6 +110,12 @@ export default function App() {
       if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
         e.preventDefault()
         useUiStore.getState().toggleSidebar()
+        return
+      }
+      // Ctrl+Shift+L:切換右側 AI 助理面板
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'l' || e.key === 'L')) {
+        e.preventDefault()
+        useUiStore.getState().toggleAiPanel()
         return
       }
       // Ctrl+Enter:全螢幕 / 退出全螢幕(對齊 Heptabase「Open in new tab」)
@@ -194,11 +207,19 @@ export default function App() {
       <InfiniteCanvas />
       <Minimap />
       <SearchBar />
-      <Toolbar />
+      <LeftEdgeTab />
+      <RightEdgeTab />
+      <LeftSidebar />
+      <ImportModal />
+      <MultiSelectToolbar />
       <CardContextMenu />
+      <CardInfoPanel />
+      <CanvasContextMenu />
+      <SectionContextMenu />
       <FullscreenCard />
       <RightSidebar />
-      <AskAiModal />
+      <AiAssistantPanel />
+      {import.meta.env.DEV && <StressTestButton />}
     </div>
   )
 }

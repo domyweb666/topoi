@@ -1,12 +1,14 @@
 import type { CardRefElement, CardboxElement, CustomText } from './types'
+import { HIGHLIGHT_FROM_CODE } from './highlightColors'
 
 type InlineChild = CustomText | CardRefElement
 
 // 行內 markdown 解析
 // 順序:**bold** → ==highlight== → ~~strike~~ → *italic* → `code` → [[wikilink]]
+// highlight 支援可選色彩前綴 `[c]`,c ∈ g/y/b/p/o,預設 green
 // 不處理 nested(*** 或 *_ 等)和跨行
 const INLINE_RE =
-  /(\*\*([^*\n]+?)\*\*|==([^=\n]+?)==|~~([^~\n]+?)~~|\*([^*\n]+?)\*|`([^`\n]+?)`|\[\[([a-zA-Z0-9_-]{6,})\]\])/g
+  /(\*\*([^*\n]+?)\*\*|==(?:\[([gybpo])\])?([^=\n]+?)==|~~([^~\n]+?)~~|\*([^*\n]+?)\*|`([^`\n]+?)`|\[\[([a-zA-Z0-9_-]{6,})\]\])/g
 
 export function parseInlineText(text: string): InlineChild[] {
   const tokens: InlineChild[] = []
@@ -16,15 +18,20 @@ export function parseInlineText(text: string): InlineChild[] {
   while ((m = INLINE_RE.exec(text)) !== null) {
     if (m.index > lastEnd) tokens.push({ text: text.slice(lastEnd, m.index) })
     if (m[2] !== undefined) tokens.push({ text: m[2], bold: true })
-    else if (m[3] !== undefined) tokens.push({ text: m[3], highlight: true })
-    else if (m[4] !== undefined) tokens.push({ text: m[4], strikethrough: true })
-    else if (m[5] !== undefined) tokens.push({ text: m[5], italic: true })
-    else if (m[6] !== undefined) tokens.push({ text: m[6], code: true })
-    else if (m[7] !== undefined) {
+    else if (m[4] !== undefined) {
+      // highlight:m[3] 是可選色彩前綴(g/y/b/p/o),m[4] 是內文。預設 green
+      const colorChar = m[3]
+      const color = colorChar ? HIGHLIGHT_FROM_CODE[colorChar] : 'green'
+      tokens.push({ text: m[4], highlight: true, highlightColor: color })
+    }
+    else if (m[5] !== undefined) tokens.push({ text: m[5], strikethrough: true })
+    else if (m[6] !== undefined) tokens.push({ text: m[6], italic: true })
+    else if (m[7] !== undefined) tokens.push({ text: m[7], code: true })
+    else if (m[8] !== undefined) {
       // wikilink:inline void Slate node(text 必須有空字串 children)
       tokens.push({
         type: 'card-ref',
-        targetId: m[7],
+        targetId: m[8],
         children: [{ text: '' }],
       })
     }
@@ -92,6 +99,17 @@ export function parseLine(line: string): CardboxElement {
   return { type: 'paragraph', children: parseInlineText(line) }
 }
 
+// toggle list:HTML <details> 容器
+//   <details open>     ← collapsed=false(展開)
+//   <details>          ← collapsed=true(折疊)
+//   <summary>標題</summary>
+//   ...任意 block...
+//   </details>
+// 不允許巢狀:遇到內層 <details> 視為純文字 paragraph
+const DETAILS_OPEN_RE = /^\s*<details(\s+open)?\s*>\s*$/i
+const DETAILS_CLOSE_RE = /^\s*<\/details>\s*$/i
+const SUMMARY_LINE_RE = /^\s*<summary>(.*)<\/summary>\s*$/i
+
 // GFM table 對齊行:|---|---|... 或 | :---: | :---|
 const TABLE_ALIGN_RE = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/
 
@@ -118,6 +136,60 @@ export function parse(md: string): CardboxElement[] {
     }
     if (line.trim() === '```') {
       inCode = true
+      continue
+    }
+    // toggle list:吃 <details>...</details> 整段(不允許巢狀)
+    const detailsOpen = DETAILS_OPEN_RE.exec(line)
+    if (detailsOpen) {
+      const collapsed = !detailsOpen[1] // 沒 ` open` → 折疊
+      // 找下一個非空行當 summary,失敗則用空 summary
+      let j = i + 1
+      let summaryText = ''
+      while (j < lines.length && lines[j].trim() === '') j++
+      if (j < lines.length) {
+        const sm = SUMMARY_LINE_RE.exec(lines[j])
+        if (sm) {
+          summaryText = sm[1]
+          j++
+        }
+      }
+      // 收集到匹配的 </details>。要做括號平衡,否則巢狀 <details> 會
+      // 讓外層提早被內層的 </details> 收掉(殘留外層 </details> 變成怪 paragraph)
+      const innerLines: string[] = []
+      let depth = 1
+      while (j < lines.length && depth > 0) {
+        if (DETAILS_OPEN_RE.test(lines[j])) depth++
+        else if (DETAILS_CLOSE_RE.test(lines[j])) {
+          depth--
+          if (depth === 0) break
+        }
+        innerLines.push(lines[j])
+        j++
+      }
+      // trim 內容前後空行,避免變成多餘空 paragraph
+      while (innerLines.length && innerLines[0].trim() === '') innerLines.shift()
+      while (innerLines.length && innerLines[innerLines.length - 1].trim() === '') innerLines.pop()
+      const innerBlocks = innerLines.length > 0 ? parse(innerLines.join('\n')) : []
+      // 過濾掉內層的 toggle(防呆;不允許巢狀,塞進去就降級為 paragraph)
+      const safeChildren: CardboxElement[] = innerBlocks.map((b) =>
+        b.type === 'toggle'
+          ? { type: 'paragraph', children: parseInlineText('（toggle 不支援巢狀,內容已展平）') }
+          : b,
+      )
+      // toggle 要至少一個 block child,不然 Slate 會 normalize 出問題
+      if (safeChildren.length === 0) {
+        safeChildren.push({ type: 'paragraph', children: [{ text: '' }] })
+      }
+      result.push({
+        type: 'toggle',
+        collapsed,
+        children: [
+          { type: 'toggle-summary', children: parseInlineText(summaryText) },
+          ...safeChildren,
+        ] as [import('./types').ToggleSummaryElement, ...CardboxElement[]],
+      })
+      // 跳過 </details> 那行
+      i = j
       continue
     }
     // GFM table:第 i 行以 `|` 開頭 + 第 i+1 行是對齊行 → 收集連續 | 行

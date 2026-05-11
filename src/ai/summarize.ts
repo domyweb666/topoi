@@ -7,8 +7,9 @@ import { useCardStore } from '../store/cardStore'
 import { useLinkStore, type Link } from '../link/linkStore'
 import { useEditingStore } from '../store/editingStore'
 
-const NEW_CARD_W = 280
-const NEW_CARD_H = 200
+// 對齊畫布雙擊新建的卡片尺寸(InfiniteCanvas 的 NEW_CARD_WIDTH / HEIGHT)
+const NEW_CARD_W = 480
+const NEW_CARD_H = 320
 
 export type SpawnAiCardArgs = {
   md: string

@@ -32,12 +32,50 @@ export function applySlashItem(
       raw: template,
       children: [{ text: '' }],
     })
+  } else if (item.type === 'toggle') {
+    // 巢狀防護:游標若已在 toggle 內,拒絕再插一個
+    if (isInsideToggle(editor)) {
+      window.alert('Toggle 不支援巢狀,請先把游標移到 toggle 外面')
+      return
+    }
+    // 不能直接 setNodes 把 paragraph 改 type='toggle',children 結構會壞掉
+    // 改成:找到當前 block 的 path,移除它,在原位插入完整 toggle 結構
+    const ancestor = Editor.above(editor, { match: blockMatch })
+    if (ancestor) {
+      const [, path] = ancestor
+      Transforms.removeNodes(editor, { at: path })
+      Transforms.insertNodes(
+        editor,
+        {
+          type: 'toggle',
+          collapsed: false,
+          children: [
+            { type: 'toggle-summary', children: [{ text: '' }] },
+            { type: 'paragraph', children: [{ text: '' }] },
+          ],
+        },
+        { at: path },
+      )
+      // 游標移到 summary 開頭(toggle 的第 0 個 child = toggle-summary)
+      Transforms.select(editor, Editor.start(editor, [...path, 0]))
+    }
   } else {
     Transforms.setNodes(editor, { type: item.type }, { match: blockMatch })
     // 從 todo-item 切到別種時,清掉殘留的 checked 欄位避免型別污染
     Transforms.unsetNodes(editor, 'checked', { match: blockMatch })
   }
 }
+
+// 檢查當前 selection 是否落在某個 toggle 容器內(用於阻擋巢狀)
+function isInsideToggle(editor: Editor): boolean {
+  const sel = editor.selection
+  if (!sel) return false
+  for (const [node] of Editor.levels(editor, { at: sel.anchor.path })) {
+    if (SlateElement.isElement(node) && node.type === 'toggle') return true
+  }
+  return false
+}
+
 
 // 套用 wikilink 選的卡片:刪除 [[query 文字 → 插入 card-ref void
 export function applyCardRefHit(

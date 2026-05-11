@@ -6,8 +6,8 @@ import { useEditingStore } from '../store/editingStore'
 import { askClaude, isAiAvailable, AI_UNAVAILABLE_HINT } from './claudeBridge'
 import { spawnAiCard } from './summarize'
 import { useChatStore, type ChatMessage } from './chatStore'
-import { retrieveContext, ragShortId } from './rag'
 import { buildChatPrompt } from './prompt'
+import { ragShortId } from './rag'
 
 // D2 多輪版:右鍵 → 問 AI(connect 到 chatStore 的 'card' scope 對話)
 // 改造重點:
@@ -35,11 +35,33 @@ function findOrCreateConvForCard(cardId: string): string {
   return newConversation({ kind: 'card', cardId })
 }
 
+function multiKey(ids: string[]): string {
+  return [...ids].sort().join('|')
+}
+
+function findOrCreateConvForMulti(ids: string[]): string {
+  const { conversations, newConversation } = useChatStore.getState()
+  const key = multiKey(ids)
+  for (const conv of conversations.values()) {
+    if (conv.scope.kind === 'multi' && multiKey(conv.scope.cardIds) === key) return conv.id
+  }
+  return newConversation({ kind: 'multi', cardIds: ids })
+}
+
 export function AskAiModal() {
   const cardId = useUiStore((s) => s.askAiCardId)
-  const close = useUiStore((s) => s.setAskAiCardId)
+  const multiIds = useUiStore((s) => s.askAiMultiIds)
+  const setAskAiCardId = useUiStore((s) => s.setAskAiCardId)
+  const setAskAiMultiIds = useUiStore((s) => s.setAskAiMultiIds)
   const conversations = useChatStore((s) => s.conversations)
   const cards = useCardStore((s) => s.cards)
+
+  const isMulti = multiIds !== null && multiIds.length >= 2
+  const isOpen = cardId !== null || isMulti
+  const close = () => {
+    if (isMulti) setAskAiMultiIds(null)
+    else setAskAiCardId(null)
+  }
 
   const [question, setQuestion] = useState('')
   const [loading, setLoading] = useState(false)
@@ -47,14 +69,21 @@ export function AskAiModal() {
   const taRef = useRef<HTMLTextAreaElement>(null)
   const threadRef = useRef<HTMLDivElement>(null)
 
-  // 衍生:該卡的對話。未開 modal 時 cardId 為 null
+  // 衍生:目前對話。單卡 / 多卡分流找
   const conv = useMemo(() => {
+    if (isMulti && multiIds) {
+      const key = [...multiIds].sort().join('|')
+      for (const c of conversations.values()) {
+        if (c.scope.kind === 'multi' && [...c.scope.cardIds].sort().join('|') === key) return c
+      }
+      return null
+    }
     if (!cardId) return null
     for (const c of conversations.values()) {
       if (c.scope.kind === 'card' && c.scope.cardId === cardId) return c
     }
     return null
-  }, [conversations, cardId])
+  }, [conversations, cardId, isMulti, multiIds])
 
   // 衍生:最後一則可儲存的 assistant reply
   const lastAssistant = useMemo(() => {
@@ -69,12 +98,14 @@ export function AskAiModal() {
   }, [conv])
 
   // 開啟時:沒對話就建一個 + 重設輸入 + autofocus
-  // 重設 local state 是 cardId 切換時的合理同步;這個元件 cardId === null 時根本不掛載,
+  // 重設 local state 是 cardId 切換時的合理同步;這個元件未開時根本不掛載,
   // 不會疊代渲染。disable 規則
+  const multiKeyDep = isMulti && multiIds ? [...multiIds].sort().join('|') : ''
   useEffect(() => {
-    if (!cardId) return
+    if (!isOpen) return
     if (!conv) {
-      findOrCreateConvForCard(cardId)
+      if (isMulti && multiIds) findOrCreateConvForMulti(multiIds)
+      else if (cardId) findOrCreateConvForCard(cardId)
     }
     /* eslint-disable react-hooks/set-state-in-effect */
     setQuestion('')
@@ -82,9 +113,9 @@ export function AskAiModal() {
     setLoading(false)
     /* eslint-enable react-hooks/set-state-in-effect */
     setTimeout(() => taRef.current?.focus(), 0)
-    // 只跟 cardId 變化連動;conv 是衍生的,不必當 dep(會多跑)
+    // 跟 cardId 或多選 key 變化連動
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardId])
+  }, [cardId, multiKeyDep])
 
   // 自動捲到底:訊息數變或最後一則內容變
   const messageCount = conv?.messages.length ?? 0
@@ -95,24 +126,34 @@ export function AskAiModal() {
 
   // Esc 關閉(loading 中不允許)
   useEffect(() => {
-    if (!cardId) return
+    if (!isOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !loading) {
         e.preventDefault()
-        close(null)
+        close()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [cardId, loading, close])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, loading])
 
-  if (!cardId) return null
-  const sourceCard = cards.get(cardId)
-  if (!sourceCard) return null
+  if (!isOpen) return null
+  // 單卡:必須抓得到該卡;多卡:取得內容中至少有一張卡
+  const singleSourceCard = cardId ? cards.get(cardId) : null
+  const multiSourceCards = isMulti && multiIds
+    ? multiIds.map((id) => cards.get(id)).filter((c): c is NonNullable<typeof c> => !!c)
+    : []
+  if (!isMulti && !singleSourceCard) return null
+  if (isMulti && multiSourceCards.length === 0) return null
   if (!conv) return null
   const convId = conv.id
 
-  const sourceLabel = (sourceCard.md.split('\n')[0] || '(空白卡)').slice(0, 40)
+  const sourceLabel = isMulti
+    ? `${multiSourceCards.length} 張卡片`
+    : singleSourceCard
+      ? (singleSourceCard.md.split('\n')[0] || '(空白卡)').slice(0, 40)
+      : ''
 
   const submit = async () => {
     const q = question.trim()
@@ -145,21 +186,24 @@ export function AskAiModal() {
     store.addMessage(convId, asstMsg)
 
     try {
-      // 把源卡 id 排除在 RAG 之外,源卡內容用 sourceCardMd 另外注入
-      const rag = await retrieveContext(q, { excludeIds: [cardId] })
+      // 純 Claude chat 模式:把源卡 / 多源卡內容當 context,不做 RAG
+      // (RAG 留給 M2 全域助理 / M3 卡片動作)
       const updatedConv = useChatStore.getState().conversations.get(convId)
       const history = updatedConv ? updatedConv.messages.slice(0, -2) : []
       const prompt = buildChatPrompt({
         question: q,
         history,
-        context: rag,
-        sourceCardMd: { id: cardId, md: sourceCard.md },
+        ...(isMulti
+          ? { sourceCardsMd: multiSourceCards.map((c) => ({ id: c.id, md: c.md })) }
+          : singleSourceCard && cardId
+            ? { sourceCardMd: { id: cardId, md: singleSourceCard.md } }
+            : {}),
       })
       await askClaude(prompt, (chunk) => {
         useChatStore.getState().appendChunk(convId, asstMsg.id, chunk)
       })
       useChatStore.getState().finalizeMessage(convId, asstMsg.id, {
-        citedCardIds: rag.citations.map((c) => c.cardId),
+        citedCardIds: [],
       })
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -179,25 +223,52 @@ export function AskAiModal() {
 
   const saveLastAsCard = () => {
     if (!lastAssistant) return
-    const placement = useCardStore.getState().placements.get(cardId)
-    const baseX = placement ? placement.x + (placement.width ?? 280) + 120 : 0
-    const baseY = placement ? placement.y : 0
+    // 計算落點:單卡 → 該卡右邊;多卡 → 多卡 bbox 右邊
+    let baseX = 0
+    let baseY = 0
+    const placements = useCardStore.getState().placements
+    if (isMulti && multiSourceCards.length > 0) {
+      let maxRight = -Infinity
+      let minTop = Infinity
+      for (const c of multiSourceCards) {
+        const p = placements.get(c.id)
+        if (!p) continue
+        const right = p.x + p.width
+        if (right > maxRight) maxRight = right
+        if (p.y < minTop) minTop = p.y
+      }
+      baseX = Number.isFinite(maxRight) ? maxRight + 120 : 0
+      baseY = Number.isFinite(minTop) ? minTop : 0
+    } else if (cardId) {
+      const placement = placements.get(cardId)
+      baseX = placement ? placement.x + (placement.width ?? 280) + 120 : 0
+      baseY = placement ? placement.y : 0
+    }
+    const sourceIds = isMulti
+      ? multiSourceCards.map((c) => c.id)
+      : cardId
+        ? [cardId]
+        : []
     spawnAiCard({
       md: lastAssistant.content,
       metadata: {
-        aiSourceCardId: cardId,
+        ...(isMulti ? { aiSourceCardIds: sourceIds } : cardId ? { aiSourceCardId: cardId } : {}),
         aiConvId: convId,
       },
-      sourceCardIds: [cardId, ...lastAssistant.citedCardIds],
+      sourceCardIds: [...sourceIds, ...lastAssistant.citedCardIds],
       placement: { x: baseX, y: baseY },
     })
-    close(null)
+    close()
   }
 
   const startNewConv = () => {
-    // 砍掉舊的(scope=card 一張卡只留一個對話),建新
+    // 砍掉舊的(同 scope 同 key 只留一個對話),建新
     useChatStore.getState().deleteConversation(convId)
-    useChatStore.getState().newConversation({ kind: 'card', cardId })
+    if (isMulti && multiIds) {
+      useChatStore.getState().newConversation({ kind: 'multi', cardIds: multiIds })
+    } else if (cardId) {
+      useChatStore.getState().newConversation({ kind: 'card', cardId })
+    }
     setError(null)
     setTimeout(() => taRef.current?.focus(), 0)
   }
@@ -206,7 +277,7 @@ export function AskAiModal() {
     <div
       className="cardbox-askai-overlay"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !loading) close(null)
+        if (e.target === e.currentTarget && !loading) close()
       }}
     >
       <div
@@ -231,7 +302,7 @@ export function AskAiModal() {
         <div ref={threadRef} className="cardbox-askai-thread">
           {conv.messages.length === 0 && (
             <div className="cardbox-askai-empty">
-              針對這張卡片問點什麼,AI 會自動翻找相關卡片回答。
+              問 Claude 任何問題,源卡內容會一起送進去當參考。
             </div>
           )}
           {conv.messages.map((m) => (
@@ -262,7 +333,7 @@ export function AskAiModal() {
             📌 存為卡片
           </button>
           <div style={{ flex: 1 }} />
-          <button type="button" onClick={() => close(null)} disabled={loading}>
+          <button type="button" onClick={() => close()} disabled={loading}>
             關閉
           </button>
           <button

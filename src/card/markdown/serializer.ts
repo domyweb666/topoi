@@ -1,6 +1,7 @@
 import { Element as SlateElement, Node } from 'slate'
 import type { Descendant } from 'slate'
 import type { CardboxElement, CardRefElement, CustomText } from './types'
+import { HIGHLIGHT_CODE } from './highlightColors'
 
 type InlineChild = CustomText | CardRefElement
 
@@ -18,7 +19,12 @@ export function serializeInlineText(children: InlineChild[]): string {
       if (c.code) t = '`' + t + '`'
       if (c.italic) t = '*' + t + '*'
       if (c.strikethrough) t = '~~' + t + '~~'
-      if (c.highlight) t = '==' + t + '=='
+      if (c.highlight) {
+        // 預設 green 不寫前綴(讓 round-trip 對舊資料相容);其他 4 色才寫 [c]
+        const color = c.highlightColor ?? 'green'
+        const prefix = color === 'green' ? '' : `[${HIGHLIGHT_CODE[color]}]`
+        t = '==' + prefix + t + '=='
+      }
       if (c.bold) t = '**' + t + '**'
       return t
     })
@@ -59,6 +65,29 @@ export function serializeBlock(node: CardboxElement): string {
     case 'card-ref':
       // card-ref 是 inline,理論不會走 serializeBlock。但 union 含它,做個 safety
       return `[[${node.targetId}]]`
+    case 'toggle': {
+      // <details open> = 展開, <details> = 折疊
+      // summary 是第一個 child(toggle-summary),其他都是 block
+      const tag = node.collapsed ? '<details>' : '<details open>'
+      const [summaryNode, ...bodyNodes] = node.children
+      const summaryMd =
+        summaryNode && summaryNode.type === 'toggle-summary'
+          ? serializeInlineText(summaryNode.children)
+          : ''
+      // 巢狀防護:內層 toggle 降級成 paragraph 序列化
+      const bodyMd = bodyNodes
+        .map((b) =>
+          b.type === 'toggle'
+            ? `（toggle 不支援巢狀,內容已展平）`
+            : serializeBlock(b),
+        )
+        .join('\n')
+      // 前後加空行讓外部 markdown parser 也能正確認 details 內的 markdown
+      return `${tag}\n<summary>${summaryMd}</summary>\n\n${bodyMd}\n\n</details>`
+    }
+    case 'toggle-summary':
+      // toggle-summary 理論不會在頂層出現(它是 toggle 的第一個 child),safety
+      return serializeInlineText(node.children)
     default:
       return serializeInlineText(node.children)
   }

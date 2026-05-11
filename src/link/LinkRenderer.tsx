@@ -6,20 +6,37 @@ import { useLinkDraft } from './linkDraft'
 import { useLinkSelection } from './linkSelection'
 import { useLinkStore } from './linkStore'
 
-// 從 placement 中心,沿 (towardX, towardY) 方向找到卡片矩形邊界上的點
-// 用來讓連線從卡片邊緣出發,不是從中心穿過去
+// 摺疊時實際 DOM 高度(對齊 CardView 的 COLLAPSED_HEIGHT)
+// 連線端點要追視覺方塊,不是 placement.height(展開時的全高)
+const COLLAPSED_VISIBLE_H = 42
+
+// refX=10 → 箭頭三角形整段在端點之前,端點本身就是箭尖
+// 所以線可以直接收到卡片邊上,不需要再外推
+const ARROW_INSET = 0
+
+function visibleH(p: CardPlacement) {
+  return p.collapsed ? COLLAPSED_VISIBLE_H : p.height
+}
+
+// 端點固定鎖在卡片的 N/S/E/W 四個正中點,看 from→to 相對位置決定挑哪一面
+// |dx| > |dy| → 走左右(E/W);否則走上下(N/S)
+// 再沿該方向外推 ARROW_INSET,讓箭頭三角形整個浮在卡外
 function rectBoundary(p: CardPlacement, towardX: number, towardY: number) {
+  const h = visibleH(p)
   const cx = p.x + p.width / 2
-  const cy = p.y + p.height / 2
+  const cy = p.y + h / 2
   const dx = towardX - cx
   const dy = towardY - cy
   if (dx === 0 && dy === 0) return { x: cx, y: cy }
-  const hw = p.width / 2
-  const hh = p.height / 2
-  const tx = dx === 0 ? Infinity : hw / Math.abs(dx)
-  const ty = dy === 0 ? Infinity : hh / Math.abs(dy)
-  const t = Math.min(tx, ty)
-  return { x: cx + dx * t, y: cy + dy * t }
+
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    // 左右
+    if (dx >= 0) return { x: p.x + p.width + ARROW_INSET, y: cy } // E
+    return { x: p.x - ARROW_INSET, y: cy } // W
+  }
+  // 上下
+  if (dy >= 0) return { x: cx, y: p.y + h + ARROW_INSET } // S
+  return { x: cx, y: p.y - ARROW_INSET } // N
 }
 
 interface Props {
@@ -59,9 +76,9 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
       const to = placements.get(link.toId)
       if (!from || !to) return
       const fromCx = from.x + from.width / 2
-      const fromCy = from.y + from.height / 2
+      const fromCy = from.y + visibleH(from) / 2
       const toCx = to.x + to.width / 2
-      const toCy = to.y + to.height / 2
+      const toCy = to.y + visibleH(to) / 2
       // 從來源卡邊緣朝目標中心,從目標卡邊緣朝來源中心
       const s = rectBoundary(from, toCx, toCy)
       const e = rectBoundary(to, fromCx, fromCy)
@@ -101,35 +118,35 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
         <marker
           id="cardbox-arrow"
           viewBox="0 0 10 10"
-          refX="9"
+          refX="10"
           refY="5"
           markerWidth="6"
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#a0a8b0" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a1a1f" />
         </marker>
         <marker
           id="cardbox-arrow-active"
           viewBox="0 0 10 10"
-          refX="9"
+          refX="10"
           refY="5"
           markerWidth="6"
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c5cff" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f8a5b" />
         </marker>
         <marker
           id="cardbox-arrow-draft"
           viewBox="0 0 10 10"
-          refX="9"
+          refX="10"
           refY="5"
           markerWidth="6"
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c5cff" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f8a5b" />
         </marker>
       </defs>
       {lines.map((l) => {
@@ -147,8 +164,8 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
             {/* 視覺線 + 箭頭 */}
             <path
               d={l.d}
-              stroke={selected ? '#7c5cff' : '#a0a8b0'}
-              strokeWidth={selected ? 2.5 : 1.5}
+              stroke={selected ? '#1f8a5b' : '#1a1a1f'}
+              strokeWidth={selected ? 2.5 : 1.6}
               fill="none"
               pointerEvents="none"
               markerEnd={selected ? 'url(#cardbox-arrow-active)' : 'url(#cardbox-arrow)'}
@@ -159,7 +176,7 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
       {draftPath && (
         <path
           d={draftPath}
-          stroke="#7c5cff"
+          stroke="#1f8a5b"
           strokeWidth={2}
           fill="none"
           pointerEvents="none"

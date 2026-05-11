@@ -1,8 +1,10 @@
+import { memo } from 'react'
 import { Editor, Transforms } from 'slate'
 import { ReactEditor, type RenderElementProps } from 'slate-react'
 import {
   computeNumberedIndex,
 } from '../markdown'
+import { getNumberedIndex } from './numberedIndexCache'
 import type {
   CardRefElement,
   CardboxElement,
@@ -10,17 +12,27 @@ import type {
   NumberedListItemElement,
   TableElement,
   TodoItemElement,
+  ToggleElement,
 } from '../markdown'
 import { CardRefChip } from '../CardRefChip'
 import { TableVoid } from './TableVoid'
 
-// 純 element 視覺(不含 DnD wrapper)— heading / list-item / numbered / quote / code / paragraph
 // 為什麼要傳 editor:numbered-list-item 序號是「同卡內前面連續同 indent 數第幾個」,
 // 必須讀 editor.children 重算,沒法從 element 自己得到。
-export function renderElementInner(
-  editor: Editor,
-  { attributes, children, element }: RenderElementProps,
-) {
+//
+// 為什麼包成 memo:Slate 內部會把 renderElement 的回傳當成 ElementComponent 的子樹,
+// 用 React.memo 比對 props。如果上層每次傳新的 inline function 進 renderElement,
+// 整個 element 樹會無條件重 render — 這是打字延遲的主因之一。
+// 改成 memoized component 後,只要 element / children / attributes 引用沒變就跳過。
+
+type ElementRendererProps = RenderElementProps & { editor: Editor }
+
+function ElementRendererInner({
+  editor,
+  attributes,
+  children,
+  element,
+}: ElementRendererProps) {
   switch (element.type) {
     case 'heading-1':
       return <h1 {...attributes}>{children}</h1>
@@ -76,7 +88,12 @@ export function renderElementInner(
       try {
         const path = ReactEditor.findPath(editor, element)
         if (path.length === 1) {
-          n = computeNumberedIndex(editor.children as readonly CardboxElement[], path[0])
+          // editor.children 引用沒變就走 WeakMap 快取,避免每次 render 重算
+          n = getNumberedIndex(
+            editor.children as readonly CardboxElement[],
+            path[0],
+            computeNumberedIndex,
+          )
         }
       } catch {
         // findPath 在 element unmount 期間偶爾會丟,fallback 到 1
@@ -117,6 +134,63 @@ export function renderElementInner(
         </span>
       )
     }
+    case 'toggle': {
+      const toggle = element as ToggleElement
+      const collapsed = toggle.collapsed === true
+      // body 是否「實質為空」(只剩一個空 paragraph)→ 顯示 placeholder
+      const bodyChildren = toggle.children.slice(1)
+      const isBodyEmpty =
+        bodyChildren.length === 1 &&
+        bodyChildren[0].type === 'paragraph' &&
+        bodyChildren[0].children.length === 1 &&
+        'text' in bodyChildren[0].children[0] &&
+        bodyChildren[0].children[0].text === ''
+      const onChevron = (e: React.MouseEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+        try {
+          const path = ReactEditor.findPath(editor, element)
+          Transforms.setNodes(editor, { collapsed: !collapsed }, { at: path })
+        } catch {
+          // ignore
+        }
+      }
+      return (
+        <div
+          className={'cardbox-toggle' + (collapsed ? ' is-collapsed' : '')}
+          data-empty-body={isBodyEmpty && !collapsed ? 'true' : undefined}
+          {...attributes}
+        >
+          <span
+            contentEditable={false}
+            className="cardbox-toggle-chevron"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onChevron}
+            aria-label={collapsed ? 'expand' : 'collapse'}
+            title={collapsed ? '展開' : '折疊'}
+          >
+            {collapsed ? '▶' : '▼'}
+          </span>
+          <div className="cardbox-toggle-body">{children}</div>
+        </div>
+      )
+    }
+    case 'toggle-summary': {
+      // summary 內容為空時顯示提示字(用 CSS ::before + data-empty 屬性,Slate 仍管 children DOM)
+      const isEmpty =
+        element.children.length === 1 &&
+        'text' in element.children[0] &&
+        element.children[0].text === ''
+      return (
+        <div
+          className="cardbox-toggle-summary"
+          data-empty={isEmpty ? 'true' : undefined}
+          {...attributes}
+        >
+          {children}
+        </div>
+      )
+    }
     case 'block-quote':
       return <blockquote {...attributes}>{children}</blockquote>
     case 'code-block':
@@ -129,3 +203,5 @@ export function renderElementInner(
       return <p {...attributes}>{children}</p>
   }
 }
+
+export const ElementRenderer = memo(ElementRendererInner)

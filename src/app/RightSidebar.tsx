@@ -5,11 +5,10 @@ import { useEditingStore } from '../store/editingStore'
 import { useLinkStore } from '../link/linkStore'
 import { useUiStore, type SidebarTab } from '../store/uiStore'
 import { extractTags } from '../card/tags'
-import { ensureTodayJournal } from '../journal/journal'
 
 // 右側資訊面板(階段 6 chunk A3 + C2)
 // 寬 320px,position fixed:不影響 InfiniteCanvas DOM 結構
-// 四分頁:Backlinks / Outgoing / Tags / Journal
+// 三分頁:Backlinks / Outgoing / Tags(Journal 已移除 2026-05-10)
 //
 // 為什麼用 selector 取 editingCardId 而不直接 getState:
 // 切換編輯卡片時 Backlinks / Outgoing 內容要跟著刷新,需要訂閱
@@ -29,40 +28,60 @@ export function RightSidebar() {
   const tab = useUiStore((s) => s.sidebarTab)
   const setTab = useUiStore((s) => s.setSidebarTab)
 
+  // Esc 關閉
+  useEffect(() => {
+    if (!sidebarOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sidebarOpen, setOpen])
+
   if (!sidebarOpen) return null
 
   return (
-    <aside
-      className="cardbox-sidebar"
-      style={{ width: SIDEBAR_WIDTH }}
-      onPointerDown={(e) => e.stopPropagation()}
+    <div
+      className="cardbox-info-overlay"
+      onMouseDown={(e) => {
+        // 點外面收掉(像 AskAiModal 的行為)
+        if (e.target === e.currentTarget) setOpen(false)
+      }}
     >
-      <header className="cardbox-sidebar-header">
-        <span>卡片資訊</span>
-        <button
-          type="button"
-          className="cardbox-sidebar-close"
-          onClick={() => setOpen(false)}
-          title="關閉 (Ctrl+\\)"
-        >
-          ×
-        </button>
-      </header>
+      <aside
+        className="cardbox-sidebar cardbox-info-modal"
+        style={{ width: SIDEBAR_WIDTH }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <header className="cardbox-sidebar-header">
+          <span>卡片資訊</span>
+          <button
+            type="button"
+            className="cardbox-sidebar-close"
+            onClick={() => setOpen(false)}
+            title="關閉 (Esc / Ctrl+\\)"
+          >
+            ×
+          </button>
+        </header>
 
-      <nav className="cardbox-sidebar-tabs" data-sidebar-tabs>
-        <TabBtn id="backlinks" label="Backlinks" active={tab} setTab={setTab} />
-        <TabBtn id="outgoing" label="Outgoing" active={tab} setTab={setTab} />
-        <TabBtn id="tags" label="Tags" active={tab} setTab={setTab} />
-        <TabBtn id="journal" label="Journal" active={tab} setTab={setTab} />
-      </nav>
+        <nav className="cardbox-sidebar-tabs" data-sidebar-tabs>
+          <TabBtn id="backlinks" label="Backlinks" active={tab} setTab={setTab} />
+          <TabBtn id="outgoing" label="Outgoing" active={tab} setTab={setTab} />
+          <TabBtn id="tags" label="Tags" active={tab} setTab={setTab} />
+        </nav>
 
-      <div className="cardbox-sidebar-body">
-        {tab === 'backlinks' && <BacklinksPane direction="back" />}
-        {tab === 'outgoing' && <BacklinksPane direction="out" />}
-        {tab === 'tags' && <TagsPane />}
-        {tab === 'journal' && <JournalPane />}
-      </div>
-    </aside>
+        <div className="cardbox-sidebar-body">
+          {tab === 'backlinks' && <BacklinksPane direction="back" />}
+          {tab === 'outgoing' && <BacklinksPane direction="out" />}
+          {tab === 'tags' && <TagsPane />}
+        </div>
+      </aside>
+    </div>
   )
 }
 
@@ -244,58 +263,3 @@ function TagRow({
   )
 }
 
-// ───── Journal ─────
-function JournalPane() {
-  const cards = useCardStore((s) => s.cards)
-
-  const list = useMemo(() => {
-    const out: { id: string; date: string; preview: string }[] = []
-    cards.forEach((c) => {
-      const d = c.metadata?.journal
-      if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
-        out.push({ id: c.id, date: d, preview: previewLine(c.md, 80) })
-      }
-    })
-    out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-    return out
-  }, [cards])
-
-  return (
-    <div>
-      <div style={{ padding: '10px 14px 4px' }}>
-        <button
-          type="button"
-          onClick={() => ensureTodayJournal()}
-          className="cardbox-sidebar-today-btn"
-        >
-          + Today
-        </button>
-      </div>
-      {list.length === 0 ? (
-        <div className="cardbox-sidebar-empty">尚無 journal,按上方「+ Today」建立</div>
-      ) : (
-        <section className="cardbox-sidebar-section">
-          {list.map((it) => (
-            <button
-              key={it.id}
-              type="button"
-              className="cardbox-sidebar-item"
-              onClick={() => jumpToCard(it.id)}
-              data-journal-date={it.date}
-            >
-              <span
-                className="cardbox-sidebar-item-meta"
-                style={{ marginRight: 8, flexShrink: 0 }}
-              >
-                {it.date}
-              </span>
-              <span className="cardbox-sidebar-item-title">
-                {it.preview || <em style={{ color: '#9b9bab' }}>(空白)</em>}
-              </span>
-            </button>
-          ))}
-        </section>
-      )}
-    </div>
-  )
-}

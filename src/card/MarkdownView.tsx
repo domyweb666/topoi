@@ -8,8 +8,10 @@ import type {
   NumberedListItemElement,
   TableElement,
   TodoItemElement,
+  ToggleElement,
+  ToggleSummaryElement,
 } from './markdown'
-import { computeNumberedIndex, mdToSlate } from './markdown'
+import { computeNumberedIndex, mdToSlate, HIGHLIGHT_BG } from './markdown'
 import { TableView } from './TableView'
 import { CardRefChip } from './CardRefChip'
 
@@ -34,20 +36,23 @@ function renderText(child: CustomText, key: number): ReactNode {
   if (child.italic) out = <em key={`i${key}`}>{out}</em>
   if (child.strikethrough) out = <s key={`s${key}`}>{out}</s>
   if (child.underline) out = <u key={`u${key}`}>{out}</u>
-  if (child.highlight)
+  if (child.highlight) {
+    const color = child.highlightColor ?? 'green'
     out = (
       <mark
         key={`h${key}`}
-        style={{ background: '#fff59d', padding: '0 2px', borderRadius: 2 }}
+        style={{ background: HIGHLIGHT_BG[color], padding: '0 2px', borderRadius: 2 }}
       >
         {out}
       </mark>
     )
+  }
   if (child.bold) out = <strong key={`b${key}`}>{out}</strong>
   return <span key={key}>{out}</span>
 }
 
 function isEmptyBlock(node: CardboxElement): boolean {
+  if (node.type === 'toggle' || node.type === 'toggle-summary') return false
   return (
     node.children.length === 1 &&
     'text' in node.children[0] &&
@@ -55,15 +60,38 @@ function isEmptyBlock(node: CardboxElement): boolean {
   )
 }
 
+// toggle-summary 的 inline 渲染(預覽用)
+function renderToggleSummary(node: ToggleSummaryElement): ReactNode {
+  return node.children.map((c, i) => renderInline(c, i))
+}
+
 function renderBlock(
   node: CardboxElement,
   key: number,
   blocks: readonly CardboxElement[],
 ): ReactNode {
+  // toggle 的 children 含 block,不可走 renderInline。提早分支
+  if (node.type === 'toggle') {
+    const toggle = node as ToggleElement
+    const summaryNode = toggle.children[0]
+    const bodyNodes = toggle.children.slice(1) as readonly CardboxElement[]
+    return (
+      <details key={key} className="cardbox-toggle-view" open={!toggle.collapsed}>
+        <summary>
+          {summaryNode && summaryNode.type === 'toggle-summary'
+            ? renderToggleSummary(summaryNode)
+            : null}
+        </summary>
+        {bodyNodes.map((b, i) => renderBlock(b, i, bodyNodes))}
+      </details>
+    )
+  }
+  if (node.type === 'toggle-summary') return null
   // 空 block 用 <br> 撐起一個行高,跟 Slate 編輯器空段落視覺一致
+  const inlineChildren = node.children as readonly (CustomText | CardRefElement)[]
   const children = isEmptyBlock(node)
     ? [<br key="empty" />]
-    : node.children.map((c, i) => renderInline(c, i))
+    : inlineChildren.map((c, i) => renderInline(c, i))
   switch (node.type) {
     case 'heading-1':
       return <h1 key={key}>{children}</h1>

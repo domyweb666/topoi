@@ -1,30 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { Editor, Element as SlateElement, Transforms } from 'slate'
 import type { Descendant, Point } from 'slate'
 import { Editable, Slate } from 'slate-react'
+import type { RenderElementProps } from 'slate-react'
 import type { Card } from '../../store/cardStore'
 import { useEditingStore } from '../../store/editingStore'
 import { mdToSlate, slateToMd } from '../markdown'
-import type {
-  ListItemElement,
-  NumberedListItemElement,
-  TodoItemElement,
-} from '../markdown'
 import { useImeGuard } from '../ime'
 import { SlashMenu, filterSlashItems, type SlashItem } from '../SlashMenu'
 import { CardRefMenu, searchCardRef, type CardRefHit } from '../CardRefMenu'
-import { renderElementInner } from './renderElement'
+import { ElementRenderer } from './renderElement'
 import { renderLeaf } from './renderLeaf'
-import { DraggableBlock } from './DraggableBlock'
 import { createCardEditor, type SlashCallbacks } from './createCardEditor'
 import { applyCardRefHit as doApplyCardRefHit, applySlashItem as doApplySlashItem } from './SlashApply'
 import { computeRefFilter, computeSlashFilter } from './menuFilter'
 import { writeAndSyncWikilinks } from './wikilinkSync'
 import { BubbleMenu } from './BubbleMenu'
+import { useCardScrollMemory } from './useCardScrollMemory'
+import {
+  handleListTab,
+  handleToggleBackspace,
+  handleToggleSummaryEnter,
+} from './editorStructuralKeys'
 
-const MAX_INDENT = 4
-const SAVE_DEBOUNCE_MS = 500
+// 5 秒安全 checkpoint;blur / Esc / Ctrl+Enter / unmount 都會立即 flush
+const CHECKPOINT_INTERVAL_MS = 5000
 
 export function CardEditor({ card }: { card: Card }) {
   // Slash menu state
@@ -111,10 +111,16 @@ export function CardEditor({ card }: { card: Card }) {
     [editor, closeMenu],
   )
 
+  // dirty 旗標:onChange 設 true,save 後設 false;checkpoint 只在 dirty 時才寫
+  const dirtyRef = useRef(false)
+  const valueRef = useRef(value)
+  valueRef.current = value
+
   // 每次 Slate value 變動時:若 menu 開著,重新計算 filter
   const onChange = useCallback(
     (newValue: Descendant[]) => {
       setValue(newValue)
+      dirtyRef.current = true
       if (menuOpen) {
         const slash = slashAnchorRef.current
         const r = slash ? computeSlashFilter(editor, slash) : { close: true as const }
@@ -139,30 +145,35 @@ export function CardEditor({ card }: { card: Card }) {
     [menuOpen, refMenuOpen, editor, closeMenu, closeRefMenu],
   )
 
-  const valueRef = useRef(value)
-  valueRef.current = value
-
-  // 防抖儲存(IME 組字中跳過,等 compositionend 後再存)
+  // 儲存策略:不在 onChange 每次跑 serialize / Zustand 寫入;
+  // 改成「離開編輯 / 5 秒安全 checkpoint」才 flush。
+  // IME 組字中跳過,等 compositionend 才存。
   const saveMd = useCallback(
     (md: string) => writeAndSyncWikilinks(card.id, md),
     [card.id],
   )
 
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      if (ime.isComposing()) return
-      saveMd(slateToMd(value))
-    }, SAVE_DEBOUNCE_MS)
-    return () => clearTimeout(handle)
-  }, [value, ime, saveMd])
-
-  // 退出編輯 unmount 時最後 flush
-  useEffect(() => {
-    return () => {
-      if (ime.isComposing()) return
-      saveMd(slateToMd(valueRef.current))
-    }
+  const flushIfDirty = useCallback(() => {
+    if (!dirtyRef.current) return
+    if (ime.isComposing()) return
+    saveMd(slateToMd(valueRef.current))
+    dirtyRef.current = false
   }, [ime, saveMd])
+
+  useEffect(() => {
+    const handle = window.setInterval(flushIfDirty, CHECKPOINT_INTERVAL_MS)
+    return () => {
+      window.clearInterval(handle)
+      // unmount(退編輯)立即 flush;IME 組字中的話,放棄(下次進編輯前 onChange 還會再標 dirty)
+      if (dirtyRef.current && !ime.isComposing()) {
+        saveMd(slateToMd(valueRef.current))
+        dirtyRef.current = false
+      }
+    }
+  }, [flushIfDirty, ime, saveMd])
+
+  const wrapperRef = useRef<HTMLDivElement>(null)
+  useCardScrollMemory(card.id, wrapperRef)
 
   const stopPropagation = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
     e.stopPropagation()
@@ -226,26 +237,21 @@ export function CardEditor({ card }: { card: Card }) {
         useEditingStore.getState().setEditing(null)
         return
       }
+      if (e.key === 'Backspace') {
+        if (handleToggleBackspace(editor)) {
+          e.preventDefault()
+          return
+        }
+      }
+      if (e.key === 'Enter' && !e.shiftKey) {
+        if (handleToggleSummaryEnter(editor)) {
+          e.preventDefault()
+          return
+        }
+      }
       if (e.key === 'Tab') {
-        const [match] = Editor.nodes(editor, {
-          match: (n) =>
-            SlateElement.isElement(n) &&
-            (n.type === 'list-item' ||
-              n.type === 'numbered-list-item' ||
-              n.type === 'todo-item'),
-        })
-        if (!match) return
-        e.preventDefault()
-        const block = match[0] as
-          | ListItemElement
-          | NumberedListItemElement
-          | TodoItemElement
-        const current = block.indent ?? 0
-        const next = e.shiftKey
-          ? Math.max(0, current - 1)
-          : Math.min(MAX_INDENT, current + 1)
-        if (next !== current) {
-          Transforms.setNodes(editor, { indent: next }, { match: (n) => n === block })
+        if (handleListTab(editor, e.shiftKey)) {
+          e.preventDefault()
         }
       }
     },
@@ -264,7 +270,13 @@ export function CardEditor({ card }: { card: Card }) {
     ],
   )
 
-  const wrapperRef = useRef<HTMLDivElement>(null)
+  // 為什麼 useCallback:Slate 內部 ElementComponent 是 memo;
+  // 如果這個 prop 每次 render 換新 function,memo 等於失效,所有 element 都會重 render。
+  // 這是打字延遲的主要來源之一。
+  const renderElement = useCallback(
+    (props: RenderElementProps) => <ElementRenderer editor={editor} {...props} />,
+    [editor],
+  )
 
   return (
     <div
@@ -284,11 +296,7 @@ export function CardEditor({ card }: { card: Card }) {
         <Editable
           autoFocus
           placeholder="開始寫…"
-          renderElement={(props) => (
-            <DraggableBlock editor={editor} element={props.element}>
-              {renderElementInner(editor, props)}
-            </DraggableBlock>
-          )}
+          renderElement={renderElement}
           renderLeaf={renderLeaf}
           onCompositionStart={ime.handlers.onCompositionStart}
           onCompositionEnd={ime.handlers.onCompositionEnd}

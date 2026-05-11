@@ -1,0 +1,227 @@
+import { useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { CardPlacement } from '../store/cardStore'
+import { useCardStore } from '../store/cardStore'
+import { useCameraStore } from '../store/cameraStore'
+import { useEditingStore } from '../store/editingStore'
+import { useSelectionStore } from '../store/selectionStore'
+import { computeSnap } from '../canvas/snap'
+import { useSnapStore } from '../store/snapStore'
+import { queryBounds } from '../store/spatialIndex'
+import { pushHistory } from '../history/historyStore'
+
+// 從 CardView 抽出 — 遷就 CLAUDE.md 400 行上限。邏輯一字未改,只是搬家。
+
+const DRAG_THRESHOLD = 4
+
+interface DragState {
+  pointerId: number
+  startX: number
+  startY: number
+  lastX: number
+  lastY: number
+  moved: boolean
+  ids: string[]
+  startBoxX: number
+  startBoxY: number
+  snapDx: number
+  snapDy: number
+  startPositions: { id: string; x: number; y: number }[]
+  // rAF 合併:pointermove 只記錄最新座標,rAF callback 真正套用
+  // 之前每次 pointermove 都會跑 queryBounds + computeSnap + movePlacement,
+  // 在 zoom < 0.5 + 大量 DOM 卡時造成嚴重頓挫
+  pendingX: number
+  pendingY: number
+  rafId: number | null
+  // 鄰居快照:drag 期間視口不動 + 其他卡也不動,只查一次
+  others: { x: number; y: number; width: number; height: number }[] | null
+}
+
+interface Args {
+  cardId: string
+  placement: CardPlacement
+  isEditing: boolean
+  collapsed: boolean
+}
+
+interface Result {
+  isDragging: boolean
+  onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void
+  onPointerMove: (e: ReactPointerEvent<HTMLDivElement>) => void
+  onPointerUp: (e: ReactPointerEvent<HTMLDivElement>) => void
+}
+
+export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): Result {
+  const dragRef = useRef<DragState | null>(null)
+  const [isDragging, setIsDragging] = useState(false)
+
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    const fromToolbar = (e.target as HTMLElement | null)?.closest('[data-card-toolbar]') != null
+    if (isEditing && !fromToolbar) return
+
+    if (e.metaKey || e.ctrlKey) {
+      useSelectionStore.getState().toggle(cardId)
+      return
+    }
+
+    const editingId = useEditingStore.getState().editingCardId
+    if (editingId !== null && editingId !== cardId) {
+      useEditingStore.getState().setEditing(null)
+    }
+
+    const sel = useSelectionStore.getState().selectedIds
+    let ids: string[]
+    if (sel.has(cardId)) {
+      ids = Array.from(sel)
+    } else {
+      if (sel.size > 0) useSelectionStore.getState().clear()
+      ids = [cardId]
+    }
+
+    const placementsNow = useCardStore.getState().placements
+    const startPositions = ids
+      .map((id) => {
+        const p = placementsNow.get(id)
+        return p ? { id, x: p.x, y: p.y } : null
+      })
+      .filter((v): v is { id: string; x: number; y: number } => v !== null)
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      moved: false,
+      ids,
+      startBoxX: placement.x,
+      startBoxY: placement.y,
+      snapDx: 0,
+      snapDy: 0,
+      startPositions,
+      pendingX: e.clientX,
+      pendingY: e.clientY,
+      rafId: null,
+      others: null,
+    }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  // rAF flush:把最新的 pending 座標套用一次。多次 pointermove 之間如果還沒 flush,
+  // 後來的座標直接覆蓋,等於自然丟掉中間幀,fps 不超過螢幕更新率。
+  const flushDrag = () => {
+    const drag = dragRef.current
+    if (!drag) return
+    drag.rafId = null
+    const zoom = useCameraStore.getState().zoom
+    const clientX = drag.pendingX
+    const clientY = drag.pendingY
+
+    if (drag.ids.length > 1) {
+      const dx = (clientX - drag.lastX) / zoom
+      const dy = (clientY - drag.lastY) / zoom
+      drag.lastX = clientX
+      drag.lastY = clientY
+      useCardStore.getState().batchMove(drag.ids, dx, dy)
+      return
+    }
+
+    const totalDx = (clientX - drag.startX) / zoom
+    const totalDy = (clientY - drag.startY) / zoom
+    const targetX = drag.startBoxX + totalDx
+    const targetY = drag.startBoxY + totalDy
+
+    // 鄰居只查一次(視口在拖曳期間不變,其他卡也不變),省掉每幀 R-tree query
+    if (drag.others === null) {
+      const placements = useCardStore.getState().placements
+      const cam = useCameraStore.getState()
+      const padding = 100 / cam.zoom
+      const visW = (typeof window !== 'undefined' ? window.innerWidth : 1280) / cam.zoom
+      const visH = (typeof window !== 'undefined' ? window.innerHeight : 720) / cam.zoom
+      const minX = -cam.x / cam.zoom - padding
+      const minY = -cam.y / cam.zoom - padding
+      const ids = queryBounds({
+        minX,
+        minY,
+        maxX: minX + visW + padding * 2,
+        maxY: minY + visH + padding * 2,
+      })
+      const others: { x: number; y: number; width: number; height: number }[] = []
+      for (const otherId of ids) {
+        if (otherId === cardId) continue
+        const p = placements.get(otherId)
+        if (!p) continue
+        others.push({ x: p.x, y: p.y, width: p.width, height: p.height })
+      }
+      drag.others = others
+    }
+    const cam = useCameraStore.getState()
+    const threshold = 6 / cam.zoom
+    const snap = computeSnap(
+      { x: targetX, y: targetY, width: placement.width, height: placement.height },
+      drag.others,
+      threshold,
+    )
+    useSnapStore.getState().setGuides(snap.guides)
+
+    useCardStore.getState().movePlacement(cardId, snap.x, snap.y)
+    drag.lastX = clientX
+    drag.lastY = clientY
+  }
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== e.pointerId) return
+    if (!drag.moved) {
+      const totalDx = e.clientX - drag.startX
+      const totalDy = e.clientY - drag.startY
+      if (Math.abs(totalDx) < DRAG_THRESHOLD && Math.abs(totalDy) < DRAG_THRESHOLD) return
+      drag.moved = true
+      setIsDragging(true)
+    }
+    // 只記錄最新座標,實際 store 更新留給 rAF callback
+    drag.pendingX = e.clientX
+    drag.pendingY = e.clientY
+    if (drag.rafId === null) {
+      drag.rafId = requestAnimationFrame(flushDrag)
+    }
+  }
+
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (!drag) return
+    e.currentTarget.releasePointerCapture(e.pointerId)
+    // 若還有 pending rAF,先 flush 一次確保最後一格位置生效,再取消後續排程
+    if (drag.rafId !== null) {
+      cancelAnimationFrame(drag.rafId)
+      drag.rafId = null
+      if (drag.moved) flushDrag()
+    }
+    const wasClick = !drag.moved
+    const startPositions = drag.startPositions
+    dragRef.current = null
+    setIsDragging(false)
+    useSnapStore.getState().clear()
+    if (!wasClick) {
+      const placementsNow = useCardStore.getState().placements
+      const records = startPositions
+        .map((s) => {
+          const p = placementsNow.get(s.id)
+          if (!p) return null
+          if (p.x === s.x && p.y === s.y) return null
+          return { id: s.id, fromX: s.x, fromY: s.y, toX: p.x, toY: p.y }
+        })
+        .filter(
+          (v): v is { id: string; fromX: number; fromY: number; toX: number; toY: number } =>
+            v !== null,
+        )
+      if (records.length > 0) pushHistory({ kind: 'movePlacements', cards: records })
+    }
+    if (wasClick && !collapsed) {
+      useEditingStore.getState().setEditing(cardId)
+    }
+  }
+
+  return { isDragging, onPointerDown, onPointerMove, onPointerUp }
+}

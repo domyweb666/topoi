@@ -19,6 +19,9 @@ tauri-plugin-fs = "2"
 tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# 跨平台 OS-level screenshot,用於 medium tier snap(html-to-image / modern-screenshot 都有 SVG foreignObject 渲染差異)
+xcap = "0.0.14"
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

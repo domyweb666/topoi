@@ -7,8 +7,9 @@ import type {
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useSectionStore } from './sectionStore'
+import { useSectionContextMenu } from './sectionContextMenuStore'
 import { SectionEditor } from './SectionEditor'
-import { getVisibleBounds } from '../canvas/Viewport'
+import { screenToWorld, getVisibleBounds } from '../canvas/Viewport'
 import { applyResize, cursorFor, type ResizeDir } from '../card/resizeHandles'
 import { pushHistory } from '../history/historyStore'
 
@@ -206,12 +207,14 @@ function SectionFrame({
     beginDrag(e.clientX, e.clientY)
   }
 
-  // 右鍵 label 區 = 開 SectionEditor;在框框身體右鍵不攔截(讓使用者照常用瀏覽器選單,
-  // 雖然空白白板沒有預設右鍵選單,簡化處理:整個框右鍵都進編輯器)
+  // 右鍵 = 在滑鼠位置開 SectionContextMenu(不開置中 modal)
+  // 為什麼不直接 onLabelDoubleClick:置中 modal 跟 mouse 距離遠,使用者體驗不好
   const onContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
     e.preventDefault()
     e.stopPropagation()
-    onLabelDoubleClick()
+    const cam = useCameraStore.getState()
+    const w = screenToWorld(e.clientX, e.clientY, cam)
+    useSectionContextMenu.getState().show(section.id, e.clientX, e.clientY, w.x, w.y)
   }
 
   // 框身體 = 半透明填色 + 邊框,放在卡片下層(by InfiniteCanvas 渲染順序)
@@ -235,7 +238,9 @@ function SectionFrame({
         opacity: isDragging ? 0.85 : 1,
       }}
     >
-      {/* 8 向 resize handles(沿邊 + 四角);中央穿透給卡片;移動靠 label */}
+      {/* 沿四邊的拖曳熱區(中央仍穿透給卡片);resize handles 用更高 zIndex 蓋在邊緣 */}
+      <DragStrips onPointerDown={onPointerDown} onContextMenu={onContextMenu} isDragging={isDragging} />
+      {/* 8 向 resize handles(沿邊 + 四角);中央穿透給卡片 */}
       <ResizeHandles onResizeDown={onResizeDown} />
       {/* 左上 label */}
       <div
@@ -263,12 +268,60 @@ function SectionFrame({
           cursor: isDragging ? 'grabbing' : 'grab',
           pointerEvents: 'auto',
           userSelect: 'none',
-          zIndex: 1,
+          zIndex: 2,
         }}
       >
         {section.label || '未命名 Section'}
       </div>
     </div>
+  )
+}
+
+// 沿四邊的拖曳熱區。中央保留穿透,讓卡片照常可點。
+// 為什麼不只用 label:label 太小(僅左上角),使用者不直覺。FigJam / Heptabase
+// 的 frame 都是「外圈整圈可拖」,這個元件補上這個熟悉的互動。
+// 邊緣最外側留給 ResizeHandles(zIndex 更高)抓 resize,strips zIndex 1 才不搶。
+const TOP_STRIP = 28
+const SIDE_STRIP = 12
+function DragStrips({
+  onPointerDown,
+  onContextMenu,
+  isDragging,
+}: {
+  onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => void
+  onContextMenu: (e: ReactMouseEvent<HTMLDivElement>) => void
+  isDragging: boolean
+}) {
+  const base: CSSProperties = {
+    position: 'absolute',
+    pointerEvents: 'auto',
+    background: 'transparent',
+    cursor: isDragging ? 'grabbing' : 'grab',
+    zIndex: 1,
+  }
+  return (
+    <>
+      <div
+        style={{ ...base, left: 0, right: 0, top: 0, height: TOP_STRIP }}
+        onPointerDown={onPointerDown}
+        onContextMenu={onContextMenu}
+      />
+      <div
+        style={{ ...base, left: 0, right: 0, bottom: 0, height: SIDE_STRIP }}
+        onPointerDown={onPointerDown}
+        onContextMenu={onContextMenu}
+      />
+      <div
+        style={{ ...base, left: 0, top: TOP_STRIP, bottom: SIDE_STRIP, width: SIDE_STRIP }}
+        onPointerDown={onPointerDown}
+        onContextMenu={onContextMenu}
+      />
+      <div
+        style={{ ...base, right: 0, top: TOP_STRIP, bottom: SIDE_STRIP, width: SIDE_STRIP }}
+        onPointerDown={onPointerDown}
+        onContextMenu={onContextMenu}
+      />
+    </>
   )
 }
 
@@ -283,7 +336,7 @@ function ResizeHandles(props: {
       pointerEvents: 'auto',
       cursor: cursorFor(dir),
       background: 'transparent',
-      zIndex: 2,
+      zIndex: 3,
     }
     switch (dir) {
       case 'n':

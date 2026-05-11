@@ -1,4 +1,4 @@
-import type { PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent } from 'react'
+import type { PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { useCardStore, type CardPlacement } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { useLinkDraft } from '../link/linkDraft'
@@ -9,27 +9,27 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconConnection,
+  IconFullscreen,
   IconMore,
-  IconOpen,
 } from './icons'
 
-// 卡片頂部工具列(階段 6 chunk A1 / 二次重排):hover 卡片時 fade-in
-// 左群:v 摺疊 / ↗ 置中放大(Open)
-// 右群:⤳ 拉連線 / 💬 問 AI / ⋯ More
+// Heptabase 風格常駐工具列(2026-05-10 重排)
+// 左群:摺疊 / 全螢幕 — 結構性操作
+// 右群:Ask AI / More / Connection — 內容操作(評論收進 More 選單)
 
 type Props = {
   cardId: string
   placement: CardPlacement
+  centerSlot?: ReactNode
 }
 
-export function CardHeaderToolbar({ cardId, placement }: Props) {
+export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
   const collapsed = placement.collapsed === true
 
-  // pointerdown stopPropagation 阻止 CardView 接管;不 preventDefault 才不會吞 onClick
+  // 按鈕個別 stopPropagation 阻止 CardView 接管;
+  // toolbar 容器本身「不」stopPropagation,讓空白處能落下成 CardView drag(對齊 Heptabase 標題列拖曳)
+  // 編輯中也允許拖,CardView 偵測 target 在 [data-card-toolbar] 裡時會繞開「編輯中不拖」的閘
   const stop = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    e.stopPropagation()
-  }
-  const stopDiv = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.stopPropagation()
   }
 
@@ -61,14 +61,27 @@ export function CardHeaderToolbar({ cardId, placement }: Props) {
   }
 
   // ⋯ More 開 CardContextMenu:座標放在按鈕下方
+  // 注意:More 在右群,選單往左展才不會被視窗右邊吃掉(MENU_W ≈ 240)
+  // toggle 行為:選單已是這張卡的就關;否則開
+  // (避免「點關閉」時又被 onMouseDown→close→onClick→open 重新打開)
   const onMoreClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()
+    const menu = useCardContextMenu.getState()
+    if (menu.cardId === cardId) {
+      menu.close()
+      return
+    }
     const rect = e.currentTarget.getBoundingClientRect()
-    useCardContextMenu.getState().open(cardId, rect.left, rect.bottom + 4)
+    menu.open(cardId, rect.right - 240, rect.bottom + 4)
   }
 
   return (
-    <div className="cardbox-card-toolbar" data-card-toolbar onPointerDown={stopDiv}>
+    <div
+      className="cardbox-card-toolbar"
+      data-card-toolbar
+      data-collapsed={collapsed ? 'true' : 'false'}
+    >
+      {/* 左組:結構性操作 */}
       <div className="cardbox-card-toolbar-group">
         <button
           type="button"
@@ -79,45 +92,63 @@ export function CardHeaderToolbar({ cardId, placement }: Props) {
         >
           {collapsed ? <IconChevronRight /> : <IconChevronDown />}
         </button>
-        <button
-          type="button"
-          className="cardbox-card-toolbar-btn"
-          title="開啟為全螢幕 (Ctrl+Enter)"
-          onPointerDown={stop}
-          onClick={onFocusClick}
-        >
-          <IconOpen />
-        </button>
+        {!collapsed && (
+          <button
+            type="button"
+            className="cardbox-card-toolbar-btn"
+            title="開啟為全螢幕 (Ctrl+Enter)"
+            onPointerDown={stop}
+            onClick={onFocusClick}
+          >
+            <IconFullscreen />
+          </button>
+        )}
       </div>
-      <div className="cardbox-card-toolbar-group">
-        <button
-          type="button"
-          className="cardbox-card-toolbar-btn"
-          title="更多動作 …"
-          onPointerDown={stop}
-          onClick={onMoreClick}
-        >
-          <IconMore />
-        </button>
-        <button
-          type="button"
-          className="cardbox-card-toolbar-btn"
-          title={aiOk ? '問 AI(以此卡為背景)' : 'AI 功能僅在 Tauri 桌面版提供'}
-          onPointerDown={stop}
-          onClick={onAskAi}
-          disabled={!aiOk}
-        >
-          <IconAi />
-        </button>
-        <button
-          type="button"
-          className="cardbox-card-toolbar-btn"
-          title="拖到別張卡建立連線"
-          onPointerDown={onConnectionDown}
-        >
-          <IconConnection />
-        </button>
-      </div>
+
+      {/* 中段:摺疊時顯示標題,展開時為空 */}
+      <div className="cardbox-card-toolbar-center">{centerSlot}</div>
+
+      {/* 摺疊時:右側放幻影 spacer 平衡左邊展開鈕(26px),讓標題視覺置中 */}
+      {collapsed && (
+        <div
+          aria-hidden
+          style={{ width: 26, height: 26, flexShrink: 0, pointerEvents: 'none' }}
+        />
+      )}
+
+      {/* 右組:內容操作(摺疊時不顯示,讓 pill 只剩最左邊展開鈕 + 標題) */}
+      {!collapsed && (
+        <div className="cardbox-card-toolbar-group">
+          <button
+            type="button"
+            className="cardbox-card-toolbar-btn"
+            title={aiOk ? '問 AI(以此卡為背景)' : 'AI 功能僅在 Tauri 桌面版提供'}
+            onPointerDown={stop}
+            onClick={onAskAi}
+            disabled={!aiOk}
+          >
+            <IconAi />
+          </button>
+          <button
+            type="button"
+            className="cardbox-card-toolbar-btn"
+            title="更多動作 …"
+            onPointerDown={stop}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={onMoreClick}
+          >
+            <IconMore />
+          </button>
+          <button
+            type="button"
+            className="cardbox-card-toolbar-btn"
+            title="拖到別張卡建立連線"
+            onPointerDown={onConnectionDown}
+          >
+            <IconConnection />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

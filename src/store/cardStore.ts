@@ -32,6 +32,21 @@ type CardState = {
   // 新增一張卡片(需同時提供位置)
   addCard: (card: Card, placement: CardPlacement) => void
 
+  // 只進卡片庫,不放白板(匯入用)
+  addCardOnly: (card: Card) => void
+
+  // 批次匯入(一次 set 觸發一次 spatialIndex 重建 / autosave)
+  addManyCards: (cards: Card[]) => void
+
+  // 已存在的卡片補上 placement(從卡片庫拖到白板)
+  addPlacement: (cardId: string, x: number, y: number, width?: number, height?: number) => void
+
+  // 從白板移除 placement,卡片本體留在庫裡
+  removePlacement: (cardId: string) => void
+
+  // 對所有卡片 md 套同一個轉換(tag rename / delete 用)
+  applyToAllMd: (fn: (md: string) => string) => void
+
   // 編輯卡片內容(更新 md + updatedAt)
   updateMd: (id: string, md: string) => void
 
@@ -76,6 +91,53 @@ export const useCardStore = create<CardState>((set) => ({
       cards.set(card.id, card)
       placements.set(placement.cardId, placement)
       return { cards, placements }
+    }),
+
+  addCardOnly: (card) =>
+    set((s) => {
+      const cards = new Map(s.cards)
+      cards.set(card.id, card)
+      return { cards }
+    }),
+
+  addManyCards: (incoming) =>
+    set((s) => {
+      if (incoming.length === 0) return s
+      const cards = new Map(s.cards)
+      for (const c of incoming) cards.set(c.id, c)
+      return { cards }
+    }),
+
+  addPlacement: (cardId, x, y, width = 480, height = 320) =>
+    set((s) => {
+      if (!s.cards.has(cardId)) return s
+      if (s.placements.has(cardId)) return s
+      const placements = new Map(s.placements)
+      placements.set(cardId, { cardId, x, y, width, height })
+      return { placements }
+    }),
+
+  removePlacement: (cardId) =>
+    set((s) => {
+      if (!s.placements.has(cardId)) return s
+      const placements = new Map(s.placements)
+      placements.delete(cardId)
+      return { placements }
+    }),
+
+  applyToAllMd: (fn) =>
+    set((s) => {
+      const cards = new Map(s.cards)
+      const now = Date.now()
+      let changed = false
+      s.cards.forEach((c, id) => {
+        const next = fn(c.md)
+        if (next !== c.md) {
+          cards.set(id, { ...c, md: next, updatedAt: now })
+          changed = true
+        }
+      })
+      return changed ? { cards } : s
     }),
 
   updateMd: (id, md) =>

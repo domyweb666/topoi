@@ -2,15 +2,28 @@ import MiniSearch, { type SearchResult } from 'minisearch'
 import type { Card } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 
-// 索引目標欄位:md 全文 + luhmannId(若有)
+// 索引目標欄位:標題(僅 `#` `##` `###` 行)+ luhmannId
+// 為什麼不索全文:多米要求只有「標題才能被檢索」,逼使用者為值得找的卡寫標題,
+// 沒寫標題的卡片不會出現在搜尋結果。
 type Doc = {
   id: string
-  md: string
+  headings: string
   luhmannId: string
 }
 
+// 只擷取行首是 `# ` / `## ` / `### ` 的行,把標題文字串成空白分隔字串
+// 完全沒標題的卡 → 空字串 → MiniSearch 對它無 token,搜不到
+function extractHeadings(md: string): string {
+  const out: string[] = []
+  for (const line of md.split('\n')) {
+    const m = /^#{1,3}\s+(.+)$/.exec(line.trim())
+    if (m) out.push(m[1])
+  }
+  return out.join(' ')
+}
+
 const ms = new MiniSearch<Doc>({
-  fields: ['md', 'luhmannId'],
+  fields: ['headings', 'luhmannId'],
   storeFields: ['id'],
   // CJK 寬鬆切詞:用 unicode property 切,避免中文整篇被當成一個 token
   // 簡化版:任何非字母數字字元都當分隔符
@@ -22,7 +35,7 @@ const ms = new MiniSearch<Doc>({
 })
 
 function toDoc(c: Card): Doc {
-  return { id: c.id, md: c.md, luhmannId: c.luhmannId ?? '' }
+  return { id: c.id, headings: extractHeadings(c.md), luhmannId: c.luhmannId ?? '' }
 }
 
 let lastSnapshot: Map<string, Card> | null = null

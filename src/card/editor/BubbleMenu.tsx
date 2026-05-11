@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Editor, Range, Transforms } from 'slate'
+import { Editor, Element as SlateElement, Range, Transforms } from 'slate'
 import { ReactEditor, useSlate } from 'slate-react'
-import type { CardboxBlockType } from '../markdown'
+import type { CardboxBlockType, HighlightColor } from '../markdown'
+import { HIGHLIGHT_BG } from '../markdown'
 
 // Slate 浮動格式工具列(對齊 Heptabase bubble menu 規格)
 // 觸發:selection 不為 null 且 !Range.isCollapsed → 浮在選區上方
@@ -11,7 +12,10 @@ import type { CardboxBlockType } from '../markdown'
 
 type Mark = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'code' | 'highlight'
 
-const ALL_MARKS: Mark[] = ['bold', 'italic', 'underline', 'strikethrough', 'code', 'highlight']
+// highlight 走自己的 popover(可選顏色),其他 5 個 mark 才用 onMark 直接 toggle
+const TOGGLE_MARKS: Mark[] = ['bold', 'italic', 'underline', 'strikethrough', 'code']
+
+const HIGHLIGHT_OPTIONS: HighlightColor[] = ['green', 'yellow', 'blue', 'pink', 'orange']
 
 type BlockOption = {
   type: CardboxBlockType
@@ -44,7 +48,7 @@ function currentBlockType(editor: Editor): CardboxBlockType | null {
   const { selection } = editor
   if (!selection) return null
   const [match] = Editor.nodes(editor, {
-    match: (n) => Editor.isBlock(editor, n as Parameters<typeof Editor.isBlock>[1]),
+    match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n),
     mode: 'lowest',
   })
   if (!match) return null
@@ -53,11 +57,12 @@ function currentBlockType(editor: Editor): CardboxBlockType | null {
 }
 
 function setBlockType(editor: Editor, type: CardboxBlockType): void {
-  // 簡化版:只改 type,todo-item 補 checked、indent 一律重設為 0
+  // codebase 其他地方(markdownShortcuts / SlashApply)都用 SlateElement.isElement + Editor.isBlock
+  // 之前單用 Editor.isBlock 似乎沒匹配到目標 block(行為上 click 後 type 不變),改回統一寫法
   const baseProps: Record<string, unknown> = { type }
   if (type === 'todo-item') baseProps.checked = false
   Transforms.setNodes(editor, baseProps as Parameters<typeof Transforms.setNodes>[1], {
-    match: (n) => Editor.isBlock(editor, n as Parameters<typeof Editor.isBlock>[1]),
+    match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n),
     mode: 'lowest',
   })
 }
@@ -67,29 +72,41 @@ export function BubbleMenu() {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const [blockMenuOpen, setBlockMenuOpen] = useState(false)
+  const [highlightMenuOpen, setHighlightMenuOpen] = useState(false)
+  // 記住「上次選的色」— 之後按 H 主鈕直接套用,不必再開選單
+  const [lastUsedHighlight, setLastUsedHighlight] = useState<HighlightColor>('green')
+  // 在 menu 互動前快照 selection — 防止點 portal 元素時某些瀏覽器 race condition
+  // 把 contenteditable 的 selection 清掉 → setNodes 沒目標 → 看起來像「按鈕沒反應」
+  const savedSelectionRef = useRef<Range | null>(null)
 
   // 計算位置(用 selection 的 client rect)
+  // 注意:setPos 必須 dedupe — 否則每次 render 都拋出新 {top, left} 物件,
+  // React 比較 Object.is 永遠不相等 → 觸發 re-render → effect 再跑 → 無限迴圈
+  // (歷史教訓:Maximum update depth exceeded 就是這條)
   useLayoutEffect(() => {
     const sel = editor.selection
     if (!sel || Range.isCollapsed(sel) || !ReactEditor.isFocused(editor)) {
-      setPos(null)
-      setBlockMenuOpen(false)
+      setPos((prev) => (prev === null ? prev : null))
+      setBlockMenuOpen((prev) => (prev === false ? prev : false))
       return
     }
     let domRange: Range | null = null
     try {
       domRange = ReactEditor.toDOMRange(editor, sel) as unknown as Range
     } catch {
-      setPos(null)
+      setPos((prev) => (prev === null ? prev : null))
       return
     }
     const rect = (domRange as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect()
     if (rect.width === 0 && rect.height === 0) {
-      setPos(null)
+      setPos((prev) => (prev === null ? prev : null))
       return
     }
-    // 暫設,實際定位等 menu 量好寬度後在下方 effect 校正
-    setPos({ top: rect.top - 48, left: rect.left + rect.width / 2 })
+    const top = rect.top - 48
+    const left = rect.left + rect.width / 2
+    setPos((prev) =>
+      prev && prev.top === top && prev.left === left ? prev : { top, left },
+    )
   })
 
   // selection 變更後,根據 menu 寬度校正水平居中(避免最初 setPos 時 menu 還沒 mount)
@@ -113,13 +130,80 @@ export function BubbleMenu() {
   if (!pos) return null
 
   // 阻止按鈕點擊讓 contenteditable 失焦,失焦會清掉 selection
+  // 同時把當下的 editor.selection 快照起來,套用 mark / block 前還原(雙保險)
   const stopMouseDown = (e: ReactMouseEvent) => {
     e.preventDefault()
+    if (editor.selection) savedSelectionRef.current = editor.selection
+  }
+
+  // 套用前確保 editor 有 focus + selection
+  const restoreFocus = () => {
+    if (!editor.selection && savedSelectionRef.current) {
+      Transforms.select(editor, savedSelectionRef.current)
+    }
+    try {
+      ReactEditor.focus(editor)
+    } catch {
+      // 編輯器尚未 mount 完整時偶爾會丟,忽略
+    }
   }
 
   const onMark = (m: Mark) => (e: ReactMouseEvent) => {
     e.preventDefault()
+    restoreFocus()
     toggleMark(editor, m)
+  }
+
+  // highlight 套色:先清掉舊 highlight + 顏色,再加新色
+  // (避免 selection 跨多色時殘留)
+  const applyHighlight = (color: HighlightColor) => {
+    Editor.removeMark(editor, 'highlight')
+    Editor.removeMark(editor, 'highlightColor')
+    Editor.addMark(editor, 'highlight', true)
+    Editor.addMark(editor, 'highlightColor', color)
+  }
+
+  const clearHighlight = () => {
+    Editor.removeMark(editor, 'highlight')
+    Editor.removeMark(editor, 'highlightColor')
+  }
+
+  // 取目前 selection 的 highlight color(用於顯示 active swatch)
+  const currentHighlight = (() => {
+    const marks = Editor.marks(editor)
+    if (!marks?.highlight) return null
+    return (marks.highlightColor as HighlightColor | undefined) ?? 'green'
+  })()
+
+  // 點 H 主按鈕:已 highlight → 清除;沒 highlight → 套用「上次用的顏色」
+  // (對齊截圖示範:Last used 區塊;預設綠)
+  const onToggleHighlight = (e: ReactMouseEvent) => {
+    e.preventDefault()
+    restoreFocus()
+    if (currentHighlight) clearHighlight()
+    else applyHighlight(lastUsedHighlight)
+    setHighlightMenuOpen(false)
+  }
+
+  const onApplyHighlight = (color: HighlightColor) => (e: ReactMouseEvent) => {
+    e.preventDefault()
+    restoreFocus()
+    applyHighlight(color)
+    setLastUsedHighlight(color)
+    setHighlightMenuOpen(false)
+  }
+
+  const onClearHighlight = (e: ReactMouseEvent) => {
+    e.preventDefault()
+    restoreFocus()
+    clearHighlight()
+    setHighlightMenuOpen(false)
+  }
+
+  const onToggleHighlightMenu = (e: ReactMouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setHighlightMenuOpen((v) => !v)
   }
 
   const blockType = currentBlockType(editor)
@@ -128,6 +212,7 @@ export function BubbleMenu() {
 
   const onPickBlock = (type: CardboxBlockType) => (e: ReactMouseEvent) => {
     e.preventDefault()
+    restoreFocus()
     setBlockType(editor, type)
     setBlockMenuOpen(false)
   }
@@ -165,7 +250,7 @@ export function BubbleMenu() {
         </div>
       )}
       <div className="cardbox-bubble-sep" />
-      {ALL_MARKS.map((m) => (
+      {TOGGLE_MARKS.map((m) => (
         <button
           key={m}
           type="button"
@@ -176,6 +261,58 @@ export function BubbleMenu() {
           {MARK_LABEL[m]}
         </button>
       ))}
+      {/* Highlight:H 主按鈕直接 toggle(套用 last used 色 / 清除);
+          ▾ chevron 才開色彩 popover。對齊 Heptabase / Notion 行為 */}
+      <div className="cardbox-bubble-highlight" style={{ position: 'relative' }}>
+        <button
+          type="button"
+          className={`cardbox-bubble-btn cardbox-bubble-h-main${currentHighlight ? ' is-active' : ''}`}
+          onClick={onToggleHighlight}
+          title={`螢光底色(目前色:${currentHighlight ?? lastUsedHighlight})`}
+          style={
+            currentHighlight
+              ? { background: HIGHLIGHT_BG[currentHighlight], color: '#1f1f1f' }
+              : undefined
+          }
+        >
+          H
+        </button>
+        <button
+          type="button"
+          className="cardbox-bubble-btn cardbox-bubble-h-chev"
+          onClick={onToggleHighlightMenu}
+          title="選擇螢光顏色"
+          aria-label="選擇螢光顏色"
+        >
+          ▾
+        </button>
+        {highlightMenuOpen && (
+          <div className="cardbox-bubble-highlight-menu">
+            {HIGHLIGHT_OPTIONS.map((color) => (
+              <button
+                key={color}
+                type="button"
+                className={`cardbox-bubble-swatch${currentHighlight === color ? ' is-active' : ''}`}
+                style={{ background: HIGHLIGHT_BG[color] }}
+                onClick={onApplyHighlight(color)}
+                title={color}
+                aria-label={`Highlight ${color}`}
+              >
+                A
+              </button>
+            ))}
+            <button
+              type="button"
+              className="cardbox-bubble-swatch is-clear"
+              onClick={onClearHighlight}
+              title="清除"
+              aria-label="Clear highlight"
+            >
+              ×
+            </button>
+          </div>
+        )}
+      </div>
     </div>,
     document.body
   )

@@ -40,21 +40,32 @@ export function FullscreenCard() {
   if (!card) return null
 
   return (
-    <div className="cardbox-fullscreen">
-      <div className="cardbox-fullscreen-topbar">
-        <button
-          type="button"
-          className="cardbox-fullscreen-close"
-          onClick={() => setId(null)}
-          title="關閉(Esc)"
-        >
-          ×
-        </button>
-      </div>
-      <div className="cardbox-fullscreen-body">
-        <Suspense fallback={<pre style={{ whiteSpace: 'pre-wrap' }}>{card.md}</pre>}>
-          <CardEditor card={card} />
-        </Suspense>
+    <div
+      className="cardbox-fullscreen-overlay"
+      onMouseDown={(e) => {
+        // 點背景關閉(像 Heptabase 卡片預覽);點到 panel 內部會被 stopPropagation
+        if (e.target === e.currentTarget) setId(null)
+      }}
+    >
+      <div
+        className="cardbox-fullscreen"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <div className="cardbox-fullscreen-topbar">
+          <button
+            type="button"
+            className="cardbox-fullscreen-close"
+            onClick={() => setId(null)}
+            title="關閉(Esc)"
+          >
+            ×
+          </button>
+        </div>
+        <div className="cardbox-fullscreen-body">
+          <Suspense fallback={<pre style={{ whiteSpace: 'pre-wrap' }}>{card.md}</pre>}>
+            <CardEditor card={card} />
+          </Suspense>
+        </div>
       </div>
     </div>
   )

@@ -1,40 +1,54 @@
-// claude CLI 橋接層 — 透過 Tauri plugin-shell spawn `claude -p <prompt>`,
-// 把 stdout 累積成完整回應。web 版下不可用,UI 端用 isAiAvailable() 判斷。
+// claude CLI 橋接層 — 透過 Tauri Channel 串流接收 claude stdout chunk,
+// Rust 端 (`ask_claude_stream`) 邊讀邊推,UI 可逐字顯示。
 //
-// 為什麼用 -p(print mode):非互動,直接吐回應後結束,適合一次性問答
-// 為什麼不串流:plugin-shell 的 stdout 是逐行 event,onChunk 可逐行回吐,
-// 但最後仍要靠 execute() 等待 exit code 才算完成
+// 為什麼自己 spawn:Windows 上 claude 是 .cmd 批次包,plugin-shell 直接呼叫
+// 含換行的 args 會踩 CVE-2024-27980 限制 → "batch file arguments are invalid"。
+// prompt 走 stdin、Rust 接 child.stdout 切 chunk → 完全避開 args 限制 + 拿到串流。
 
-import { Command } from '@tauri-apps/plugin-shell'
+import { Channel, invoke } from '@tauri-apps/api/core'
 
 export function isAiAvailable(): boolean {
   if (typeof window === 'undefined') return false
   return Boolean((window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__)
 }
 
-// claude 取得不到時的提示語(UI 共用)
 export const AI_UNAVAILABLE_HINT = 'AI 功能僅在 Tauri 桌面版提供(需要 claude CLI)'
+
+type AskEvent =
+  | { kind: 'chunk'; data: string }
+  | { kind: 'done'; exitCode: number | null }
+  | { kind: 'error'; message: string }
 
 export async function askClaude(
   prompt: string,
   onChunk?: (s: string) => void,
 ): Promise<string> {
-  if (!isAiAvailable()) {
-    throw new Error(AI_UNAVAILABLE_HINT)
-  }
-  // capabilities 限定 name='claude',cmd='claude',args 任意
-  const cmd = Command.create('claude', ['-p', prompt])
-  let acc = ''
-  if (onChunk) {
-    cmd.stdout.on('data', (line: string) => {
-      acc += line
-      onChunk(line)
-    })
-  }
-  const child = await cmd.execute()
-  if (child.code !== 0) {
-    throw new Error(child.stderr?.trim() || `claude 結束碼 ${child.code}`)
-  }
-  // 若有 onChunk,acc 已累積;沒有的話走 child.stdout
-  return (acc || child.stdout).trim()
+  if (!isAiAvailable()) throw new Error(AI_UNAVAILABLE_HINT)
+
+  const channel = new Channel<AskEvent>()
+  let buffer = ''
+
+  // Rust 推 chunk → 累積進 buffer + 即時回吐給 UI;結尾 done/error 由 promise 收尾
+  const finished = new Promise<string>((resolve, reject) => {
+    channel.onmessage = (event) => {
+      switch (event.kind) {
+        case 'chunk':
+          buffer += event.data
+          if (onChunk) onChunk(event.data)
+          break
+        case 'done':
+          resolve(buffer.trim())
+          break
+        case 'error':
+          reject(new Error(event.message))
+          break
+      }
+    }
+  })
+
+  // invoke 本身只負責啟動 spawn,完成靠 channel done/error 事件
+  // (注意:後端 spawn 失敗會直接 throw,不走 channel)
+  await invoke<void>('ask_claude_stream', { prompt, onEvent: channel })
+
+  return await finished
 }

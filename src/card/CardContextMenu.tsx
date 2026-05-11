@@ -10,9 +10,11 @@ import {
   exportSingleCardAsMarkdown,
 } from '../persistence/export'
 import { useCardContextMenu } from './cardContextMenuStore'
+import { useCardInfoStore } from './cardInfoStore'
 import { useUiStore } from '../store/uiStore'
-import { isAiAvailable, AI_UNAVAILABLE_HINT } from '../ai/claudeBridge'
-import { extractTags } from './tags'
+import { useSelectionStore } from '../store/selectionStore'
+import { askClaude, isAiAvailable, AI_UNAVAILABLE_HINT } from '../ai/claudeBridge'
+import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
 
 // 卡片配色 — 跟 SECTION_COLORS 同套,但「無色」放第一個讓使用者退回預設
 const CARD_COLORS = [
@@ -79,19 +81,16 @@ export function CardContextMenu() {
   const onColorClick = (c: string | null) => {
     useCardStore.getState().setMetadata(cardId, { color: c })
   }
-  const tags = extractTags(card.md)
-  const onRemoveTag = (tag: string) => {
-    // 把所有 `#tag` 出現的位置移除(連同前面的空白與後面的單一空白)
-    const re = new RegExp(`\\s?#${tag.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')}(?![\\p{Script=Han}A-Za-z0-9_-])`, 'gu')
-    const nextMd = card.md.replace(re, '')
-    useCardStore.getState().updateMd(cardId, nextMd)
-  }
-  // 卡片資訊
-  const wordCount = card.md.replace(/\s+/g, '').length // 中文/混合內容,字元數比「英文 word」更直覺
-  const charCount = card.md.length
-  const fmt = (ts: number) => new Date(ts).toISOString().slice(0, 10)
 
-  // Default size:回到 280×200(對齊既有 makeNewCard 預設)
+  // 卡片資訊:關掉右鍵選單,在原位置開資訊面板
+  const onOpenInfo = () => {
+    const ax = x
+    const ay = y
+    close()
+    useCardInfoStore.getState().open(cardId, ax, ay)
+  }
+
+  // Default size:回到 480×320(對齊 makeNewCard 預設,Heptabase 視覺)
   const onDefaultSize = () => {
     close()
     const p = useCardStore.getState().placements.get(cardId)
@@ -100,9 +99,9 @@ export function CardContextMenu() {
       kind: 'resizeCard',
       id: cardId,
       before: { x: p.x, y: p.y, width: p.width, height: p.height },
-      after: { x: p.x, y: p.y, width: 280, height: 200 },
+      after: { x: p.x, y: p.y, width: 480, height: 320 },
     })
-    useCardStore.getState().setPlacementBox(cardId, p.x, p.y, 280, 200)
+    useCardStore.getState().setPlacementBox(cardId, p.x, p.y, 480, 320)
   }
 
   // Fit to content:量測實際內容高度後縮到合適大小
@@ -137,6 +136,55 @@ export function CardContextMenu() {
     useUiStore.getState().setAskAiCardId(cardId)
   }
 
+  // 多選聚合動作:右鍵的卡也在 selection 內 + selection ≥2 才顯示
+  const selectedIds = useSelectionStore.getState().selectedIds
+  const isMultiSelect = selectedIds.size >= 2 && selectedIds.has(cardId)
+  const selCount = selectedIds.size
+
+  // 摘要選中卡(把 Toolbar 那段邏輯搬過來)
+  const onSummarizeSelection = async () => {
+    if (!isMultiSelect || !aiOk) return
+    close()
+    try {
+      const placements = useCardStore.getState().placements
+      const cardsMap = useCardStore.getState().cards
+      const ids = Array.from(selectedIds)
+      const sourceCards = ids
+        .map((id) => cardsMap.get(id))
+        .filter((c): c is NonNullable<typeof c> => !!c)
+      if (sourceCards.length < 2) return
+
+      // 算 selection bbox(只用 placement,新卡放在上方 80px)
+      let minX = Infinity, minY = Infinity, maxX = -Infinity
+      for (const id of ids) {
+        const p = placements.get(id)
+        if (!p) continue
+        if (p.x < minX) minX = p.x
+        if (p.y < minY) minY = p.y
+        if (p.x + p.width > maxX) maxX = p.x + p.width
+      }
+      const NEW_W = 320
+      const placeX = (minX + maxX) / 2 - NEW_W / 2
+      const placeY = minY - 80 - 220
+
+      const prompt = buildSummaryPrompt(sourceCards)
+      const reply = await askClaude(prompt)
+      spawnAiCard({
+        md: reply,
+        metadata: { aiSummaryOf: ids },
+        sourceCardIds: ids,
+        placement: { x: placeX, y: placeY, width: NEW_W, height: 220 },
+      })
+    } catch (err) {
+      console.error('[ai summary]', err)
+      window.alert(`摘要失敗:${err instanceof Error ? err.message : String(err)}`)
+    }
+  }
+
+  // 匯出選中卡為 PNG / PDF / .md
+  const onExportSelectionPng = () => safeFire(() => exportCardsAsPng(Array.from(selectedIds)))
+  const onExportSelectionPdf = () => safeFire(() => exportCardsAsPdf(Array.from(selectedIds)))
+
   const onDelete = () => {
     const firstLine = card.md.split('\n')[0]?.trim() || '(空白卡)'
     const preview = firstLine.length > 30 ? firstLine.slice(0, 30) + '…' : firstLine
@@ -170,6 +218,33 @@ export function CardContextMenu() {
       style={{ left: safeX, top: safeY }}
       onContextMenu={(e) => e.preventDefault()}
     >
+      {/* 多選聚合操作:選中 ≥2 張卡時優先顯示 */}
+      {isMultiSelect && (
+        <>
+          <div className="cardbox-context-menu-section-label">
+            選中 {selCount} 張卡
+          </div>
+          <button
+            type="button"
+            onClick={() => void onSummarizeSelection()}
+            disabled={!aiOk}
+            title={aiOk ? `用 Claude 摘要這 ${selCount} 張卡的共同主題` : AI_UNAVAILABLE_HINT}
+            data-ai-button="summarize"
+          >
+            <span className="icon">✨</span>
+            <span className="label">摘要 {selCount} 卡</span>
+          </button>
+          <button type="button" onClick={onExportSelectionPng}>
+            <span className="icon">🖼</span>
+            <span className="label">匯出選中為 PNG</span>
+          </button>
+          <button type="button" onClick={onExportSelectionPdf}>
+            <span className="icon">📄</span>
+            <span className="label">匯出選中為 PDF</span>
+          </button>
+          <div className="cardbox-context-menu-divider" />
+        </>
+      )}
       {/* 卡片色彩 */}
       <div className="cardbox-context-menu-section-label">卡片色彩</div>
       <div className="cardbox-context-menu-colors">
@@ -187,35 +262,11 @@ export function CardContextMenu() {
         ))}
       </div>
       <div className="cardbox-context-menu-divider" />
-      {/* 管理 Tag */}
-      <div className="cardbox-context-menu-section-label">標籤</div>
-      <div className="cardbox-context-menu-tags">
-        {tags.length === 0 ? (
-          <span className="cardbox-context-menu-tags-empty">(無 tag,在內文打 #xxx 自動加)</span>
-        ) : (
-          tags.map((t) => (
-            <span key={t} className="cardbox-context-menu-tag-pill">
-              <span>#{t}</span>
-              <button
-                type="button"
-                className="cardbox-context-menu-tag-remove"
-                onClick={() => onRemoveTag(t)}
-                title="移除這個 tag"
-              >
-                ×
-              </button>
-            </span>
-          ))
-        )}
-      </div>
-      <div className="cardbox-context-menu-divider" />
-      {/* 卡片資訊 */}
-      <div className="cardbox-context-menu-info">
-        <div><span className="k">建立</span><span className="v">{fmt(card.createdAt)}</span></div>
-        <div><span className="k">更新</span><span className="v">{fmt(card.updatedAt)}</span></div>
-        <div><span className="k">字元</span><span className="v">{charCount}</span></div>
-        <div><span className="k">字數</span><span className="v">{wordCount}</span></div>
-      </div>
+      {/* 卡片資訊 — 點開彈出資訊面板(包含標籤、日期、字數、Backlinks) */}
+      <button type="button" onClick={onOpenInfo}>
+        <span className="icon">📋</span>
+        <span className="label">卡片資訊</span>
+      </button>
       <div className="cardbox-context-menu-divider" />
       <button type="button" onClick={onDefaultSize}>
         <span className="icon">▭</span>

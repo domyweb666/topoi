@@ -8,9 +8,8 @@ import { pushHistory } from '../history/historyStore'
 // 縮太遠時 input 字會小到看不見,fixed 浮層永遠在 1x 縮放下顯示
 
 export const SECTION_COLORS = [
-  '#7c5cff', // 紫(預設)
+  '#1f8a5b', // 墨綠(預設)
   '#3aa6ff', // 藍
-  '#2ec27e', // 綠
   '#f5a623', // 橙
   '#e25563', // 紅
   '#5b5b6b', // 灰
@@ -161,8 +160,8 @@ export function SectionEditor({
             onClick={commit}
             style={{
               padding: '6px 10px',
-              border: '1px solid #7c5cff',
-              background: '#7c5cff',
+              border: '1px solid #1f8a5b',
+              background: '#1f8a5b',
               color: '#fff',
               borderRadius: 4,
               cursor: 'pointer',

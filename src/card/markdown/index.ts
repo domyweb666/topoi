@@ -9,6 +9,7 @@ import { LRU } from './cache'
 
 export type {
   CustomText,
+  HighlightColor,
   ParagraphElement,
   Heading1Element,
   Heading2Element,
@@ -20,10 +21,14 @@ export type {
   CardRefElement,
   BlockQuoteElement,
   CodeBlockElement,
+  ToggleElement,
+  ToggleSummaryElement,
   CardboxElement,
   CardboxRange,
   CardboxBlockType,
 } from './types'
+
+export { HIGHLIGHT_BG } from './highlightColors'
 
 export { computeNumberedIndex } from './numbered'
 export { parseTable } from './table'
@@ -33,11 +38,13 @@ export { extractWikilinkTargets } from './wikilinks'
 const cache = new LRU<string, CardboxElement[]>(50)
 
 export function mdToSlate(md: string): Descendant[] {
+  // 必須 clone — Slate 會就地 mutate 傳入的節點(normalize、Transforms),
+  // 共享參考會讓不同卡片或重新 mount 時拿到被改過的結構,空段落會越長越多
   const cached = cache.get(md)
-  if (cached) return cached
+  if (cached) return structuredClone(cached) as Descendant[]
   const nodes = parse(md)
   cache.set(md, nodes)
-  return nodes
+  return structuredClone(nodes) as Descendant[]
 }
 
 export function slateToMd(nodes: Descendant[]): string {

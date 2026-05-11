@@ -16,6 +16,14 @@ export function Minimap() {
   const camY = useCameraStore((s) => s.y)
   const camZoom = useCameraStore((s) => s.zoom)
 
+  // 預設隱藏:符合下列任一條件才顯示
+  //   1. 鏡頭縮放縮到 < 0.7(白板縮小,進入鳥瞰心智)
+  //   2. 世界範圍 > 視口的 1.5 倍(內容多到一個視口塞不下)
+  // 為什麼有兩條:單純看 bounds 在「卡片不多但縮很遠」時不會觸發,
+  // user 期待縮小白板就出 minimap,所以加上 zoom 判斷
+  const SHOW_RATIO = 1.5
+  const SHOW_ZOOM = 0.7
+
   // 世界邊界 — 含所有卡片 + margin。用 useMemo 只在 placements ref 變動時重算
   const bounds = useMemo(() => {
     if (placements.size === 0) {
@@ -77,13 +85,16 @@ export function Minimap() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, MM_W, MM_H)
 
-    // 卡片 dots
-    ctx.fillStyle = '#c8d0d8'
+    // 卡片用「白紙 + 淺灰細邊」風格(2026-05-11 多米要求 minimap 純粹是白紙感,不顯示文字)
+    ctx.fillStyle = '#ffffff'
+    ctx.strokeStyle = '#d0d4dc'
+    ctx.lineWidth = 1
     placements.forEach((p) => {
       const tl = w2m(p.x, p.y)
       const w = Math.max(1, p.width * transform.scale)
       const h = Math.max(1, p.height * transform.scale)
       ctx.fillRect(tl.x, tl.y, w, h)
+      if (w > 1.5 && h > 1.5) ctx.strokeRect(tl.x + 0.5, tl.y + 0.5, w - 1, h - 1)
     })
 
     // 視口框 — 世界座標下的視口邊界(用 window 大小近似)
@@ -95,9 +106,9 @@ export function Minimap() {
     const wMaxY = (vh - camY) / camZoom
     const tl = w2m(wMinX, wMinY)
     const br = w2m(wMaxX, wMaxY)
-    ctx.strokeStyle = '#7c5cff'
+    ctx.strokeStyle = '#1f8a5b'
     ctx.lineWidth = 1.5
-    ctx.fillStyle = 'rgba(124, 92, 255, 0.10)'
+    ctx.fillStyle = 'rgba(31, 138, 91, 0.10)'
     ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
   }, [placements, transform, camX, camY, camZoom])
@@ -131,6 +142,18 @@ export function Minimap() {
     e.currentTarget.releasePointerCapture(e.pointerId)
     dragRef.current = null
   }
+
+  // 顯示判斷:世界 bounds(扣掉 MARGIN 才是真正的卡片範圍)是否超過視口 ×1.5
+  // 沒卡片(預設 1000×1000 bounds — 已含 MARGIN)時 worldW/H 會是 1000,通常不會超門檻
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1280
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 720
+  const realWorldW = bounds.maxX - bounds.minX - MARGIN * 2
+  const realWorldH = bounds.maxY - bounds.minY - MARGIN * 2
+  const shouldShow =
+    camZoom < SHOW_ZOOM ||
+    realWorldW > vw * SHOW_RATIO ||
+    realWorldH > vh * SHOW_RATIO
+  if (!shouldShow) return null
 
   return (
     <canvas

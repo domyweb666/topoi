@@ -1,4 +1,4 @@
-import { Editor, Text, createEditor } from 'slate'
+import { Editor, Element as SlateElement, Node as SlateNode, Transforms, Text, createEditor } from 'slate'
 import type { Point } from 'slate'
 import { withReact } from 'slate-react'
 import { withHistory } from 'slate-history'
@@ -16,9 +16,59 @@ export type SlashCallbacks = {
 // 透過 ref 讓 plugin 內呼叫到最新 setter。
 export function createCardEditor(callbacksRef: { current: SlashCallbacks }) {
   const e = withMarkdownShortcuts(withHistory(withReact(createEditor())))
-  const { isVoid, isInline } = e
+  const { isVoid, isInline, normalizeNode } = e
   e.isVoid = (n) => (n.type === 'table' || n.type === 'card-ref' ? true : isVoid(n))
   e.isInline = (n) => (n.type === 'card-ref' ? true : isInline(n))
+  // Toggle 結構保護:
+  // 1. toggle 一定要至少 2 個 children(summary + 至少一個 body block)
+  // 2. toggle 第一個 child 必須是 toggle-summary;若不是,把 summary 補回去
+  // 3. toggle 內不准巢狀 toggle(降級為 paragraph)
+  // 4. toggle-summary 不能在頂層出現(包成 toggle 或降級 paragraph)
+  e.normalizeNode = (entry) => {
+    const [node, path] = entry
+    if (SlateElement.isElement(node) && node.type === 'toggle') {
+      // 結構修補:確保 children[0] 是 toggle-summary
+      const firstChild = node.children[0]
+      if (!firstChild || !SlateElement.isElement(firstChild) || firstChild.type !== 'toggle-summary') {
+        Transforms.insertNodes(
+          e,
+          { type: 'toggle-summary', children: [{ text: '' }] },
+          { at: [...path, 0] },
+        )
+        return
+      }
+      // 結構修補:body 至少要 1 個 block(toggle.children.length >= 2)
+      if (node.children.length < 2) {
+        Transforms.insertNodes(
+          e,
+          { type: 'paragraph', children: [{ text: '' }] },
+          { at: [...path, 1] },
+        )
+        return
+      }
+      // 巢狀防護:body 內若有 toggle,降級成 paragraph
+      for (let i = 1; i < node.children.length; i++) {
+        const c = node.children[i]
+        if (SlateElement.isElement(c) && c.type === 'toggle') {
+          Transforms.setNodes(e, { type: 'paragraph' }, { at: [...path, i] })
+          return
+        }
+      }
+    }
+    // toggle-summary 不應出現在頂層或非 toggle 內 → 改成 paragraph
+    if (
+      SlateElement.isElement(node) &&
+      node.type === 'toggle-summary' &&
+      path.length > 0
+    ) {
+      const parent = SlateNode.parent(e, path)
+      if (!SlateElement.isElement(parent) || parent.type !== 'toggle') {
+        Transforms.setNodes(e, { type: 'paragraph' }, { at: path })
+        return
+      }
+    }
+    normalizeNode(entry)
+  }
   const { insertText } = e
   e.insertText = (text) => {
     insertText(text)

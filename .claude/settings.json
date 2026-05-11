@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(rm -rf src/canvas/**)",
+      "Bash(rm -rf src/store/**)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean -fd*)"
+    ],
+    "ask": [
+      "Edit(src/canvas/**)",
+      "Edit(src/store/cardStore.ts)",
+      "Edit(src/card/ime.ts)",
+      "Edit(src/card/markdown/**)",
+      "Write(src/canvas/**)",
+      "Write(src/store/cardStore.ts)",
+      "Write(src/card/ime.ts)",
+      "Write(src/card/markdown/**)"
+    ],
+    "allow": [
+      "Bash(npm run lint)",
+      "Bash(npm run build)",
+      "Bash(npm run test:e2e*)",
+      "Bash(npm run dev)",
+      "Bash(git status)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": ".claude/hooks/check-file-size.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -70,18 +70,16 @@ test('B3:slash menu 選 Table 3×3,table 元素出現', async ({ page }) => {
   await page.screenshot({ path: path.join(SHOTS, 'b3-table.png') })
 })
 
-test('B4:打 "==xxx==" 變黃底 mark', async ({ page }) => {
+test('B4:打 "==xxx==" 變綠底 mark(預設色)', async ({ page }) => {
   await newCardEnter(page)
   await page.keyboard.type('==重點==')
   await page.waitForTimeout(120)
-  // <mark> 元素應在編輯器內
   const mark = page.locator('.cardbox-card-editor mark').first()
   await expect(mark).toBeVisible()
   await expect(mark).toContainText('重點')
-  // 確認背景色(JSDOM 不可靠,Playwright Chrome 會 compute style)
   const bg = await mark.evaluate((el) => getComputedStyle(el).backgroundColor)
-  // #fff59d ≈ rgb(255, 245, 157)
-  expect(bg).toMatch(/255,\s*245,\s*157/)
+  // 預設 highlight = green:#cbecdc ≈ rgb(203, 236, 220)
+  expect(bg).toMatch(/203,\s*236,\s*220/)
   await page.screenshot({ path: path.join(SHOTS, 'b4-highlight.png') })
 })
 

@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>Topoi — Brand System v2</title>
+<style>
+  :root {
+    --ink: #0d0d0d;
+    --ink-2: #2a2d33;
+    --paper: #fafaf8;
+    --paper-2: #f5f4f0;
+    --line: #e8e6df;
+    --muted: #6b7280;
+    --green: #1f8a5b;
+    --green-deep: #136a44;
+    --green-bg: rgba(31, 138, 91, 0.12);
+    --green-bg-strong: rgba(31, 138, 91, 0.18);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    line-height: 1.6;
+  }
+
+  .serif { font-family: 'Times New Roman', Georgia, serif; }
+
+  /* ===== HERO ===== */
+  .hero {
+    padding: 120px 60px 100px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hero-inner {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+  .hero-mark { margin-bottom: 32px; }
+  .hero-mark svg { color: var(--green); }
+  .hero-title {
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: 96px;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 1;
+    margin: 0 0 24px;
+    color: var(--ink);
+  }
+  .hero-tagline {
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: 22px;
+    font-style: italic;
+    color: var(--ink-2);
+    margin: 0 0 12px;
+    font-weight: 400;
+  }
+  .hero-meta {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* ===== SECTIONS ===== */
+  .section {
+    padding: 80px 60px;
+    border-bottom: 1px solid var(--line);
+  }
+  .section-inner { max-width: 880px; margin: 0 auto; }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .section-title {
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: 36px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    margin: 0 0 12px;
+  }
+  .section-intro {
+    font-size: 15px;
+    color: var(--ink-2);
+    max-width: 580px;
+    margin: 0 0 48px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  /* ===== LOGO BOX ===== */
+  .logo-box {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 48px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    min-height: 200px;
+  }
+  .logo-box.dark { background: var(--ink); color: white; }
+  .logo-box.green { background: var(--green); color: white; }
+  .logo-box.paper { background: var(--paper-2); }
+  .logo-box .caption {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .logo-box.dark .caption,
+  .logo-box.green .caption { color: rgba(255, 255, 255, 0.6); }
+
+  /* ===== COLOR ===== */
+  .color-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+  .color-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .color-swatch { height: 120px; }
+  .color-meta { padding: 12px 14px; }
+  .color-name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .color-hex {
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .color-role {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    line-height: 1.4;
+  }
+
+  /* ===== TYPE ===== */
+  .type-spec {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 32px;
+    margin-bottom: 16px;
+  }
+  .type-sample {
+    color: var(--ink);
+    margin: 0 0 16px;
+    line-height: 1.2;
+  }
+  .type-meta {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'SF Mono', Menlo, monospace;
+    letter-spacing: 0;
+  }
+
+  /* ===== APPLICATION ===== */
+  .app-mockup {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0;
+    overflow: hidden;
+  }
+  .browser-bar {
+    background: var(--paper-2);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .browser-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #d4d0c5;
+  }
+  .browser-url {
+    margin-left: 12px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'SF Mono', Menlo, monospace;
+  }
+  .web-content { padding: 24px 32px; }
+  .web-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 32px;
+  }
+  .web-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .web-nav-name {
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: 18px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .web-nav-right {
+    display: flex;
+    gap: 20px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .web-hero {
+    padding: 32px 0 48px;
+    text-align: center;
+  }
+  .web-hero h1 {
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: 38px;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+    margin: 0 0 12px;
+  }
+  .web-hero .sub {
+    font-style: italic;
+    color: var(--muted);
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: 14px;
+  }
+  .web-cta {
+    display: inline-block;
+    margin-top: 24px;
+    background: var(--green);
+    color: white;
+    padding: 8px 20px;
+    border-radius: 4px;
+    font-size: 12px;
+    text-decoration: none;
+  }
+
+  /* ===== APP MOCKUP ===== */
+  .app-toolbar {
+    background: var(--paper-2);
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .app-toolbar-mark {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .app-canvas {
+    background: var(--paper);
+    padding: 24px;
+    min-height: 280px;
+    position: relative;
+  }
+  .canvas-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    position: absolute;
+    width: 160px;
+  }
+  .canvas-card.selected {
+    outline: 2px dashed var(--green);
+    outline-offset: 2px;
+  }
+  .canvas-card .h1 {
+    font-family: 'Times New Roman', Georgia, serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 6px;
+  }
+  .canvas-card .p {
+    font-size: 11px;
+    color: var(--ink-2);
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  /* ===== USAGE RULES ===== */
+  .rule {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 24px;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rule:last-child { border-bottom: none; }
+  .rule-status {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .rule-status.do { color: var(--green-deep); }
+  .rule-status.dont { color: #b91c1c; }
+  .rule-text {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+
+  /* ===== FOOTER ===== */
+  .footer {
+    padding: 60px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  @media (max-width: 720px) {
+    .hero { padding: 60px 24px; }
+    .hero-title { font-size: 56px; }
+    .section { padding: 48px 24px; }
+    .grid-2, .grid-4, .color-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-mark">
+        <svg viewBox="0 0 64 64" width="80" height="80">
+          <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="1" />
+          <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="1" />
+          <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="1" />
+          <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="1" />
+          <circle cx="16" cy="20" r="3" fill="currentColor" />
+          <circle cx="44" cy="16" r="4.5" fill="currentColor" />
+          <circle cx="48" cy="44" r="2.5" fill="currentColor" />
+          <circle cx="32" cy="48" r="3.5" fill="currentColor" />
+        </svg>
+      </div>
+      <h1 class="hero-title">Topoi</h1>
+      <p class="hero-tagline">Places where ideas argue.</p>
+      <p class="hero-meta">— Brand system, v0.2 / 墨綠色版</p>
+    </div>
+  </section>
+
+  <!-- 1 / IDENTITY -->
+  <section class="section">
+    <div class="section-inner">
+      <div class="section-label">01 / Identity</div>
+      <h2 class="section-title">名稱、發音、語源</h2>
+      <p class="section-intro">
+        典故對品牌來說不是 nice-to-have,是 moat。
+      </p>
+      <div style="background: white; border: 1px solid var(--line); border-radius: 8px; padding: 32px;">
+        <div style="font-family: 'Times New Roman', Georgia, serif; font-size: 64px; line-height: 1; margin-bottom: 16px;">
+          Topoi <span style="color: var(--muted); font-size: 28px; font-style: italic;">/ˈtoʊ.pɔɪ/</span>
+        </div>
+        <div style="font-size: 14px; color: var(--ink-2); line-height: 1.8;">
+          複數型態。單數為 <span class="serif" style="font-style: italic;">topos</span>(τόπος)。<br>
+          源自古希臘修辭學與哲學,意指「論證之地」、「思想的拓撲位置」。<br>
+          亞里斯多德在《修辭學》中提出:寫作者的工作,是收集 topoi,然後從中辯論。
+        </div>
+        <hr style="border: none; border-top: 1px solid var(--line); margin: 24px 0;">
+        <table style="width: 100%; font-size: 13px;">
+          <tr><td style="padding: 8px 0; color: var(--muted); width: 140px;">發音(英)</td><td>TOH-poy</td></tr>
+          <tr><td style="padding: 8px 0; color: var(--muted);">寫法</td><td><strong>Topoi</strong>(首字大寫,其餘小寫)</td></tr>
+          <tr><td style="padding: 8px 0; color: var(--muted);">不可寫成</td><td>TOPOI / topoi / TopoI</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 / LOGO -->
+  <section class="section">
+    <div class="section-inner">
+      <div class="section-label">02 / Logo</div>
+      <h2 class="section-title">Mark — 4 個 topoi 構成的拓撲</h2>
+      <p class="section-intro">
+        4 個大小不同的點 = importance 系統的視覺化。新增<strong>墨綠變體</strong>作為品牌色版本。
+      </p>
+
+      <div class="grid-2">
+        <!-- 墨綠版主版 -->
+        <div class="logo-box green">
+          <svg viewBox="0 0 64 64" width="100" height="100" style="color: white;">
+            <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="1" />
+            <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="1" />
+            <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="1" />
+            <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="1" />
+            <circle cx="16" cy="20" r="3" fill="currentColor" />
+            <circle cx="44" cy="16" r="4.5" fill="currentColor" />
+            <circle cx="48" cy="44" r="2.5" fill="currentColor" />
+            <circle cx="32" cy="48" r="3.5" fill="currentColor" />
+          </svg>
+          <div class="caption">PRIMARY · GREEN BG</div>
+        </div>
+
+        <div class="logo-box">
+          <svg viewBox="0 0 64 64" width="100" height="100" style="color: var(--green);">
+            <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="1" />
+            <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="1" />
+            <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="1" />
+            <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="1" />
+            <circle cx="16" cy="20" r="3" fill="currentColor" />
+            <circle cx="44" cy="16" r="4.5" fill="currentColor" />
+            <circle cx="48" cy="44" r="2.5" fill="currentColor" />
+            <circle cx="32" cy="48" r="3.5" fill="currentColor" />
+          </svg>
+          <div class="caption">GREEN MARK · LIGHT BG</div>
+        </div>
+
+        <div class="logo-box">
+          <svg viewBox="0 0 64 64" width="100" height="100" style="color: var(--ink);">
+            <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="1" />
+            <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="1" />
+            <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="1" />
+            <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="1" />
+            <circle cx="16" cy="20" r="3" fill="currentColor" />
+            <circle cx="44" cy="16" r="4.5" fill="currentColor" />
+            <circle cx="48" cy="44" r="2.5" fill="currentColor" />
+            <circle cx="32" cy="48" r="3.5" fill="currentColor" />
+          </svg>
+          <div class="caption">MONO BLACK · 文件用</div>
+        </div>
+
+        <div class="logo-box dark">
+          <svg viewBox="0 0 64 64" width="100" height="100" style="color: white;">
+            <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="1" />
+            <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="1" />
+            <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="1" />
+            <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="1" />
+            <circle cx="16" cy="20" r="3" fill="currentColor" />
+            <circle cx="44" cy="16" r="4.5" fill="currentColor" />
+            <circle cx="48" cy="44" r="2.5" fill="currentColor" />
+            <circle cx="32" cy="48" r="3.5" fill="currentColor" />
+          </svg>
+          <div class="caption">MONO WHITE · 深底用</div>
+        </div>
+
+        <!-- Lockup -->
+        <div class="logo-box paper" style="grid-column: span 2;">
+          <svg viewBox="0 0 320 80" width="320" height="80" style="color: var(--green);">
+            <g transform="translate(8 8)">
+              <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="1.2" />
+              <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="1.2" />
+              <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="1.2" />
+              <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="1.2" />
+              <circle cx="16" cy="20" r="3" fill="currentColor" />
+              <circle cx="44" cy="16" r="4.5" fill="currentColor" />
+              <circle cx="48" cy="44" r="2.5" fill="currentColor" />
+              <circle cx="32" cy="48" r="3.5" fill="currentColor" />
+            </g>
+            <text x="92" y="52" font-family="'Times New Roman', Georgia, serif"
+                  font-size="42" font-weight="400" fill="var(--ink)"
+                  letter-spacing="-0.4">Topoi</text>
+          </svg>
+          <div class="caption">FULL LOCKUP — 綠色 mark + 墨黑字</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 / COLORS -->
+  <section class="section">
+    <div class="section-inner">
+      <div class="section-label">03 / Colors</div>
+      <h2 class="section-title">配色系統 — 墨綠版</h2>
+      <p class="section-intro">
+        墨綠 (#1F8A5B) 是品牌主色。墨黑 + 米白是骨架,綠色用於品牌、強調、與 importance 提示。
+      </p>
+
+      <div class="color-row">
+        <div class="color-card">
+          <div class="color-swatch" style="background: #1f8a5b;"></div>
+          <div class="color-meta">
+            <div class="color-name">Brand Green</div>
+            <div class="color-hex">#1F8A5B</div>
+            <div class="color-role">Logo 主色 / CTA / 連結 / 選中</div>
+          </div>
+        </div>
+        <div class="color-card">
+          <div class="color-swatch" style="background: #136a44;"></div>
+          <div class="color-meta">
+            <div class="color-name">Green Deep</div>
+            <div class="color-hex">#136A44</div>
+            <div class="color-role">綠色深一階 hover / chip 文字</div>
+          </div>
+        </div>
+        <div class="color-card">
+          <div class="color-swatch" style="background: #0d0d0d;"></div>
+          <div class="color-meta">
+            <div class="color-name">Ink</div>
+            <div class="color-hex">#0D0D0D</div>
+            <div class="color-role">主標題、wordmark、按鈕底</div>
+          </div>
+        </div>
+        <div class="color-card">
+          <div class="color-swatch" style="background: #fafaf8; border-bottom: 1px solid var(--line);"></div>
+          <div class="color-meta">
+            <div class="color-name">Paper</div>
+            <div class="color-hex">#FAFAF8</div>
+            <div class="color-role">頁面底色(微暖白)</div>
+          </div>
+        </div>
+        <div class="color-card">
+          <div class="color-swatch" style="background: #f5f4f0; border-bottom: 1px solid var(--line);"></div>
+          <div class="color-meta">
+            <div class="color-name">Paper-2</div>
+            <div class="color-hex">#F5F4F0</div>
+            <div class="color-role">次層底(toolbar / 區塊)</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 32px; padding: 20px 24px; background: white; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; color: var(--muted); line-height: 1.7;">
+        <strong style="color: var(--ink);">墨綠的色彩語意:</strong>
+        牛津劍橋學院綠、Penguin Classics 封面綠、老圖書館皮革綠。學術、知識、典籍、權威。
+        相對於 Heptabase 的紫(科技/SaaS)、Notion 的黑白(中性/工具)、Roam 的藍(企業/系統),Topoi 的綠在這個品類裡<strong style="color: var(--green-deep);">沒人佔走</strong>。
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 / TYPOGRAPHY -->
+  <section class="section">
+    <div class="section-inner">
+      <div class="section-label">04 / Typography</div>
+      <h2 class="section-title">字體系統</h2>
+      <p class="section-intro">
+        襯線體做品牌主體(Times New Roman → 之後可換 ET Book / Source Serif),無襯線做介面。
+      </p>
+
+      <div class="type-spec">
+        <h1 class="type-sample serif" style="font-size: 72px; font-weight: 400; letter-spacing: -0.025em;">Topoi</h1>
+        <div class="type-meta">BRAND DISPLAY · Times New Roman · 400</div>
+      </div>
+
+      <div class="type-spec">
+        <h2 class="type-sample serif" style="font-size: 36px; font-weight: 400; letter-spacing: -0.01em;">Places where ideas argue.</h2>
+        <div class="type-meta">BRAND TAGLINE · Times New Roman · 400 italic</div>
+      </div>
+
+      <div class="type-spec">
+        <h3 class="type-sample" style="font-size: 24px; font-weight: 600; letter-spacing: -0.01em;">UI Heading — Inter 600</h3>
+        <div class="type-meta">UI · Inter / Noto Sans TC · 600</div>
+      </div>
+
+      <div class="type-spec">
+        <p class="type-sample" style="font-size: 15px; font-weight: 400; line-height: 1.7;">內文用 Inter / Noto Sans TC,15px / 行高 1.7。中文混排時 Noto Sans TC 自動接手。</p>
+        <div class="type-meta">UI BODY · 15/1.7</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 / APPLICATIONS -->
+  <section class="section">
+    <div class="section-inner">
+      <div class="section-label">05 / Applications</div>
+      <h2 class="section-title">應用場景</h2>
+      <p class="section-intro">Logo 在實際情境中的樣子。</p>
+
+      <!-- 官網 -->
+      <div class="app-mockup" style="margin-bottom: 24px;">
+        <div class="browser-bar">
+          <div class="browser-dot"></div>
+          <div class="browser-dot"></div>
+          <div class="browser-dot"></div>
+          <div class="browser-url">topoi.app</div>
+        </div>
+        <div class="web-content">
+          <div class="web-nav">
+            <div class="web-nav-left">
+              <svg viewBox="0 0 64 64" width="22" height="22" style="color: var(--green);">
+                <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="2.5" />
+                <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="2.5" />
+                <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="2.5" />
+                <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="2.5" />
+                <circle cx="16" cy="20" r="4" fill="currentColor" />
+                <circle cx="44" cy="16" r="6" fill="currentColor" />
+                <circle cx="48" cy="44" r="3.5" fill="currentColor" />
+                <circle cx="32" cy="48" r="4.5" fill="currentColor" />
+              </svg>
+              <span class="web-nav-name">Topoi</span>
+            </div>
+            <div class="web-nav-right">
+              <span>Manual</span>
+              <span>Writers</span>
+              <span>Pricing</span>
+              <span style="color: var(--green-deep);">Get the App</span>
+            </div>
+          </div>
+          <div class="web-hero">
+            <h1>A place for the things you've thought.</h1>
+            <p class="sub">For writers who think before they write.</p>
+            <a href="#" class="web-cta">Download for Mac</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- App icons -->
+      <div class="grid-4" style="margin-bottom: 24px;">
+        <div class="logo-box" style="padding: 24px; min-height: 0;">
+          <div style="width: 96px; height: 96px; background: var(--green); border-radius: 22px; display: flex; align-items: center; justify-content: center;">
+            <svg viewBox="0 0 64 64" width="56" height="56" style="color: white;">
+              <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="1.5" />
+              <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="1.5" />
+              <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="1.5" />
+              <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="1.5" />
+              <circle cx="16" cy="20" r="3.5" fill="currentColor" />
+              <circle cx="44" cy="16" r="5" fill="currentColor" />
+              <circle cx="48" cy="44" r="3" fill="currentColor" />
+              <circle cx="32" cy="48" r="4" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="caption">macOS · GREEN(主)</div>
+        </div>
+
+        <div class="logo-box" style="padding: 24px; min-height: 0;">
+          <div style="width: 96px; height: 96px; background: var(--ink); border-radius: 22px; display: flex; align-items: center; justify-content: center;">
+            <svg viewBox="0 0 64 64" width="56" height="56" style="color: white;">
+              <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="1.5" />
+              <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="1.5" />
+              <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="1.5" />
+              <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="1.5" />
+              <circle cx="16" cy="20" r="3.5" fill="currentColor" />
+              <circle cx="44" cy="16" r="5" fill="currentColor" />
+              <circle cx="48" cy="44" r="3" fill="currentColor" />
+              <circle cx="32" cy="48" r="4" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="caption">macOS · DARK(備)</div>
+        </div>
+
+        <div class="logo-box" style="padding: 24px; min-height: 0;">
+          <div style="width: 96px; height: 96px; background: var(--paper); border: 1px solid var(--line); border-radius: 22px; display: flex; align-items: center; justify-content: center;">
+            <svg viewBox="0 0 64 64" width="56" height="56" style="color: var(--green);">
+              <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="1.5" />
+              <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="1.5" />
+              <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="1.5" />
+              <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="1.5" />
+              <circle cx="16" cy="20" r="3.5" fill="currentColor" />
+              <circle cx="44" cy="16" r="5" fill="currentColor" />
+              <circle cx="48" cy="44" r="3" fill="currentColor" />
+              <circle cx="32" cy="48" r="4" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="caption">macOS · LIGHT</div>
+        </div>
+
+        <div class="logo-box" style="padding: 24px; min-height: 0;">
+          <div style="width: 96px; height: 96px; background: var(--green); border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <svg viewBox="0 0 64 64" width="56" height="56" style="color: white;">
+              <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="1.5" />
+              <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="1.5" />
+              <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="1.5" />
+              <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="1.5" />
+              <circle cx="16" cy="20" r="3.5" fill="currentColor" />
+              <circle cx="44" cy="16" r="5" fill="currentColor" />
+              <circle cx="48" cy="44" r="3" fill="currentColor" />
+              <circle cx="32" cy="48" r="4" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="caption">SOCIAL · CIRCLE</div>
+        </div>
+      </div>
+
+      <!-- 軟體內 toolbar -->
+      <div class="app-mockup">
+        <div class="app-toolbar">
+          <div class="app-toolbar-mark">
+            <svg viewBox="0 0 64 64" width="18" height="18" style="color: var(--green);">
+              <line x1="16" y1="20" x2="44" y2="16" stroke="currentColor" stroke-width="3" />
+              <line x1="44" y1="16" x2="48" y2="44" stroke="currentColor" stroke-width="3" />
+              <line x1="16" y1="20" x2="32" y2="48" stroke="currentColor" stroke-width="3" />
+              <line x1="48" y1="44" x2="32" y2="48" stroke="currentColor" stroke-width="3" />
+              <circle cx="16" cy="20" r="5" fill="currentColor" />
+              <circle cx="44" cy="16" r="7" fill="currentColor" />
+              <circle cx="48" cy="44" r="4.5" fill="currentColor" />
+              <circle cx="32" cy="48" r="5.5" fill="currentColor" />
+            </svg>
+            <span style="font-family: 'Times New Roman', Georgia, serif; font-size: 13px; font-weight: 400;">Topoi</span>
+          </div>
+          <span style="font-size: 11px; color: var(--muted); margin-left: 16px;">— My Workspace</span>
+        </div>
+        <div class="app-canvas">
+          <div class="canvas-card selected" style="left: 24px; top: 24px;">
+            <div class="h1">知勝</div>
+            <div class="p">勝可知而不可為,要先勝後戰…</div>
+            <div style="margin-top: 6px;">
+              <span style="display: inline-block; padding: 1px 6px; background: var(--green-bg); color: var(--green-deep); border-radius: 3px; font-size: 10px;">[[守成]]</span>
+            </div>
+          </div>
+          <div class="canvas-card" style="left: 220px; top: 60px;">
+            <div class="h1">守成</div>
+            <div class="p">已知道要做什麼了,不適合摸索…</div>
+          </div>
+          <div class="canvas-card" style="left: 416px; top: 24px;">
+            <div class="h1">創業</div>
+            <div class="p">邊做邊改,目標所死就沒空間…</div>
+          </div>
+          <svg style="position: absolute; left: 174px; top: 80px; width: 64px; height: 28px; pointer-events: none;">
+            <line x1="0" y1="14" x2="56" y2="14" stroke="#d1d5db" stroke-width="1" />
+            <polyline points="50,10 56,14 50,18" fill="none" stroke="#d1d5db" stroke-width="1" />
+          </svg>
+          <svg style="position: absolute; left: 372px; top: 50px; width: 64px; height: 28px; pointer-events: none;">
+            <line x1="0" y1="14" x2="56" y2="14" stroke="#d1d5db" stroke-width="1" />
+            <polyline points="50,10 56,14 50,18" fill="none" stroke="#d1d5db" stroke-width="1" />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 / RULES -->
+  <section class="section">
+    <div class="section-inner">
+      <div class="section-label">06 / Rules</div>
+      <h2 class="section-title">使用守則</h2>
+      <p class="section-intro">守則的目的不是限制,是保護資產的辨識度。</p>
+
+      <div style="background: white; border: 1px solid var(--line); border-radius: 8px; padding: 8px 32px;">
+        <div class="rule">
+          <div class="rule-status do">DO</div>
+          <div class="rule-text"><strong>Topoi</strong> 統一首字大寫。</div>
+        </div>
+        <div class="rule">
+          <div class="rule-status do">DO</div>
+          <div class="rule-text">主視覺場景優先使用<strong>墨綠 (#1F8A5B)</strong> mark。文件 / 簡報內可用墨黑 mark 替代。</div>
+        </div>
+        <div class="rule">
+          <div class="rule-status do">DO</div>
+          <div class="rule-text">CTA 按鈕、連結、選中狀態統一使用<strong>墨綠</strong>。</div>
+        </div>
+        <div class="rule">
+          <div class="rule-status do">DO</div>
+          <div class="rule-text">小於 24px 一律使用 small variant(線粗 / 點大)。</div>
+        </div>
+        <div class="rule">
+          <div class="rule-status dont">DON'T</div>
+          <div class="rule-text">不要把 mark 旋轉。4 個點的位置是固定的拓撲。</div>
+        </div>
+        <div class="rule">
+          <div class="rule-status dont">DON'T</div>
+          <div class="rule-text">不要把 4 個點改成同一大小。「點有重量」是品牌核心。</div>
+        </div>
+        <div class="rule">
+          <div class="rule-status dont">DON'T</div>
+          <div class="rule-text">不要把墨綠調得更亮、更鮮、更螢光。<strong>#1F8A5B 是書本封面,不是行銷海報。</strong></div>
+        </div>
+        <div class="rule">
+          <div class="rule-status dont">DON'T</div>
+          <div class="rule-text">不要在 wordmark 用無襯線體。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    Topoi · Brand system v0.2 · #1F8A5B · Built by 多米
+  </div>
+
+</body>
+</html>

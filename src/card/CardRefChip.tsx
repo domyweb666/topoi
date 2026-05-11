@@ -26,7 +26,7 @@ export function CardRefChip({ targetId }: { targetId: string }) {
   const label = useMemo(() => previewLabel(md), [md])
 
   const onClick = (e: React.MouseEvent<HTMLSpanElement>) => {
-    // stopPropagation 避免冒泡進 Slate 的 selection 變更或 DraggableBlock
+    // stopPropagation 避免冒泡進 Slate 的 selection 變更或外層 pointer handler
     e.stopPropagation()
     e.preventDefault()
     if (!placement) return

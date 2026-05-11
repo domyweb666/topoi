@@ -6,12 +6,18 @@ import type { HistoryEditor } from 'slate-history'
 // 階段 5 起 inline marks(bold/italic/code)是 Slate mark 不是文字
 // 編輯時看不到 ** / * / ` 標記符,跟預覽渲染 0 誤差
 
+// highlight 可選 5 種底色,預設 green。
+// markdown 表現:預設 `==xxx==`;非預設用 `==[c]xxx==`,c ∈ {y,b,p,o}
+// (g 是預設不必標)
+export type HighlightColor = 'green' | 'yellow' | 'blue' | 'pink' | 'orange'
+
 export type CustomText = {
   text: string
   bold?: boolean
   italic?: boolean
   code?: boolean
   highlight?: boolean
+  highlightColor?: HighlightColor
   // 階段 6:浮動工具列加上的 marks。strikethrough 走 GFM `~~xxx~~`,
   // underline 不在 Markdown 標準內,只在編輯期保留(序列化會丟失)
   strikethrough?: boolean
@@ -63,6 +69,20 @@ export type TableElement = {
 }
 export type CodeBlockElement = { type: 'code-block'; children: CustomText[] }
 
+// toggle-summary:toggle 的標題行,inline children(可含 bold/italic/card-ref 等)
+// 抽成獨立 element 是因為 Slate 限制:同一個 element 的 children 必須全 inline 或全 block
+export type ToggleSummaryElement = {
+  type: 'toggle-summary'
+  children: InlineChild[]
+}
+// toggle:折疊容器。第一個 child 必為 toggle-summary,後續為任意 block(不准巢狀 toggle)
+// collapsed 狀態存進 markdown(<details open> vs <details>),不存進 metadata
+export type ToggleElement = {
+  type: 'toggle'
+  collapsed?: boolean
+  children: [ToggleSummaryElement, ...CardboxElement[]]
+}
+
 export type CardboxElement =
   | ParagraphElement
   | Heading1Element
@@ -75,12 +95,15 @@ export type CardboxElement =
   | CardRefElement
   | BlockQuoteElement
   | CodeBlockElement
+  | ToggleElement
+  | ToggleSummaryElement
 
 export type CardboxRange = BaseRange & {
   bold?: boolean
   italic?: boolean
   code?: boolean
   highlight?: boolean
+  highlightColor?: HighlightColor
   strikethrough?: boolean
   underline?: boolean
 }

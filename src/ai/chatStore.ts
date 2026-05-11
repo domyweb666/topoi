@@ -9,6 +9,8 @@ import { create } from 'zustand'
 export type ChatScope =
   | { kind: 'global' }
   | { kind: 'card'; cardId: string }
+  // 多選對話:cardIds 排序後 join 起來當「身份」,同一組多選 = 同一個 conversation
+  | { kind: 'multi'; cardIds: string[] }
 
 export type ChatMessage = {
   id: string

@@ -1,40 +1,42 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
+import type { DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import type { Card, CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
-import { useSelectionStore } from '../store/selectionStore'
 import { useUiStore } from '../store/uiStore'
 import { queryBounds } from '../store/spatialIndex'
 import { CardView } from '../card/CardView'
 import { SectionRenderer } from '../section/SectionRenderer'
 import { SnapGuides } from './SnapGuides'
 import { LinkRenderer } from '../link/LinkRenderer'
-import { useLinkStore } from '../link/linkStore'
-import type { Link } from '../link/linkStore'
 import { pushHistory } from '../history/historyStore'
-import { useLinkDraft } from '../link/linkDraft'
-import { useLinkSelection } from '../link/linkSelection'
 import { CanvasLayer } from './CanvasLayer'
 import { getVisibleBounds, screenToWorld } from './Viewport'
 import { useGestures } from './useGestures'
-
-// LOD 閾值:卡片螢幕寬 < 此值改走 Canvas 2D。見 DECISIONS.md 2026-05-09
-const LOD_DOM_THRESHOLD_PX = 60
+import { useCanvasContextMenu } from './canvasContextMenuStore'
+import { useSectionStore } from '../section/sectionStore'
+import { useSectionContextMenu } from '../section/sectionContextMenuStore'
+import { LIBRARY_DRAG_MIME } from '../library/dragToCanvas'
+import { useCanvasKeyboard } from './useCanvasKeyboard'
+import { useLinkDraftGlobal } from './useLinkDraftGlobal'
+import { useBoxSelect } from './useBoxSelect'
+import { useFoveaIds } from './useFoveaIds'
 
 // 右側 sidebar 寬度,開啟時要從可見邊界扣掉這麼多 px
 // 為什麼在這裡 hardcode 而不從 RightSidebar export:避免 InfiniteCanvas → app/ 的反向依賴
 const SIDEBAR_WIDTH = 320
 
-const NEW_CARD_WIDTH = 240
-const NEW_CARD_HEIGHT = 140
+// 預設新卡尺寸:對齊 Heptabase 視覺寬度(2026-05-10 多米敲定)
+// 之前 240×140 太窄,中文一行只塞 ~12 字;Heptabase ~28 字 → 寬度抓 480
+const NEW_CARD_WIDTH = 480
+const NEW_CARD_HEIGHT = 320
 
 function makeNewCard(worldX: number, worldY: number): { card: Card; placement: CardPlacement } {
   const id = crypto.randomUUID()
   const now = Date.now()
   return {
-    card: { id, md: '', metadata: {}, createdAt: now, updatedAt: now },
+    card: { id, md: '# ', metadata: {}, createdAt: now, updatedAt: now },
     // 卡片中心對齊雙擊位置
     placement: {
       cardId: id,
@@ -62,6 +64,31 @@ export function InfiniteCanvas() {
   }, [])
 
   const isPanning = useGestures(container)
+  useCanvasKeyboard()
+  useLinkDraftGlobal(container)
+  const { boxRect, onPointerDownEmpty, onContainerPointerMove, onContainerPointerUp } =
+    useBoxSelect()
+
+  // 清晰度策略:
+  //   1. zoom ~= 1 時:跳過 scale,只 translate 並把 cam.x/y round 到整數像素
+  //      → 卡片螢幕座標落在整數像素 → 文字絕對銳利(編輯狀態最常用)
+  //   2. animating(任何 zoom 平移/縮放中)→ willChange: transform 開 GPU layer 保流暢
+  //      閒置 200ms → 拿掉 willChange,瀏覽器重新光柵化 → 銳利
+  //   修正(2026-05-11):之前 zoom=1 時永遠關 willChange,平移會 CPU repaint = lag。
+  //   現在 zoom=1 也在 animating 期間開 GPU layer,只是靜止時拿掉,不影響銳利度。
+  const ZOOM_EPSILON = 0.001
+  const isUnitZoom = Math.abs(cam.zoom - 1) < ZOOM_EPSILON
+  const [animating, setAnimating] = useState(false)
+  useEffect(() => {
+    setAnimating(true)
+    const t = window.setTimeout(() => setAnimating(false), 200)
+    return () => window.clearTimeout(t)
+  }, [cam.x, cam.y, cam.zoom])
+
+  const worldTransform = isUnitZoom
+    ? `translate(${Math.round(cam.x)}px, ${Math.round(cam.y)}px)`
+    : `translate(${cam.x}px, ${cam.y}px) scale(${cam.zoom})`
+  const worldWillChange = animating ? 'transform' : 'auto'
 
   // 監聽 container 尺寸變化
   useEffect(() => {
@@ -74,99 +101,38 @@ export function InfiniteCanvas() {
     return () => ro.disconnect()
   }, [container])
 
-  // Esc:退出編輯 / 取消拖線 / 取消 link 選中 / 取消多選
-  // Del/Backspace:多選優先刪卡(批次 confirm),否則刪 link
-  // 編輯中不接管,讓 Slate 自己處理刪字
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        useEditingStore.getState().setEditing(null)
-        useLinkDraft.getState().end()
-        useLinkSelection.getState().select(null)
-        useSelectionStore.getState().clear()
-        return
+  // 右鍵空白 = 開啟 Canvas context menu(新卡片 / Section / etc.)
+  const onContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const t = e.target as HTMLElement | null
+    // 卡片 / link / section 自己有 onContextMenu,不在這裡攔
+    if (
+      t?.closest('[data-card]') ||
+      t?.closest('[data-link]') ||
+      t?.closest('[data-section]') ||
+      t?.closest('[data-section-label]')
+    )
+      return
+    e.preventDefault()
+    const rect = e.currentTarget.getBoundingClientRect()
+    const sx = e.clientX - rect.left
+    const sy = e.clientY - rect.top
+    const w = screenToWorld(sx, sy, cam)
+    // 點落在某個 section 範圍內 → 開 SectionContextMenu(空白 body 因 pointerEvents:none
+    // 事件會穿到這裡;要在這層做幾何 hit-test 才能切換成 section 行為)
+    const sections = useSectionStore.getState().sections
+    let hitId: string | null = null
+    sections.forEach((s) => {
+      if (hitId) return
+      if (w.x >= s.x && w.x <= s.x + s.width && w.y >= s.y && w.y <= s.y + s.height) {
+        hitId = s.id
       }
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (useEditingStore.getState().editingCardId !== null) return
-        const selIds = useSelectionStore.getState().selectedIds
-        if (selIds.size > 0) {
-          e.preventDefault()
-          if (window.confirm(`刪除 ${selIds.size} 張卡片?`)) {
-            const ids = Array.from(selIds)
-            for (const id of ids) {
-              const card = useCardStore.getState().cards.get(id)
-              const placement = useCardStore.getState().placements.get(id)
-              const affectedLinks: Link[] = []
-              useLinkStore.getState().links.forEach((l) => {
-                if (l.fromId === id || l.toId === id) affectedLinks.push(l)
-              })
-              useLinkStore.getState().removeLinksForCard(id)
-              useCardStore.getState().removeCard(id)
-              if (card && placement) {
-                pushHistory({ kind: 'removeCard', card, placement, affectedLinks })
-              }
-            }
-            useSelectionStore.getState().clear()
-          }
-          return
-        }
-        const linkSel = useLinkSelection.getState().selectedLinkId
-        if (linkSel) {
-          e.preventDefault()
-          const link = useLinkStore.getState().links.get(linkSel)
-          useLinkStore.getState().removeLink(linkSel)
-          useLinkSelection.getState().select(null)
-          if (link) pushHistory({ kind: 'removeLink', link })
-        }
-      }
+    })
+    if (hitId) {
+      useSectionContextMenu.getState().show(hitId, e.clientX, e.clientY, w.x, w.y)
+      return
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  // 拖線中的全域 pointermove / pointerup
-  // 訂閱 fromId 變化作為 effect 的觸發訊號(只有「開始拖 / 結束拖」才會 re-bind)
-  const draftActive = useLinkDraft((s) => s.fromId !== null)
-  useEffect(() => {
-    if (!draftActive || !container) return
-    const onMove = (e: PointerEvent) => {
-      const rect = container.getBoundingClientRect()
-      const sx = e.clientX - rect.left
-      const sy = e.clientY - rect.top
-      const w = screenToWorld(sx, sy, useCameraStore.getState())
-      useLinkDraft.getState().move(w.x, w.y)
-    }
-    const onUp = (e: PointerEvent) => {
-      const fromId = useLinkDraft.getState().end()
-      if (!fromId) return
-      const targetEl = document.elementFromPoint(e.clientX, e.clientY)
-      const cardEl = targetEl instanceof HTMLElement ? targetEl.closest('[data-card]') : null
-      const targetId = cardEl?.getAttribute('data-card') ?? null
-      if (targetId && targetId !== fromId) {
-        // 同一對 from→to 已存在就不重複建(避免 hover handle 多按幾次堆成一堆同方向 link)
-        const existing = Array.from(useLinkStore.getState().links.values()).some(
-          (l) => l.fromId === fromId && l.toId === targetId,
-        )
-        if (!existing) {
-          const link: Link = {
-            id: crypto.randomUUID(),
-            fromId,
-            toId: targetId,
-            type: 'manual',
-            createdAt: Date.now(),
-          }
-          useLinkStore.getState().addLink(link)
-          pushHistory({ kind: 'addLink', link })
-        }
-      }
-    }
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-    return () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-    }
-  }, [draftActive, container])
+    useCanvasContextMenu.getState().show(e.clientX, e.clientY, w.x, w.y)
+  }
 
   // 雙擊空白 = 新增卡片並進入編輯
   const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
@@ -182,96 +148,55 @@ export function InfiniteCanvas() {
     useEditingStore.getState().setEditing(card.id)
   }
 
-  // 框選暫態:框的螢幕座標(left, top, width, height)
-  const [boxRect, setBoxRect] = useState<{
-    x: number
-    y: number
-    w: number
-    h: number
-  } | null>(null)
-  const boxRef = useRef<{
-    pointerId: number
-    startX: number
-    startY: number
-  } | null>(null)
+  // 從卡片庫拖卡到白板:dataTransfer 帶 cardId,drop 時補 placement
+  // 為什麼用 HTML5 dnd:跨元件傳資料、瀏覽器自動 ghost,比 pointer 簡單
+  const onCanvasDragOver = (e: ReactDragEvent<HTMLDivElement>) => {
+    if (e.dataTransfer.types.includes(LIBRARY_DRAG_MIME)) {
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+    }
+  }
 
-  // 左鍵點空白 = 開始框選(像 Heptabase)
-  // 框選結束時若沒移動(只是點一下)則當作「清空所有狀態」
-  // 平移走中鍵(useGestures 處理)
-  const onPointerDownEmpty = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return
-    const t = e.target as HTMLElement | null
-    // section label / 邊框 hit bar 也要排除,否則拖 section 時框選會搶走 pointer capture
-    if (
-      t?.closest('[data-card]') ||
-      t?.closest('[data-link]') ||
-      t?.closest('[data-section]') ||
-      t?.closest('[data-section-label]')
-    )
-      return
-
+  const onCanvasDrop = (e: ReactDragEvent<HTMLDivElement>) => {
+    const cardId = e.dataTransfer.getData(LIBRARY_DRAG_MIME)
+    if (!cardId) return
+    e.preventDefault()
+    if (useCardStore.getState().placements.has(cardId)) return
     const rect = e.currentTarget.getBoundingClientRect()
     const sx = e.clientX - rect.left
     const sy = e.clientY - rect.top
-    boxRef.current = { pointerId: e.pointerId, startX: sx, startY: sy }
-    setBoxRect({ x: sx, y: sy, w: 0, h: 0 })
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
-
-  const onContainerPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!boxRef.current || boxRef.current.pointerId !== e.pointerId) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const cx = e.clientX - rect.left
-    const cy = e.clientY - rect.top
-    setBoxRect({
-      x: Math.min(boxRef.current.startX, cx),
-      y: Math.min(boxRef.current.startY, cy),
-      w: Math.abs(cx - boxRef.current.startX),
-      h: Math.abs(cy - boxRef.current.startY),
-    })
-  }
-
-  const onContainerPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!boxRef.current) return
-    e.currentTarget.releasePointerCapture(e.pointerId)
-    if (boxRect && boxRect.w > 4 && boxRect.h > 4) {
-      // 螢幕 box → 世界 box
-      const tl = screenToWorld(boxRect.x, boxRect.y, cam)
-      const br = screenToWorld(boxRect.x + boxRect.w, boxRect.y + boxRect.h, cam)
-      const ids = queryBounds({ minX: tl.x, minY: tl.y, maxX: br.x, maxY: br.y })
-      useSelectionStore.getState().set(ids)
-    } else {
-      // 沒拖出框 → 視為單純點空白,清狀態
-      if (useEditingStore.getState().editingCardId !== null) {
-        useEditingStore.getState().setEditing(null)
-      }
-      if (useLinkSelection.getState().selectedLinkId !== null) {
-        useLinkSelection.getState().select(null)
-      }
-      if (useSelectionStore.getState().selectedIds.size > 0) {
-        useSelectionStore.getState().clear()
-      }
-    }
-    boxRef.current = null
-    setBoxRect(null)
+    const w = screenToWorld(sx, sy, cam)
+    const W = NEW_CARD_WIDTH
+    const H = NEW_CARD_HEIGHT
+    useCardStore.getState().addPlacement(cardId, w.x - W / 2, w.y - H / 2, W, H)
+    // 不推進 history — 拖回庫的反向操作目前還沒設計(留給後續 chunk)
   }
 
   // 視口內卡片 ID(rbush 查詢,O(log n + k))
-  // sidebar 開啟時可見寬度扣掉 sidebar 寬度(避免遮在 sidebar 底下的卡也被多渲染)
+  // 兩側 sidebar 開啟時可見寬度都要扣(避免遮在 sidebar 底下的卡也被多渲染)
   const sidebarOpen = useUiStore((s) => s.sidebarOpen)
-  const effectiveW = sidebarOpen ? Math.max(0, size.w - SIDEBAR_WIDTH) : size.w
+  const leftPanelOpen = useUiStore((s) => s.leftPanelOpen)
+  const leftSidebarWidth = useUiStore((s) => s.leftSidebarWidth)
+  const aiPanelOpen = useUiStore((s) => s.aiPanelOpen)
+  const aiPanelWidth = useUiStore((s) => s.aiPanelWidth)
+  const effectiveW = Math.max(
+    0,
+    size.w
+      - (sidebarOpen ? SIDEBAR_WIDTH : 0)
+      - (leftPanelOpen ? leftSidebarWidth : 0)
+      - (aiPanelOpen ? aiPanelWidth : 0),
+  )
   const visibleIds = effectiveW > 0 ? queryBounds(getVisibleBounds(cam, effectiveW, size.h)) : []
 
-  // LOD:DOM tier 是疊加層,Canvas 永遠畫全部
-  // 螢幕寬 ≥ 閾值的卡片才在 DOM 多渲染一份(可編輯、可互動)
-  // 切換 tier 時 Canvas 色塊已就緒,視覺無空白
-  const closeIds: string[] = []
-  for (const id of visibleIds) {
-    const p = placements.get(id)
-    if (!p) continue
-    if (p.width * cam.zoom >= LOD_DOM_THRESHOLD_PX) closeIds.push(id)
-  }
-  const farCount = visibleIds.length - closeIds.length
+  const editingId = useEditingStore((s) => s.editingCardId)
+  const { closeIds, farCount } = useFoveaIds({
+    visibleIds,
+    placements,
+    cam,
+    effectiveW,
+    sizeH: size.h,
+    editingId,
+  })
 
   return (
     <div
@@ -285,10 +210,13 @@ export function InfiniteCanvas() {
         touchAction: 'none',
       }}
       onDoubleClick={onDoubleClick}
+      onContextMenu={onContextMenu}
       onPointerDown={onPointerDownEmpty}
       onPointerMove={onContainerPointerMove}
       onPointerUp={onContainerPointerUp}
       onPointerCancel={onContainerPointerUp}
+      onDragOver={onCanvasDragOver}
+      onDrop={onCanvasDrop}
     >
       {/* LOD 底層:Canvas 永遠把可見卡片畫成色塊。DOM tier 是疊加 */}
       <CanvasLayer allIds={visibleIds} size={size} cam={cam} />
@@ -301,9 +229,9 @@ export function InfiniteCanvas() {
           top: 0,
           width: 0,
           height: 0,
-          transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.zoom})`,
+          transform: worldTransform,
           transformOrigin: '0 0',
-          willChange: 'transform',
+          willChange: worldWillChange,
         }}
       >
         {/* Section 框框,掛在卡片之下(以 zIndex:-1 後退) */}
@@ -341,7 +269,7 @@ export function InfiniteCanvas() {
         <span>cards: {cards.size}</span>
         <span>DOM: {closeIds.length}</span>
         <span>canvas: {farCount}</span>
-        <span>zoom: {cam.zoom.toFixed(2)}</span>
+        <span>zoom: {Math.round(cam.zoom * 100)}%</span>
       </div>
     </div>
   )
