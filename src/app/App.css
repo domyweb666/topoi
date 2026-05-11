@@ -50,7 +50,7 @@ body,
    最後的 grabbing 是 fallback,SVG 載不到時退回系統 cursor */
 body.cardbox-dragging,
 body.cardbox-dragging * {
-  cursor: url('/cursors/move.svg') 10 10, grabbing !important;
+  cursor: url('/cursors/move.svg') 8 8, grabbing !important;
   user-select: none !important;
 }
 
@@ -97,7 +97,7 @@ body.cardbox-dragging * {
   flex-shrink: 0;
   /* toolbar 是拖曳熱區的視覺暗示:hover 顯示 4 向箭頭,告訴使用者「按住這裡能拖」
      (卡片本體仍可拖,只是 cursor 不變,避免閱讀時被干擾) */
-  cursor: url('/cursors/move.svg') 10 10, grab;
+  cursor: url('/cursors/move.svg') 8 8, grab;
 }
 
 /* hover 卡片 / 編輯中卡片才顯示頂部選單;空間預留所以內容不跳動 */
