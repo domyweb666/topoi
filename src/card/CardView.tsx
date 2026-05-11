@@ -17,15 +17,10 @@ import { EditorErrorBoundary } from './EditorErrorBoundary'
 import { useCardDrag } from './useCardDrag'
 import { useCardResize } from './useCardResize'
 import { useCardSnapshot } from './useCardSnapshot'
+import { firstLineTitle } from './firstLineTitle'
 
 // collapsed 卡高(只夠塞一行標題)
 const COLLAPSED_HEIGHT = 42
-
-// 取卡片 md 的第一行當標題,去掉行首 markdown heading 標記與 list bullet
-function firstLineTitle(md: string): string {
-  const line = (md.split('\n').find((l) => l.trim().length > 0) ?? '').trim()
-  return line.replace(/^#+\s*/, '').replace(/^[-*]\s+/, '').replace(/^>\s*/, '')
-}
 
 // Slate 編輯器 lazy load:第一次有人雙擊卡進編輯才下載
 const CardEditor = lazy(() => import('./CardEditor').then((m) => ({ default: m.CardEditor })))

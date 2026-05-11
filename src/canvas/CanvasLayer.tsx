@@ -3,6 +3,7 @@ import type { Camera } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { extractTags } from '../card/tags'
+import { firstLineTitle } from '../card/firstLineTitle'
 import { drawCardContent } from './cardCanvasRenderer'
 import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
 
@@ -85,6 +86,26 @@ export function CanvasLayer({ allIds, size, cam }: Props) {
         //    → 等同於「zoom ≥ 0.5 一律只畫白塊」,DOM 負責 content
         // 4. 0.2 ≤ zoom < 0.5 → snapshot / markdown render(medium tier)
         if (cam.zoom < 0.2 || cam.zoom >= 0.5) {
+          if (dimmed) ctx.globalAlpha = 1
+          continue
+        }
+
+        // 摺疊卡專屬畫法:只畫首行標題,不走 snapshot/markdown
+        // (snapshot 是展開狀態拍的,塞進 42px 矮框會擠成一團原文,跟 DOM CardView
+        // 的摺疊行為不一致)
+        if (p.collapsed && card) {
+          const fontPx = Math.max(8, Math.min(14, 14 * cam.zoom))
+          ctx.fillStyle = '#1a1a1f'
+          ctx.font = `${fontPx}px ui-sans-serif, system-ui, -apple-system, sans-serif`
+          ctx.textBaseline = 'middle'
+          const title = firstLineTitle(card.md) || '(空白卡片)'
+          // 用 ctx.save/restore 包 clip,避免標題溢出卡片邊界
+          ctx.save()
+          ctx.beginPath()
+          ctx.rect(sx + 4, sy, sw - 8, sh)
+          ctx.clip()
+          ctx.fillText(title, sx + 8, sy + sh / 2)
+          ctx.restore()
           if (dimmed) ctx.globalAlpha = 1
           continue
         }
