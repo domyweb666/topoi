@@ -141,9 +141,9 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         outline: isEditing
           ? '2px solid #1f8a5b'
           : isSelected
-            ? '1px solid rgba(31, 138, 91, 0.35)'
+            ? '2px solid #1f8a5b'
             : 'none',
-        outlineOffset: isSelected && !isEditing ? '1px' : undefined,
+        outlineOffset: isSelected && !isEditing ? '2px' : undefined,
         borderColor: importance.borderColor,
         borderWidth: importance.borderWidth,
         background: cardBg,

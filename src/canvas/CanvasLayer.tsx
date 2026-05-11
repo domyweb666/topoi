@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
+import { useSelectionStore } from '../store/selectionStore'
 import { extractTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { drawCardContent } from './cardCanvasRenderer'
@@ -154,6 +155,27 @@ export function CanvasLayer({ allIds, domIds, size }: Props) {
 
         if (dimmed) ctx.globalAlpha = 1
       }
+
+      // 第二輪:替 Canvas tier 的選取卡片畫綠色邊框(DOM tier 由 CardView CSS 處理)
+      const selectedIds = useSelectionStore.getState().selectedIds
+      if (selectedIds.size > 0) {
+        ctx.globalAlpha = 1
+        ctx.strokeStyle = '#1f8a5b'
+        ctx.lineWidth = 2
+        selectedIds.forEach((id) => {
+          if (domIds.has(id)) return
+          const p = placements.get(id)
+          if (!p) return
+          const sw = p.width * camZoom
+          const sh = (p.collapsed ? 42 : p.height) * camZoom
+          const sx = p.x * camZoom + camX
+          const sy = p.y * camZoom + camY
+          if (sx + sw < 0 || sy + sh < 0 || sx > sizeW || sy > sizeH) return
+          ctx.strokeRect(sx - 1.5, sy - 1.5, sw + 3, sh + 3)
+        })
+        ctx.strokeStyle = '#e8e8ed'
+        ctx.lineWidth = 1
+      }
     }
 
     const schedule = () => {
@@ -169,11 +191,13 @@ export function CanvasLayer({ allIds, domIds, size }: Props) {
     const unsubCard = useCardStore.subscribe(schedule)
     const unsubCam = useCameraStore.subscribe(schedule)
     const unsubSnap = onSnapshotLoaded(schedule)
+    const unsubSelection = useSelectionStore.subscribe(schedule)
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId)
       unsubCard()
       unsubCam()
       unsubSnap()
+      unsubSelection()
     }
   }, [allIds, size.w, size.h, tagFilter])
 
