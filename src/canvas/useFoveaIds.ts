@@ -30,6 +30,19 @@ const EXIT_BUFFER_PX = 600
 // 上幀的 DOM 卡 ID。模組級 cache,跨 hook 呼叫保留(單例 InfiniteCanvas 前提下安全)
 let lastCloseIds = new Set<string>()
 
+// 出口結構比較用:上次回傳的 closeIds 陣列 ref。
+// 平移時若集合內容沒實際變化(同一組 id),回傳同一個 ref → React 跳過
+// closeIds.map(...) 整段 reconcile,DOM 不重新 mount/unmount
+// 5000 卡 + cap 300 時這個比較約 ~5µs,但能省下 React 數十次 fiber 比較
+let lastReturnedCloseIds: string[] = []
+function reuseIfSame(next: string[]): string[] {
+  if (next.length !== lastReturnedCloseIds.length) return next
+  for (let i = 0; i < next.length; i++) {
+    if (next[i] !== lastReturnedCloseIds[i]) return next
+  }
+  return lastReturnedCloseIds
+}
+
 type Args = {
   visibleIds: string[]
   cam: Camera
@@ -55,7 +68,9 @@ export function useFoveaIds({
   if (cam.zoom < HIGH_TIER_ZOOM_THRESHOLD) {
     const closeIds = editingId && visibleIds.includes(editingId) ? [editingId] : []
     lastCloseIds = new Set(closeIds)
-    return { closeIds, farCount: visibleIds.length - closeIds.length }
+    const stable = reuseIfSame(closeIds)
+    lastReturnedCloseIds = stable
+    return { closeIds: stable, farCount: visibleIds.length - stable.length }
   }
 
   // 進/離開半徑(以視口中心為原點的螢幕距離平方)。視口越大,半徑越大
@@ -104,7 +119,12 @@ export function useFoveaIds({
     closeIds.push(editingId)
   }
 
+  // 結構比較前先排序,讓「同集合不同路徑」(cap 內 vs cap 外)也能命中 reuse
+  // closeIds 順序對 React 渲染無語意(用 id 當 key + absolute positioning + z-index store)
+  closeIds.sort()
+
   lastCloseIds = new Set(closeIds)
-  const farCount = visibleIds.length - closeIds.length
-  return { closeIds, farCount }
+  const stable = reuseIfSame(closeIds)
+  lastReturnedCloseIds = stable
+  return { closeIds: stable, farCount: visibleIds.length - stable.length }
 }

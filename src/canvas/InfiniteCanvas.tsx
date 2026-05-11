@@ -239,7 +239,6 @@ export function InfiniteCanvas() {
         allIds={visibleIds}
         domIds={domIdsSet}
         size={size}
-        cam={cam}
       />
 
       <div

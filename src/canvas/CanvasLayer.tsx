@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { Camera } from '../store/cameraStore'
+import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { extractTags } from '../card/tags'
@@ -15,7 +15,6 @@ interface Props {
   // 多畫一層 snapshot,pan 時兩層不同步看起來像有殘影
   domIds: Set<string>
   size: { w: number; h: number }
-  cam: Camera
 }
 
 // Plan B:自寫 canvas markdown render(取代 html-to-image snap),完整實作見 cardCanvasRenderer.ts
@@ -26,14 +25,20 @@ interface Props {
 //   CanvasLayer 拉去 re-render → useEffect 重跑 → 整張 canvas 重畫)
 // - 改成內部 rAF 迴圈 + useCardStore.subscribe;store 任何變動只是「排程」一次 rAF,
 //   多次 schedule 自動合併 → 拖曳 120Hz pointermove 也只畫 60fps
-// - props(allIds/size/cam)變動也只是排程,不直接觸發 useEffect 整段重跑
-export function CanvasLayer({ allIds, domIds, size, cam }: Props) {
+// - props(allIds/size)變動也只是排程,不直接觸發 useEffect 整段重跑
+//
+// 2026-05-11 B4:
+// - cam 不從 props 拿,改 useCameraStore.getState() 直取 + subscribe 排程
+//   原本 cam.x/y/zoom 在 useEffect deps 裡 → 每幀 cam 變動 effect 整段重執行
+//   (cancel rAF + 重新 subscribe x2 + new closure),60Hz 累計 ~3ms/sec 開銷
+//   現在 effect 只在 mount/size/tagFilter 變動才重執行
+export function CanvasLayer({ allIds, domIds, size }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const tagFilter = useUiStore((s) => s.tagFilter)
 
   // 把最新 props 鎖進 ref,讓 rAF callback 永遠讀到 fresh 值(不重建 callback)
-  const propsRef = useRef({ allIds, domIds, size, cam, tagFilter })
-  propsRef.current = { allIds, domIds, size, cam, tagFilter }
+  const propsRef = useRef({ allIds, domIds, size, tagFilter })
+  propsRef.current = { allIds, domIds, size, tagFilter }
 
   useEffect(() => {
     let rafId: number | null = null
@@ -41,7 +46,7 @@ export function CanvasLayer({ allIds, domIds, size, cam }: Props) {
     const draw = () => {
       rafId = null
       const canvas = canvasRef.current
-      const { allIds, domIds, size, cam, tagFilter } = propsRef.current
+      const { allIds, domIds, size, tagFilter } = propsRef.current
       if (!canvas || size.w === 0) return
       const ctx = canvas.getContext('2d')
       if (!ctx) return
@@ -49,6 +54,7 @@ export function CanvasLayer({ allIds, domIds, size, cam }: Props) {
       // store 從 getState 即時拿,不訂閱
       const placements = useCardStore.getState().placements
       const cards = useCardStore.getState().cards
+      const cam = useCameraStore.getState()
 
       const dpr = window.devicePixelRatio || 1
       const targetW = Math.ceil(size.w * dpr)
@@ -63,16 +69,26 @@ export function CanvasLayer({ allIds, domIds, size, cam }: Props) {
       ctx.strokeStyle = '#e8e8ed'
       ctx.lineWidth = 1
 
-      for (const id of allIds) {
+      // 把 cam / size 解到區域變數,迴圈內每次 cam.zoom 是物件存取(便宜但成噸量級會累)
+      const camZoom = cam.zoom
+      const camX = cam.x
+      const camY = cam.y
+      const sizeW = size.w
+      const sizeH = size.h
+      const tierIsContent = camZoom >= 0.2 && camZoom < 0.5  // 唯一畫 markdown/snapshot 的區間
+
+      const n = allIds.length
+      for (let i = 0; i < n; i++) {
+        const id = allIds[i]
         const p = placements.get(id)
         if (!p) continue
         // 摺疊卡的視覺高度是 42px(對齊 CardView 的 COLLAPSED_HEIGHT),不是 placement.height
         // 之前直接 skip 會導致 medium/low tier 看不到摺疊卡 — 2026-05-11 修
-        const sw = p.width * cam.zoom
-        const sh = (p.collapsed ? 42 : p.height) * cam.zoom
-        const sx = p.x * cam.zoom + cam.x
-        const sy = p.y * cam.zoom + cam.y
-        if (sx + sw < 0 || sy + sh < 0 || sx > size.w || sy > size.h) continue
+        const sw = p.width * camZoom
+        const sh = (p.collapsed ? 42 : p.height) * camZoom
+        const sx = p.x * camZoom + camX
+        const sy = p.y * camZoom + camY
+        if (sx + sw < 0 || sy + sh < 0 || sx > sizeW || sy > sizeH) continue
 
         // 這卡有 DOM 蓋上去 → CanvasLayer 完全不畫(連白底邊框都不畫)
         // 之前畫白底 → pan 時 canvas rAF 比 DOM CSS transform 慢 1 幀 → 看到白底殘影。
@@ -94,7 +110,7 @@ export function CanvasLayer({ allIds, domIds, size, cam }: Props) {
         // 3. zoom ≥ 0.5 但這卡不在 domIds(視口外 / cap 外)→ 純白塊
         //    → 等同於「zoom ≥ 0.5 一律只畫白塊」,DOM 負責 content
         // 4. 0.2 ≤ zoom < 0.5 → snapshot / markdown render(medium tier)
-        if (cam.zoom < 0.2 || cam.zoom >= 0.5) {
+        if (!tierIsContent) {
           if (dimmed) ctx.globalAlpha = 1
           continue
         }
@@ -103,7 +119,7 @@ export function CanvasLayer({ allIds, domIds, size, cam }: Props) {
         // (snapshot 是展開狀態拍的,塞進 42px 矮框會擠成一團原文,跟 DOM CardView
         // 的摺疊行為不一致)
         if (p.collapsed && card) {
-          const fontPx = Math.max(8, Math.min(14, 14 * cam.zoom))
+          const fontPx = Math.max(8, Math.min(14, 14 * camZoom))
           ctx.fillStyle = '#1a1a1f'
           ctx.font = `${fontPx}px ui-sans-serif, system-ui, -apple-system, sans-serif`
           ctx.textBaseline = 'middle'
@@ -133,7 +149,7 @@ export function CanvasLayer({ allIds, domIds, size, cam }: Props) {
         if (snap && snap.width > 0 && snap.height > 0) {
           ctx.drawImage(snap, sx, sy, sw, sh)
         } else if (card) {
-          drawCardContent(ctx, card, sx, sy, sw, sh, cam.zoom)
+          drawCardContent(ctx, card, sx, sy, sw, sh, camZoom)
         }
 
         if (dimmed) ctx.globalAlpha = 1
@@ -145,19 +161,21 @@ export function CanvasLayer({ allIds, domIds, size, cam }: Props) {
       rafId = requestAnimationFrame(draw)
     }
 
-    // 初始畫 + cardStore / camera / size / tagFilter 任何變動都重排程
-    // 還有「持久層非同步載入完成」事件 — 啟動後第一輪 getSnapshot miss,
-    // 背景從 fs/IDB 載 PNG 解 ImageBitmap 進 cache,完成時通知這裡 schedule rAF
-    // 把畫面上原本是 markdown fallback 的位置替換成 snapshot
+    // 初始畫 + cardStore / cameraStore / snapshot 載入完成事件 → 排程 rAF
+    // 不依賴 useEffect deps 觸發 — cam 每幀變化會讓 effect 每幀重執行,代價是
+    // cancel rAF + 重 subscribe x2,60Hz 累計幾 ms/sec。改成 store subscribe
+    // 就能讓 effect 只在 mount/size/tagFilter 變動時重執行
     schedule()
     const unsubCard = useCardStore.subscribe(schedule)
+    const unsubCam = useCameraStore.subscribe(schedule)
     const unsubSnap = onSnapshotLoaded(schedule)
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId)
       unsubCard()
+      unsubCam()
       unsubSnap()
     }
-  }, [allIds, size.w, size.h, cam.x, cam.y, cam.zoom, tagFilter])
+  }, [allIds, size.w, size.h, tagFilter])
 
   return (
     <canvas
