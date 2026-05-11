@@ -12,7 +12,6 @@ import { SearchBar } from '../search/SearchBar'
 import { LeftSidebar } from './LeftSidebar'
 import { LeftEdgeTab, RightEdgeTab } from './EdgeTabs'
 import { MultiSelectToolbar } from './MultiSelectToolbar'
-import { StressTestButton } from './StressTestButton'
 import { RightSidebar } from './RightSidebar'
 import { ImportModal } from '../import/ImportModal'
 import { useUiStore } from '../store/uiStore'
@@ -236,8 +235,7 @@ export default function App() {
       <FullscreenCard />
       <RightSidebar />
       <AiAssistantPanel />
-      {import.meta.env.DEV && <StressTestButton />}
-      {/* 背景預生 snapshot:跑在看不見的角落,跑完所有卡就自動停止 */}
+{/* 背景預生 snapshot:跑在看不見的角落,跑完所有卡就自動停止 */}
       <SnapshotPreloader />
     </div>
   )
