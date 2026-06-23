@@ -208,9 +208,10 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           ) : null}
         </div>
       )}
-      {/* 8 向 resize handles:四邊 + 四角(collapsed 時隱藏) */}
+      {/* 只剩左右(e/w)resize:卡片寬度手動調,高度交給內容自動貼合(Heptabase 模式)。
+          垂直 / 四角 handle 已停用 — 高度由 CardEditor 的 ResizeObserver 即時量內容決定。 */}
       {!collapsed &&
-        (['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as ResizeDir[]).map((dir) => (
+        (['e', 'w'] as ResizeDir[]).map((dir) => (
           <div
             key={dir}
             className={`cardbox-resize-edge cardbox-resize-${dir}`}

@@ -1089,9 +1089,9 @@ body.cardbox-dragging * {
 }
 
 .cardbox-card-body {
-  /* padding-right 28(=20+8) 補上編輯模式的 scrollbar-gutter 寬度,
-     讓兩種模式內容寬度一致(編輯有 8px gutter,預覽用 8px 假 padding 對齊) */
-  padding: 16px 28px 20px 20px;
+  /* WYSIWYG:預覽與編輯共用同一組 padding,進出編輯零跳動(對齊 Heptabase)。
+     編輯模式 scrollbar-gutter 改成 auto(平常不長高不捲、無 gutter),所以這裡不再補 8px。 */
+  padding: 20px 32px 24px;
   word-break: break-word;
   /* anywhere:中英混排 + 長英文字串(IndexedDB / URL)可在任意點斷行,
      避免單詞撐開讓 <p> 寬度超過容器,也讓預覽/編輯換行一致 */
@@ -1107,11 +1107,15 @@ body.cardbox-dragging * {
 
 /* 編輯模式:CardEditor 才允許捲動,並用淡灰色客製捲軸 */
 .cardbox-card-editor {
-  padding: 16px 20px 20px;
+  /* 對齊 Heptabase 寫作舒適度:左右留白 20→32,讓文字不貼邊 */
+  padding: 20px 32px 24px;
+  /* 品牌色細游標,打字更有「在場感」(預覽卡片無 caret,不受影響) */
+  caret-color: var(--cb-accent);
   box-sizing: border-box;
   overflow: auto;
-  /* 預留 scrollbar 槽位,避免捲軸出現/消失時可用寬度抖動 */
-  scrollbar-gutter: stable;
+  /* gutter 改 auto:auto-fit 高度後平常不捲軸 → 跟預覽同寬,WYSIWYG。
+     只有內容破 1200px 上限真的要捲時才出現 8px gutter(罕見,可接受的小位移) */
+  scrollbar-gutter: auto;
   /* Firefox */
   scrollbar-width: thin;
   scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
@@ -1183,10 +1187,12 @@ body.cardbox-dragging * {
   margin: 0.6em 0 0.3em;
 }
 
+/* WYSIWYG:預覽與編輯共用同一組內文排版(字級 / 行高 / 段距),進出編輯零跳動。
+   .cardbox-card-editor 也帶 .cardbox-card-body class,所以這條同時生效於兩種狀態。 */
 .cardbox-card-body p {
-  margin: 0.5em 0;
-  font-size: 15px;
-  line-height: 1.7;
+  margin: 0.7em 0;
+  font-size: 16px;
+  line-height: 1.75;
 }
 
 .cardbox-card-body strong {

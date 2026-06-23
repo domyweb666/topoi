@@ -26,23 +26,23 @@ export function useCanvasKeyboard() {
         const selIds = useSelectionStore.getState().selectedIds
         if (selIds.size > 0) {
           e.preventDefault()
-          if (window.confirm(`刪除 ${selIds.size} 張卡片?`)) {
-            const ids = Array.from(selIds)
-            for (const id of ids) {
-              const card = useCardStore.getState().cards.get(id)
-              const placement = useCardStore.getState().placements.get(id)
-              const affectedLinks: Link[] = []
-              useLinkStore.getState().links.forEach((l) => {
-                if (l.fromId === id || l.toId === id) affectedLinks.push(l)
-              })
-              useLinkStore.getState().removeLinksForCard(id)
-              useCardStore.getState().removeCard(id)
-              if (card && placement) {
-                pushHistory({ kind: 'removeCard', card, placement, affectedLinks })
-              }
+          // 直接刪,可 Ctrl+Z 復原(Heptabase 模式)。不用 window.confirm —
+          // Tauri webview 不支援 window.confirm 會直接拋錯。多選時逐張各推一筆 history。
+          const ids = Array.from(selIds)
+          for (const id of ids) {
+            const card = useCardStore.getState().cards.get(id)
+            const placement = useCardStore.getState().placements.get(id)
+            const affectedLinks: Link[] = []
+            useLinkStore.getState().links.forEach((l) => {
+              if (l.fromId === id || l.toId === id) affectedLinks.push(l)
+            })
+            useLinkStore.getState().removeLinksForCard(id)
+            useCardStore.getState().removeCard(id)
+            if (card && placement) {
+              pushHistory({ kind: 'removeCard', card, placement, affectedLinks })
             }
-            useSelectionStore.getState().clear()
           }
+          useSelectionStore.getState().clear()
           return
         }
         const linkSel = useLinkSelection.getState().selectedLinkId

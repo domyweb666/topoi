@@ -228,8 +228,10 @@ export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): 
         )
       if (records.length > 0) pushHistory({ kind: 'movePlacements', cards: records })
     }
-    if (wasClick && !collapsed) {
-      useEditingStore.getState().setEditing(cardId)
+    // Heptabase 模式:單擊 = 選取(藍綠外框),不進編輯;雙擊才進編輯(CardView.onDoubleClick)。
+    // 選取後按 Delete 可直接刪卡(useCanvasKeyboard)。
+    if (wasClick) {
+      useSelectionStore.getState().set([cardId])
     }
   }
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
+import { Editor, Transforms } from 'slate'
 import type { Descendant, Point } from 'slate'
-import { Editable, Slate } from 'slate-react'
+import { Editable, ReactEditor, Slate } from 'slate-react'
 import type { RenderElementProps } from 'slate-react'
 import type { Card } from '../../store/cardStore'
 import { useEditingStore } from '../../store/editingStore'
@@ -18,6 +19,7 @@ import { computeRefFilter, computeSlashFilter } from './menuFilter'
 import { writeAndSyncWikilinks } from './wikilinkSync'
 import { BubbleMenu } from './BubbleMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
+import { useEditorAutoFit, useEditorAutoFocus } from './useEditorAutoFit'
 import { useEditorFind } from './useEditorFind'
 import { EditorFindBar } from './EditorFindBar'
 import {
@@ -182,12 +184,28 @@ export function CardEditor({ card }: { card: Card }) {
 
   const wrapperRef = useRef<HTMLDivElement>(null)
   useCardScrollMemory(card.id, wrapperRef)
+  // 進編輯立即 place caret + 邊打字邊把卡高貼合內容(抽到 hook,見 useEditorAutoFit.ts)
+  useEditorAutoFocus(editor)
+  useEditorAutoFit(card.id, wrapperRef)
 
   const find = useEditorFind(value)
 
-  const stopPropagation = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
-    e.stopPropagation()
-  }, [])
+  // 點在內容下方的空白 padding(編輯器已不再 minHeight:100% 撐滿)→ 游標跳到文末,
+  // 維持「點卡片任意處就能接著打字」的手感。點在文字上時 target 是文字節點,不攔。
+  const onWrapperPointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      e.stopPropagation()
+      if (e.target === wrapperRef.current) {
+        try {
+          ReactEditor.focus(editor)
+          Transforms.select(editor, Editor.end(editor, []))
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [editor],
+  )
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -313,7 +331,7 @@ export function CardEditor({ card }: { card: Card }) {
         overflow: 'auto',
         position: 'relative',
       }}
-      onPointerDown={stopPropagation}
+      onPointerDown={onWrapperPointerDown}
       onKeyDown={onKeyDown}
     >
       <Slate editor={editor} initialValue={value} onChange={onChange}>
@@ -328,7 +346,8 @@ export function CardEditor({ card }: { card: Card }) {
           style={{
             outline: 'none',
             width: '100%',
-            minHeight: '100%',
+            // 不再 minHeight:100% 撐滿容器 — auto-fit 量的是純內容高,撐滿會讓高度無法縮小。
+            // 點下方空白由 wrapper 的 onWrapperPointerDown 接手 focus。
           }}
         />
         <BubbleMenu />
