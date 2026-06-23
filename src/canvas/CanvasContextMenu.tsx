@@ -23,8 +23,10 @@ import { appToast } from '../app/dialogStore'
 // 項目對齊使用者參考圖,但 cardbox 真實能做的功能精簡;
 // Sub-whiteboard / Mindmap 在 cardbox「單一無限白板」設計下不做(CLAUDE.md §0)
 
-const NEW_CARD_W = 240
-const NEW_CARD_H = 140
+// 對齊 Heptabase 寬度(240 太窄,中文一行只塞 ~12 字)。建卡後進編輯,
+// 高度由 CardEditor 的 auto-fit 立即貼合內容,所以 H 只是初始值。
+const NEW_CARD_W = 480
+const NEW_CARD_H = 320
 const NEW_SECTION_W = 400
 const NEW_SECTION_H = 300
 const MENU_W = 220
