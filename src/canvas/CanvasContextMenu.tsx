@@ -12,6 +12,7 @@ import {
   IconSection,
   IconSearch,
 } from '../card/icons'
+import { appToast } from '../app/dialogStore'
 
 // 白板空白處右鍵選單。位置用 fixed,世界座標已在 store 裡
 //
@@ -116,7 +117,7 @@ export function CanvasContextMenu() {
 
   const aiNotice = () => {
     close()
-    window.alert('AI 助理面板開發中(M2)。目前請對單張卡片右鍵 → 問 AI')
+    appToast('AI 助理面板開發中(M2)。目前請對單張卡片右鍵 → 問 AI', 'info')
   }
 
   const items: MenuItem[] = [

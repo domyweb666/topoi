@@ -3383,3 +3383,93 @@ body.cardbox-dragging * {
 .cardbox-sidebar-close:hover {
   color: #1f1f2a;
 }
+
+/* 自製 confirm modal + toast(取代 Tauri 不支援的 window.confirm/alert) */
+.cardbox-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 15, 30, 0.32);
+  z-index: 11000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cardbox-confirm-box {
+  width: min(400px, 90vw);
+  background: #ffffff;
+  border: 0.5px solid #e8e8ed;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(15, 15, 30, 0.28);
+  padding: 20px 22px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+.cardbox-confirm-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #0f0f17;
+}
+.cardbox-confirm-message {
+  color: #3a3a45;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cardbox-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.cardbox-confirm-actions button {
+  padding: 6px 16px;
+  border-radius: 6px;
+  border: 0.5px solid #d8d8df;
+  background: #ffffff;
+  color: #3a3a45;
+  font: inherit;
+  cursor: pointer;
+}
+.cardbox-confirm-actions button.is-primary {
+  background: var(--cb-accent);
+  color: #ffffff;
+  border-color: var(--cb-accent);
+}
+.cardbox-confirm-actions button.is-danger {
+  background: #c0392b;
+  color: #ffffff;
+  border-color: #c0392b;
+}
+
+.cardbox-toast-stack {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 11001;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.cardbox-toast {
+  pointer-events: auto;
+  cursor: pointer;
+  max-width: 360px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #ffffff;
+  background: #3a3a45;
+  box-shadow: 0 8px 24px rgba(15, 15, 30, 0.24);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cardbox-toast.is-error {
+  background: #c0392b;
+}
+.cardbox-toast.is-success {
+  background: #2e7d4f;
+}

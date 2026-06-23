@@ -2,14 +2,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
-import type { Card, CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useUiStore } from '../store/uiStore'
 import { CardView } from '../card/CardView'
 import { SectionRenderer } from '../section/SectionRenderer'
 import { SnapGuides } from './SnapGuides'
 import { LinkRenderer } from '../link/LinkRenderer'
-import { pushHistory } from '../history/historyStore'
 import { CanvasLayer } from './CanvasLayer'
 import { getVisibleBounds, screenToWorld } from './Viewport'
 import { useGestures } from './useGestures'
@@ -30,24 +28,9 @@ const SIDEBAR_WIDTH = 320
 
 // 預設新卡尺寸:對齊 Heptabase 視覺寬度(2026-05-10 多米敲定)
 // 之前 240×140 太窄,中文一行只塞 ~12 字;Heptabase ~28 字 → 寬度抓 480
+// 從卡片庫拖卡到白板時的預設尺寸(建卡改走右鍵選單,不再有雙擊建卡)
 const NEW_CARD_WIDTH = 480
 const NEW_CARD_HEIGHT = 320
-
-function makeNewCard(worldX: number, worldY: number): { card: Card; placement: CardPlacement } {
-  const id = crypto.randomUUID()
-  const now = Date.now()
-  return {
-    card: { id, md: '# ', metadata: {}, createdAt: now, updatedAt: now },
-    // 卡片中心對齊雙擊位置
-    placement: {
-      cardId: id,
-      x: worldX - NEW_CARD_WIDTH / 2,
-      y: worldY - NEW_CARD_HEIGHT / 2,
-      width: NEW_CARD_WIDTH,
-      height: NEW_CARD_HEIGHT,
-    },
-  }
-}
 
 // 視口虛擬化:只渲染視口內的卡片(CLAUDE.md §3.1 鐵則)
 // 平移縮放走 CSS transform,不每張卡重算 left/top
@@ -146,19 +129,8 @@ export function InfiniteCanvas() {
     useCanvasContextMenu.getState().show(e.clientX, e.clientY, w.x, w.y)
   }
 
-  // 雙擊空白 = 新增卡片並進入編輯
-  const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
-    const t = e.target as HTMLElement | null
-    if (t?.closest('[data-card]')) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const sx = e.clientX - rect.left
-    const sy = e.clientY - rect.top
-    const w = screenToWorld(sx, sy, cam)
-    const { card, placement } = makeNewCard(w.x, w.y)
-    useCardStore.getState().addCard(card, placement)
-    pushHistory({ kind: 'addCard', card, placement })
-    useEditingStore.getState().setEditing(card.id)
-  }
+  // 建卡改走右鍵選單(CanvasContextMenu 的「新卡片」),雙擊空白不再建卡,
+  // 避免誤觸。雙擊空白現在沒有特殊行為(單擊空白由 box-select 負責清空選取)。
 
   // 從卡片庫拖卡到白板:dataTransfer 帶 cardId,drop 時補 placement
   // 為什麼用 HTML5 dnd:跨元件傳資料、瀏覽器自動 ghost,比 pointer 簡單
@@ -223,7 +195,6 @@ export function InfiniteCanvas() {
         cursor: isPanning ? 'grabbing' : 'default',
         touchAction: 'none',
       }}
-      onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
       onPointerDown={onPointerDownEmpty}
       onPointerMove={onContainerPointerMove}

@@ -1,6 +1,7 @@
 import { Editor, Element as SlateElement, Transforms } from 'slate'
 import type { Point } from 'slate'
 import type { SlashItem } from '../SlashMenu'
+import { appToast } from '../../app/dialogStore'
 
 // 套用 slash 選的項目:刪除 /filter 字、設 block 類型
 // 抽出成純函式,讓 CardEditor 主檔少一層巢狀。
@@ -35,7 +36,7 @@ export function applySlashItem(
   } else if (item.type === 'toggle') {
     // 巢狀防護:游標若已在 toggle 內,拒絕再插一個
     if (isInsideToggle(editor)) {
-      window.alert('Toggle 不支援巢狀,請先把游標移到 toggle 外面')
+      appToast('Toggle 不支援巢狀,請先把游標移到 toggle 外面', 'error')
       return
     }
     // 不能直接 setNodes 把 paragraph 改 type='toggle',children 結構會壞掉

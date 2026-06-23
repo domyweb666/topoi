@@ -6,6 +6,7 @@ import { useEditingStore } from '../store/editingStore'
 import { extractTags } from '../card/tags'
 import { isValidTag, removeTagFromMd, renameTagInMd } from './tagOps'
 import { useTagStore } from './tagStore'
+import { appConfirm, appToast } from '../app/dialogStore'
 
 // Tag 庫面板:列出所有 tag → 數量,可改名 / 刪除 / 套篩選 / 新增 / 搜尋
 //
@@ -67,7 +68,7 @@ export function TagLibraryPane() {
     setDraftName('')
     if (!newTag || newTag === oldTag) return
     if (!isValidTag(newTag)) {
-      window.alert('Tag 名稱不合法(只能用中英數 / _ / -,且不可全數字)')
+      appToast('Tag 名稱不合法(只能用中英數 / _ / -,且不可全數字)', 'error')
       return
     }
     useCardStore.getState().applyToAllMd((md) => renameTagInMd(md, oldTag, newTag))
@@ -75,12 +76,12 @@ export function TagLibraryPane() {
     if (tagFilter === oldTag) setTagFilter(newTag)
   }
 
-  const handleRemove = (tag: string) => {
+  const handleRemove = async (tag: string) => {
     const count = aggregated.find((e) => e[0] === tag)?.[1].length ?? 0
     const msg = count === 0
       ? `要刪除 #${tag} 嗎?`
       : `要刪除 #${tag} 嗎?(會從 ${count} 張卡片裡移除)`
-    if (!window.confirm(msg)) return
+    if (!(await appConfirm(msg, { title: '刪除 Tag', danger: true }))) return
     if (count > 0) useCardStore.getState().applyToAllMd((md) => removeTagFromMd(md, tag))
     if (registered.has(tag)) unregisterTag(tag)
     if (tagFilter === tag) setTagFilter(null)
@@ -93,7 +94,7 @@ export function TagLibraryPane() {
     setDraftNew('')
     if (!name) return
     if (!isValidTag(name)) {
-      window.alert('Tag 名稱不合法(只能用中英數 / _ / -,且不可全數字)')
+      appToast('Tag 名稱不合法(只能用中英數 / _ / -,且不可全數字)', 'error')
       return
     }
     registerTag(name)
@@ -173,7 +174,7 @@ export function TagLibraryPane() {
               setEditing(null)
               setDraftName('')
             }}
-            onRemove={() => handleRemove(tag)}
+            onRemove={() => void handleRemove(tag)}
             onToggleFilter={() => setTagFilter(tagFilter === tag ? null : tag)}
           />
         ))

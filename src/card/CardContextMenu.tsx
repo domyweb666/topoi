@@ -15,6 +15,7 @@ import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { askClaude, isAiAvailable, AI_UNAVAILABLE_HINT } from '../ai/claudeBridge'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
+import { appConfirm, appToast } from '../app/dialogStore'
 
 // 卡片配色 — 跟 SECTION_COLORS 同套,但「無色」放第一個讓使用者退回預設
 const CARD_COLORS = [
@@ -69,7 +70,7 @@ export function CardContextMenu() {
       .then(fn)
       .catch((err) => {
         console.error('[context menu]', err)
-        window.alert('動作失敗,請看 console')
+        appToast('動作失敗,請看 console', 'error')
       })
   }
 
@@ -177,7 +178,7 @@ export function CardContextMenu() {
       })
     } catch (err) {
       console.error('[ai summary]', err)
-      window.alert(`摘要失敗:${err instanceof Error ? err.message : String(err)}`)
+      appToast(`摘要失敗:${err instanceof Error ? err.message : String(err)}`, 'error')
     }
   }
 
@@ -185,11 +186,11 @@ export function CardContextMenu() {
   const onExportSelectionPng = () => safeFire(() => exportCardsAsPng(Array.from(selectedIds)))
   const onExportSelectionPdf = () => safeFire(() => exportCardsAsPdf(Array.from(selectedIds)))
 
-  const onDelete = () => {
+  const onDelete = async () => {
     const firstLine = card.md.split('\n')[0]?.trim() || '(空白卡)'
     const preview = firstLine.length > 30 ? firstLine.slice(0, 30) + '…' : firstLine
     close()
-    if (!window.confirm(`刪除這張卡片?\n${preview}`)) return
+    if (!(await appConfirm(`刪除這張卡片?\n${preview}`, { title: '刪除卡片', danger: true }))) return
     if (useEditingStore.getState().editingCardId === cardId) {
       useEditingStore.getState().setEditing(null)
     }
@@ -301,7 +302,7 @@ export function CardContextMenu() {
         <span className="label">匯出為 PDF</span>
       </button>
       <div className="cardbox-context-menu-divider" />
-      <button type="button" className="danger" onClick={onDelete}>
+      <button type="button" className="danger" onClick={() => void onDelete()}>
         <span className="icon">🗑</span>
         <span className="label">刪除卡片</span>
         <span className="shortcut">Del</span>

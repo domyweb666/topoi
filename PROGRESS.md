@@ -212,6 +212,20 @@
 
 階段 6 全部批次(A-D)完成。
 
+批次 E — 匯出 / 備份 / 雲端(完成,2026-06-24):
+
+- [x] E1 多選依連結合併匯出(需求 2)
+  - combinedExport.ts:選取子圖 in-degree 0 起點 → 前序 DFS,分支 / 孤立用畫布位置 y→x
+  - 每張卡第一行當標題(md `#` / txt 純文字),正文不重複那行
+  - 格式每次問(window.confirm:確定 .md / 取消 .txt);Tauri 走 dialog.save,web 下載
+  - 按鈕在 MultiSelectToolbar「更多」popover;單元測試 combinedExport.test.ts 7/7 綠
+- [x] E2 換電腦資料不變(需求 1,雲端資料夾 + 備份檔兩條都做)
+  - dataLocation.ts:資料夾位置可指到 Google Drive 等同步資料夾(localStorage 覆寫 fsAdapter base)
+  - backup.ts:整包 cards + index.json → .zip 匯出 / 匯入還原
+  - DataMenu.tsx(LeftNav「資料 / 備份」入口);capabilities 加 dialog 權限
+  - 細節見 DECISIONS.md 2026-06-24 兩條
+  - ⚠ 待多米在裝 Rust 的機器 `npm run tauri:dev` 實測 dialog / 資料夾搬移 / 還原 reload
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:

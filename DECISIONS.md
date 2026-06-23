@@ -171,6 +171,49 @@ init 第一步 `loadEmbeddingCache → fsAdapter.exists()` 被 Tauri 權限擋�
 
 ---
 
+## 2026-06-24 — 換電腦資料不變:雲端資料夾 + 備份檔 兩條路都做
+
+**背景**:多米要「換電腦用時再匯入,檔案不變」,或「把資料夾設成 Google Drive 那種雲端式」。
+既有的「📥 .md」匯出只匯卡片內文,不含 index.json(位置/連結/section/embedding),
+換電腦後白板佈局會掉,不符「檔案不變」。
+
+**選項評估**:
+- A. 可設定資料夾位置 → 指到雲端同步資料夾,持續自動同步
+- B. 整包備份 / 還原成單一 .zip → 手動、離線、零衝突
+- C. 只做其一
+
+**選擇:A + B 都做**(多米拍板)
+
+**實作**:
+- A:`fsAdapter.abs()` 改成讀 `localStorage['cardbox.dataDir']` 覆寫 base(沒設用 `$APPDATA`)。
+  用 localStorage 存路徑是為了避開「設定本身要存哪」的雞生蛋問題(它不能存在會被搬走的資料夾裡)。
+  `dataLocation.ts` 處理選資料夾 / 搬移 / 重設:新位置沒資料就把目前的 cards + index.json 複製過去,
+  已有資料就直接讀;切換後 `location.reload()` 重新 hydrate(等同 restart,免裝 plugin-process)。
+  snapshots/ 不搬 — 是 LOD 快取,新位置會自動重生。
+- B:`backup.ts` 直接讀寫真實檔(格式跟 fsAdapter 一致)打包 .zip;還原時 `clearAll()` 再寫回 + reload。
+- 兩者都需要 Tauri `dialog` 權限 → capabilities 加 `dialog:default/allow-save/allow-open`。
+
+**代價**:
+- 雲端同步:同一時間兩台機器都編輯會撞 index.json,UI 已提示「同一時間只在一台編輯」。
+- localStorage 存資料夾路徑:若使用者清掉瀏覽器資料(Tauri webview 一般不會)會回退預設位置;資料還在,重設指回即可。
+
+**何時推翻**:若要自動偵測 / 解雲端衝突,得做 per-card 檔案層級的 merge(現在是整包 index.json 覆寫)。
+
+---
+
+## 2026-06-24 — 多選卡片依連結結構合併匯出成單一檔
+
+**背景**:多米把一本書拆成卡片寫完筆記後,要一次匯出貼進 Word 繼續編輯,
+不想一張一張複製貼上,且順序要照連結結構(章節順序)。
+
+**選擇**:`combinedExport.ts`,只看「兩端都在選取集合內」的連結當有向邊,
+in-degree 0 的卡當起點,順連結方向前序 DFS;分支 / 起點 / 孤立卡用畫布位置 y→x 排序;
+有環或走訪不到的卡按位置補後面。每張卡第一行抽出當標題(md 用 `#`,txt 用純文字行),
+正文不重複該行。格式每次問(.md / .txt)。按鈕在多選浮動工具列「更多」popover。
+排序 / 組檔邏輯有單元測試 `combinedExport.test.ts`(7 案全綠)。
+
+---
+
 ## 決策模板(新決策請照這個格式寫)
 
 ```

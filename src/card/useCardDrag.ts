@@ -52,7 +52,7 @@ interface Result {
   onPointerUp: (e: ReactPointerEvent<HTMLDivElement>) => void
 }
 
-export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): Result {
+export function useCardDrag({ cardId, placement, isEditing }: Args): Result {
   const dragRef = useRef<DragState | null>(null)
   const [isDragging, setIsDragging] = useState(false)
 

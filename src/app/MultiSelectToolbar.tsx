@@ -7,7 +7,9 @@ import type { Link } from '../link/linkStore'
 import { worldToScreen } from '../canvas/Viewport'
 import { pushHistory } from '../history/historyStore'
 import { isAiAvailable, AI_UNAVAILABLE_HINT } from '../ai/claudeBridge'
+import { exportCombinedCards } from '../persistence/combinedExport'
 import { useUiStore } from '../store/uiStore'
+import { appConfirm, appToast } from './dialogStore'
 import { IconAi, IconSection, IconMore } from '../card/icons'
 
 // 多選浮動小工具列。當 selection ≥ 2 才顯示。
@@ -78,7 +80,7 @@ export function MultiSelectToolbar() {
   // 之前直接呼叫 askClaude + spawnAiCard 會跳過對話框,使用者反映「無法觸發 AI 對話」
   const onAskAi = () => {
     if (!isAiAvailable()) {
-      window.alert(AI_UNAVAILABLE_HINT)
+      appToast(AI_UNAVAILABLE_HINT, 'error')
       return
     }
     setPopover(null)
@@ -206,9 +208,24 @@ export function MultiSelectToolbar() {
     }
   }
 
-  const deleteAll = () => {
+  // 合併匯出:把選中卡片照連結結構排序,合成一個 .md / .txt 檔。
+  // 格式每次問(使用者選「每次讓我選」):確定 = .md,取消 = .txt
+  const exportCombined = async () => {
     setPopover(null)
-    if (!window.confirm(`刪除 ${ids.length} 張卡片?`)) return
+    const md = await appConfirm('要匯出成哪種格式?', {
+      title: '匯出格式',
+      confirmLabel: 'Markdown (.md)',
+      cancelLabel: '純文字 (.txt)',
+    })
+    const r = await exportCombinedCards(ids, md ? 'md' : 'txt')
+    if (!r.ok && r.reason && r.reason !== '已取消') {
+      appToast(`匯出失敗:${r.reason}`, 'error')
+    }
+  }
+
+  const deleteAll = async () => {
+    setPopover(null)
+    if (!(await appConfirm(`刪除 ${ids.length} 張卡片?`, { title: '刪除卡片', danger: true }))) return
     const cardStore = useCardStore.getState()
     const linkStore = useLinkStore.getState()
     for (const id of ids) {
@@ -326,10 +343,21 @@ export function MultiSelectToolbar() {
             </button>
           </div>
           <div className="cardbox-mst-divider" />
+          <div className="cardbox-mst-pop-label">合併匯出</div>
+          <button
+            type="button"
+            className="cardbox-mst-add-btn"
+            style={{ width: '100%' }}
+            onClick={exportCombined}
+            title="把選中卡片照連結順序合成一個 .md / .txt 檔"
+          >
+            ⬇ 依連結匯出 {ids.length} 卡
+          </button>
+          <div className="cardbox-mst-divider" />
           <button
             type="button"
             className="cardbox-mst-danger"
-            onClick={deleteAll}
+            onClick={() => void deleteAll()}
           >
             🗑 刪除選中 {ids.length} 卡
           </button>

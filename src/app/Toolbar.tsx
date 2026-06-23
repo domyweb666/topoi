@@ -13,6 +13,7 @@ import { SECTION_COLORS } from '../section/SectionEditor'
 import { screenToWorld } from '../canvas/Viewport'
 import { AI_UNAVAILABLE_HINT, askClaude, isAiAvailable } from '../ai/claudeBridge'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
+import { appToast } from './dialogStore'
 import { pushHistory } from '../history/historyStore'
 
 // 左上工具列。匯出按鈕若有多選 → 對選中的卡片操作;沒選 → 全部
@@ -36,11 +37,11 @@ export function Toolbar() {
       if (res.ok) {
         console.log(`[export ${kind}] 匯出 ${res.count} 張`)
       } else if (res.reason && res.reason !== '已取消') {
-        window.alert(`匯出失敗:${res.reason}`)
+        appToast(`匯出失敗:${res.reason}`, 'error')
       }
     } catch (err) {
       console.error('[export]', err)
-      window.alert('匯出失敗,請看 console')
+      appToast('匯出失敗,請看 console', 'error')
     } finally {
       setBusy(null)
     }
@@ -113,7 +114,7 @@ export function Toolbar() {
       })
     } catch (err) {
       console.error('[ai summary]', err)
-      window.alert(`摘要失敗:${err instanceof Error ? err.message : String(err)}`)
+      appToast(`摘要失敗:${err instanceof Error ? err.message : String(err)}`, 'error')
     } finally {
       setAiBusy(false)
     }

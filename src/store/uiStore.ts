@@ -34,6 +34,8 @@ type UiState = {
   tagFilter: string | null
   // 匯入 modal 開關
   importOpen: boolean
+  // 資料 / 備份 modal 開關(需求 1:資料夾位置 + 備份還原)
+  dataMenuOpen: boolean
   // 右側 AI 助理面板(常駐 docked panel,跟 askAiCardId modal 不同)
   aiPanelOpen: boolean
   // 兩側 panel 的寬度(可拖曳調整,LocalStorage 持久化)。給 InfiniteCanvas / LeftNav 跟著移
@@ -50,6 +52,7 @@ type UiState = {
   setLeftPanelTab: (t: LeftPanelTab) => void
   setTagFilter: (t: string | null) => void
   setImportOpen: (v: boolean) => void
+  setDataMenuOpen: (v: boolean) => void
   setAiPanelOpen: (v: boolean) => void
   toggleAiPanel: () => void
   setLeftSidebarWidth: (n: number) => void
@@ -67,6 +70,7 @@ export const useUiStore = create<UiState>((set) => ({
   leftPanelTab: 'tags',
   tagFilter: null,
   importOpen: false,
+  dataMenuOpen: false,
   aiPanelOpen: false,
   leftSidebarWidth: readNumLs('cardbox.leftSidebar.width', 360),
   aiPanelWidth: readNumLs('cardbox.aiPanel.width', 360),
@@ -81,6 +85,7 @@ export const useUiStore = create<UiState>((set) => ({
   setLeftPanelTab: (t) => set({ leftPanelTab: t }),
   setTagFilter: (t) => set({ tagFilter: t }),
   setImportOpen: (v) => set({ importOpen: v }),
+  setDataMenuOpen: (v) => set({ dataMenuOpen: v }),
   setAiPanelOpen: (v) => set({ aiPanelOpen: v }),
   toggleAiPanel: () => set((s) => ({ aiPanelOpen: !s.aiPanelOpen })),
   setLeftSidebarWidth: (n) => {

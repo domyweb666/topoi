@@ -7,6 +7,7 @@ import { useCardInfoStore } from './cardInfoStore'
 import { useTagStore } from '../tag/tagStore'
 import { extractTags } from './tags'
 import { isValidTag } from '../tag/tagOps'
+import { appToast } from '../app/dialogStore'
 
 // 卡片資訊面板(2026-05-10)
 // 從右鍵選單的「卡片資訊」項打開,取代原來分散的「標籤 / 建立更新字數 / 反向連結」三段
@@ -94,7 +95,7 @@ export function CardInfoPanel() {
     setDraftTag('')
     if (!name) return
     if (!isValidTag(name)) {
-      window.alert('Tag 名稱不合法(只能用中英數 / _ / -,且不可全數字)')
+      appToast('Tag 名稱不合法(只能用中英數 / _ / -,且不可全數字)', 'error')
       return
     }
     if (tags.includes(name)) return // 已有

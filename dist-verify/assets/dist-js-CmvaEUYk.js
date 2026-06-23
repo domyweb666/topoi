@@ -1,0 +1,1 @@
+import{k as e}from"./index-C58Gg_lP.js";async function t(t,n){await e(`plugin:shell|open`,{path:t,with:n})}export{t as open};

@@ -25,6 +25,17 @@ function IconImport(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// 資料 / 備份圖示(資料夾位置 + 備份還原)
+function IconData(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} {...props}>
+      <ellipse cx="12" cy="6" rx="7" ry="3" />
+      <path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6" strokeLinecap="round" />
+      <path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 // 左側垂直 icon nav。寬 48px,fixed 在最左邊
 // 按鈕角色:快速切到右側 sidebar 對應分頁,或聚焦上方 SearchBar
 //
@@ -132,6 +143,12 @@ export function LeftNav() {
       label: '匯入卡片',
       Icon: IconImport,
       onClick: () => useUiStore.getState().setImportOpen(true),
+    },
+    {
+      key: 'data',
+      label: '資料 / 備份',
+      Icon: IconData,
+      onClick: () => useUiStore.getState().setDataMenuOpen(true),
     },
     {
       key: 'section',

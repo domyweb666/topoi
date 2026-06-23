@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "'E:\\一體化卡片盒\\.codex\\hooks\\check-file-size.sh'"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -32,7 +32,7 @@ import type { LoadAllResult, StorageAdapter } from './storageAdapter'
 // 且 autosave 已 1s debounce + diff 過濾,寫入頻率不會高。
 // 卡片本體則拆檔 — 才能讓「即使 app 死了使用者仍可讀 markdown」(CLAUDE.md §0)。
 
-const ROOT = 'cardbox'
+export const ROOT = 'cardbox'
 const CARDS_DIR = `${ROOT}/cards`
 const INDEX_PATH = `${ROOT}/index.json`
 // LOD snapshot 持久化(2026-05-11):每張卡一個資料夾,裡面放 PNG。
@@ -44,15 +44,36 @@ const SNAPSHOTS_DIR = `${ROOT}/snapshots`
 // 並把 rel 的 / 換成原生分隔符,組出乾淨的 `C:\...\tw.domi.cardbox\cardbox\index.json`。
 // 注意:Tauri fs scope 的 $APPDATA 變數在 Windows 比不到 canonicalize 後的路徑,
 // 真正放行靠 capabilities 的 `**`(細節見 memory/project_tauri_win_fsscope.md)。
+//
+// 資料夾位置覆寫(2026-06-24 需求 1):若 localStorage 有 DATA_DIR_KEY,base 改用該路徑,
+// 讓使用者把資料指到 Google Drive 等同步資料夾(換電腦資料不變)。沒設就用 $APPDATA。
+// 用 localStorage 而非檔案存這個設定,是為了避開「設定要存哪」的雞生蛋問題。
+export const DATA_DIR_KEY = 'cardbox.dataDir'
 let appDataBase: string | null = null
 let pathSep = '/'
+async function resolveBase(): Promise<string> {
+  let override: string | null
+  try {
+    override = localStorage.getItem(DATA_DIR_KEY)
+  } catch {
+    override = null
+  }
+  const raw = override && override.trim().length > 0 ? override : await appDataDir()
+  return raw.replace(/[\\/]+$/, '')
+}
 async function abs(rel: string): Promise<string> {
   if (appDataBase === null) {
-    const base = (await appDataDir()).replace(/[\\/]+$/, '')
+    const base = await resolveBase()
     pathSep = base.includes('\\') ? '\\' : '/'
     appDataBase = base
   }
   return appDataBase + pathSep + rel.split('/').join(pathSep)
+}
+
+// 對外露出絕對路徑(備份 / 資料夾搬移要直接讀寫 cardbox/ 底下的檔)。
+// rel 用 / 分隔(如 'cards' / 'index.json'),回傳原生分隔符的絕對路徑。
+export function cardboxPath(rel: string): Promise<string> {
+  return abs(rel)
 }
 
 function snapKeySuffix(key: string, cardId: string): string {

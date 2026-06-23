@@ -14,6 +14,8 @@ import { LeftEdgeTab, RightEdgeTab } from './EdgeTabs'
 import { MultiSelectToolbar } from './MultiSelectToolbar'
 import { RightSidebar } from './RightSidebar'
 import { ImportModal } from '../import/ImportModal'
+import { DataMenu } from './DataMenu'
+import { AppDialogs } from './AppDialogs'
 import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
@@ -243,6 +245,7 @@ export default function App() {
       <RightEdgeTab />
       <LeftSidebar />
       <ImportModal />
+      <DataMenu />
       <MultiSelectToolbar />
       <CardContextMenu />
       <CardInfoPanel />
@@ -251,6 +254,7 @@ export default function App() {
       <FullscreenCard />
       <RightSidebar />
       <AiAssistantPanel />
+      <AppDialogs />
 {/* 背景預生 snapshot:跑在看不見的角落,跑完所有卡就自動停止 */}
       <SnapshotPreloader />
     </div>

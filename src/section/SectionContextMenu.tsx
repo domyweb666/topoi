@@ -6,6 +6,7 @@ import { useEditingStore } from '../store/editingStore'
 import { SectionEditor, SECTION_COLORS } from './SectionEditor'
 import { pushHistory } from '../history/historyStore'
 import { IconNote, IconSection } from '../card/icons'
+import { appConfirm } from '../app/dialogStore'
 
 // Section 右鍵選單。位置跟著滑鼠,而不是固定在某個角落
 // 跟 CanvasContextMenu / CardContextMenu 一致風格,共用 .cardbox-canvas-menu CSS
@@ -87,9 +88,9 @@ export function SectionContextMenu() {
     close()
   }
 
-  const removeSection = () => {
+  const removeSection = async () => {
     close()
-    if (!window.confirm('刪除這個 Section?(框內卡片不會被刪)')) return
+    if (!(await appConfirm('刪除這個 Section?(框內卡片不會被刪)', { title: '刪除 Section', danger: true }))) return
     const sec = useSectionStore.getState().sections.get(sectionId)
     useSectionStore.getState().removeSection(sectionId)
     if (sec) pushHistory({ kind: 'removeSection', section: sec })
@@ -140,7 +141,7 @@ export function SectionContextMenu() {
         <button
           type="button"
           className="cardbox-canvas-menu-item"
-          onClick={removeSection}
+          onClick={() => void removeSection()}
           style={{ color: '#c44' }}
         >
           <span className="label">刪除 Section</span>

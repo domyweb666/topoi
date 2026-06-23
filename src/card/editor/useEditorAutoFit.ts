@@ -1,8 +1,14 @@
 import { useEffect } from 'react'
 import type { RefObject } from 'react'
 import { Editor, Transforms } from 'slate'
+import type { BaseEditor } from 'slate'
 import { ReactEditor } from 'slate-react'
+import type { HistoryEditor } from 'slate-history'
 import { useCardStore } from '../../store/cardStore'
+
+// CardEditor 實際用的 editor 是 withMarkdownShortcuts(withHistory(withReact(...)))
+// — 同時是 ReactEditor 與 HistoryEditor。Transforms / Editor 需要完整交集型別才不報錯。
+type FullEditor = BaseEditor & ReactEditor & HistoryEditor
 
 // 自動貼合高度的上下限。超過上限就讓編輯器內部捲動,不再無限長高。
 const AUTOFIT_MIN_H = 80
@@ -13,7 +19,7 @@ const EDITOR_PAD_V = 44
 // 進編輯立即把游標放進去:Slate 的 autoFocus 在剛掛載時常常沒真的 place caret,
 // 導致新卡看得到 placeholder 卻打不進字。明確 focus 一次;只有在還沒有 selection
 // (新卡 / 雙擊既有卡時 caret 尚未落點)才把游標移到文末,不覆蓋使用者真的點到的位置。
-export function useEditorAutoFocus(editor: ReactEditor) {
+export function useEditorAutoFocus(editor: FullEditor) {
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       try {
