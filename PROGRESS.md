@@ -261,3 +261,11 @@ AI 整合(用 Claude Code 訂閱,需先轉 Tauri):
   src-tauri/ 骨架是手動建的,`tauri init` / `tauri:dev` / `tauri:build` 留給多米
   在裝有 Rust 的機器上親跑。所有前端程式碼(adapter / claudeBridge / modal / toolbar)
   已寫好,e2e 在 web 版全綠;Tauri 版要等真的 build 起來才能驗。
+  → 2026-06-24 已解:多米的 Windows 機器有 Rust,`npm run tauri:dev` 可正常 build & run。
+
+- 2026-06-24 已解:`tauri:dev` 在 Windows 卡「載入中」。根因是 Tauri fs scope 的
+  `$APPDATA` 變數比不到 canonicalize 後的實際路徑(框架層 bug,程式碼沒改壞,
+  推測是離開兩個月期間 Windows / WebView2 / Tauri 自動更新所致)。
+  解法:capabilities `fs:scope` 用 `**` + `fsAdapter` 改傳 `appDataDir()` 絕對路徑,
+  純編碼函式拆到 `cardFileCodec.ts`。細節見 DECISIONS.md 2026-06-24。
+  安全顧慮:`**` 偏寬,日後可收窄(見該決策的「何時推翻」)。

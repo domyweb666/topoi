@@ -141,6 +141,36 @@ type CardPlacement = { cardId, x, y, width, height }
 
 ---
 
+## 2026-06-24 — Windows Tauri fs scope 用 `**`,放棄 `$APPDATA` 變數
+
+**背景**:`npm run tauri:dev` 在 Windows 桌面視窗卡「載入中」。console 報
+`forbidden path: ...\tw.domi.cardbox\cardbox\index.json ... not allowed on the scope for allow-exists`。
+init 第一步 `loadEmbeddingCache → fsAdapter.exists()` 被 Tauri 權限擋掉就 throw,整個 init 卡死。
+程式碼自 5/11 沒動過,推測是這段期間 Windows / WebView2 / Tauri 元件自動更新改了路徑 canonicalize 行為。
+
+**選項評估**:
+- A. 調 `fs:scope` 的 `$APPDATA` 變數寫法(`$APPDATA`、`$APPDATA/**`、`$APPDATA\**`)
+     → 實測搭配全正斜線、全反斜線路徑**全部仍 forbidden**
+- B. scope 放成 `**`(放行任意路徑)→ 立刻通過
+- C. 改寫成自訂 Rust invoke command 繞過 scope(最安全,但要動 src-tauri Rust)
+
+**選擇:B(暫定)**
+
+**理由**:
+- 根因是 Tauri/plugin-fs 在 Windows 把路徑 canonicalize(很可能帶 `\\?\` 延伸長度前綴),
+  而 `$APPDATA` 展開出來的 pattern 沒那個前綴,**永遠對不上**。這是框架層 bug,不是設定寫錯。
+- `**`(require_literal_separator=false)能吃掉任何前綴,是目前唯一能過的寫法。
+- 搭配 `fsAdapter.ts` 改用 `appDataDir()` 取絕對路徑(原生分隔符),不再用 `BaseDirectory.AppData` + 相對路徑。
+- 純編碼函式拆到 `cardFileCodec.ts`(讓 fsAdapter 守住 400 行)。
+
+**代價**:
+- `**` 等於給 webview fs 讀寫任意路徑,對本地筆記 app 偏寬。
+
+**何時推翻這決策**:想收窄安全範圍時,改走 C(自訂 Rust command),或試 `**/tw.domi.cardbox/**`
+這種前綴 `**` 吸前綴的 pattern,或升級 Tauri/plugin-fs 到修好 canonicalize 的版本。收窄前都要重測。
+
+---
+
 ## 決策模板(新決策請照這個格式寫)
 
 ```

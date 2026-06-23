@@ -34,8 +34,7 @@
     {
       "identifier": "fs:scope",
       "allow": [
-        { "path": "$APPDATA/cardbox" },
-        { "path": "$APPDATA/cardbox/**" }
+        { "path": "**" }
       ]
     }
   ]

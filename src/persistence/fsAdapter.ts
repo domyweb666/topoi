@@ -1,5 +1,4 @@
 import {
-  BaseDirectory,
   exists,
   mkdir,
   readDir,
@@ -9,6 +8,13 @@ import {
   writeFile,
   writeTextFile,
 } from '@tauri-apps/plugin-fs'
+import { appDataDir } from '@tauri-apps/api/path'
+import {
+  buildCardFile,
+  parseCardFile,
+  f32ToB64,
+  b64ToF32,
+} from './cardFileCodec'
 import type { Card, CardPlacement } from '../store/cardStore'
 import type { Link } from '../link/linkStore'
 import type { Section } from '../section/sectionStore'
@@ -33,7 +39,21 @@ const INDEX_PATH = `${ROOT}/index.json`
 // 結構:cardbox/snapshots/<cardId>/<encoded-key-suffix>.png
 // key 是 `cardId@updatedAt@color@collapsed@WxH`,suffix = encodeURIComponent(@ 之後的部分)
 const SNAPSHOTS_DIR = `${ROOT}/snapshots`
-const APPDATA = { baseDir: BaseDirectory.AppData }
+
+// Win 上 BaseDirectory.AppData + 相對路徑會接出混合分隔符。改用 appDataDir() 取絕對路徑,
+// 並把 rel 的 / 換成原生分隔符,組出乾淨的 `C:\...\tw.domi.cardbox\cardbox\index.json`。
+// 注意:Tauri fs scope 的 $APPDATA 變數在 Windows 比不到 canonicalize 後的路徑,
+// 真正放行靠 capabilities 的 `**`(細節見 memory/project_tauri_win_fsscope.md)。
+let appDataBase: string | null = null
+let pathSep = '/'
+async function abs(rel: string): Promise<string> {
+  if (appDataBase === null) {
+    const base = (await appDataDir()).replace(/[\\/]+$/, '')
+    pathSep = base.includes('\\') ? '\\' : '/'
+    appDataBase = base
+  }
+  return appDataBase + pathSep + rel.split('/').join(pathSep)
+}
 
 function snapKeySuffix(key: string, cardId: string): string {
   // key 一定以 `${cardId}@` 開頭(由 cardSnapshotCache.keyOf 保證)
@@ -50,103 +70,17 @@ function snapPath(key: string, cardId: string): string {
 }
 
 async function ensureSnapshotsRoot(): Promise<void> {
-  if (!(await exists(SNAPSHOTS_DIR, APPDATA))) {
-    await mkdir(SNAPSHOTS_DIR, { ...APPDATA, recursive: true })
+  if (!(await exists(await abs(SNAPSHOTS_DIR)))) {
+    await mkdir(await abs(SNAPSHOTS_DIR), { recursive: true })
   }
 }
 
 async function ensureSnapDir(cardId: string): Promise<void> {
   await ensureSnapshotsRoot()
   const dir = snapDirOf(cardId)
-  if (!(await exists(dir, APPDATA))) {
-    await mkdir(dir, { ...APPDATA, recursive: true })
+  if (!(await exists(await abs(dir)))) {
+    await mkdir(await abs(dir), { recursive: true })
   }
-}
-
-// frontmatter 用 YAML-ish 簡格式:key: JSON。避開 yaml lib。
-// 為什麼不用標準 YAML:卡片 metadata 我們自己生成,字串 + JSON 互轉夠用,
-// 沒人會手動編輯 frontmatter,multiline string 也直接走 markdown 內文。
-
-const FM_DELIM = '---'
-
-type Frontmatter = {
-  id: string
-  luhmannId?: string
-  metadata?: Record<string, unknown>
-  createdAt: number
-  updatedAt: number
-}
-
-function buildCardFile(card: Card): string {
-  const fm: Frontmatter = {
-    id: card.id,
-    luhmannId: card.luhmannId,
-    metadata: card.metadata,
-    createdAt: card.createdAt,
-    updatedAt: card.updatedAt,
-  }
-  const lines: string[] = [FM_DELIM]
-  for (const [k, v] of Object.entries(fm)) {
-    if (v === undefined) continue
-    lines.push(`${k}: ${JSON.stringify(v)}`)
-  }
-  lines.push(FM_DELIM)
-  lines.push('')
-  return lines.join('\n') + card.md
-}
-
-function parseCardFile(id: string, raw: string): Card | null {
-  const lines = raw.split('\n')
-  if (lines[0]?.trim() !== FM_DELIM) {
-    // 沒有 frontmatter,把整個檔案當 md,其他欄位填預設
-    const now = Date.now()
-    return { id, md: raw, metadata: {}, createdAt: now, updatedAt: now }
-  }
-  let i = 1
-  const fm: Partial<Frontmatter> = {}
-  while (i < lines.length && lines[i].trim() !== FM_DELIM) {
-    const line = lines[i]
-    const colonAt = line.indexOf(':')
-    if (colonAt > 0) {
-      const key = line.slice(0, colonAt).trim()
-      const valStr = line.slice(colonAt + 1).trim()
-      try {
-        ;(fm as Record<string, unknown>)[key] = JSON.parse(valStr)
-      } catch {
-        ;(fm as Record<string, unknown>)[key] = valStr
-      }
-    }
-    i++
-  }
-  // 跳過尾巴的 --- 和空白行
-  i++
-  if (lines[i] === '') i++
-  const md = lines.slice(i).join('\n')
-  return {
-    id: fm.id ?? id,
-    md,
-    luhmannId: fm.luhmannId,
-    metadata: (fm.metadata as Record<string, unknown> | undefined) ?? {},
-    createdAt: fm.createdAt ?? Date.now(),
-    updatedAt: fm.updatedAt ?? Date.now(),
-  }
-}
-
-// embedding 序列化:Float32Array → base64,反向亦然
-// 為什麼不用單獨 binary 檔:5000 卡 × 384 維 × 4B = 7.7MB,塞 JSON base64 ≈ 10MB,
-// 仍可接受;之後若要優化再拆 embeddings.bin
-function f32ToB64(arr: Float32Array): string {
-  const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength)
-  let bin = ''
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
-  return btoa(bin)
-}
-
-function b64ToF32(b64: string): Float32Array {
-  const bin = atob(b64)
-  const bytes = new Uint8Array(bin.length)
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-  return new Float32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4)
 }
 
 type IndexFile = {
@@ -166,21 +100,21 @@ let indexCache: IndexFile = emptyIndex()
 let indexCacheLoaded = false
 
 async function ensureRoot(): Promise<void> {
-  if (!(await exists(ROOT, APPDATA))) {
-    await mkdir(ROOT, { ...APPDATA, recursive: true })
+  if (!(await exists(await abs(ROOT)))) {
+    await mkdir(await abs(ROOT), { recursive: true })
   }
-  if (!(await exists(CARDS_DIR, APPDATA))) {
-    await mkdir(CARDS_DIR, { ...APPDATA, recursive: true })
+  if (!(await exists(await abs(CARDS_DIR)))) {
+    await mkdir(await abs(CARDS_DIR), { recursive: true })
   }
 }
 
 async function loadIndex(): Promise<IndexFile> {
-  if (!(await exists(INDEX_PATH, APPDATA))) {
+  if (!(await exists(await abs(INDEX_PATH)))) {
     indexCache = emptyIndex()
     indexCacheLoaded = true
     return indexCache
   }
-  const text = await readTextFile(INDEX_PATH, APPDATA)
+  const text = await readTextFile(await abs(INDEX_PATH))
   try {
     const parsed = JSON.parse(text) as Partial<IndexFile>
     indexCache = {
@@ -205,7 +139,7 @@ async function flushIndex(): Promise<void> {
     clearTimeout(writeTimer)
     writeTimer = null
   }
-  await writeTextFile(INDEX_PATH, JSON.stringify(indexCache), APPDATA)
+  await writeTextFile(await abs(INDEX_PATH), JSON.stringify(indexCache))
 }
 function scheduleIndexWrite(): Promise<void> {
   if (writePending) return writePending
@@ -234,7 +168,7 @@ export const fsAdapter: StorageAdapter = {
     // 2026-05-11 多米要求:5000 張卡時序列 Tauri IPC 一個個讀要 25-50 秒。
     // 改成每批 BATCH 個並行(Promise.all),IPC 在 webview 端會 pipeline,
     // 5000 張可從 ~30 秒 → ~3 秒(實測視 IPC 開銷而定)。
-    const entries = (await readDir(CARDS_DIR, APPDATA).catch(() => [])).filter(
+    const entries = (await readDir(await abs(CARDS_DIR)).catch(() => [])).filter(
       (e) => e.isFile && e.name?.endsWith('.md'),
     )
     const cards: Card[] = []
@@ -245,7 +179,7 @@ export const fsAdapter: StorageAdapter = {
         slice.map(async (entry) => {
           const id = entry.name!.slice(0, -3)
           try {
-            const raw = await readTextFile(`${CARDS_DIR}/${entry.name}`, APPDATA)
+            const raw = await readTextFile(await abs(`${CARDS_DIR}/${entry.name}`))
             return parseCardFile(id, raw)
           } catch (err) {
             console.error('[fsAdapter] 讀卡失敗', entry.name, err)
@@ -267,12 +201,12 @@ export const fsAdapter: StorageAdapter = {
     if (rows.length === 0 && deletedIds.length === 0) return
     await ensureRoot()
     for (const c of rows) {
-      await writeTextFile(`${CARDS_DIR}/${c.id}.md`, buildCardFile(c), APPDATA)
+      await writeTextFile(await abs(`${CARDS_DIR}/${c.id}.md`), buildCardFile(c))
     }
     for (const id of deletedIds) {
-      const path = `${CARDS_DIR}/${id}.md`
-      if (await exists(path, APPDATA)) {
-        await remove(path, APPDATA)
+      const path = await abs(`${CARDS_DIR}/${id}.md`)
+      if (await exists(path)) {
+        await remove(path)
       }
     }
   },
@@ -334,15 +268,15 @@ export const fsAdapter: StorageAdapter = {
 
   async clearAll(): Promise<void> {
     await ensureRoot()
-    const entries = await readDir(CARDS_DIR, APPDATA).catch(() => [])
+    const entries = await readDir(await abs(CARDS_DIR)).catch(() => [])
     for (const entry of entries) {
       if (entry.isFile && entry.name?.endsWith('.md')) {
-        await remove(`${CARDS_DIR}/${entry.name}`, APPDATA)
+        await remove(await abs(`${CARDS_DIR}/${entry.name}`))
       }
     }
     // snapshots/ 整個刪掉(每張卡 dir 連同 PNG)
-    if (await exists(SNAPSHOTS_DIR, APPDATA)) {
-      await remove(SNAPSHOTS_DIR, { ...APPDATA, recursive: true })
+    if (await exists(await abs(SNAPSHOTS_DIR))) {
+      await remove(await abs(SNAPSHOTS_DIR), { recursive: true })
     }
     indexCache = emptyIndex()
     indexCacheLoaded = true
@@ -354,10 +288,10 @@ export const fsAdapter: StorageAdapter = {
     const at = key.indexOf('@')
     if (at <= 0) return null
     const cardId = key.slice(0, at)
-    const path = snapPath(key, cardId)
+    const path = await abs(snapPath(key, cardId))
     try {
-      if (!(await exists(path, APPDATA))) return null
-      const bytes = await readFile(path, APPDATA)
+      if (!(await exists(path))) return null
+      const bytes = await readFile(path)
       return new Blob([new Uint8Array(bytes)], { type: 'image/png' })
     } catch (err) {
       console.warn('[fsAdapter] getSnapshot 讀檔失敗', path, err)
@@ -368,19 +302,19 @@ export const fsAdapter: StorageAdapter = {
   async putSnapshot(key: string, cardId: string, blob: Blob): Promise<void> {
     await ensureSnapDir(cardId)
     const bytes = new Uint8Array(await blob.arrayBuffer())
-    await writeFile(snapPath(key, cardId), bytes, APPDATA)
+    await writeFile(await abs(snapPath(key, cardId)), bytes)
   },
 
   async deleteSnapshotsByCardExcept(cardId: string, keepKey: string): Promise<void> {
     const dir = snapDirOf(cardId)
-    if (!(await exists(dir, APPDATA))) return
+    if (!(await exists(await abs(dir)))) return
     const keepSuffix = `${snapKeySuffix(keepKey, cardId)}.png`
-    const entries = await readDir(dir, APPDATA).catch(() => [])
+    const entries = await readDir(await abs(dir)).catch(() => [])
     for (const entry of entries) {
       if (!entry.isFile || !entry.name?.endsWith('.png')) continue
       if (entry.name === keepSuffix) continue
       try {
-        await remove(`${dir}/${entry.name}`, APPDATA)
+        await remove(await abs(`${dir}/${entry.name}`))
       } catch (err) {
         console.warn('[fsAdapter] deleteSnapshotsByCardExcept 刪檔失敗', entry.name, err)
       }
@@ -388,8 +322,8 @@ export const fsAdapter: StorageAdapter = {
   },
 
   async listSnapshotCardIds(): Promise<string[]> {
-    if (!(await exists(SNAPSHOTS_DIR, APPDATA))) return []
-    const entries = await readDir(SNAPSHOTS_DIR, APPDATA).catch(() => [])
+    if (!(await exists(await abs(SNAPSHOTS_DIR)))) return []
+    const entries = await readDir(await abs(SNAPSHOTS_DIR)).catch(() => [])
     // snapshots/ 下每個 cardId 一個子資料夾 → 過濾出資料夾(非 file)的 name
     return entries
       .filter((e) => !e.isFile && typeof e.name === 'string')
