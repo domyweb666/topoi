@@ -4,6 +4,10 @@ import { enqueueSnap } from '../canvas/snapshotScheduler'
 
 // 2026-05-11 換 modern-screenshot(html-to-image 改進版),解 foreignObject 渲染怪 bug
 
+// 快照拍攝 dpr。詳見下方 doSnap 內註解:快照只服務 medium tier(zoom < 0.5),
+// dpr 1 即足夠,故不跟 devicePixelRatio。
+const SNAPSHOT_DPR = 1
+
 interface Args {
   cardId: string
   updatedAt: number
@@ -21,7 +25,7 @@ interface Args {
 // Plan A 快照產生 hook(從 CardView 抽出 — 拆檔遷就 CLAUDE.md 400 行上限)
 //
 // 觸發條件:非編輯 / 非摺疊 / 非 dimmed / cache 沒有當前 key 的快照 / 該 key 沒失敗過
-// dpr 跟著 devicePixelRatio,上限 2(Retina 夠清晰,4x 不爆記憶體)
+// dpr 固定 SNAPSHOT_DPR(=1):快照只在 medium tier 縮小狀態顯示,dpr 1 已足夠(見 doSnap 註解)
 // 全域 enqueueSnap 節流:50 卡同時 mount 不會 thundering herd
 export function useCardSnapshot(args: Args): void {
   const { cardId, updatedAt, color, collapsed, isEditing, dimmed, width, height } = args
@@ -55,7 +59,13 @@ export function useCardSnapshot(args: Args): void {
         // 用 modern-screenshot(html-to-image 的改進版),處理 SVG foreignObject 渲染品質
         const { domToCanvas } = await import('modern-screenshot')
         if (cancelled) return
-        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        // 快照只在 medium tier(0.2 ≤ zoom < 0.5,見 CanvasLayer 的 tierIsContent)被畫出來,
+        // zoom ≥ 0.5 是 DOM 蓋上去、zoom < 0.2 純白塊,快照永遠不出場。
+        // 螢幕實際需要的解析度 = p.width × zoom × deviceDpr < p.width × 0.5 × 2 = p.width,
+        // 所以 dpr=1(snapshot 像素 = p.width × 1)在任何顯示器都剛好夠;原本 dpr 2
+        // 等於存了 4 倍永遠用不到的像素(280MB 記憶體上限 / 磁碟 PNG 直接砍 4 倍)。
+        // 不是「隨當下 zoom 動態調」— 快照烤一次給所有 medium zoom 共用,所以是固定低 dpr。
+        const dpr = SNAPSHOT_DPR
         const canvas = await domToCanvas(root, {
           scale: dpr,
           width: root.clientWidth,

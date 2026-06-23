@@ -38,6 +38,8 @@ export interface StorageAdapter {
   putSnapshot(key: string, cardId: string, blob: Blob): Promise<void>
   // 同卡新版本進來時,刪掉這張卡其他 key 的 record(只動單一 cardId 範圍)
   deleteSnapshotsByCardExcept(cardId: string, keepKey: string): Promise<void>
+  // 整張卡的 snapshot 全刪(開機孤兒 GC 用:卡片已不存在,連資料夾一起清掉)
+  deleteSnapshotsByCard(cardId: string): Promise<void>
   // 列出所有有 snapshot record 的 cardId(啟動時 HUD seed 用,告訴使用者
   // 「這些卡 disk 上已經有,F5 不必重生」)
   listSnapshotCardIds(): Promise<string[]>

@@ -321,6 +321,14 @@ export const fsAdapter: StorageAdapter = {
     }
   },
 
+  async deleteSnapshotsByCard(cardId: string): Promise<void> {
+    const dir = snapDirOf(cardId)
+    const absDir = await abs(dir)
+    if (!(await exists(absDir))) return
+    // 整個 cardId 資料夾連同裡面所有 PNG 一起刪
+    await remove(absDir, { recursive: true })
+  },
+
   async listSnapshotCardIds(): Promise<string[]> {
     if (!(await exists(await abs(SNAPSHOTS_DIR)))) return []
     const entries = await readDir(await abs(SNAPSHOTS_DIR)).catch(() => [])

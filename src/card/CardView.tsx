@@ -11,7 +11,7 @@ import { useCardZOrderStore } from '../store/cardZOrderStore'
 import { useLinkStore } from '../link/linkStore'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { CardHeaderToolbar } from './CardHeaderToolbar'
-import { extractTags } from './tags'
+import { extractCardTags } from './tags'
 import { cursorFor, type ResizeDir } from './resizeHandles'
 import { EditorErrorBoundary } from './EditorErrorBoundary'
 import { useCardDrag } from './useCardDrag'
@@ -70,7 +70,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
 
   // tag 篩選:不為 null 時,本卡若沒此 tag 就淡化
   const tagFilter = useUiStore((s) => s.tagFilter)
-  const dimmed = tagFilter !== null && !extractTags(card.md).includes(tagFilter)
+  const dimmed = tagFilter !== null && !extractCardTags(card).includes(tagFilter)
 
   // metadata.color → 整張卡背景色(對齊 Heptabase 視覺)
   const colorAccent = (card.metadata['color'] as string | undefined) ?? null

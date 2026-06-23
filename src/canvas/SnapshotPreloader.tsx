@@ -1,30 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { CardView } from '../card/CardView'
 import { useCardStore } from '../store/cardStore'
+import { useCameraStore } from '../store/cameraStore'
 import { hasFailed, hasSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
 import type { SnapKey } from './cardSnapshotCache'
 
-// 主動背景預生 snapshot:啟動後**並行** 4 槽掛 CardView 到看不見的角落,
-// 觸發原本的 useCardSnapshot 拍照流程,任一槽完成 → 從 queue 補下一張。
-//
-// 為什麼 4 槽:配合 snapshotScheduler concurrency=2,4 槽預先排隊讓 scheduler
-// 不會閒置(任務切換沒有 gap)。槽數再多沒幫助(scheduler 是瓶頸)。
-//
-// 為什麼不用「直接呼叫 domToCanvas」:拍照邏輯本來就在 useCardSnapshot 裡
-// (包含等字體、設 dpr、處理 dimmed/collapsed 等),reuse 它最穩。
-//
-// 跳卡規則(在 queue 建立時就 filter):
-// - 沒 placement → 跳(只在卡片庫裡,不在白板上)
-// - placement.collapsed → 跳(useCardSnapshot 對其無作為)
-// - hasSnapshot 已命中 → 跳
-// - hasFailed → 跳(避免無限重試空白/透明卡)
-//
-// **重點:setActiveSlots 的 updater 不能含 side effect**(StrictMode 雙叫
-// updater 會把 nextIdxRef 撐爆 → 槽位空轉直到 timeout)。所有計算搬到
-// setState 外面同步做完,setState 收到的是最終結果不是計算 fn。
-
-const PARALLEL_COUNT = 4
+const PARALLEL_COUNT = 2
 const TIMEOUT_MS = 30000
+const IDLE_DELAY_MS = 1200
+const REFILL_INTERVAL_MS = 2000
+
+function emptySlots(): (string | null)[] {
+  return new Array(PARALLEL_COUNT).fill(null)
+}
+
+function emptyStartTimes(): (number | null)[] {
+  return new Array(PARALLEL_COUNT).fill(null)
+}
 
 function buildSnapKey(cardId: string): SnapKey | null {
   const card = useCardStore.getState().cards.get(cardId)
@@ -47,23 +39,67 @@ function isCardDone(cardId: string): boolean {
   return hasSnapshot(key) || hasFailed(key)
 }
 
+function sortByCameraDistance(ids: string[]): string[] {
+  const cam = useCameraStore.getState()
+  const placements = useCardStore.getState().placements
+  const screenW = typeof window !== 'undefined' ? window.innerWidth : 1280
+  const screenH = typeof window !== 'undefined' ? window.innerHeight : 720
+  const cx = (screenW / 2 - cam.x) / cam.zoom
+  const cy = (screenH / 2 - cam.y) / cam.zoom
+
+  return ids
+    .map((id) => {
+      const p = placements.get(id)
+      if (!p) return { id, d2: Number.POSITIVE_INFINITY }
+      const dx = p.x + p.width / 2 - cx
+      const dy = p.y + p.height / 2 - cy
+      return { id, d2: dx * dx + dy * dy }
+    })
+    .sort((a, b) => a.d2 - b.d2)
+    .map((x) => x.id)
+}
+
 export function SnapshotPreloader() {
   const [queue, setQueue] = useState<string[]>([])
-  const [activeSlots, setActiveSlots] = useState<(string | null)[]>(
-    () => new Array(PARALLEL_COUNT).fill(null),
-  )
+  const [activeSlots, setActiveSlots] = useState<(string | null)[]>(emptySlots)
 
-  // 用 ref 持有「當下真正的 activeSlots」,讓 refillSlots 同步讀寫,
-  // 避免靠 setState 的 functional updater(StrictMode 會雙叫 → side effect 跑兩次)
   const activeSlotsRef = useRef<(string | null)[]>(activeSlots)
   activeSlotsRef.current = activeSlots
 
   const nextIdxRef = useRef(0)
-  const slotStartTimeRef = useRef<(number | null)[]>(
-    new Array(PARALLEL_COUNT).fill(null),
-  )
+  const slotStartTimeRef = useRef<(number | null)[]>(emptyStartTimes())
+  const idleRef = useRef(false)
 
-  // 啟動時 / 卡片增刪時重建 queue
+  const clearActiveSlots = () => {
+    const empty = emptySlots()
+    activeSlotsRef.current = empty
+    slotStartTimeRef.current = emptyStartTimes()
+    setActiveSlots(empty)
+  }
+
+  useEffect(() => {
+    let idleTimer: number | null = null
+
+    const markBusy = () => {
+      const shouldClear = idleRef.current || activeSlotsRef.current.some((id) => id !== null)
+      idleRef.current = false
+      if (shouldClear) clearActiveSlots()
+      if (idleTimer !== null) window.clearTimeout(idleTimer)
+      idleTimer = window.setTimeout(() => {
+        idleRef.current = true
+      }, IDLE_DELAY_MS)
+    }
+
+    markBusy()
+    const unsubCamera = useCameraStore.subscribe(markBusy)
+    const unsubCards = useCardStore.subscribe(markBusy)
+    return () => {
+      if (idleTimer !== null) window.clearTimeout(idleTimer)
+      unsubCamera()
+      unsubCards()
+    }
+  }, [])
+
   const cardsCount = useCardStore((s) => s.cards.size)
   const placementsCount = useCardStore((s) => s.placements.size)
   useEffect(() => {
@@ -78,34 +114,17 @@ export function SnapshotPreloader() {
       if (hasSnapshot(key) || hasFailed(key)) return
       need.push(cardId)
     })
-    setQueue(need)
+    setQueue(sortByCameraDistance(need))
     nextIdxRef.current = 0
-    // 初始化 4 槽
-    const initial: (string | null)[] = []
-    const startTimes: (number | null)[] = []
-    const now = Date.now()
-    for (let i = 0; i < PARALLEL_COUNT; i++) {
-      if (nextIdxRef.current < need.length) {
-        initial.push(need[nextIdxRef.current])
-        nextIdxRef.current++
-        startTimes.push(now)
-      } else {
-        initial.push(null)
-        startTimes.push(null)
-      }
-    }
-    slotStartTimeRef.current = startTimes
-    activeSlotsRef.current = initial
-    setActiveSlots(initial)
+    clearActiveSlots()
   }, [cardsCount, placementsCount])
 
-  // 槽位 refill 邏輯
   useEffect(() => {
     if (queue.length === 0) return
     let cancelled = false
 
     const refillSlots = () => {
-      if (cancelled) return
+      if (cancelled || !idleRef.current) return
       const startTimes = slotStartTimeRef.current
       const now = Date.now()
       const cur = activeSlotsRef.current
@@ -116,7 +135,6 @@ export function SnapshotPreloader() {
         const id = next[i]
 
         if (id === null) {
-          // 空槽:從 queue 補
           if (nextIdxRef.current < queue.length) {
             next[i] = queue[nextIdxRef.current]
             nextIdxRef.current++
@@ -149,7 +167,7 @@ export function SnapshotPreloader() {
     }
 
     const unsub = onSnapshotLoaded(refillSlots)
-    const interval = window.setInterval(refillSlots, 5000)
+    const interval = window.setInterval(refillSlots, REFILL_INTERVAL_MS)
     refillSlots()
 
     return () => {

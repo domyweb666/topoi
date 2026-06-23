@@ -94,6 +94,22 @@ function initApp(): Promise<void> {
         const currentCardIds = new Set(useCardStore.getState().cards.keys())
         const valid = diskCardIds.filter((id) => currentCardIds.has(id))
         seedProgressFromDisk(valid)
+
+        // 孤兒 GC:disk 上有 snapshot 但卡片已不存在(刪卡時漏清、或舊版殘留)→ 整個
+        // cardId 資料夾刪掉,免得磁碟堆滿再也用不到的 PNG。複用同一次掃描的補集,零額外成本。
+        // hydrateAll 已先跑完,currentCardIds 是完整集合,不會誤刪剛載入的卡。
+        // 背景作業,刪失敗無所謂(下次開機再試),不阻塞 ready。
+        const orphans = diskCardIds.filter((id) => !currentCardIds.has(id))
+        for (const id of orphans) {
+          try {
+            await adapter.deleteSnapshotsByCard(id)
+          } catch (err) {
+            console.warn('[snapshot] gc orphan failed', id, err)
+          }
+        }
+        if (orphans.length > 0) {
+          console.info(`[snapshot] gc 清掉 ${orphans.length} 張孤兒卡的快照`)
+        }
       } catch (err) {
         console.warn('[snapshot] seed progress from disk failed', err)
       }

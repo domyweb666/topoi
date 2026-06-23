@@ -25,7 +25,7 @@ import { useSnapshotProgressStore } from './snapshotProgressStore'
 export type SnapshotImage = HTMLCanvasElement | ImageBitmap
 const cache = new Map<string, SnapshotImage>()
 // 2026-05-11 多米要求:snap 預設長存,卡多時 LRU 才淘汰。2000 張 × ~300KB ≈ 600MB 上限,可接受
-const MAX_SNAPSHOTS = 2000
+const MAX_SNAPSHOTS = 1000
 const failed = new Map<string, true>()
 const MAX_FAILED = 200
 
@@ -65,6 +65,24 @@ export function onSnapshotLoaded(cb: () => void): () => void {
 
 function notifyLoaded(): void {
   loadedListeners.forEach((cb) => cb())
+}
+
+function disposeSnapshot(v: SnapshotImage): void {
+  if ('close' in v && typeof v.close === 'function') v.close()
+}
+
+function deleteCacheKey(key: string): void {
+  const old = cache.get(key)
+  if (old) disposeSnapshot(old)
+  cache.delete(key)
+}
+
+function trimCache(): void {
+  while (cache.size > MAX_SNAPSHOTS) {
+    const oldest = cache.keys().next().value
+    if (!oldest) return
+    deleteCacheKey(oldest)
+  }
 }
 
 export interface SnapKey {
@@ -114,11 +132,12 @@ async function loadFromDisk(key: string): Promise<void> {
     // 二次檢查:同步邏輯可能在 disk IO 期間已經塞了新 snapshot,別覆蓋
     if (cache.has(key)) return
     const bitmap = await createImageBitmap(blob)
-    cache.set(key, bitmap)
-    if (cache.size > MAX_SNAPSHOTS) {
-      const oldest = cache.keys().next().value
-      if (oldest) cache.delete(oldest)
+    if (cache.has(key)) {
+      bitmap.close()
+      return
     }
+    cache.set(key, bitmap)
+    trimCache()
     // key 一定有 `cardId@` 前綴
     const at = key.indexOf('@')
     if (at > 0) markProgress(key.slice(0, at))
@@ -153,7 +172,7 @@ export function setSnapshot(k: SnapKey, canvas: HTMLCanvasElement): void {
   // 同 cardId 的舊版本(任何 updatedAt/color/collapsed 組合)全清掉
   const prefix = `${k.cardId}@`
   for (const oldKey of Array.from(cache.keys())) {
-    if (oldKey.startsWith(prefix) && oldKey !== key) cache.delete(oldKey)
+    if (oldKey.startsWith(prefix) && oldKey !== key) deleteCacheKey(oldKey)
   }
   // 同卡先前的失敗也清掉:這次成功了,別卡住未來 key 變化後的重試
   for (const oldKey of Array.from(failed.keys())) {
@@ -163,11 +182,9 @@ export function setSnapshot(k: SnapKey, canvas: HTMLCanvasElement): void {
   for (const oldKey of Array.from(diskMiss)) {
     if (oldKey.startsWith(prefix)) diskMiss.delete(oldKey)
   }
+  deleteCacheKey(key)
   cache.set(key, canvas)
-  if (cache.size > MAX_SNAPSHOTS) {
-    const oldest = cache.keys().next().value
-    if (oldest) cache.delete(oldest)
-  }
+  trimCache()
   markProgress(k.cardId)
   // 通知 CanvasLayer 排 rAF 重畫 + 通知 SnapshotPreloader 推進下一張
   notifyLoaded()
@@ -203,6 +220,7 @@ function markFailed(key: string): void {
 }
 
 export function clearSnapshots(): void {
+  cache.forEach(disposeSnapshot)
   cache.clear()
   failed.clear()
 }

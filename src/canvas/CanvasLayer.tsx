@@ -3,7 +3,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
-import { extractTags } from '../card/tags'
+import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { drawCardContent } from './cardCanvasRenderer'
 import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
@@ -35,6 +35,7 @@ interface Props {
 //   現在 effect 只在 mount/size/tagFilter 變動才重執行
 export function CanvasLayer({ allIds, domIds, size }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const scheduleRef = useRef<(() => void) | null>(null)
   const tagFilter = useUiStore((s) => s.tagFilter)
 
   // 把最新 props 鎖進 ref,讓 rAF callback 永遠讀到 fresh 值(不重建 callback)
@@ -98,7 +99,7 @@ export function CanvasLayer({ allIds, domIds, size }: Props) {
 
         const card = cards.get(id)
         const dimmed =
-          tagFilter !== null && card !== undefined && !extractTags(card.md).includes(tagFilter)
+          tagFilter !== null && card !== undefined && !extractCardTags(card).includes(tagFilter)
         if (dimmed) ctx.globalAlpha = 0.18
 
         ctx.fillStyle = '#ffffff'
@@ -182,6 +183,7 @@ export function CanvasLayer({ allIds, domIds, size }: Props) {
       if (rafId !== null) return
       rafId = requestAnimationFrame(draw)
     }
+    scheduleRef.current = schedule
 
     // 初始畫 + cardStore / cameraStore / snapshot 載入完成事件 → 排程 rAF
     // 不依賴 useEffect deps 觸發 — cam 每幀變化會讓 effect 每幀重執行,代價是
@@ -193,13 +195,18 @@ export function CanvasLayer({ allIds, domIds, size }: Props) {
     const unsubSnap = onSnapshotLoaded(schedule)
     const unsubSelection = useSelectionStore.subscribe(schedule)
     return () => {
+      scheduleRef.current = null
       if (rafId !== null) cancelAnimationFrame(rafId)
       unsubCard()
       unsubCam()
       unsubSnap()
       unsubSelection()
     }
-  }, [allIds, size.w, size.h, tagFilter])
+  }, [])
+
+  useEffect(() => {
+    scheduleRef.current?.()
+  }, [allIds, domIds, size.w, size.h, tagFilter])
 
   return (
     <canvas

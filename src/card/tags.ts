@@ -5,11 +5,20 @@
 
 const TAG_RE = /(?:^|[^\w#-])#([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}A-Za-z0-9_-]+)/gu
 
-// 簡易 LRU(50 筆)— md 內容沒變就直接拿快取結果
-const CACHE_MAX = 50
-const cache = new Map<string, string[]>()
+// 兩層快取,各自獨立:
+// - mdCache:key = 整段 md。給「只有 md、沒有卡片身分」的呼叫端(清單/側欄聚合)。
+// - cardCache:key = `cardId@updatedAt`。給熱路徑(CanvasLayer 繪圖迴圈、CardView 渲染)。
+//   為什麼熱路徑要用 cardId 而非 md:開 tag 篩選時,canvas 迴圈每幀對視口內每張卡呼叫;
+//   用 md 當 key 要每次 hash 整段長字串,且視口卡片數 > mdCache 上限時會互相洗掉,等於沒快取。
+//   cardId@updatedAt 是短而穩定的 key,內容沒變 → 命中;編輯後 updatedAt 跳動 → 自動失效重算。
+const MD_CACHE_MAX = 2000
+const mdCache = new Map<string, string[]>()
+// 一張卡同時只有一個有效 key(當前 updatedAt),上限抓在目標規模 10000 卡之上,
+// 留餘裕給編輯時短暫殘留的舊 key,實際每筆是極小的 string[],記憶體可忽略
+const CARD_CACHE_MAX = 12000
+const cardCache = new Map<string, string[]>()
 
-function lruGet(key: string): string[] | undefined {
+function lruGet(cache: Map<string, string[]>, key: string): string[] | undefined {
   const v = cache.get(key)
   if (v === undefined) return undefined
   // 訪問後重塞到尾端,維持 recency 順序
@@ -18,10 +27,10 @@ function lruGet(key: string): string[] | undefined {
   return v
 }
 
-function lruSet(key: string, value: string[]): void {
+function lruSet(cache: Map<string, string[]>, key: string, value: string[], max: number): void {
   if (cache.has(key)) cache.delete(key)
   cache.set(key, value)
-  if (cache.size > CACHE_MAX) {
+  if (cache.size > max) {
     const oldest = cache.keys().next().value
     if (oldest !== undefined) cache.delete(oldest)
   }
@@ -56,9 +65,8 @@ function stripInlineNoise(md: string): string {
   return s
 }
 
-export function extractTags(md: string): string[] {
-  const cached = lruGet(md)
-  if (cached) return cached
+// 純解析,無快取。兩個 export 入口各自包一層快取後呼叫它。
+function parseTags(md: string): string[] {
   const cleaned = stripInlineNoise(stripFencedCode(md))
   const seen = new Set<string>()
   const result: string[] = []
@@ -73,6 +81,25 @@ export function extractTags(md: string): string[] {
     seen.add(tag)
     result.push(tag)
   }
-  lruSet(md, result)
+  return result
+}
+
+// md 為 key:給沒有卡片身分的呼叫端(清單/側欄聚合)。
+export function extractTags(md: string): string[] {
+  const cached = lruGet(mdCache, md)
+  if (cached) return cached
+  const result = parseTags(md)
+  lruSet(mdCache, md, result, MD_CACHE_MAX)
+  return result
+}
+
+// cardId@updatedAt 為 key:給熱路徑(canvas 繪圖迴圈、卡片渲染)。
+// 同內容穩定命中、編輯後 updatedAt 跳動自動失效,且 key 短、不受 mdCache 容量互洗。
+export function extractCardTags(card: { id: string; updatedAt: number; md: string }): string[] {
+  const key = `${card.id}@${card.updatedAt}`
+  const cached = lruGet(cardCache, key)
+  if (cached) return cached
+  const result = parseTags(card.md)
+  lruSet(cardCache, key, result, CARD_CACHE_MAX)
   return result
 }
