@@ -214,6 +214,83 @@ in-degree 0 的卡當起點,順連結方向前序 DFS;分支 / 起點 / 孤立�
 
 ---
 
+## 2026-06-28 — 資料安全網:更新 app 不毀既有卡片 + 版本號
+
+**背景**:多米要 (1) app 有版本號,知道迭代到第幾版;(2) **最重要** —— 更新後既有卡片
+不能消失 / 不能毀損 / 連結結構不能掉。
+
+**先釐清的事實**:卡片資料不在 app 裡,在 `$APPDATA/tw.domi.cardbox/cardbox/`(或自訂資料夾)。
+每張卡是獨立 `.md`,位置/連結/section/embedding 在 `index.json`。更新 app 只換 `.exe`,
+資料夾不會被碰 —— 所以「正常更新」本來就不會毀資料。真正的風險是下面三條。
+
+**風險與對策**:
+- **identifier 被改** → `appDataDir()` 指向新空資料夾,舊資料看似消失(其實還在原地)。
+  **鐵則:`tw.domi.cardbox` 永不更動**。改了等於拋棄所有使用者資料。
+- **index.json 解析失敗時舊碼會「當空檔」** → 接著 autosave 用空資料覆蓋 → 位置/連結真的沒了。
+  這是最危險的一條,正中多米怕的「連結不見、結構喪失」。
+- **改資料格式時無版本標記** → 新版讀不出舊格式 / 讀錯。
+
+**選擇:A+B+C+D 全做**(多米拍板)
+
+**實作**:
+- A. `index.json` 加 `schemaVersion`(現為 1)+ `appVersion`。舊檔缺欄位 → 視為 v1、版本未知,
+  不誤觸發備份。日後改格式把 `CURRENT_SCHEMA_VERSION` +1,在 `runUpgradeCheck` 寫 migration。
+- B. `fsAdapter.loadIndex` 解析失敗時改走 `dataSafety.backupCorruptIndex()`:把壞檔改名成
+  `index.json.corrupt-<時間戳>`(不刪、不覆蓋),再以空 index 繼續(卡片內文仍安全),並 toast 警告。
+- C. `fsAdapter.loadAll` → `runUpgradeCheck`:比對上次寫入的 `appVersion` 與當前 `getVersion()`,
+  版本前進或 schema 落後時,先 `dataSafety.backupData()` 整包複製 `cards/*.md` + `index.json` 到
+  `cardbox/backups/<舊版>-<時間戳>/`(不備份 snapshots/,那是可重生快取),只留最近 5 份。
+- D. 本決策 + identifier 鐵則(見上)。
+- 版本號:`package.json` 對齊成 `0.1.0`;右下角 `VersionBadge` 用 `getVersion()` 顯示(minimap 正上方)。
+- capabilities 加 `fs:allow-copy-file`、`fs:allow-rename`(備份要用)。
+
+**代價**:
+- 雲端資料夾(Google Drive)時 backups/ 也會被同步,佔額外空間 → 用「只留 5 份」上限壓住。
+- 首次採用本機制時 `appVersion` 還是空的 → 不備份只戳版本(避免升級當下人人被迫備份);
+  從下一次版本變動起才有自動備份保護。
+
+**何時推翻**:若要更強保護(如每次啟動都備份、或 per-card 檔案層級的雲端 merge),再加。
+
+---
+
+## 2026-06-28 — Git 同步推 cardbox/,用 .gitignore 擋 snapshots/ 與 backups/
+
+**背景**:使用者要「app 內一鍵 commit + push 到 GitHub」,當設定開關。資料本來就是
+`<資料夾>/cardbox` 底下的純 .md + index.json,天生可版本控管。但 `cardbox/` 裡還混了
+`snapshots/`(LOD 縮圖快取)、`backups/`(本機自動備份)、`index.json.corrupt-*`(壞檔備份),
+全推上 GitHub 會讓 repo 灌一堆二進位 / 重複資料、diff 變髒。
+
+**選項評估**:
+- A. 系統 git CLI(plugin-shell 已是依賴,capabilities 已放行執行)→ push 認證沿用本機 git 設定。
+- B. isomorphic-git → 要裝新套件,HTTPS push 認證還得自己處理。
+- repo 根目錄:選 `cardbox/` 本身(不是它的上層),GitHub repo 根就直接是 `cards/` + `index.json`。
+
+**選擇:A,repo 根 = `cardbox/`,推送前自動寫 `.gitignore`**
+
+**理由**:
+- 連線(links)存在 `index.json`(不是卡片檔),`index.json` 會被推 → 連線、位置、section、向量
+  全跟著進 GitHub,換機 clone 原樣回來。
+- `.gitignore` 由 `gitSync.ensureGitignore()` 在 commitAndPush 前確保存在(已存在不覆蓋),
+  內容擋 `snapshots/`、`backups/`、`index.json.corrupt-*`。使用者零手動設定。
+- 不裝新套件;認證走本機 credential helper / SSH,app 不碰密碼。
+- `.gitignore` 路徑用 `cardboxPath(`${ROOT}/.gitignore`)` 組,避免 Windows 混合分隔符
+  (見 memory/project_tauri_win_fsscope)。
+
+**實作**:
+- `src/persistence/gitSync.ts`:`isGitSyncEnabled`/`setGitSyncEnabled`(localStorage 開關)、
+  `gitRepoState`(no-git / not-repo / no-remote / ready)、`commitAndPush`(add → commit → push,
+  nothing-to-commit 不算錯)。
+- `DataMenu.tsx`:「Git / GitHub 同步」區塊,開關勾了才出現「提交並推送」鈕,並顯示 repo 狀態提示。
+- `capabilities/default.json`:`shell:allow-execute` 加 `git`。
+
+**代價**:
+- 「git init / 設 remote / 認證」是 app 外一次性設定(跟雲端資料夾一樣),app 只做之後的提交推送。
+- 目前是手動按鈕,不自動 commit(避免每次 autosave 洗一堆 commit)。
+
+**何時推翻**:若要「自動 commit(防抖 + 定時)」或 app 內代設 remote/認證,再加。
+
+---
+
 ## 決策模板(新決策請照這個格式寫)
 
 ```

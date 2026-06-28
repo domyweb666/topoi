@@ -3,6 +3,7 @@ import { useUiStore, type LeftPanelTab } from '../store/uiStore'
 import { TagLibraryPane } from '../tag/TagLibraryPane'
 import { CardLibraryPane } from '../library/CardLibraryPane'
 import { useResizableWidth } from './useResizableWidth'
+import { BrandMark } from './BrandLogo'
 
 // 左側常駐抽屜(2026-05-10)
 // 跟 Heptabase 一樣全高貼齊左邊,LeftNav 圖示列推到面板右邊
@@ -50,7 +51,10 @@ export function LeftSidebar() {
       style={{ width }}
     >
       <header className="cardbox-sidebar-header">
-        <span>卡片庫</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <BrandMark size={18} />
+          卡片庫
+        </span>
         <button
           type="button"
           className="cardbox-sidebar-close"

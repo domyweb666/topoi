@@ -13,12 +13,15 @@ type SemanticStatusState = {
   modelLoading: boolean
   modelReady: boolean
   modelError: string | null
+  // 首次下載模型進度 0–100(null = 沒在下載 / 已從快取載入,不顯示百分比)
+  modelDownloadPct: number | null
   // 排隊 / 已完成數(背景 embedding 進度)
   queueRemaining: number
   embeddedCount: number
   setModelLoading: (b: boolean) => void
   setModelReady: (b: boolean) => void
   setModelError: (e: string | null) => void
+  setModelDownloadPct: (n: number | null) => void
   setQueueRemaining: (n: number) => void
   setEmbeddedCount: (n: number) => void
 }
@@ -27,11 +30,13 @@ export const useSemanticStatus = create<SemanticStatusState>((set) => ({
   modelLoading: false,
   modelReady: false,
   modelError: null,
+  modelDownloadPct: null,
   queueRemaining: 0,
   embeddedCount: 0,
   setModelLoading: (b) => set({ modelLoading: b }),
   setModelReady: (b) => set({ modelReady: b }),
   setModelError: (e) => set({ modelError: e }),
+  setModelDownloadPct: (n) => set({ modelDownloadPct: n }),
   setQueueRemaining: (n) => set({ queueRemaining: n }),
   setEmbeddedCount: (n) => set({ embeddedCount: n }),
 }))
@@ -66,13 +71,31 @@ export function ensureEmbedder(): Promise<Embedder> {
   embedderPromise = (async () => {
     try {
       const mod = await import('@huggingface/transformers')
+      // progress_callback:首次下載 ~110MB 模型時回報每個檔的進度,聚合成總百分比。
+      // 第二次以後檔案命中瀏覽器快取,不會觸發 'progress' 事件 → pct 維持 null(不顯示)。
+      const fileTotals = new Map<string, { loaded: number; total: number }>()
+      const onProgress = (e: { status?: string; file?: string; loaded?: number; total?: number }) => {
+        if (e.status !== 'progress' || !e.file || !e.total) return
+        fileTotals.set(e.file, { loaded: e.loaded ?? 0, total: e.total })
+        let loaded = 0
+        let total = 0
+        for (const f of fileTotals.values()) {
+          loaded += f.loaded
+          total += f.total
+        }
+        if (total > 0) status.setModelDownloadPct(Math.min(99, Math.round((loaded / total) * 100)))
+      }
       // pipeline('feature-extraction', model) 回傳一個函式,接受 text → tensor
-      const pipe = (await mod.pipeline('feature-extraction', MODEL_ID)) as unknown as Embedder
+      const pipe = (await mod.pipeline('feature-extraction', MODEL_ID, {
+        progress_callback: onProgress,
+      })) as unknown as Embedder
       status.setModelLoading(false)
+      status.setModelDownloadPct(null)
       status.setModelReady(true)
       return pipe
     } catch (err) {
       status.setModelLoading(false)
+      status.setModelDownloadPct(null)
       status.setModelError(String(err))
       embedderPromise = null
       throw err

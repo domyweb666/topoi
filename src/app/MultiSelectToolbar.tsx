@@ -349,9 +349,9 @@ export function MultiSelectToolbar() {
             className="cardbox-mst-add-btn"
             style={{ width: '100%' }}
             onClick={exportCombined}
-            title="把選中卡片照連結順序合成一個 .md / .txt 檔"
+            title="把選中卡片照連結順序合成一個 .md / .txt 檔,標題自動加流水號(1. 2. 3.…)"
           >
-            ⬇ 依連結匯出 {ids.length} 卡
+            ⬇ 依連結匯出 {ids.length} 卡(自動加編號)
           </button>
           <div className="cardbox-mst-divider" />
           <button

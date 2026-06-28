@@ -13,8 +13,9 @@ const NOT_DESKTOP = '備份 / 還原僅在桌面版可用'
 export async function exportBackup(): Promise<{ ok: boolean; reason?: string }> {
   if (!isTauri()) return { ok: false, reason: NOT_DESKTOP }
 
-  const { exists, readDir, readTextFile, writeFile } = await import('@tauri-apps/plugin-fs')
+  const { exists, readDir, readTextFile } = await import('@tauri-apps/plugin-fs')
   const { save } = await import('@tauri-apps/plugin-dialog')
+  const { invoke } = await import('@tauri-apps/api/core')
   const { default: JSZip } = await import('jszip')
 
   const zip = new JSZip()
@@ -42,7 +43,8 @@ export async function exportBackup(): Promise<{ ok: boolean; reason?: string }> 
     filters: [{ name: '備份檔', extensions: ['zip'] }],
   })
   if (!path) return { ok: false, reason: '已取消' }
-  await writeFile(path, bytes)
+  // path 是使用者在 save 對話框親手選的(多半在 cardbox/ 外),走 Rust 小門寫,繞過收窄的 fs scope
+  await invoke('write_external_file', { path, contents: Array.from(bytes) })
   return { ok: true }
 }
 
@@ -55,7 +57,8 @@ export async function importBackup(): Promise<{
   if (!isTauri()) return { ok: false, reason: NOT_DESKTOP }
 
   const { open } = await import('@tauri-apps/plugin-dialog')
-  const { readFile, writeTextFile } = await import('@tauri-apps/plugin-fs')
+  const { writeTextFile } = await import('@tauri-apps/plugin-fs')
+  const { invoke } = await import('@tauri-apps/api/core')
   const { default: JSZip } = await import('jszip')
 
   const picked = await open({
@@ -65,7 +68,8 @@ export async function importBackup(): Promise<{
   })
   if (!picked || typeof picked !== 'string') return { ok: false, reason: '已取消' }
 
-  const bytes = await readFile(picked)
+  // picked 是使用者選的 zip(多半在 cardbox/ 外),走 Rust 小門讀,繞過收窄的 fs scope
+  const bytes = new Uint8Array(await invoke<number[]>('read_external_file', { path: picked }))
   const zip = await JSZip.loadAsync(bytes)
 
   // 驗一下這真的是 Topoi 備份(至少要有 cards/ 或 index.json)

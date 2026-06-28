@@ -19,6 +19,11 @@
           "name": "claude-cmd",
           "cmd": "claude.cmd",
           "args": true
+        },
+        {
+          "name": "git",
+          "cmd": "git",
+          "args": true
         }
       ]
     },
@@ -32,12 +37,18 @@
     "fs:allow-write-file",
     "fs:allow-mkdir",
     "fs:allow-remove",
+    "fs:allow-copy-file",
+    "fs:allow-rename",
     "fs:allow-read-dir",
     "fs:allow-exists",
+    "fs:allow-stat",
     {
       "identifier": "fs:scope",
       "allow": [
-        { "path": "**" }
+        { "path": "**/cardbox" },
+        { "path": "**/cardbox/**" },
+        { "path": "**\\cardbox" },
+        { "path": "**\\cardbox\\**" }
       ]
     }
   ]

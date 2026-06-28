@@ -77,14 +77,14 @@ describe('orderCardIdsByLinks', () => {
 describe('buildCombined', () => {
   beforeEach(() => setup([], [], []))
 
-  it('md 格式:第一行當 # 標題,正文不重複那行', () => {
+  it('md 格式:第一行當 # 標題(含流水號),正文不重複那行', () => {
     setup([card('A', '# 第一章\n\n內文一'), card('B', '純文字開頭\n第二段')], [place('A', 0, 0), place('B', 0, 200)], [])
     const out = buildCombined(['A', 'B'], 'md')
-    expect(out).toBe('# 第一章\n\n內文一\n\n# 純文字開頭\n\n第二段')
+    expect(out).toBe('# 1. 第一章\n\n內文一\n\n# 2. 純文字開頭\n\n第二段')
   })
 
-  it('txt 格式:標題用純文字行,不加 #', () => {
+  it('txt 格式:標題用純文字行(含流水號),不加 #', () => {
     setup([card('A', '# 第一章\n\n內文一')], [place('A', 0, 0)], [])
-    expect(buildCombined(['A'], 'txt')).toBe('第一章\n\n內文一')
+    expect(buildCombined(['A'], 'txt')).toBe('1. 第一章\n\n內文一')
   })
 })

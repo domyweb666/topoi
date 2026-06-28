@@ -234,6 +234,24 @@ fn capture_card_region(
     Ok(buf)
 }
 
+// 備份匯出 / 匯入專用的「任意路徑」讀寫(2026-06-28)。
+// 為什麼不走 plugin-fs:fs scope 已收窄成只放行 cardbox/ 底下,保護 webview 不能亂讀寫
+// 整顆硬碟。但「備份 zip」是使用者在原生 save/open 對話框親手選的路徑(桌面 / 下載 /
+// Google Drive),不在 cardbox/ 內,會被 scope 擋掉。
+//
+// 這兩個指令是刻意開的「小門」:只搬使用者透過 dialog 選定的那一個檔。比起把 scope 放成
+// `**`(整個 fs plugin 表面 — readDir/remove/mkdir 全可對任意路徑),這裡只暴露單純的
+// 讀 bytes / 寫 bytes 兩個動作,攻擊面小得多。路徑由前端從 dialog 結果直接帶入。
+#[tauri::command]
+fn read_external_file(path: String) -> Result<Vec<u8>, String> {
+    std::fs::read(&path).map_err(|e| format!("read {path} failed: {e}"))
+}
+
+#[tauri::command]
+fn write_external_file(path: String, contents: Vec<u8>) -> Result<(), String> {
+    std::fs::write(&path, &contents).map_err(|e| format!("write {path} failed: {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -243,7 +261,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             ask_claude,
             ask_claude_stream,
-            capture_card_region
+            capture_card_region,
+            read_external_file,
+            write_external_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -1,0 +1,113 @@
+import { copyFile, exists, mkdir, readDir, remove, rename } from '@tauri-apps/plugin-fs'
+import { getVersion } from '@tauri-apps/api/app'
+import { appToast } from '../app/dialogStore'
+
+// 資料安全網(2026-06-28):更新 app 時保護既有卡片不毀損。
+// 詳見 DECISIONS.md「資料安全網:更新不毀既有卡片」。
+//
+// 三道防線:
+//  A. index.json 帶 schemaVersion / appVersion,未來改格式時有判斷依據(欄位定義在 fsAdapter)
+//  B. index.json 解析失敗時改名備份壞檔、不讓 autosave 用空資料覆蓋(backupCorruptIndex)
+//  C. 偵測到 app 版本變動 / schema 升級時,先整包備份 cards/ + index.json(backupData)
+//
+// 注意:卡片本體是 cards/<id>.md 一張一檔,本來就跟 app 解耦、更新時不會被碰;
+// 真正脆弱的是 index.json(位置 / 連結 / section / embedding)。這三道防線主要在守它。
+
+// 目前資料格式版本。日後若改 index.json / 卡片檔結構,把這個 +1,
+// 並在 fsAdapter 的升級檢查裡依舊版號逐步轉換(migration)。
+export const CURRENT_SCHEMA_VERSION = 1
+
+// 自動備份最多保留幾份(以時間戳前綴字典序淘汰最舊的)。
+const MAX_BACKUPS = 5
+
+type Abs = (rel: string) => Promise<string>
+
+// 備份資料夾用的時間戳:YYYYMMDD-HHMMSS。app runtime 用 Date 沒問題。
+function backupStamp(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return (
+    `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}` +
+    `-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
+  )
+}
+
+export function createDataSafety(abs: Abs) {
+  // 當前 app 版本(讀 tauri.conf.json 的 version)。非 Tauri / 取不到回 null。
+  async function currentAppVersion(): Promise<string | null> {
+    try {
+      return await getVersion()
+    } catch {
+      return null
+    }
+  }
+
+  // 防線 B:index.json 解析失敗時,把壞檔改名保存(不刪、不覆蓋),讓人事後能撿回。
+  // 改名後 fsAdapter 會以空 index 繼續(卡片內文仍安全),下次 autosave 寫的是新檔,
+  // 不會把壞檔原地蓋掉。
+  async function backupCorruptIndex(): Promise<void> {
+    const stamp = backupStamp()
+    const src = await abs('cardbox/index.json')
+    const dest = await abs(`cardbox/index.json.corrupt-${stamp}`)
+    try {
+      await rename(src, dest)
+      appToast(
+        `index.json 損毀,已備份為 index.json.corrupt-${stamp}。` +
+          `卡片內容安全,白板位置/連結請用備份還原。`,
+        'error',
+      )
+    } catch (err) {
+      console.error('[dataSafety] 備份壞掉的 index.json 失敗', err)
+      appToast('index.json 損毀且備份失敗,請先手動備份資料夾再操作。', 'error')
+    }
+  }
+
+  // 防線 C:整包備份 cards/*.md + index.json 到 cardbox/backups/<label>-<時間戳>/。
+  // 不備份 snapshots/(那是可重生的 LOD 快取,備了只是浪費空間)。
+  // 回傳備份資料夾名稱;失敗回 null(失敗不該擋住正常啟動)。
+  async function backupData(label: string): Promise<string | null> {
+    const dirName = `${label}-${backupStamp()}`
+    const rel = `cardbox/backups/${dirName}`
+    try {
+      await mkdir(await abs(`${rel}/cards`), { recursive: true })
+
+      const idxSrc = await abs('cardbox/index.json')
+      if (await exists(idxSrc)) {
+        await copyFile(idxSrc, await abs(`${rel}/index.json`))
+      }
+
+      const entries = await readDir(await abs('cardbox/cards')).catch(() => [])
+      for (const e of entries) {
+        if (e.isFile && e.name?.endsWith('.md')) {
+          await copyFile(
+            await abs(`cardbox/cards/${e.name}`),
+            await abs(`${rel}/cards/${e.name}`),
+          )
+        }
+      }
+
+      await pruneBackups()
+      return dirName
+    } catch (err) {
+      console.error('[dataSafety] 自動備份失敗', err)
+      return null
+    }
+  }
+
+  // 只留最近 MAX_BACKUPS 份。資料夾名稱含時間戳前綴,字典序排序 = 時間序。
+  async function pruneBackups(): Promise<void> {
+    const root = await abs('cardbox/backups')
+    const dirs = (await readDir(root).catch(() => [])).filter((e) => e.isDirectory)
+    if (dirs.length <= MAX_BACKUPS) return
+    const names = dirs.map((e) => e.name!).sort()
+    for (const n of names.slice(0, names.length - MAX_BACKUPS)) {
+      try {
+        await remove(await abs(`cardbox/backups/${n}`), { recursive: true })
+      } catch (err) {
+        console.warn('[dataSafety] 刪舊備份失敗', n, err)
+      }
+    }
+  }
+
+  return { currentAppVersion, backupCorruptIndex, backupData }
+}

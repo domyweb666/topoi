@@ -83,14 +83,19 @@ function titleAndBody(md: string): { title: string; body: string } {
 export function buildCombined(orderedIds: string[], format: 'md' | 'txt'): string {
   const cards = useCardStore.getState().cards
   const parts: string[] = []
+  // 標題前加流水號(1. 2. 3. …),讓合併檔一眼看出筆記斷點在哪、是第幾張卡。
+  // 序號只算「真的有輸出」的卡(跳過找不到的 id),所以用 n 自己遞增而非 index。
+  let n = 0
   for (const id of orderedIds) {
     const c = cards.get(id)
     if (!c) continue
+    n++
     const { title, body } = titleAndBody(c.md)
+    const numbered = `${n}. ${title}`
     if (format === 'md') {
-      parts.push(body ? `# ${title}\n\n${body}` : `# ${title}`)
+      parts.push(body ? `# ${numbered}\n\n${body}` : `# ${numbered}`)
     } else {
-      parts.push(body ? `${title}\n\n${body}` : title)
+      parts.push(body ? `${numbered}\n\n${body}` : numbered)
     }
   }
   return parts.join('\n\n')

@@ -124,7 +124,14 @@ export function SearchBar() {
 
   const semanticBadge = (() => {
     if (mode !== 'semantic') return null
-    if (semaStatus.modelLoading) return <span className="badge loading">載模型中…</span>
+    if (semaStatus.modelLoading) {
+      const pct = semaStatus.modelDownloadPct
+      return (
+        <span className="badge loading">
+          {pct === null ? '載入模型中…' : `下載模型 ${pct}%`}
+        </span>
+      )
+    }
     if (semaStatus.modelError) return <span className="badge error">模型載入失敗</span>
     if (semaStatus.queueRemaining > 0) {
       return (
@@ -168,7 +175,13 @@ export function SearchBar() {
       />
       {query && (
         <div className="cardbox-search-results">
-          {mode === 'semantic' && semanticLoading && hits.length === 0 ? (
+          {mode === 'semantic' && semaStatus.modelLoading && hits.length === 0 ? (
+            <div className="cardbox-search-empty">
+              {semaStatus.modelDownloadPct === null
+                ? '載入語意模型中…'
+                : `首次需下載語意模型(約 110MB)· ${semaStatus.modelDownloadPct}%`}
+            </div>
+          ) : mode === 'semantic' && semanticLoading && hits.length === 0 ? (
             <div className="cardbox-search-empty">搜尋中…</div>
           ) : hits.length === 0 ? (
             <div className="cardbox-search-empty">

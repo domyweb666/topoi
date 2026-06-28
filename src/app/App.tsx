@@ -16,6 +16,8 @@ import { RightSidebar } from './RightSidebar'
 import { ImportModal } from '../import/ImportModal'
 import { DataMenu } from './DataMenu'
 import { AppDialogs } from './AppDialogs'
+import { VersionBadge } from './VersionBadge'
+import { BrandLockup } from './BrandLogo'
 import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
@@ -53,6 +55,10 @@ export function hydrateAll(data: {
   useLinkStore.getState().hydrate(data.links)
   useSectionStore.getState().hydrate(data.sections ?? [])
 }
+
+// snapshot PNG 磁碟上限(2026-06-27)。snapshot 是可重生的快取,刪了只是冷啟動慢一點,
+// 所以設個上限避免無限長大(目標 10000 張卡時可達 ~3GB)。開機 GC 超標就 LRU 淘汰。
+const SNAPSHOT_BUDGET_BYTES = 1.5 * 1024 * 1024 * 1024 // 1.5GB
 
 // Module 級 init promise — useEffect cleanup 不會中斷它,
 // StrictMode 雙 mount 兩邊都 await 同一份結果
@@ -111,6 +117,14 @@ function initApp(): Promise<void> {
         }
         if (orphans.length > 0) {
           console.info(`[snapshot] gc 清掉 ${orphans.length} 張孤兒卡的快照`)
+        }
+
+        // 磁碟容量上限:孤兒清完後,若 snapshot 總量仍超過上限(目標 10000 張可達 ~3GB),
+        // 刪掉最久沒更新的整張卡快照(可重生的快取,刪了只是冷啟動慢一點)。
+        const res = await adapter.enforceSnapshotBudget(SNAPSHOT_BUDGET_BYTES)
+        if (res.deletedCards > 0) {
+          const mb = Math.round(res.freedBytes / (1024 * 1024))
+          console.info(`[snapshot] 磁碟超標,LRU 刪 ${res.deletedCards} 張卡快照(釋出 ~${mb}MB)`)
         }
       } catch (err) {
         console.warn('[snapshot] seed progress from disk failed', err)
@@ -225,13 +239,15 @@ export default function App() {
         id="cardbox-canvas-root"
         style={{
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: 14,
-          color: '#888',
+          gap: 16,
+          color: '#9aa0a6',
         }}
       >
-        載入中…
+        <BrandLockup size={44} />
+        <span style={{ fontSize: 13, opacity: 0.7 }}>載入中…</span>
       </div>
     )
   }
@@ -255,6 +271,7 @@ export default function App() {
       <RightSidebar />
       <AiAssistantPanel />
       <AppDialogs />
+      <VersionBadge />
 {/* 背景預生 snapshot:跑在看不見的角落,跑完所有卡就自動停止 */}
       <SnapshotPreloader />
     </div>

@@ -2,10 +2,8 @@ import {
   exists,
   mkdir,
   readDir,
-  readFile,
   readTextFile,
   remove,
-  writeFile,
   writeTextFile,
 } from '@tauri-apps/plugin-fs'
 import { appDataDir } from '@tauri-apps/api/path'
@@ -15,6 +13,9 @@ import {
   f32ToB64,
   b64ToF32,
 } from './cardFileCodec'
+import { createFsSnapshots } from './fsSnapshots'
+import { createDataSafety, CURRENT_SCHEMA_VERSION } from './dataSafety'
+import { appToast } from '../app/dialogStore'
 import type { Card, CardPlacement } from '../store/cardStore'
 import type { Link } from '../link/linkStore'
 import type { Section } from '../section/sectionStore'
@@ -76,35 +77,16 @@ export function cardboxPath(rel: string): Promise<string> {
   return abs(rel)
 }
 
-function snapKeySuffix(key: string, cardId: string): string {
-  // key 一定以 `${cardId}@` 開頭(由 cardSnapshotCache.keyOf 保證)
-  const rest = key.startsWith(`${cardId}@`) ? key.slice(cardId.length + 1) : key
-  return encodeURIComponent(rest)
-}
-
-function snapDirOf(cardId: string): string {
-  return `${SNAPSHOTS_DIR}/${cardId}`
-}
-
-function snapPath(key: string, cardId: string): string {
-  return `${snapDirOf(cardId)}/${snapKeySuffix(key, cardId)}.png`
-}
-
-async function ensureSnapshotsRoot(): Promise<void> {
-  if (!(await exists(await abs(SNAPSHOTS_DIR)))) {
-    await mkdir(await abs(SNAPSHOTS_DIR), { recursive: true })
-  }
-}
-
-async function ensureSnapDir(cardId: string): Promise<void> {
-  await ensureSnapshotsRoot()
-  const dir = snapDirOf(cardId)
-  if (!(await exists(await abs(dir)))) {
-    await mkdir(await abs(dir), { recursive: true })
-  }
-}
+// snapshot 的 fs 讀寫拆到 fsSnapshots.ts(§2.1),這裡只把 abs + snapshots 根目錄餵進去。
+const fsSnapshots = createFsSnapshots(abs, SNAPSHOTS_DIR)
+// 資料安全網(2026-06-28):備份壞檔 / 升級前整包備份。詳見 dataSafety.ts。
+const dataSafety = createDataSafety(abs)
 
 type IndexFile = {
+  // schemaVersion / appVersion:更新 app 不毀資料的依據(見 dataSafety.ts)。
+  // 舊檔沒有這兩個欄位 → 視為 schemaVersion 1、appVersion 未知,不會誤觸發備份。
+  schemaVersion: number
+  appVersion?: string
   placements: CardPlacement[]
   links: Link[]
   sections: Section[]
@@ -112,7 +94,13 @@ type IndexFile = {
 }
 
 function emptyIndex(): IndexFile {
-  return { placements: [], links: [], sections: [], embeddings: [] }
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    placements: [],
+    links: [],
+    sections: [],
+    embeddings: [],
+  }
 }
 
 // In-memory cache:fs adapter 的 saveXxx 都要重寫整個 index.json,
@@ -139,17 +127,53 @@ async function loadIndex(): Promise<IndexFile> {
   try {
     const parsed = JSON.parse(text) as Partial<IndexFile>
     indexCache = {
+      // 舊檔沒有 schemaVersion → 當作 1(現行版本),不會誤判成需要升級。
+      schemaVersion:
+        typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : 1,
+      appVersion: typeof parsed.appVersion === 'string' ? parsed.appVersion : undefined,
       placements: parsed.placements ?? [],
       links: parsed.links ?? [],
       sections: parsed.sections ?? [],
       embeddings: parsed.embeddings ?? [],
     }
   } catch (err) {
-    console.error('[fsAdapter] index.json 解析失敗,當作空檔', err)
+    // 防線 B:解析失敗「不」靜默清空(那會讓接下來的 autosave 用空資料覆蓋掉真資料,
+    // 位置 / 連結就此消失)。先把壞檔改名備份,再以空 index 繼續 —— 卡片內文仍安全。
+    console.error('[fsAdapter] index.json 解析失敗,備份壞檔後以空 index 繼續', err)
+    await dataSafety.backupCorruptIndex()
     indexCache = emptyIndex()
   }
   indexCacheLoaded = true
   return indexCache
+}
+
+// 防線 C:啟動時比對「上次寫入的 app 版本」與當前版本。版本前進(更新過 app)或
+// schema 落後時,先整包備份 cards/ + index.json,再戳上當前版本。
+// 第一次採用本機制時 appVersion 還是 undefined → 只戳版本不備份(沒有舊版可比、
+// 也避免每個人升級當下都被迫備份)。之後每次版本變動都受保護。
+async function runUpgradeCheck(): Promise<void> {
+  const current = await dataSafety.currentAppVersion()
+  const stored = indexCache.appVersion
+  const schemaOld = indexCache.schemaVersion < CURRENT_SCHEMA_VERSION
+  const versionChanged = !!stored && !!current && stored !== current
+
+  if (schemaOld || versionChanged) {
+    const dir = await dataSafety.backupData(`v${stored ?? 'unknown'}`)
+    if (dir) {
+      appToast(`偵測到版本更新,已自動備份舊資料到 backups/${dir}`, 'info')
+    }
+    // 未來 schema 升級的 migration 寫在這裡(依 indexCache.schemaVersion 逐步轉換),
+    // 轉完才把版號推到最新。目前只有 v1,沒有可轉的舊格式。
+    indexCache.schemaVersion = CURRENT_SCHEMA_VERSION
+  }
+
+  // 戳上當前版本(首次採用 / 版本前進都更新)。只有真的有變動才寫,免得每次開機都動檔。
+  if (current && indexCache.appVersion !== current) {
+    indexCache.appVersion = current
+    void scheduleIndexWrite()
+  } else if (schemaOld) {
+    void scheduleIndexWrite()
+  }
 }
 
 // 寫整個 index.json。簡易節流:50ms 內合併呼叫
@@ -184,6 +208,8 @@ export const fsAdapter: StorageAdapter = {
   async loadAll(): Promise<LoadAllResult> {
     await ensureRoot()
     const idx = await loadIndex()
+    // 防線 C:更新 app 後第一次載入時自動備份舊資料(不阻塞太久,只 copy 純文字檔)。
+    await runUpgradeCheck()
 
     // 讀 cards/ 下所有 .md 檔。
     // 2026-05-11 多米要求:5000 張卡時序列 Tauri IPC 一個個讀要 25-50 秒。
@@ -304,58 +330,6 @@ export const fsAdapter: StorageAdapter = {
     await flushIndex()
   },
 
-  async getSnapshot(key: string): Promise<Blob | null> {
-    // key 一定有 cardId@ 前綴(cardSnapshotCache.keyOf 保證)
-    const at = key.indexOf('@')
-    if (at <= 0) return null
-    const cardId = key.slice(0, at)
-    const path = await abs(snapPath(key, cardId))
-    try {
-      if (!(await exists(path))) return null
-      const bytes = await readFile(path)
-      return new Blob([new Uint8Array(bytes)], { type: 'image/png' })
-    } catch (err) {
-      console.warn('[fsAdapter] getSnapshot 讀檔失敗', path, err)
-      return null
-    }
-  },
-
-  async putSnapshot(key: string, cardId: string, blob: Blob): Promise<void> {
-    await ensureSnapDir(cardId)
-    const bytes = new Uint8Array(await blob.arrayBuffer())
-    await writeFile(await abs(snapPath(key, cardId)), bytes)
-  },
-
-  async deleteSnapshotsByCardExcept(cardId: string, keepKey: string): Promise<void> {
-    const dir = snapDirOf(cardId)
-    if (!(await exists(await abs(dir)))) return
-    const keepSuffix = `${snapKeySuffix(keepKey, cardId)}.png`
-    const entries = await readDir(await abs(dir)).catch(() => [])
-    for (const entry of entries) {
-      if (!entry.isFile || !entry.name?.endsWith('.png')) continue
-      if (entry.name === keepSuffix) continue
-      try {
-        await remove(await abs(`${dir}/${entry.name}`))
-      } catch (err) {
-        console.warn('[fsAdapter] deleteSnapshotsByCardExcept 刪檔失敗', entry.name, err)
-      }
-    }
-  },
-
-  async deleteSnapshotsByCard(cardId: string): Promise<void> {
-    const dir = snapDirOf(cardId)
-    const absDir = await abs(dir)
-    if (!(await exists(absDir))) return
-    // 整個 cardId 資料夾連同裡面所有 PNG 一起刪
-    await remove(absDir, { recursive: true })
-  },
-
-  async listSnapshotCardIds(): Promise<string[]> {
-    if (!(await exists(await abs(SNAPSHOTS_DIR)))) return []
-    const entries = await readDir(await abs(SNAPSHOTS_DIR)).catch(() => [])
-    // snapshots/ 下每個 cardId 一個子資料夾 → 過濾出資料夾(非 file)的 name
-    return entries
-      .filter((e) => !e.isFile && typeof e.name === 'string')
-      .map((e) => e.name as string)
-  },
+  // snapshot 的 6 個方法在 fsSnapshots.ts,直接展開進來
+  ...fsSnapshots,
 }

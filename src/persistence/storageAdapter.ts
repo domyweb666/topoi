@@ -43,4 +43,10 @@ export interface StorageAdapter {
   // 列出所有有 snapshot record 的 cardId(啟動時 HUD seed 用,告訴使用者
   // 「這些卡 disk 上已經有,F5 不必重生」)
   listSnapshotCardIds(): Promise<string[]>
+
+  // 磁碟容量上限(2026-06-27):snapshot PNG 是「可重生的快取」,卡多時(目標 10000 張
+  // ≈ 3GB)需要上限避免無限長大。超過 maxBytes 時刪掉最久沒更新的整張卡快照,
+  // LRU 以資料夾 mtime 為準。回傳實際刪掉幾張卡、釋出多少 bytes。
+  // 開機背景跑一次即可,不阻塞 ready。
+  enforceSnapshotBudget(maxBytes: number): Promise<{ deletedCards: number; freedBytes: number }>
 }
