@@ -272,17 +272,40 @@
 - [x] Ctrl+G 建 Section 重接到 useCanvasKeyboard(原 handler 死在沒掛載的 Toolbar.tsx)
 - [x] e2e 舊債清完:A1 收合高度 42px、A3 sidebar Esc-close、D3 repoint 問 AI 鈕;
   A2 block 拖曳 / A4 卡面 tag chip 確認**功能已在重構中消失**(不是斷言過時),
-  測試標 skip 等多米決定要不要重做
+  測試標 skip 等多米決定要不要重做 → 多米拍板兩個都重做,見下節
 - 驗收:**全套 e2e 32 過 / 4 skip / 0 敗**
+
+### 階段 6 批次 A 補做 — A2 / A4 重生(2026-07-02)
+
+兩個功能在 6e48af0 拖曳大優化重構時被整組移除,PROGRESS 一直標完成沒人發現。
+多米拍板重做,對應 e2e skip 拿掉當驗收。
+
+- [x] A2 block 拖曳重排重做:**hover block 左側浮出 ⠿ 把手,只有把手能拖**
+  - 不回復 4e2be4c 的「按住任意處 + 4px threshold」— 那版位移 ≥ 4px 就清原生
+    selection,會跟 BubbleMenu 的「拖曳反白 → 格式選單」直接打架
+  - 把手在 block wrapper 內 absolute 定位,對齊由 DOM 結構保證,
+    避開階段 5 gutter 獨立圖層「對齊不準」的舊坑
+  - 復用舊 blockDnd.ts 原樣(zustand store + dropTargetAtPoint + document 級
+    IME 守衛,不動 ime.ts);新 src/card/editor/DraggableBlock.tsx,
+    renderElement 外包一層(wrapper 是普通 relative div 不建 BFC,
+    margin 照樣穿透摺疊,進出編輯零跳動不受影響)
+- [x] A4 卡面 tag chip 接回 CardView:extractCardTags(卡片級快取)前 3 個 + +N,
+  點 chip → setSelectedTag(自動開 sidebar Tags 分頁);CSS 本來就在
+- [x] e2e:batch-a-dnd 兩條與 batch-a A4 的 skip 拿掉
+  - A2 setup 改走「右鍵 → 新卡片」打三行(舊的 Ctrl+A 清種子卡
+    會跟 enterPoint 游標落點(d8ba45f)非同步賽跑,約半數機率紅)
+  - 「F5 後仍對」改成「退出編輯 → 預覽順序對 → 再進編輯仍對」
+    (瀏覽器記憶體 adapter reload 必清空,同 smoke / batch-b 慣例)
+- 驗收:**全套 e2e 35 過 / 1 skip(桌面版限定 F5 持久化)/ 0 敗;vitest 27 過;tsc 乾淨**
 
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:
-- [ ] Block 拖曳重排(避開 gutter handle 的失敗,改用「滑鼠按住 block 任意處 + 拖出時插入線」)
+- [x] Block 拖曳重排(2026-07-02 重生,hover ⠿ 把手版,見上節)
 - [ ] 卡片頂部工具列(collapse / focus / sidebar 等)
 - [ ] 卡片摺疊(只顯示標題)
 - [ ] 反向連結(backlinks)右側 sidebar
-- [ ] Tag chip(`#tag` 自動偵測)
+- [x] Tag chip(`#tag` 自動偵測)(2026-07-02 重生,見上節)
 
 Markdown 編輯:
 - [ ] Numbered list(`1. ` 自動編號)

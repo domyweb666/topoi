@@ -65,9 +65,7 @@ test('批次 A3:Ctrl+\\ 開 sidebar 看到 backlinks / outgoing', async ({ page 
   await expect(page.locator('.cardbox-sidebar')).toHaveCount(0)
 })
 
-// 卡面 tag chip 顯示已在後續重構移除(6e48af0 起 .cardbox-tag-chip 只剩 CSS 死碼);
-// tag 功能現在走 Tag 庫 / tag 篩選(extractCardTags)。要不要恢復卡面 chip 由多米決定。
-test.skip('批次 A4:打 #標籤 顯示 tag chip', async ({ page }) => {
+test('批次 A4:打 #標籤 顯示 tag chip', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   // 進入第一張卡編輯,打一個 tag
