@@ -119,9 +119,8 @@ test('Esc 關閉 slash menu', async ({ page }) => {
 })
 
 // 持久化(autosave + F5 還在)只有桌面 fs adapter 才有意義 —— e2e 跑的瀏覽器版用
-// 記憶體 adapter(browserAdapter.ts),reload 一定清空,沒得測。桌面版的持久化要靠
-// 手動實測(多米在裝 Rust 的機器跑 tauri:dev)。先標記跳過,別讓它一直紅。
-test.skip('編輯後 F5 重整內容還在(autosave,僅桌面 fs 版適用)', async () => {})
+// 記憶體 adapter(browserAdapter.ts),reload 一定清空,沒得測。
+// 桌面版持久化已有真測試:e2e/desktop-f5.spec.ts(npm run test:e2e:desktop 對真 app 跑)。
 
 test('Ctrl+K 全域聚焦搜尋框', async ({ page }) => {
   await page.goto('/')

@@ -319,6 +319,26 @@
   等連線量級再上去(如 5 萬條)或 profile 顯示熱點再說
 - 驗收:perf-links 4 過 + smoke 13 過 / 1 skip + perf-10000 過,0 敗
 
+### 體檢收尾:規範債 / build / 桌面 e2e(2026-07-03)
+
+多米要求全專案體檢後「全做」。效能面已量綠不動(§5.5),清的是債:
+
+- [x] 死碼:刪 Toolbar.tsx(DECISIONS 2026-07-02 註記的清理債)與 CardLink.tsx 空殼
+- [x] 拆檔守 §2.1:AiAssistantPanel 504→381(抽 ChatBubble.tsx / conversationScope.ts)、
+  cardCanvasRenderer 410→291(解析半邊抽 cardMarkdownParse.ts)。純搬移零行為變更
+- [x] **build 假綠修復**:根因不是中文路徑,是 rolldown 1.0.0 對 embedWorker 子建置
+  靜默 crash 且 exit 0。升 vite 8.1.3 修好,刪掉全部繞路 workaround
+  (node -e script、scripts/build.{cjs,mjs}、vite-build.sh、遮蔽 .ts 的 vite.config.js),
+  `npm run build` 恢復正規 `tsc -b && vite build`。見 DECISIONS 2026-07-03
+- [x] fs scope 文件對齊:scope 實際已收窄(**/cardbox 四條 + Rust 逃生門),
+  DECISIONS 2026-06-24 補推翻紀錄
+- [x] **桌面版 F5 持久化 e2e 補上**(smoke 最後一個佔位 skip 拿掉):
+  - e2e/desktop-f5.spec.ts:CDP 連真 topoi.exe,dataDir 先指到臨時資料夾
+    (不碰真資料,結束必還原),建卡 → F5 → 內容還在 + 磁碟上真有 .md
+  - scripts/desktop-e2e.mjs 編排:`npm run test:e2e:desktop` 一鍵
+    (啟動 tauri:dev 帶 remote-debugging → 等 CDP → 跑測試 → 收掉 app)
+  - 實跑通過(44.4s);瀏覽器全套 39 過 / 1 skip(= desktop spec 自身的設計性跳過)
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:
