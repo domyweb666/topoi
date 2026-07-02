@@ -17,6 +17,7 @@ import type {
 } from '../markdown'
 import { CardRefChip } from '../CardRefChip'
 import { TableVoid } from './TableVoid'
+import { DraggableBlock } from './DraggableBlock'
 import { openExternal } from '../openExternal'
 
 // 為什麼要傳 editor:numbered-list-item 序號是「同卡內前面連續同 indent 數第幾個」,
@@ -229,4 +230,14 @@ function ElementRendererInner({
   }
 }
 
-export const ElementRenderer = memo(ElementRendererInner)
+// 外面包 DraggableBlock(A2):頂層 block 加 .cardbox-block-wrap + hover 把手,
+// inline / 非頂層在 DraggableBlock 內部直接原樣返回,不多包 DOM
+function ElementRendererDraggable(props: ElementRendererProps) {
+  return (
+    <DraggableBlock editor={props.editor} element={props.element}>
+      <ElementRendererInner {...props} />
+    </DraggableBlock>
+  )
+}
+
+export const ElementRenderer = memo(ElementRendererDraggable)

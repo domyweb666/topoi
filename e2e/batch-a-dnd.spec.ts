@@ -4,36 +4,37 @@ import { test, expect, Page } from '@playwright/test'
 // 用 dispatchEvent 直接送 PointerEvent — Playwright 的 page.mouse 在
 // 我們的 setPointerCapture + threshold 邏輯下不可靠。
 
+// 右鍵空白 → 新卡片(同 batch-b 慣例),空卡直接打三行,
+// 不再清種子卡 — Ctrl+A 全選會跟 enterPoint 游標落點(d8ba45f)非同步賽跑,不穩
 async function setupThreeBlocks(page: Page) {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
-  const card = page.locator('[data-card]').first()
-  await card.dblclick() // 雙擊才進編輯(單擊改成選取,commit 8802dce)
-  await page.waitForTimeout(300)
-  const editable = card.locator('[contenteditable="true"]')
-  await editable.click()
-  await page.keyboard.press('Control+a')
-  await page.keyboard.press('Delete')
-  await page.keyboard.type('AAA-first')
+  await page.locator('#cardbox-canvas-root').click({ button: 'right', position: { x: 600, y: 500 } })
+  await page.waitForSelector('.cardbox-canvas-menu')
+  await page.locator('.cardbox-canvas-menu-item', { hasText: '新卡片' }).click()
+  await page.waitForSelector('.cardbox-card-editor')
+  await page.keyboard.type('AAA-first') // 新卡自帶 '# ',這行是 heading
   await page.keyboard.press('Enter')
   await page.keyboard.type('BBB-second')
   await page.keyboard.press('Enter')
   await page.keyboard.type('CCC-third')
   await page.waitForTimeout(200)
-  return card
+  return page.locator('[data-card][data-editing="true"]')
 }
 
-// 在 source block 中央按下,先送 5px move 過 threshold,再送到 target
-// block 底部 80% 處(觸發 'after'),然後 up
+// 在 source block 的 ⠿ 把手上按下(重做版只有把手能啟動拖曳),
+// 先送 8px move 過 threshold,再送到 target block 底部 80% 處(觸發 'after'),然後 up
 async function dragBlock(page: Page, sourceIdx: number, targetIdx: number) {
   await page.evaluate(
     async ({ sourceIdx, targetIdx }) => {
       const blocks = Array.from(
         document.querySelectorAll<HTMLElement>('[data-card] .cardbox-block-wrap[data-block-path]')
       )
-      const src = blocks[sourceIdx]
+      const srcWrap = blocks[sourceIdx]
       const tgt = blocks[targetIdx]
-      if (!src || !tgt) throw new Error('block not found')
+      if (!srcWrap || !tgt) throw new Error('block not found')
+      const src = srcWrap.querySelector<HTMLElement>('.cardbox-block-handle')
+      if (!src) throw new Error('block handle not found')
       const sr = src.getBoundingClientRect()
       const tr = tgt.getBoundingClientRect()
       const sx = sr.left + sr.width / 2
@@ -67,10 +68,7 @@ async function dragBlock(page: Page, sourceIdx: number, targetIdx: number) {
   )
 }
 
-// block 拖曳重排功能已在後續重構移除(6e48af0 起 .cardbox-block-wrap /
-// data-block-path 不存在於 src)。要不要重做這個功能由多米決定;
-// 決定重做時把這兩條 skip 拿掉當驗收。
-test.skip('批次 A2:block 拖曳重排(順序對換)', async ({ page }) => {
+test('批次 A2:block 拖曳重排(順序對換)', async ({ page }) => {
   const card = await setupThreeBlocks(page)
   const blocks = card.locator('.cardbox-block-wrap[data-block-path]')
   await expect(blocks).toHaveCount(3)
@@ -85,26 +83,33 @@ test.skip('批次 A2:block 拖曳重排(順序對換)', async ({ page }) => {
   expect(texts[2]).toContain('AAA-first')
 })
 
-test.skip('批次 A2:block 拖曳重排 F5 後仍對', async ({ page }) => {
+// 原本測「F5 後仍對」,但 e2e 跑瀏覽器記憶體 adapter,reload 必清空(同 smoke.spec 註記)。
+// 改測「退出編輯 → 預覽順序對 → 再進編輯順序仍對」:驗 moveNodes 有觸發 slateToMd
+// 寫回 cardStore;桌面版持久化由 autosave 對 cardStore 的訂閱接手,屬同一條路徑。
+test('批次 A2:block 拖曳重排退出編輯後仍對', async ({ page }) => {
   await setupThreeBlocks(page)
   await dragBlock(page, 0, 2)
   await page.waitForTimeout(200)
 
-  // 退出編輯觸發 unmount flush,等 autosave 1s debounce
+  // 退出編輯觸發 unmount flush
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(1500)
+  await page.waitForTimeout(300)
 
-  await page.reload()
-  await page.waitForSelector('[data-card]')
-  // reload 後 [data-card] 順序可能變,鎖定有 AAA-first 字串的那張
-  const cardAfter = page.locator('[data-card]', { hasText: 'AAA-first' }).first()
-  await cardAfter.click()
+  // 預覽(MarkdownView)順序應已是 BBB / CCC / AAA
+  const card = page.locator('[data-card]', { hasText: 'AAA-first' }).first()
+  const previewText = await card.innerText()
+  const idxA = previewText.indexOf('AAA-first')
+  const idxB = previewText.indexOf('BBB-second')
+  expect(idxB).toBeGreaterThanOrEqual(0)
+  expect(idxA).toBeGreaterThan(idxB)
+
+  // 再進編輯,block 順序也對(mdToSlate round-trip)
+  await card.dblclick()
   await page.waitForTimeout(400)
-  const blocksAfter = cardAfter.locator('.cardbox-block-wrap[data-block-path]')
-  const textsAfter = await blocksAfter.allInnerTexts()
-  const idxAaa = textsAfter.findIndex((t) => t.includes('AAA-first'))
-  const idxBbb = textsAfter.findIndex((t) => t.includes('BBB-second'))
-  // AAA 應在 BBB 之後(順序對換已持久化)
+  const blocks = card.locator('.cardbox-block-wrap[data-block-path]')
+  const texts = await blocks.allInnerTexts()
+  const idxAaa = texts.findIndex((t) => t.includes('AAA-first'))
+  const idxBbb = texts.findIndex((t) => t.includes('BBB-second'))
   expect(idxBbb).toBeGreaterThanOrEqual(0)
   expect(idxAaa).toBeGreaterThan(idxBbb)
 })
