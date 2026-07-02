@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useLinkStore } from '../link/linkStore'
 import { useUiStore, type SidebarTab } from '../store/uiStore'
-import { extractTags } from '../card/tags'
+import { extractCardTags } from '../card/tags'
 
 // 右側資訊面板(階段 6 chunk A3 + C2)
 // 寬 320px,position fixed:不影響 InfiniteCanvas DOM 結構
@@ -172,15 +172,35 @@ function BacklinksPane({ direction }: { direction: 'back' | 'out' }) {
 
 // ───── Tags ─────
 function TagsPane() {
-  const cards = useCardStore((s) => s.cards)
   const selectedTag = useUiStore((s) => s.selectedTag)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  // 聚合 tag → cardIds,每張卡的 md 變才重算(extractTags 內已 LRU)
+  // 節流訂閱 + extractCardTags:理由同 TagLibraryPane —
+  // 直接訂閱 cards Map 會在每次編輯 flush 全量重聚合;extractTags 的 mdCache
+  // 上限 2000 在 10k 卡時 LRU 互洗等於沒快取
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    let timer: number | null = null
+    const schedule = () => {
+      if (timer !== null) return
+      timer = window.setTimeout(() => {
+        timer = null
+        setTick((t) => t + 1)
+      }, 300)
+    }
+    const unsub = useCardStore.subscribe(schedule)
+    return () => {
+      if (timer !== null) window.clearTimeout(timer)
+      unsub()
+    }
+  }, [])
+
+  // 聚合 tag → cardIds
   const aggregated = useMemo(() => {
+    const cards = useCardStore.getState().cards
     const map = new Map<string, string[]>()
     cards.forEach((c) => {
-      const tags = extractTags(c.md)
+      const tags = extractCardTags(c)
       for (const t of tags) {
         const arr = map.get(t)
         if (arr) arr.push(c.id)
@@ -193,7 +213,8 @@ function TagsPane() {
       return a[0].localeCompare(b[0])
     })
     return sorted
-  }, [cards])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick])
 
   // selectedTag 變 → 滾到該 tag
   useEffect(() => {
@@ -226,7 +247,9 @@ function TagRow({
   cardIds: string[]
   expanded: boolean
 }) {
-  const cards = useCardStore((s) => s.cards)
+  // 不訂閱 cards Map(每列訂閱 = 任何卡變動全部列 re-render);
+  // 父層 TagsPane 300ms tick 重渲染會帶著本列拿到新 preview
+  const cards = useCardStore.getState().cards
 
   return (
     <div data-tag={tag} className="cardbox-sidebar-tag-row">

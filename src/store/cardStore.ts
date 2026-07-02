@@ -1,5 +1,29 @@
 import { create } from 'zustand'
 
+// ── placement 變動提示(給 spatialIndex 的熱路徑優化)──
+// 單卡拖曳每幀觸發 movePlacement,spatialIndex 靠全量 ref-diff 找變動是 O(n)/幀
+// (10k 卡實測 ~0.44ms/幀)。這裡把「這次 set 動到哪些 placement」記下來,
+// spatialIndex 讀完即清、改成只處理 O(變動數)。
+// 沒提示的變動路徑(hydrate / 未來新增的 action 忘了記)spatialIndex 會退回全量
+// diff,結果仍正確 — 提示只是加速,不是正確性依賴。
+let placementDeltaIds: string[] | null = null
+
+function notePlacementDelta(ids: string[]): void {
+  if (placementDeltaIds === null) {
+    placementDeltaIds = ids
+    return
+  }
+  // 同一輪通知前疊了多次變動(理論上 zustand set 是同步通知,不會發生;防禦性保留)
+  placementDeltaIds.push(...ids)
+}
+
+// 取出並清空。只給 spatialIndex 用;其他訂閱者拿走會害 spatialIndex 退回全量 diff
+export function consumePlacementDelta(): string[] | null {
+  const d = placementDeltaIds
+  placementDeltaIds = null
+  return d
+}
+
 // 卡片本體 — 跟空間位置完全分離(CLAUDE.md §2.3)
 export type Card = {
   id: string
@@ -90,6 +114,7 @@ export const useCardStore = create<CardState>((set) => ({
       const placements = new Map(s.placements)
       cards.set(card.id, card)
       placements.set(placement.cardId, placement)
+      notePlacementDelta([placement.cardId])
       return { cards, placements }
     }),
 
@@ -114,6 +139,7 @@ export const useCardStore = create<CardState>((set) => ({
       if (s.placements.has(cardId)) return s
       const placements = new Map(s.placements)
       placements.set(cardId, { cardId, x, y, width, height })
+      notePlacementDelta([cardId])
       return { placements }
     }),
 
@@ -122,6 +148,7 @@ export const useCardStore = create<CardState>((set) => ({
       if (!s.placements.has(cardId)) return s
       const placements = new Map(s.placements)
       placements.delete(cardId)
+      notePlacementDelta([cardId])
       return { placements }
     }),
 
@@ -155,6 +182,7 @@ export const useCardStore = create<CardState>((set) => ({
       if (!existing) return s
       const placements = new Map(s.placements)
       placements.set(cardId, { ...existing, x, y })
+      notePlacementDelta([cardId])
       return { placements }
     }),
 
@@ -164,6 +192,7 @@ export const useCardStore = create<CardState>((set) => ({
       if (!existing) return s
       const placements = new Map(s.placements)
       placements.set(cardId, { ...existing, width, height })
+      notePlacementDelta([cardId])
       return { placements }
     }),
 
@@ -173,20 +202,23 @@ export const useCardStore = create<CardState>((set) => ({
       if (!existing) return s
       const placements = new Map(s.placements)
       placements.set(cardId, { ...existing, x, y, width, height })
+      notePlacementDelta([cardId])
       return { placements }
     }),
 
   batchMove: (ids, dx, dy) =>
     set((s) => {
       const placements = new Map(s.placements)
-      let changed = false
+      const moved: string[] = []
       for (const id of ids) {
         const p = s.placements.get(id)
         if (!p) continue
         placements.set(id, { ...p, x: p.x + dx, y: p.y + dy })
-        changed = true
+        moved.push(id)
       }
-      return changed ? { placements } : s
+      if (moved.length === 0) return s
+      notePlacementDelta(moved)
+      return { placements }
     }),
 
   setCollapsed: (cardId, v) =>
@@ -197,6 +229,7 @@ export const useCardStore = create<CardState>((set) => ({
       if ((existing.collapsed ?? false) === v) return s
       const placements = new Map(s.placements)
       placements.set(cardId, { ...existing, collapsed: v })
+      notePlacementDelta([cardId])
       return { placements }
     }),
 
@@ -219,6 +252,7 @@ export const useCardStore = create<CardState>((set) => ({
       const placements = new Map(s.placements)
       cards.delete(id)
       placements.delete(id)
+      notePlacementDelta([id])
       return { cards, placements }
     }),
 }))

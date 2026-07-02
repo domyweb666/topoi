@@ -2781,6 +2781,22 @@ body.cardbox-dragging * {
   background: #f4f4f6;
   color: #1f1f2a;
 }
+/* 「顯示更多」— 佔滿 grid 一整列,樣式貼齊 import 按鈕 */
+.cardbox-library-more-btn {
+  grid-column: 1 / -1;
+  background: #fff;
+  color: #5b5b6b;
+  border: 1px dashed var(--hb-border);
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 10px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.cardbox-library-more-btn:hover {
+  background: #f4f4f6;
+  color: #1f1f2a;
+}
 .cardbox-library-search {
   flex: 1;
   padding: 6px 10px;

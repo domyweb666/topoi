@@ -24,7 +24,8 @@ export function SearchBar() {
   const [semanticLoading, setSemanticLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const cards = useCardStore((s) => s.cards)
-  const placements = useCardStore((s) => s.placements)
+  // placements 只在 jumpToCard(點擊 handler)用到,不訂閱 —
+  // 訂閱的話拖卡每幀換 Map ref 都會 re-render 這個常駐元件
   const semaStatus = useSemanticStatus()
 
   // 全文模式:同步算
@@ -82,7 +83,7 @@ export function SearchBar() {
   }, [])
 
   const jumpToCard = (id: string, preview: boolean) => {
-    const placement = placements.get(id)
+    const placement = useCardStore.getState().placements.get(id)
     if (!placement) return
     const cx = placement.x + placement.width / 2
     const cy = placement.y + placement.height / 2

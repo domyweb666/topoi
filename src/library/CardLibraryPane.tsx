@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
@@ -16,6 +16,11 @@ import { LIBRARY_DRAG_MIME } from './dragToCanvas'
 
 const PREVIEW_LEN = 200
 
+// 一次最多掛這麼多 tile,點「顯示更多」再加一批。
+// 為什麼要 cap:10000 卡全掛 DOM 開面板會凍結數秒,之後每次 re-render 都要
+// reconcile 全清單。200 張已超過一個面板高度能看到的量
+const TILE_BATCH = 200
+
 function previewBody(md: string): { title: string; body: string } {
   const lines = md.split('\n').map((l) => l.trim()).filter(Boolean)
   if (lines.length === 0) return { title: '', body: '' }
@@ -28,18 +33,48 @@ function previewBody(md: string): { title: string; body: string } {
 type Filter = 'all' | 'unplaced' | 'placed'
 
 export function CardLibraryPane() {
-  const cards = useCardStore((s) => s.cards)
-  const placements = useCardStore((s) => s.placements)
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
+  const [visibleLimit, setVisibleLimit] = useState(TILE_BATCH)
 
-  const list = useMemo(() => {
+  // 節流訂閱(照 Minimap 的既有模式):不直接訂閱 cards/placements Map ref。
+  // 面板開著拖卡時 placements 每幀換新 ref,直接訂閱 = 每幀全量重算清單 +
+  // reconcile 全部 tile,10k 卡直接掉幀。改成 store 變動只排程 300ms 後一次 tick,
+  // 清單是「所有卡片」不是即時視圖,300ms 的更新延遲看不出來
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    let timer: number | null = null
+    const schedule = () => {
+      if (timer !== null) return
+      timer = window.setTimeout(() => {
+        timer = null
+        setTick((t) => t + 1)
+      }, 300)
+    }
+    const unsub = useCardStore.subscribe(schedule)
+    return () => {
+      if (timer !== null) window.clearTimeout(timer)
+      unsub()
+    }
+  }, [])
+
+  // 換篩選 / 搜尋時回到第一批
+  useEffect(() => {
+    setVisibleLimit(TILE_BATCH)
+  }, [filter, query])
+
+  // 一趟掃描同時算清單與計數(tick 驅動,store 用 getState 即時讀)
+  const { list, counts } = useMemo(() => {
+    const { cards, placements } = useCardStore.getState()
     const arr: { id: string; md: string; updatedAt: number; inBoard: boolean }[] = []
+    let placed = 0
+    const q = query.toLowerCase()
     cards.forEach((c) => {
       const inBoard = placements.has(c.id)
+      if (inBoard) placed++
       if (filter === 'unplaced' && inBoard) return
       if (filter === 'placed' && !inBoard) return
-      if (query && !c.md.toLowerCase().includes(query.toLowerCase())) return
+      if (q && !c.md.toLowerCase().includes(q)) return
       arr.push({ id: c.id, md: c.md, updatedAt: c.updatedAt, inBoard })
     })
     // 不在白板上的優先,接著按更新時間 desc
@@ -47,18 +82,14 @@ export function CardLibraryPane() {
       if (a.inBoard !== b.inBoard) return a.inBoard ? 1 : -1
       return b.updatedAt - a.updatedAt
     })
-    return arr
-  }, [cards, placements, filter, query])
+    return {
+      list: arr,
+      counts: { placed, unplaced: cards.size - placed, all: cards.size },
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, filter, query])
 
-  const counts = useMemo(() => {
-    let placed = 0
-    let unplaced = 0
-    cards.forEach((c) => {
-      if (placements.has(c.id)) placed++
-      else unplaced++
-    })
-    return { placed, unplaced, all: cards.size }
-  }, [cards, placements])
+  const shown = visibleLimit < list.length ? list.slice(0, visibleLimit) : list
 
   const handleAddCard = () => {
     const id = crypto.randomUUID()
@@ -111,7 +142,16 @@ export function CardLibraryPane() {
         {list.length === 0 ? (
           <div className="cardbox-sidebar-empty">沒有卡片</div>
         ) : (
-          list.map((it) => <LibraryTile key={it.id} id={it.id} md={it.md} inBoard={it.inBoard} />)
+          shown.map((it) => <LibraryTile key={it.id} id={it.id} md={it.md} inBoard={it.inBoard} />)
+        )}
+        {list.length > shown.length && (
+          <button
+            type="button"
+            className="cardbox-library-more-btn"
+            onClick={() => setVisibleLimit((v) => v + TILE_BATCH)}
+          >
+            顯示更多(還有 {list.length - shown.length} 張)
+          </button>
         )}
       </div>
     </div>

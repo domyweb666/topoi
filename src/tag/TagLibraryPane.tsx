@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
-import { extractTags } from '../card/tags'
+import { extractCardTags } from '../card/tags'
 import { isValidTag, removeTagFromMd, renameTagInMd } from './tagOps'
 import { useTagStore } from './tagStore'
 import { appConfirm, appToast } from '../app/dialogStore'
@@ -24,7 +24,6 @@ function previewLine(md: string, maxLen = 40): string {
 }
 
 export function TagLibraryPane() {
-  const cards = useCardStore((s) => s.cards)
   const tagFilter = useUiStore((s) => s.tagFilter)
   const setTagFilter = useUiStore((s) => s.setTagFilter)
   const registered = useTagStore((s) => s.registeredTags)
@@ -39,12 +38,35 @@ export function TagLibraryPane() {
   const [adding, setAdding] = useState(false)
   const [draftNew, setDraftNew] = useState('')
 
-  // 註冊 ∪ md 抽取,count 用 md 實際出現次數
+  // 節流訂閱:不直接訂閱 cards Map ref(編輯 flush / 拖卡都會換 ref,
+  // 面板開著時每次都全量重聚合)。store 變動只排程 300ms 後一次 tick
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    let timer: number | null = null
+    const schedule = () => {
+      if (timer !== null) return
+      timer = window.setTimeout(() => {
+        timer = null
+        setTick((t) => t + 1)
+      }, 300)
+    }
+    const unsub = useCardStore.subscribe(schedule)
+    return () => {
+      if (timer !== null) window.clearTimeout(timer)
+      unsub()
+    }
+  }, [])
+
+  // 註冊 ∪ md 抽取,count 用 md 實際出現次數。
+  // 用 extractCardTags(cardCache 上限 12000,以 cardId@updatedAt 為 key)而不是
+  // extractTags(mdCache 上限 2000):10k 卡時 mdCache 會 LRU 互洗等於沒快取,
+  // 每次聚合都重跑全部 regex;cardCache 是照目標規模設計的,內容沒變就穩定命中
   const aggregated = useMemo(() => {
+    const cards = useCardStore.getState().cards
     const map = new Map<string, string[]>()
     registered.forEach((t) => map.set(t, []))
     cards.forEach((c) => {
-      for (const t of extractTags(c.md)) {
+      for (const t of extractCardTags(c)) {
         const arr = map.get(t)
         if (arr) arr.push(c.id)
         else map.set(t, [c.id])
@@ -54,7 +76,8 @@ export function TagLibraryPane() {
       if (b[1].length !== a[1].length) return b[1].length - a[1].length
       return a[0].localeCompare(b[0])
     })
-  }, [cards, registered])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, registered])
 
   const filtered = useMemo(() => {
     if (!query.trim()) return aggregated
@@ -200,7 +223,9 @@ type TagRowProps = {
 }
 
 function TagRow(p: TagRowProps) {
-  const cards = useCardStore((s) => s.cards)
+  // 不訂閱 cards Map(每列都訂閱 = 任何卡變動全部列 re-render);
+  // 父層 300ms tick 重渲染時會帶著本列拿到新 preview,即時性夠用
+  const cards = useCardStore.getState().cards
 
   return (
     <div className={'cardbox-tag-row' + (p.isFiltered ? ' is-filtered' : '')}>

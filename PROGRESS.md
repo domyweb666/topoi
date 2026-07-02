@@ -226,6 +226,21 @@
   - 細節見 DECISIONS.md 2026-06-24 兩條
   - ⚠ 待多米在裝 Rust 的機器 `npm run tauri:dev` 實測 dialog / 資料夾搬移 / 還原 reload
 
+### 效能:10k 卡片面板與熱路徑優化(2026-07-02)
+
+- [x] 卡片庫:tile 渲染上限 200 + 「顯示更多」;訂閱改 300ms 節流 tick
+  (before:開面板 5100ms / 10000 tiles → after:336ms / 201 tiles)
+- [x] TagLibraryPane + RightSidebar TagsPane:改用 extractCardTags(cardCache 12000,
+  mdCache 2000 在 10k 卡會 LRU 互洗)+ 300ms 節流訂閱
+  (before:Tag 庫開著打字 p95 109.5ms → after:64.2ms)
+- [x] cardStore 加 placement delta 通道,spatialIndex 從每幀 O(n) ref-diff
+  改 O(變動數)(10k 卡實測省 ~0.44ms/幀)
+- [x] semantic:佇列空時停輪詢改事件喚醒(原本每 1.5s hash 全部 md);
+  刪卡訂閱器加 cards ref 守衛(原本拖卡每幀掃一次 cache)
+- [x] SearchBar 不再訂閱 placements(只在點擊 handler 用,改 getState)
+- [x] 新增 e2e/perf-panels.spec.ts 三場景壓測(開卡片庫 / 面板開著拖卡 / Tag 庫開著打字)
+- 驗收:perf-panels + perf-10000 + smoke + batch-b = 20 過 / 1 skip / 0 敗
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:

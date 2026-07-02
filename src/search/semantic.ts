@@ -48,6 +48,19 @@ function hashStr(s: string): string {
   return h.toString(36)
 }
 
+// Card 物件是 immutable(updateMd 會換新物件),hash 一次記在 WeakMap,
+// pickNext / refreshQueueCount 的全卡掃描就從「每張都重 hash 整段 md」
+// 變成 WeakMap 查表。10k 卡時原本每輪掃描要 hash ~10MB 文字
+const mdHashCache = new WeakMap<Card, string>()
+function cardMdHash(card: Card): string {
+  let h = mdHashCache.get(card)
+  if (h === undefined) {
+    h = hashStr(card.md)
+    mdHashCache.set(card, h)
+  }
+  return h
+}
+
 // in-memory cache,啟動時從 Dexie 載
 const cache = new Map<string, EmbeddingRow>()
 
@@ -124,7 +137,7 @@ async function embedAndStore(card: Card): Promise<void> {
   const row: EmbeddingRow = {
     cardId: card.id,
     vec,
-    mdHash: hashStr(card.md),
+    mdHash: cardMdHash(card),
     generatedAt: Date.now(),
   }
   cache.set(card.id, row)
@@ -137,7 +150,7 @@ function pickNext(): Card | null {
   const cards = useCardStore.getState().cards
   for (const card of cards.values()) {
     const cached = cache.get(card.id)
-    if (!cached || cached.mdHash !== hashStr(card.md)) return card
+    if (!cached || cached.mdHash !== cardMdHash(card)) return card
   }
   return null
 }
@@ -147,12 +160,27 @@ function refreshQueueCount(): void {
   let pending = 0
   cards.forEach((c) => {
     const cached = cache.get(c.id)
-    if (!cached || cached.mdHash !== hashStr(c.md)) pending++
+    if (!cached || cached.mdHash !== cardMdHash(c)) pending++
   })
   useSemanticStatus.getState().setQueueRemaining(pending)
 }
 
 let processing = false
+
+// 佇列清空時迴圈停在這個 promise 上,cards 變動才喚醒。
+// 之前是 1.5s 輪詢:佇列空了以後每 1.5s 還是全卡掃一輪(含 hash),永遠不停
+let wakeLoop: (() => void) | null = null
+function waitForCardsChange(): Promise<void> {
+  return new Promise((resolve) => {
+    wakeLoop = resolve
+  })
+}
+function wakeIfWaiting(): void {
+  if (!wakeLoop) return
+  const w = wakeLoop
+  wakeLoop = null
+  w()
+}
 
 // 啟動背景 embedding(冪等,呼叫多次只跑一次)
 // 第一次呼叫會觸發模型載入(若還沒載)
@@ -169,9 +197,9 @@ export function startBackgroundEmbedding(): void {
     while (processing) {
       const card = pickNext()
       if (!card) {
-        // 沒事做,等一下再來看
-        refreshQueueCount()
-        await new Promise((r) => setTimeout(r, 1500))
+        // 佇列清空:歸零後睡到 cards 真的變動,不做週期輪詢
+        useSemanticStatus.getState().setQueueRemaining(0)
+        await waitForCardsChange()
         continue
       }
       try {
@@ -189,19 +217,26 @@ export function startBackgroundEmbedding(): void {
 
 export function stopBackgroundEmbedding(): void {
   processing = false
+  wakeIfWaiting() // 讓睡著的迴圈醒來檢查 processing 並退出
 }
 
-// 監聽卡片刪除 → 同步刪 embedding
+// 監聽卡片變動:刪卡同步刪 embedding + 喚醒睡著的背景迴圈。
+// cards ref 沒變(例如拖卡只動 placements)直接 return —
+// 沒這層守衛時拖卡每幀都會做一次 O(cache) 掃描
+let lastCards: Map<string, Card> | null = null
 useCardStore.subscribe((state) => {
-  // 找出 cache 裡有但 store 沒了的 cardId
+  if (state.cards === lastCards) return
+  lastCards = state.cards
   const toDelete: string[] = []
   cache.forEach((_, id) => {
     if (!state.cards.has(id)) toDelete.push(id)
   })
-  if (toDelete.length === 0) return
-  for (const id of toDelete) cache.delete(id)
-  void getStorageAdapter().then((a) => a.saveEmbeddings([], toDelete))
-  useSemanticStatus.getState().setEmbeddedCount(cache.size)
+  if (toDelete.length > 0) {
+    for (const id of toDelete) cache.delete(id)
+    void getStorageAdapter().then((a) => a.saveEmbeddings([], toDelete))
+    useSemanticStatus.getState().setEmbeddedCount(cache.size)
+  }
+  wakeIfWaiting()
 })
 
 export type SemanticHit = { id: string; score: number }

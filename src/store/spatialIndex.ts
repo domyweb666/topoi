@@ -1,7 +1,7 @@
 import RBush from 'rbush'
 import type { Bounds } from '../canvas/Viewport'
 import type { CardPlacement } from './cardStore'
-import { useCardStore } from './cardStore'
+import { consumePlacementDelta, useCardStore } from './cardStore'
 
 type Item = { minX: number; minY: number; maxX: number; maxY: number; cardId: string }
 
@@ -47,11 +47,32 @@ function applyDiff(newMap: Map<string, CardPlacement>, oldMap: Map<string, CardP
   }
 }
 
+// 只處理 cardStore 提示的變動 id,O(變動數 × log n)。
+// 提示不影響正確性:漏記的路徑 delta 是 null,走全量 applyDiff
+function applyDelta(
+  ids: string[],
+  newMap: Map<string, CardPlacement>,
+  oldMap: Map<string, CardPlacement>,
+): void {
+  for (const id of ids) {
+    const oldP = oldMap.get(id)
+    const newP = newMap.get(id)
+    if (oldP === newP) continue
+    if (oldP) tree.remove(toItem(oldP), itemsEqual)
+    if (newP) tree.insert(toItem(newP))
+  }
+}
+
 useCardStore.subscribe((state) => {
   const newMap = state.placements
   if (newMap === lastSnapshot) return
+  // delta 一定要在這裡消費掉:就算走全量 rebuild 也要清空,
+  // 避免舊提示殘留到下一次變動造成漏更新
+  const delta = consumePlacementDelta()
   if (lastSnapshot === null) {
     rebuildAll(newMap)
+  } else if (delta) {
+    applyDelta(delta, newMap, lastSnapshot)
   } else {
     applyDiff(newMap, lastSnapshot)
   }
