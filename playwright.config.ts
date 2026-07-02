@@ -23,8 +23,7 @@ export default defineConfig({
   ],
 
   webServer: {
-    // 用 dev server(中文路徑下 vite build 子進程會 stack overflow)
-    command: 'npx vite --port 4180 --strictPort',
+    command: 'npm run build && npx vite preview --port 4180 --strictPort',
     port: 4180,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

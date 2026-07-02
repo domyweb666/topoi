@@ -370,6 +370,31 @@ max frame 749.7ms)。
 
 **何時推翻**:無需推翻;若未來 vite 升版又出現「exit 0 但 dist 沒東西」,先檢查 worker 子建置,不要再懷疑中文路徑。
 
+**→ 部分修正(2026-07-03 同日,晚間)**:「中文路徑假設不成立」下早了。8.1.3 修好的是 worker 子建置 crash 沒錯,但還藏著第二顆雷,見下一條。
+
+---
+
+## 2026-07-03 — dist 非空時 vite build 必炸,根因是 Node 24 recursive rm 在中文路徑無聲 crash,build 前改用逐檔清空
+
+**背景**:e2e webServer 改回 `npm run build && vite preview`(還原本來的設計意圖)後,第一輪 39 綠,第二輪起 webServer 直接起不來(exit 0xC0000409)。直跑 `npm run build` 有時過有時 exit 127,規律抓了很久。
+
+**排查**(逐一收斂):
+- 懷疑 Playwright spawn 環境(FORCE_COLOR / cmd.exe / pipe stdout)→ 全部單獨重現不了
+- 對照所有成功/失敗案例,共通點浮出:**成功的都是 dist 不存在或為空,失敗的都是 dist 有東西**
+- dist 滿 + 預設 emptyOutDir → 3/3 炸;dist 空目錄 → 過;`--emptyOutDir false` → 過
+- 再往下挖:`node -e "fs.rmSync(dir,{recursive:true})"` 在**任何含中文的路徑**上直接無聲 crash(exit 127、零輸出、目錄沒刪),連全新測試目錄都炸;C 槽英文路徑過、E 槽英文路徑過、cwd 在哪無關 —— 純粹是**目標路徑含非 ASCII 字元**觸發
+- 逐檔 `unlinkSync` + 空目錄 `rmdirSync` 在中文路徑下都正常
+
+**根因**:Node 24.13 的 recursive `fs.rm` 在非 ASCII 路徑上無聲 crash。vite build 的 emptyOutDir 走同一條路,所以 dist 非空的第二次 build 必炸。7/3 上一條的驗證(build 513ms 綠)是乾淨 dist 下的假象;5/11 最初的「中文路徑」診斷方向其實對了一半。
+
+**選擇**:新增 `scripts/clean-dist.mjs`(手動遞迴 walk:逐檔 unlink + rmdir),`npm run build` 在 vite build 前先跑它,讓 emptyOutDir 面對空目錄。不加新套件、不動 vite config。
+
+**驗證**:dist 滿的狀態下連續 3 次 build 全過;全套 e2e(prod build + vite preview)連兩輪 39 過 / 1 skip。
+
+**代價**:build 多一步 clean(毫秒級)。
+
+**何時推翻**:Node 修好 recursive rm 的非 ASCII 路徑 crash 後(升 Node 時拿掉 clean-dist 試一次 dist 滿的連續 build 就知道),可以刪 script 恢復純 `tsc -b && vite build`。
+
 ```
 ## YYYY-MM-DD — 一句話決策標題
 

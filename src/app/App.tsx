@@ -117,6 +117,15 @@ function initApp(): Promise<void> {
       } else {
         hydrateAll(loaded)
       }
+      // e2e 測試鉤子(?e2e=1 才掛):prod build 不 serve /src/ 原始檔,
+      // 測試沒辦法 dynamic import store,改從這裡拿。正常使用不暴露。
+      if (params.get('e2e') === '1') {
+        ;(window as unknown as { __cardboxTest?: unknown }).__cardboxTest = {
+          cardStore: useCardStore,
+          sectionStore: useSectionStore,
+          pushHistory,
+        }
+      }
     }
     const tHydrate = performance.now()
     const startupLine =

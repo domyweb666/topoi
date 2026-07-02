@@ -39,7 +39,8 @@ test('C1:框選 2 卡 + Ctrl+G → section 出現,卡片仍在內', async ({ pag
 })
 
 test('C1:拖 section 框 → 框內卡片一起移', async ({ page }) => {
-  await page.goto('/')
+  // ?e2e=1:prod build 不 serve /src/ 原始檔,store 走 App.tsx 的測試鉤子拿
+  await page.goto('/?e2e=1')
   await page.waitForSelector('[data-card]')
 
   // 透過 store 直接放一個包住前兩張卡的 section,避開 mouse 框選的視口邊界問題
@@ -74,22 +75,27 @@ test('C1:拖 section 框 → 框內卡片一起移', async ({ page }) => {
 
   // section label 在 section 左上(世界座標),框 2 張歡迎卡 + 80 padding 後會
   // 跑到視口外的負座標,mouse drag 觸不到。改成走 store API 驗 moveSection 行為
-  const result = await page.evaluate(async () => {
-    // 透過 dynamic import 抓 store(vite dev server 模組已載入)
-    const cardModule = await import('/src/store/cardStore.ts' as never) as {
-      useCardStore: { getState: () => { placements: Map<string, { cardId: string; x: number; y: number; width: number; height: number }> } }
-    }
-    const sectionModule = await import('/src/section/sectionStore.ts' as never) as {
-      useSectionStore: {
-        getState: () => {
-          sections: Map<string, { id: string; x: number; y: number; width: number; height: number }>
-          shiftSection: (id: string, dx: number, dy: number) => void
-          beginMoveSection: (id: string) => string[]
+  const result = await page.evaluate(() => {
+    type Hook = {
+      __cardboxTest: {
+        cardStore: {
+          getState: () => {
+            placements: Map<string, { cardId: string; x: number; y: number; width: number; height: number }>
+            batchMove: (ids: string[], dx: number, dy: number) => void
+          }
+        }
+        sectionStore: {
+          getState: () => {
+            sections: Map<string, { id: string; x: number; y: number; width: number; height: number }>
+            shiftSection: (id: string, dx: number, dy: number) => void
+            beginMoveSection: (id: string) => string[]
+          }
         }
       }
     }
-    const placements = cardModule.useCardStore.getState().placements
-    const sections = sectionModule.useSectionStore.getState().sections
+    const hook = (window as unknown as Hook).__cardboxTest
+    const placements = hook.cardStore.getState().placements
+    const sections = hook.sectionStore.getState().sections
     const firstSec = sections.values().next().value as { id: string } | undefined
     if (!firstSec) return { error: 'no section' }
     const beforeIds = Array.from(placements.keys())
@@ -98,12 +104,11 @@ test('C1:拖 section 框 → 框內卡片一起移', async ({ page }) => {
       return p ? { id, x: p.x, y: p.y } : null
     })
     // 模擬一次 SectionRenderer 拖曳:先 beginMoveSection 鎖名單,再 shift + batchMove
-    const ss = sectionModule.useSectionStore.getState()
+    const ss = hook.sectionStore.getState()
     const ids = ss.beginMoveSection(firstSec.id)
     ss.shiftSection(firstSec.id, 50, 70)
-    const cs = cardModule.useCardStore.getState() as unknown as { batchMove: (ids: string[], dx: number, dy: number) => void }
-    cs.batchMove(ids, 50, 70)
-    const placements2 = cardModule.useCardStore.getState().placements
+    hook.cardStore.getState().batchMove(ids, 50, 70)
+    const placements2 = hook.cardStore.getState().placements
     const after = beforeIds.map((id) => {
       const p = placements2.get(id)
       return p ? { id, x: p.x, y: p.y } : null
