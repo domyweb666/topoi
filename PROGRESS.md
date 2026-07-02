@@ -241,6 +241,17 @@
 - [x] 新增 e2e/perf-panels.spec.ts 三場景壓測(開卡片庫 / 面板開著拖卡 / Tag 庫開著打字)
 - 驗收:perf-panels + perf-10000 + smoke + batch-b = 20 過 / 1 skip / 0 敗
 
+第二輪(同日):
+- [x] embedding 推理搬進 Web Worker(src/search/embedWorker.ts)
+  - 原本 transformers.js 跑主執行緒,背景 embedding 每算一張卡咬住主執行緒幾十 ms
+  - 結果用 transferable Float32Array 傳回;模型層錯誤會停背景迴圈避免無限重試
+  - wiring 已在真瀏覽器驗過(worker spawn + 載入狀態 + 零頁面錯誤);
+    模型推理全流程要在模型已快取的環境驗(多米桌面版)
+- [x] App 啟動計時 log:`[startup] cards=N embedCache/load/hydrate/total`
+  - 給桌面版量「讀上千個 .md 檔」的啟動成本,慢的話再決定要不要優化
+- ⚠ `npm run build` 在此環境 exit=127(中文路徑 vite build 既有問題,
+  stash 掉本輪改動重跑同樣掛,與本輪無關;e2e 走 dev server)
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:

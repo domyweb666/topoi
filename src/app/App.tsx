@@ -71,17 +71,25 @@ function initApp(): Promise<void> {
     const seedParam = params.get('seed')
     const seedN = seedParam ? Number.parseInt(seedParam, 10) : NaN
 
+    // 啟動計時:桌面版(fs adapter)讀上千個 .md 檔的成本還沒量過,
+    // 這行 log 是量測入口 — 覺得開機慢時看 devtools 就有分段數字
+    const t0 = performance.now()
+
     // 載入 embedding cache(快,不阻塞主流程)
     await loadEmbeddingCache()
+    const tEmbedCache = performance.now()
 
+    let tLoad = tEmbedCache
     if (Number.isFinite(seedN) && seedN > 0) {
       // ?seed=N:清空後 seed N 張假卡(同步寫進 DB)
       await clearAll()
       const data = generateFakeData(seedN)
       await seedIntoDb(data)
+      tLoad = performance.now()
       hydrateAll(data)
     } else {
       const loaded = await loadAll()
+      tLoad = performance.now()
       if (loaded.cards.length === 0) {
         // 第一次開:seed 三張歡迎卡並同步寫入 DB
         const welcome = generateWelcomeData()
@@ -91,6 +99,14 @@ function initApp(): Promise<void> {
         hydrateAll(loaded)
       }
     }
+    const tHydrate = performance.now()
+    console.info(
+      `[startup] cards=${useCardStore.getState().cards.size} ` +
+        `embedCache=${Math.round(tEmbedCache - t0)}ms ` +
+        `load=${Math.round(tLoad - tEmbedCache)}ms ` +
+        `hydrate=${Math.round(tHydrate - tLoad)}ms ` +
+        `total=${Math.round(tHydrate - t0)}ms`,
+    )
 
     // HUD 進度 seed:掃 disk 上已有 snapshot 的 cardId,filter 到當前卡 id,
     // 加到 done counter,讓 HUD 一開就反映「F5 不必重生」,而不是從 0 開始

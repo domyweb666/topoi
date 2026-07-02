@@ -3,10 +3,10 @@ import type { Card } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { getStorageAdapter } from '../persistence/db'
 import type { EmbeddingRow } from '../persistence/db'
+import type { WorkerInMsg, WorkerOutMsg } from './embedWorker'
 
-// 模型:Xenova/multilingual-e5-small。多語言、384 維、~110MB
+// 模型推理跑在 embedWorker.ts(Web Worker),這裡只負責排程與快取。
 // e5 慣例:document 前綴 "passage: ",query 前綴 "query: "
-const MODEL_ID = 'Xenova/multilingual-e5-small'
 
 // 狀態 store(給 UI 顯示載入中、進度等)
 type SemanticStatusState = {
@@ -71,50 +71,100 @@ export async function loadEmbeddingCache(): Promise<void> {
   useSemanticStatus.getState().setEmbeddedCount(cache.size)
 }
 
-// 第一次呼叫才動態 import + 載模型,實現 lazy load
-type Embedder = (input: string, opts: { pooling: 'mean'; normalize: true }) => Promise<{ data: Float32Array }>
+// ── Worker 橋接 ──
+// 第一次需要才 new Worker(Vite 會把 embedWorker 連同 transformers 拆成獨立 chunk,
+// 沒用語意搜尋的人一個 byte 都不會載)。模型載入狀態靠 worker 訊息回寫 status store
+let worker: Worker | null = null
+let modelReadyPromise: Promise<void> | null = null
+let modelReadyResolve: (() => void) | null = null
+let modelReadyReject: ((e: Error) => void) | null = null
 
-let embedderPromise: Promise<Embedder> | null = null
+const pendingEmbeds = new Map<
+  number,
+  { resolve: (v: Float32Array) => void; reject: (e: Error) => void }
+>()
+let nextReqId = 1
 
-export function ensureEmbedder(): Promise<Embedder> {
-  if (embedderPromise) return embedderPromise
+function failAllPending(message: string): void {
+  pendingEmbeds.forEach((p) => p.reject(new Error(message)))
+  pendingEmbeds.clear()
+}
+
+function teardownWorker(message: string): void {
+  const status = useSemanticStatus.getState()
+  status.setModelLoading(false)
+  status.setModelDownloadPct(null)
+  status.setModelError(message)
+  failAllPending(message)
+  modelReadyReject?.(new Error(message))
+  modelReadyPromise = null
+  modelReadyResolve = null
+  modelReadyReject = null
+  worker?.terminate()
+  worker = null // 下次呼叫重建 worker = 允許重試(對齊舊版 embedderPromise=null)
+}
+
+function ensureWorker(): Worker {
+  if (worker) return worker
   const status = useSemanticStatus.getState()
   status.setModelLoading(true)
   status.setModelError(null)
-  embedderPromise = (async () => {
-    try {
-      const mod = await import('@huggingface/transformers')
-      // progress_callback:首次下載 ~110MB 模型時回報每個檔的進度,聚合成總百分比。
-      // 第二次以後檔案命中瀏覽器快取,不會觸發 'progress' 事件 → pct 維持 null(不顯示)。
-      const fileTotals = new Map<string, { loaded: number; total: number }>()
-      const onProgress = (e: { status?: string; file?: string; loaded?: number; total?: number }) => {
-        if (e.status !== 'progress' || !e.file || !e.total) return
-        fileTotals.set(e.file, { loaded: e.loaded ?? 0, total: e.total })
-        let loaded = 0
-        let total = 0
-        for (const f of fileTotals.values()) {
-          loaded += f.loaded
-          total += f.total
+  modelReadyPromise = new Promise<void>((resolve, reject) => {
+    modelReadyResolve = resolve
+    modelReadyReject = reject
+  })
+  // 先掛一個空 catch:模型載入失敗時 teardownWorker 會 reject 這個 promise,
+  // 而 embedText 呼叫端不一定有人在 await 它,沒這行會冒 unhandled rejection
+  modelReadyPromise.catch(() => {})
+  const w = new Worker(new URL('./embedWorker.ts', import.meta.url), { type: 'module' })
+  w.onmessage = (ev: MessageEvent<WorkerOutMsg>) => {
+    const msg = ev.data
+    const s = useSemanticStatus.getState()
+    switch (msg.kind) {
+      case 'model-progress':
+        s.setModelDownloadPct(msg.pct)
+        break
+      case 'model-ready':
+        s.setModelLoading(false)
+        s.setModelDownloadPct(null)
+        s.setModelReady(true)
+        modelReadyResolve?.()
+        break
+      case 'model-error':
+        teardownWorker(msg.message)
+        break
+      case 'result': {
+        const p = pendingEmbeds.get(msg.reqId)
+        if (p) {
+          pendingEmbeds.delete(msg.reqId)
+          p.resolve(msg.vec)
         }
-        if (total > 0) status.setModelDownloadPct(Math.min(99, Math.round((loaded / total) * 100)))
+        break
       }
-      // pipeline('feature-extraction', model) 回傳一個函式,接受 text → tensor
-      const pipe = (await mod.pipeline('feature-extraction', MODEL_ID, {
-        progress_callback: onProgress,
-      })) as unknown as Embedder
-      status.setModelLoading(false)
-      status.setModelDownloadPct(null)
-      status.setModelReady(true)
-      return pipe
-    } catch (err) {
-      status.setModelLoading(false)
-      status.setModelDownloadPct(null)
-      status.setModelError(String(err))
-      embedderPromise = null
-      throw err
+      case 'embed-error': {
+        const p = pendingEmbeds.get(msg.reqId)
+        if (p) {
+          pendingEmbeds.delete(msg.reqId)
+          p.reject(new Error(msg.message))
+        }
+        break
+      }
     }
-  })()
-  return embedderPromise
+  }
+  // worker 腳本本身掛掉(載入失敗 / 未捕捉例外)
+  w.onerror = (e) => {
+    teardownWorker(e.message || 'embedding worker 掛掉')
+  }
+  worker = w
+  return w
+}
+
+// 等模型就緒(觸發 worker 建立 + 模型載入)。失敗會 reject
+function ensureModelReady(): Promise<void> {
+  const w = ensureWorker()
+  w.postMessage({ kind: 'init' } satisfies WorkerInMsg)
+  // ensureWorker 一定會先建好 modelReadyPromise
+  return modelReadyPromise ?? Promise.resolve()
 }
 
 // 內積(對已 normalize 的向量等於 cosine 相似度)
@@ -125,10 +175,13 @@ function dot(a: Float32Array, b: Float32Array): number {
   return s
 }
 
-async function embedText(prefixed: string): Promise<Float32Array> {
-  const pipe = await ensureEmbedder()
-  const out = await pipe(prefixed, { pooling: 'mean', normalize: true })
-  return new Float32Array(out.data)
+function embedText(prefixed: string): Promise<Float32Array> {
+  const w = ensureWorker()
+  return new Promise((resolve, reject) => {
+    const reqId = nextReqId++
+    pendingEmbeds.set(reqId, { resolve, reject })
+    w.postMessage({ kind: 'embed', reqId, text: prefixed } satisfies WorkerInMsg)
+  })
 }
 
 async function embedAndStore(card: Card): Promise<void> {
@@ -189,7 +242,7 @@ export function startBackgroundEmbedding(): void {
   processing = true
   void (async () => {
     try {
-      await ensureEmbedder()
+      await ensureModelReady()
     } catch {
       processing = false
       return
@@ -206,6 +259,12 @@ export function startBackgroundEmbedding(): void {
         await embedAndStore(card)
       } catch (err) {
         console.error('[semantic] embed 失敗', card.id, err)
+        // 模型層掛掉(不是單卡失敗):再跑下去每張卡都會失敗 + 觸發 worker
+        // 重建,變成無限重試。直接停,等使用者再切語意分頁重啟
+        if (useSemanticStatus.getState().modelError) {
+          processing = false
+          break
+        }
       }
       useSemanticStatus.getState().setEmbeddedCount(cache.size)
       refreshQueueCount()
