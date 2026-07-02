@@ -258,6 +258,9 @@
     零 pageerror。這招也解了「dev 視窗 topoi.exe 對不上安裝名」的截圖驗證死路
 - ⚠ `npm run build` 在此環境 exit=127(中文路徑 vite build 既有問題,
   stash 掉本輪改動重跑同樣掛,與本輪無關;e2e 走 dev server)
+  → 2026-07-03 已解:根因**不是中文路徑**,是 rolldown 1.0.0 對 embedWorker
+  子建置靜默 crash。升 vite 8.1.3 修好,build script 恢復正規 `vite build`。
+  細節見 DECISIONS.md 2026-07-03
 
 ### 編輯手感對齊 Heptabase(2026-07-02)
 

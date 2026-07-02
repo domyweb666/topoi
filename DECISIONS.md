@@ -344,7 +344,25 @@ max frame 749.7ms)。
 
 ---
 
-## 決策模板(新決策請照這個格式寫)
+## 2026-07-03 — vite build 靜默失敗根因是 Rolldown worker 子建置,升 8.1.3 解決,拆掉繞路 build script
+
+**背景**:`npm run build` 長期壞掉。5/11 記錄為「Vite 8 CLI 在 Windows Node 24 worker thread 啟動 rolldown 時 silent crash」,workaround 是 node -e inline 呼叫 build API;7/2 記錄為「中文路徑既有問題 exit=127」。實測發現更糟:inline workaround 也只是**假綠**——transform 完就靜默結束(exit 0),dist/ 根本沒寫出 chunk。
+
+**排查**(逐一排除):
+- 最小專案 + vite 8.0.12 + 純 ASCII 路徑 → 過
+- 同一最小專案搬進中文路徑 → 過(**「中文路徑」假設不成立,PROGRESS 舊記錄是誤判**)
+- 中文路徑 + Web Worker → 過;+ @vitejs/plugin-react → 過
+- 真專案把 `semantic.ts` 的 `new Worker(new URL('./embedWorker.ts', ...))` 斷掉 → **整包 434 modules 立刻過**
+
+根因:**embedWorker 的 worker 子建置(內含 @huggingface/transformers)讓 rolldown 1.0.0 原生層靜默 crash**,且 crash 後 process 以 exit 0 收場。
+
+**選擇**:升級 vite 8.0.12 → 8.1.3(rolldown 已修),恢復正規 `tsc -b && vite build`,刪掉 node -e 繞路 script、`scripts/build.{cjs,mjs}`、`vite-build.sh`,`beforeBuildCommand` 恢復 `npm run build`。
+
+**附帶發現**:殘留的 `vite.config.js`(5/11 workaround 產物)因為 vite 找 config 是 .js 優先,一直**遮蔽** `vite.config.ts` —— 已刪,現在 `.ts` 是唯一 config。驗證過 embedWorker chunk(1.25MB IIFE)有把 transformers 完整打包、無裸 import,主 build 的 `external` 沒有漏進 worker 子建置。
+
+**代價**:無。build 513ms、18 assets、smoke e2e 12 綠。
+
+**何時推翻**:無需推翻;若未來 vite 升版又出現「exit 0 但 dist 沒東西」,先檢查 worker 子建置,不要再懷疑中文路徑。
 
 ```
 ## YYYY-MM-DD — 一句話決策標題

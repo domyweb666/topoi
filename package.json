@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && node -e \"import('vite').then(({build})=>import('@vitejs/plugin-react').then(({default:r})=>build({configFile:false,logLevel:'info',plugins:[r()],build:{outDir:'dist'}}))).then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1)})\"",
+    "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test:e2e": "playwright test",
@@ -52,6 +52,6 @@
     "globals": "^17.5.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.58.2",
-    "vite": "^8.0.12"
+    "vite": "^8.1.3"
   }
 }
