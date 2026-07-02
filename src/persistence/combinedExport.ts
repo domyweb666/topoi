@@ -13,6 +13,8 @@ import { isTauri } from './tauriEnv'
 //  - 環上的卡(每張都有被連入,找不到 in-degree 0 起點):挑「出線−入線」最大的當起點
 //    —— 出線多入線少的卡最像中心 / 源頭;同分照畫布位置。起點定了之後照樣順著連線走,
 //    不直接按位置攤平,環狀結構也保留使用者排的敘事順序
+//  - 孤立卡(選取範圍內完全沒連線)一律排最後 —— 使用者排的敘事是連線鏈,
+//    散卡就算位置比鏈的起點高,也不該搶到前面的編號
 export function orderCardIdsByLinks(ids: string[]): string[] {
   const sel = new Set(ids)
   const placements = useCardStore.getState().placements
@@ -44,7 +46,13 @@ export function orderCardIdsByLinks(ids: string[]): string[] {
     }
   })
 
-  const roots = ids.filter((id) => (indeg.get(id) ?? 0) === 0).sort(byPos)
+  const outdeg = (id: string): number => out.get(id)?.length ?? 0
+  const hasLinks = (id: string): boolean => outdeg(id) + (indeg.get(id) ?? 0) > 0
+
+  // 起點只挑「有連線」的卡,孤立卡不參與結構走訪(最後統一補在尾巴)
+  const roots = ids
+    .filter((id) => (indeg.get(id) ?? 0) === 0 && hasLinks(id))
+    .sort(byPos)
   const visited = new Set<string>()
   const order: string[] = []
 
@@ -62,19 +70,22 @@ export function orderCardIdsByLinks(ids: string[]): string[] {
   }
   for (const r of roots) dfs(r)
 
-  // 剩下的都是環上的卡(孤立卡 in-degree 0,已在 roots 走完)
-  const score = (id: string): number =>
-    (out.get(id)?.length ?? 0) - (indeg.get(id) ?? 0)
-  while (visited.size < ids.length) {
+  // 還沒走到、但有連線的卡 = 環上的卡:挑分數最高的當起點繼續順連線走
+  const score = (id: string): number => outdeg(id) - (indeg.get(id) ?? 0)
+  for (;;) {
     let best: string | null = null
     for (const id of ids) {
-      if (visited.has(id)) continue
+      if (visited.has(id) || !hasLinks(id)) continue
       if (best === null || score(id) > score(best)) best = id
       else if (score(id) === score(best) && byPos(id, best) < 0) best = id
     }
     if (best === null) break
     dfs(best)
   }
+
+  // 孤立卡按畫布位置補在最後
+  const isolated = ids.filter((id) => !visited.has(id)).sort(byPos)
+  for (const id of isolated) order.push(id)
 
   return order
 }

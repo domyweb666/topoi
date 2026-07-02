@@ -52,6 +52,50 @@ describe('orderCardIdsByLinks', () => {
     expect(orderCardIdsByLinks(['X', 'A', 'Y', 'B'])).toEqual(['A', 'B', 'Y', 'X'])
   })
 
+  it('孤立卡位置比鏈的起點高,仍排在連結鏈後面', () => {
+    setup(
+      [card('X', 'X'), card('A', 'A'), card('B', 'B')],
+      [place('X', 0, 0), place('A', 0, 100), place('B', 0, 200)], // 孤立卡 X 在最上面
+      [link('A', 'B')],
+    )
+    expect(orderCardIdsByLinks(['X', 'A', 'B'])).toEqual(['A', 'B', 'X'])
+  })
+
+  it('真實場景回歸:中心卡放射 + 兩層分支 + 孤立卡(多米 2026-07-03 的時間管理白板)', () => {
+    // 結構:R(時間管理)→ 7 張;其中 c5(探索)→ c6、c7,c7(緊缺思維)→ c8、c9、c10,
+    // c12(將緊急事項忘記)→ c13;s1(統籌方法)、s2(PDCA)完全沒連線。
+    // 期望:照連線前序展開(分支照畫布位置),孤立卡最後 —— 即使 s1 位置比 R 高
+    setup(
+      [
+        card('R', 'R'), card('c2', 'c2'), card('c3', 'c3'), card('c4', 'c4'),
+        card('c5', 'c5'), card('c6', 'c6'), card('c7', 'c7'), card('c8', 'c8'),
+        card('c9', 'c9'), card('c10', 'c10'), card('c11', 'c11'), card('c12', 'c12'),
+        card('c13', 'c13'), card('c14', 'c14'), card('s1', 's1'), card('s2', 's2'),
+      ],
+      [
+        place('R', 15, 235),
+        place('c2', 440, 30), place('c3', 440, 120), place('c4', 440, 180),
+        place('c5', 440, 250), place('c11', 440, 320), place('c12', 440, 390),
+        place('c14', 440, 455),
+        place('c6', 855, 180), place('c7', 855, 260), place('c13', 855, 365),
+        place('c8', 1210, 185), place('c9', 1210, 260), place('c10', 1210, 325),
+        place('s1', 825, 85), place('s2', 855, 450),
+      ],
+      [
+        link('R', 'c2'), link('R', 'c3'), link('R', 'c4'), link('R', 'c5'),
+        link('R', 'c11'), link('R', 'c12'), link('R', 'c14'),
+        link('c5', 'c6'), link('c5', 'c7'),
+        link('c7', 'c8'), link('c7', 'c9'), link('c7', 'c10'),
+        link('c12', 'c13'),
+      ],
+    )
+    const all = ['s1', 'c8', 'R', 'c13', 'c2', 'c5', 's2', 'c3', 'c7', 'c11', 'c4', 'c9', 'c14', 'c12', 'c6', 'c10']
+    expect(orderCardIdsByLinks(all)).toEqual([
+      'R', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c10', 'c11', 'c12', 'c13', 'c14',
+      's1', 's2',
+    ])
+  })
+
   it('選取集合外的連結不影響排序(只看兩端都在選取內的邊)', () => {
     setup(
       [card('A', 'A'), card('B', 'B'), card('Z', 'Z')],
