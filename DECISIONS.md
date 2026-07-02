@@ -169,6 +169,12 @@ init 第一步 `loadEmbeddingCache → fsAdapter.exists()` 被 Tauri 權限擋�
 **何時推翻這決策**:想收窄安全範圍時,改走 C(自訂 Rust command),或試 `**/tw.domi.cardbox/**`
 這種前綴 `**` 吸前綴的 pattern,或升級 Tauri/plugin-fs 到修好 canonicalize 的版本。收窄前都要重測。
 
+**→ 已推翻(2026-06-28 前後,2026-07-03 補記)**:scope 已收窄成 `**/cardbox` + `**/cardbox/**`
+(正反斜線各一組,前綴 `**` 吸掉 `\\?\` canonicalize 前綴,實測可過)。cardbox 外的任意路徑
+(備份 zip 的 save/open)走 lib.rs 自訂 command `read_external_file` / `write_external_file`
+小門 —— 即當初的方案 C + pattern 收窄兩招並用。桌面版已在此組態下實跑驗證
+(PROGRESS 2026-07-02 桌面實測)。安全顧慮解除,`**` 不再存在。
+
 ---
 
 ## 2026-06-24 — 換電腦資料不變:雲端資料夾 + 備份檔 兩條路都做
