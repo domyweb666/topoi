@@ -10,7 +10,9 @@ import { isTauri } from './tauriEnv'
 //  - 只看「兩端都在選取集合內」的連結,當作排序用的有向邊(from → to)
 //  - 起點 = 選取集合裡沒有被其它選中卡連入的卡(in-degree 0)
 //  - 從起點順著連結方向做前序 DFS(像章節一路展開);多個起點 / 分支用畫布位置 y→x 排序
-//  - 有環、孤立、或走訪不到的卡,最後按畫布位置補在後面
+//  - 環上的卡(每張都有被連入,找不到 in-degree 0 起點):挑「出線−入線」最大的當起點
+//    —— 出線多入線少的卡最像中心 / 源頭;同分照畫布位置。起點定了之後照樣順著連線走,
+//    不直接按位置攤平,環狀結構也保留使用者排的敘事順序
 export function orderCardIdsByLinks(ids: string[]): string[] {
   const sel = new Set(ids)
   const placements = useCardStore.getState().placements
@@ -60,9 +62,19 @@ export function orderCardIdsByLinks(ids: string[]): string[] {
   }
   for (const r of roots) dfs(r)
 
-  // 補上環 / 孤立 / 走訪不到的卡
-  const rest = ids.filter((id) => !visited.has(id)).sort(byPos)
-  for (const id of rest) order.push(id)
+  // 剩下的都是環上的卡(孤立卡 in-degree 0,已在 roots 走完)
+  const score = (id: string): number =>
+    (out.get(id)?.length ?? 0) - (indeg.get(id) ?? 0)
+  while (visited.size < ids.length) {
+    let best: string | null = null
+    for (const id of ids) {
+      if (visited.has(id)) continue
+      if (best === null || score(id) > score(best)) best = id
+      else if (score(id) === score(best) && byPos(id, best) < 0) best = id
+    }
+    if (best === null) break
+    dfs(best)
+  }
 
   return order
 }
@@ -113,6 +125,26 @@ function downloadText(content: string, filename: string, mime: string): void {
     a.remove()
   } finally {
     URL.revokeObjectURL(url)
+  }
+}
+
+// 複製選中卡片合併內容到剪貼簿(貼進 Word 的主流程)。
+// 固定用 txt 格式:Word 不認 # 標記,貼 md 反而多出井字號要手動清。
+export async function copyCombinedCards(
+  ids: string[],
+): Promise<{ ok: boolean; count: number; reason?: string }> {
+  if (ids.length === 0) return { ok: false, count: 0, reason: '沒有選取卡片' }
+  const ordered = orderCardIdsByLinks(ids)
+  const content = buildCombined(ordered, 'txt')
+  try {
+    await navigator.clipboard.writeText(content)
+    return { ok: true, count: ordered.length }
+  } catch (err) {
+    return {
+      ok: false,
+      count: 0,
+      reason: err instanceof Error ? err.message : String(err),
+    }
   }
 }
 

@@ -72,6 +72,28 @@ describe('orderCardIdsByLinks', () => {
     expect([...order].sort()).toEqual(['A', 'B', 'C'])
     expect(order.length).toBe(3)
   })
+
+  it('純環(出入線同分):畫布位置最上面的當起點,之後順著連線走', () => {
+    setup(
+      [card('A', 'A'), card('B', 'B'), card('C', 'C')],
+      [place('B', 0, 0), place('A', 0, 100), place('C', 0, 200)], // 位置順序 B,A,C
+      [link('A', 'B'), link('B', 'C'), link('C', 'A')],
+    )
+    // 三張都是 出線1−入線1=0 → 同分照畫布位置挑最上面的 B 當起點,
+    // 之後順著連線 B→C→A。若是按位置攤平會得到 B,A,C —— 兩者不同,驗證走的是連線
+    expect(orderCardIdsByLinks(['A', 'B', 'C'])).toEqual(['B', 'C', 'A'])
+  })
+
+  it('全部都有被連入時,出線最多的卡(中心)當起點', () => {
+    // H→A、H→B、A→H:三張卡都有入線(沒有 in-degree 0 起點)
+    // H 出2入1 分數最高 → H 起點;A、B 是 H 的分支,照畫布位置 A 上 B 下
+    setup(
+      [card('H', 'H'), card('A', 'A'), card('B', 'B')],
+      [place('H', 0, 300), place('A', 0, 0), place('B', 0, 100)], // H 故意放最下面
+      [link('H', 'A'), link('H', 'B'), link('A', 'H')],
+    )
+    expect(orderCardIdsByLinks(['A', 'B', 'H'])).toEqual(['H', 'A', 'B'])
+  })
 })
 
 describe('buildCombined', () => {

@@ -7,7 +7,7 @@ import type { Link } from '../link/linkStore'
 import { worldToScreen } from '../canvas/Viewport'
 import { pushHistory } from '../history/historyStore'
 import { isAiReady, aiUnavailableHint } from '../ai/askAi'
-import { exportCombinedCards } from '../persistence/combinedExport'
+import { copyCombinedCards, exportCombinedCards } from '../persistence/combinedExport'
 import { useUiStore } from '../store/uiStore'
 import { appConfirm, appToast } from './dialogStore'
 import { IconAi, IconSection, IconMore } from '../card/icons'
@@ -208,6 +208,14 @@ export function MultiSelectToolbar() {
     }
   }
 
+  // 依連結複製:同一套排序 + 編號,直接進剪貼簿,切到 Word 貼上就好
+  const copyCombined = async () => {
+    setPopover(null)
+    const r = await copyCombinedCards(ids)
+    if (r.ok) appToast(`已複製 ${r.count} 張卡,到 Word 直接貼上`, 'success')
+    else if (r.reason) appToast(`複製失敗:${r.reason}`, 'error')
+  }
+
   // 合併匯出:把選中卡片照連結結構排序,合成一個 .md / .txt 檔。
   // 格式每次問(使用者選「每次讓我選」):確定 = .md,取消 = .txt
   const exportCombined = async () => {
@@ -348,6 +356,15 @@ export function MultiSelectToolbar() {
             type="button"
             className="cardbox-mst-add-btn"
             style={{ width: '100%' }}
+            onClick={copyCombined}
+            title="把選中卡片照連結順序合併(自動加編號),複製到剪貼簿,直接貼進 Word"
+          >
+            📋 依連結複製 {ids.length} 卡
+          </button>
+          <button
+            type="button"
+            className="cardbox-mst-add-btn"
+            style={{ width: '100%', marginTop: 6 }}
             onClick={exportCombined}
             title="把選中卡片照連結順序合成一個 .md / .txt 檔,標題自動加流水號(1. 2. 3.…)"
           >
