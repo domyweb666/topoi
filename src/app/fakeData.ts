@@ -39,8 +39,10 @@ const SAMPLE_BODIES = [
 
 // 開發用壓力測試:N 張假卡片均勻撒在格線 + jitter
 // 用於驗收效能(階段 1 的 5000 張 60fps 關卡)
-// 走 ?seed=N URL flag 觸發
-export function generateFakeData(n: number): {
+// 走 ?seed=N URL flag 觸發;withLinks(?links=1)另外生連線負載。
+// 連線不預設開:連線的隱形命中區(14px 粗)會攔截點擊,既有 e2e 的
+// 「點空白處」操作會被誤中,所以只有明確要壓連線的測試才開。
+export function generateFakeData(n: number, withLinks = false): {
   cards: Card[]
   placements: CardPlacement[]
   links: Link[]
@@ -75,8 +77,43 @@ export function generateFakeData(n: number): {
       height: h,
     })
   }
-  // ?seed=N 不附帶連結(壓力測試只測卡片渲染)
-  return { cards, placements, links: [] }
+  // 連線負載:約 1.5 條/卡 + 少數樞紐卡,讓壓測涵蓋 LinkRenderer 與 linkStore。
+  // 真實使用長這樣:大多數連線發生在空間上相鄰的卡(右鄰 / 下鄰),
+  // 少量跨區長距離連線,以及極少數「什麼都連」的樞紐卡。
+  const links: Link[] = []
+  if (!withLinks) return { cards, placements, links }
+  const addLink = (fromIdx: number, toIdx: number) => {
+    links.push({
+      id: `seed-link-${links.length}`,
+      fromId: `seed-${fromIdx}`,
+      toId: `seed-${toIdx}`,
+      type: 'manual',
+      createdAt: now,
+    })
+  }
+  for (let i = 0; i < n; i++) {
+    const col = i % cols
+    // 右鄰 80%(不跨行)
+    if (col < cols - 1 && i + 1 < n && Math.random() < 0.8) addLink(i, i + 1)
+    // 下鄰 50%
+    if (i + cols < n && Math.random() < 0.5) addLink(i, i + cols)
+    // 跨區長距離 20%
+    if (n > 1 && Math.random() < 0.2) {
+      const j = Math.floor(Math.random() * n)
+      if (j !== i) addLink(i, j)
+    }
+  }
+  // 樞紐卡:5 張、各連 220 條,壓「單卡進視口就要畫幾百條線」的極端情況
+  const hubCount = Math.min(5, n)
+  const hubDegree = 220
+  for (let h = 0; h < hubCount; h++) {
+    const hubIdx = Math.floor((n / hubCount) * h + n / (hubCount * 2))
+    for (let k = 0; k < hubDegree && n > 1; k++) {
+      const j = Math.floor(Math.random() * n)
+      if (j !== hubIdx) addLink(hubIdx, j)
+    }
+  }
+  return { cards, placements, links }
 }
 
 // 第一次開 app(DB 空)的歡迎卡片

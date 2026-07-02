@@ -28,6 +28,7 @@ import { loadEmbeddingCache } from '../search/semantic'
 import { seedProgressFromDisk } from '../canvas/cardSnapshotCache'
 import { useHistoryStore, pushHistory } from '../history/historyStore'
 import { useEditingStore } from '../store/editingStore'
+import { useCameraStore } from '../store/cameraStore'
 
 // 從 :hover 抓被滑鼠停留的卡 id(Ctrl+Shift+Enter 沒 editing 時備援)
 function hoveredCardId(): string | null {
@@ -81,12 +82,30 @@ function initApp(): Promise<void> {
 
     let tLoad = tEmbedCache
     if (Number.isFinite(seedN) && seedN > 0) {
-      // ?seed=N:清空後 seed N 張假卡(同步寫進 DB)
+      // ?seed=N:清空後 seed N 張假卡(同步寫進 DB);?links=1 加上連線負載
       await clearAll()
-      const data = generateFakeData(seedN)
+      const data = generateFakeData(seedN, params.get('links') === '1')
       await seedIntoDb(data)
       tLoad = performance.now()
       hydrateAll(data)
+      // e2e 測試鉤子:只在 ?seed= 壓測模式掛上,正常使用不暴露任何 store。
+      // Playwright 靠這個跳相機到指定世界座標、量 linkStore mutation 耗時。
+      ;(window as unknown as { __cardboxTest?: unknown }).__cardboxTest = {
+        panToWorld: (wx: number, wy: number, zoom?: number) =>
+          useCameraStore.getState().panToWorld(wx, wy, zoom),
+        linkCount: () => useLinkStore.getState().links.size,
+        timeAddLink: () => {
+          const t0 = performance.now()
+          useLinkStore.getState().addLink({
+            id: `perf-probe-${t0}`,
+            fromId: 'seed-0',
+            toId: 'seed-1',
+            type: 'manual',
+            createdAt: Date.now(),
+          })
+          return performance.now() - t0
+        },
+      }
     } else {
       const loaded = await loadAll()
       tLoad = performance.now()

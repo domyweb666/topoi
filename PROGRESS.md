@@ -275,6 +275,24 @@
   測試標 skip 等多米決定要不要重做
 - 驗收:**全套 e2e 32 過 / 4 skip / 0 敗**
 
+### 連線負載壓測(2026-07-03)
+
+多米指出:之前 10000 卡的效能驗證是零連線假資料,LinkRenderer / linkStore
+的成本沒被涵蓋。補量測,結論是**現有虛擬化已夠,不需要優化**(§5.5 量出來卡才修):
+
+- [x] fakeData 加 `?links=1` flag:~1.6 萬條連線(1.5 條/卡鄰近互連 + 5 張 220 度樞紐卡)。
+  不預設開——連線的 14px 隱形命中區會攔截「點空白處」,避免干擾既有 e2e
+- [x] App 加 `window.__cardboxTest` 測試鉤子(僅 ?seed= 壓測模式掛上):
+  panToWorld / linkCount / timeAddLink
+- [x] 新增 e2e/perf-links.spec.ts 四場景,實測數字(headless、10k 卡 + 16k 線):
+  - 平移:median 16.7ms(貼 vsync,等於沒掉幀)
+  - 樞紐卡 220 條線進視口拖卡:median 16.9ms / p95 23.2ms
+  - 鳥瞰 zoom 0.05(DOM 上 12112 條 SVG 線):median 16.4ms / p95 22.7ms
+  - addLink 單次(O(全部連線) 索引重算):2.9ms — 在 500ms 防抖路徑上,不足一幀
+- 候選優化「linkStore 索引改增量更新」**先不做**:2.9ms 不構成卡頓,
+  等連線量級再上去(如 5 萬條)或 profile 顯示熱點再說
+- 驗收:perf-links 4 過 + smoke 13 過 / 1 skip + perf-10000 過,0 敗
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:
