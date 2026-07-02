@@ -100,13 +100,31 @@ function initApp(): Promise<void> {
       }
     }
     const tHydrate = performance.now()
-    console.info(
+    const startupLine =
       `[startup] cards=${useCardStore.getState().cards.size} ` +
-        `embedCache=${Math.round(tEmbedCache - t0)}ms ` +
-        `load=${Math.round(tLoad - tEmbedCache)}ms ` +
-        `hydrate=${Math.round(tHydrate - tLoad)}ms ` +
-        `total=${Math.round(tHydrate - t0)}ms`,
-    )
+      `embedCache=${Math.round(tEmbedCache - t0)}ms ` +
+      `load=${Math.round(tLoad - tEmbedCache)}ms ` +
+      `hydrate=${Math.round(tHydrate - tLoad)}ms ` +
+      `total=${Math.round(tHydrate - t0)}ms`
+    console.info(startupLine)
+    // 桌面版 devtools 不方便開,同一行也寫到 cardbox/startup-last.log —
+    // 覺得開機慢時直接看這個檔就有分段數字。量測輔助,寫失敗無所謂
+    if ('__TAURI_INTERNALS__' in window) {
+      void (async () => {
+        try {
+          const { writeTextFile } = await import('@tauri-apps/plugin-fs')
+          const { cardboxPath } = await import('../persistence/fsAdapter')
+          // rel 要含 cardbox/ 前綴:cardboxPath 的 base 是 $APPDATA 本身,
+          // 而 fs scope 只放行 **/cardbox/**,少這層會被擋(forbidden path)
+          await writeTextFile(
+            await cardboxPath('cardbox/startup-last.log'),
+            `${new Date().toISOString()} ${startupLine}\n`,
+          )
+        } catch {
+          // 只是量測輔助
+        }
+      })()
+    }
 
     // HUD 進度 seed:掃 disk 上已有 snapshot 的 cardId,filter 到當前卡 id,
     // 加到 done counter,讓 HUD 一開就反映「F5 不必重生」,而不是從 0 開始

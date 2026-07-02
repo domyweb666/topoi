@@ -248,7 +248,14 @@
   - wiring 已在真瀏覽器驗過(worker spawn + 載入狀態 + 零頁面錯誤);
     模型推理全流程要在模型已快取的環境驗(多米桌面版)
 - [x] App 啟動計時 log:`[startup] cards=N embedCache/load/hydrate/total`
-  - 給桌面版量「讀上千個 .md 檔」的啟動成本,慢的話再決定要不要優化
+  - console + Tauri 版寫到 `cardbox/startup-last.log`(覺得開機慢直接看這檔)
+  - 桌面實測(真實資料 13 卡):total 37ms。fsAdapter loadAll 已是 100 批並行 IPC,
+    未來 10k 卡估數秒級 — 等 log 顯示變慢再優化,不預先動(§5.5)
+  - 坑:cardboxPath 的 rel 要含 `cardbox/` 前綴,少了會落在 fs scope 外被擋
+- [x] 語意搜尋 Worker 版桌面全流程驗證 ✅
+  - 透過 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 + CDP
+    (playwright connectOverCDP)在真桌面 app 驗:模型載入 → 語意就緒 → 搜尋正常、
+    零 pageerror。這招也解了「dev 視窗 topoi.exe 對不上安裝名」的截圖驗證死路
 - ⚠ `npm run build` 在此環境 exit=127(中文路徑 vite build 既有問題,
   stash 掉本輪改動重跑同樣掛,與本輪無關;e2e 走 dev server)
 
