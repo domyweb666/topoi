@@ -291,6 +291,59 @@ in-degree 0 的卡當起點,順連結方向前序 DFS;分支 / 起點 / 孤立�
 
 ---
 
+## 2026-07-02 — 編輯手感三連改:單擊進編輯 + 游標落點 + 互動時暫停快照佇列
+
+**背景**:多米要求編輯手感貼近 Heptabase。診斷出三個差距:(1) 雙擊進編輯後游標
+一律跳文末,不是點到的字;(2) Slate chunk lazy load 首次進編輯有延遲,Suspense
+fallback 還閃 raw markdown;(3) CDP profile 抓到打字期間 modern-screenshot(LOD
+快照)在背景 drain 佇列,單張快照同步咬住主執行緒 100~700ms(10k 卡實測
+max frame 749.7ms)。
+
+**選項評估**(快照部分):
+- A. 編輯 + 拖曳時暫停 snapshotScheduler pump,結束再 drain。
+- B. 只暫停編輯中,拖曳留給「拖曳暫態層」一起做。
+- C. 不動 canvas/,在 useCardSnapshot 端攔(任務執行前檢查、重排)。
+
+**選擇:單擊直接進編輯(反轉 8802dce 的「單擊選取」)+ enterPoint 游標落點 +
+閒置預載 Slate chunk + fallback 用 MarkdownView + 快照方案 A**(多米核准動 canvas/)
+
+**理由**:
+- 「點哪個字就從哪個字開始改」是 Heptabase 順滑感的核心;enterPoint 走
+  editingStore consume-once,caretRangeFromPoint → toSlateRange,落點失敗
+  fallback 文末。預覽/編輯 WYSIWYG 對齊(8802dce)保證同座標是同一個字。
+- 單擊選取的既有用途不受傷:Ctrl+點、框選、toolbar 把手點擊、collapsed 卡
+  仍是選取語意,Delete 刪卡路徑保留。
+- 快照暫停用 boolean 閘門(setSnapEditBusy / setSnapDragBusy)而非計數器,
+  呼叫端 idempotent,不怕 unmount 漏配對永久卡死。
+- 成效:打字 p95 48.0ms → 22.5ms,max 749.7ms → 25.9ms(10k 卡)。
+
+**代價**:
+- 想「只選取一張卡」要 Ctrl+點或框選,比以前多一個修飾鍵。
+- 編輯/拖曳期間快照佇列積壓,結束後才補拍(醒目度低,可接受)。
+
+**何時推翻**:單擊進編輯若造成誤觸(例如常常只是想選卡),退回雙擊語意時
+記得把 enterPoint 傳遞搬去 onDoubleClick。
+
+---
+
+## 2026-07-02 — Ctrl+G 重接到 useCanvasKeyboard;A2 block 拖曳與卡面 tag chip 確認已死
+
+**背景**:HANDOFF 舊債。Ctrl+G 建 Section 的 handler 困在已不掛載的 Toolbar.tsx
+(死碼),快捷鍵失效(batch-c 兩紅)。另查明 batch-a 紅燈根因:block 拖曳重排
+(chunk A2)與卡面 tag chip(chunk A4)兩個功能在 6e48af0 之後的重構已從產品消失,
+不是斷言過時。
+
+**選擇**:createSectionFromSelectionOrCenter 搬到 `src/section/createSection.ts`,
+快捷鍵接進 useCanvasKeyboard(多米核准);A2 / A4 測試標 test.skip 留註記,
+要不要重做功能等多米決定。
+
+**理由**:useCanvasKeyboard 常駐掛載,是全域快捷鍵的正確落點;函式搬到 section/
+讓右鍵選單與快捷鍵共用,不再依賴死碼檔。
+
+**代價**:Toolbar.tsx 仍是死碼檔(只剩匯出/AI 按鈕 UI),清理留待日後。
+
+---
+
 ## 決策模板(新決策請照這個格式寫)
 
 ```

@@ -49,6 +49,28 @@ function importanceStyle(tier: ImportanceTier): { borderColor?: string; borderWi
   }
 }
 
+// 靜態預覽 body:非編輯狀態與「等 Slate chunk 載入中」的 Suspense fallback 共用,
+// 兩邊畫面 100% 相同,進編輯的瞬間才不會跳
+function StaticCardBody({ card }: { card: Card }) {
+  const scroll = getCardScroll(card.id)
+  return (
+    <div className="cardbox-card-body">
+      {card.md.length > 0 ? (
+        // 方案 B:預覽不能捲,但用 translateY 把 MarkdownView 推上去,
+        // 讓使用者看到剛才在編輯模式下捲到的那段
+        <div
+          style={{
+            transform: `translateY(${-scroll}px)`,
+            willChange: scroll > 0 ? 'transform' : undefined,
+          }}
+        >
+          <MarkdownView md={card.md} />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacement }) {
   const isSelected = useSelectionStore((s) => s.selectedIds.has(card.id))
   const isEditingRaw = useEditingStore((s) => s.editingCardId === card.id)
@@ -107,7 +129,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       useCardStore.getState().setCollapsed(card.id, false)
       return
     }
-    useEditingStore.getState().setEditing(card.id)
+    // 單擊已進編輯(useCardDrag);已在編輯時不重設,否則會清掉 enterPoint
+    // 讓「游標落在點擊處」失效。這裡只兜住 toolbar 空白處雙擊這類漏網路徑。
+    if (!isEditing) {
+      useEditingStore.getState().setEditing(card.id)
+    }
   }
 
   const onContextMenu = (e: ReactMouseEvent<HTMLDivElement>) => {
@@ -188,25 +214,14 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
 
       {collapsed ? null : isEditing ? (
         <EditorErrorBoundary cardId={card.id}>
-          <Suspense fallback={<div className="cardbox-card-body">{card.md}</div>}>
+          {/* fallback 用跟預覽一模一樣的渲染:等 Slate chunk 的空檔畫面不變,
+              不再閃 raw markdown 符號 */}
+          <Suspense fallback={<StaticCardBody card={card} />}>
             <CardEditor card={card} />
           </Suspense>
         </EditorErrorBoundary>
       ) : (
-        <div className="cardbox-card-body">
-          {card.md.length > 0 ? (
-            // 方案 B:預覽不能捲,但用 translateY 把 MarkdownView 推上去,
-            // 讓使用者看到剛才在編輯模式下捲到的那段
-            <div
-              style={{
-                transform: `translateY(${-getCardScroll(card.id)}px)`,
-                willChange: getCardScroll(card.id) > 0 ? 'transform' : undefined,
-              }}
-            >
-              <MarkdownView md={card.md} />
-            </div>
-          ) : null}
-        </div>
+        <StaticCardBody card={card} />
       )}
       {/* 只剩左右(e/w)resize:卡片寬度手動調,高度交給內容自動貼合(Heptabase 模式)。
           垂直 / 四角 handle 已停用 — 高度由 CardEditor 的 ResizeObserver 即時量內容決定。 */}

@@ -60,12 +60,32 @@ test('右鍵空白 → 新卡片 會新增一張卡', async ({ page }) => {
   await expect(page.locator('[data-card]')).toHaveCount(4)
 })
 
-test('單擊卡片 = 選取,不進編輯', async ({ page }) => {
+test('單擊卡片 = 直接進編輯(2026-07-02 反轉 8802dce)', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   await page.locator('[data-card]').first().click()
-  // 單擊只選取(outline),不掛 Slate 編輯器(commit 8802dce:單擊選取改掉舊的單擊進編輯)
+  await expect(page.locator('.cardbox-card-editor').first()).toBeVisible()
+})
+
+test('單擊卡片,游標落在點擊的那一行(不是文末)', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForSelector('[data-card]')
+  await newCardViaMenu(page)
+  await page.keyboard.type('落點測試標題')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('第二行內文,游標不該跑來這裡')
+  await page.keyboard.press('Escape')
   await expect(page.locator('.cardbox-card-editor')).toHaveCount(0)
+
+  // 點第一行的字 → 進編輯後游標應落在第一行;
+  // 若 enterPoint 沒生效,fallback 會把游標放到文末(第二行)→ 測試失敗
+  await page.locator('[data-card]').getByText('落點測試標題').click()
+  await page.waitForSelector('.cardbox-card-editor')
+  await expect
+    .poll(async () =>
+      page.evaluate(() => window.getSelection()?.anchorNode?.textContent ?? ''),
+    )
+    .toContain('落點測試標題')
 })
 
 test('雙擊卡片 = 進入編輯模式', async ({ page }) => {

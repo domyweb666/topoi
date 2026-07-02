@@ -30,11 +30,11 @@ test('批次 A1:hover 卡片頂部工具列 + 摺疊 + focus', async ({ page }) 
   // 點 v 摺疊(直接 dispatch click 事件繞過 Toolbar 遮擋)
   await toolbar.locator('button').nth(0).dispatchEvent('click')
   await page.waitForTimeout(400)
-  // collapsed 卡 height 應 = 36px(用 inline style 的 height 確認,
-  // boundingBox 會包含 border / outline 故略有偏差)
+  // collapsed 卡高 = CardView.COLLAPSED_HEIGHT(42px)。用 inline style 確認,
+  // boundingBox 會包含 border / outline 故略有偏差
   await expect.poll(async () => {
     return await card.evaluate((el) => (el as HTMLElement).style.height)
-  }, { timeout: 5000 }).toBe('52px')
+  }, { timeout: 5000 }).toBe('42px')
   await page.screenshot({ path: path.join(SHOTS, 'a1-collapsed.png'), fullPage: false })
 
   // 再點工具列上的 v(現在符號是 ›)展開回去
@@ -58,14 +58,16 @@ test('批次 A3:Ctrl+\\ 開 sidebar 看到 backlinks / outgoing', async ({ page 
   await expect(page.locator('[data-sidebar-tab="backlinks"]')).toContainText('Backlinks')
   await page.screenshot({ path: path.join(SHOTS, 'a3-sidebar.png'), fullPage: false })
 
-  // 再按一次關掉
-  await page.keyboard.press('Escape') // 先退出編輯避免影響快捷鍵
-  await page.keyboard.press('Control+\\')
+  // Esc 直接關 sidebar(RightSidebar 自帶 Esc-close;
+  // 舊寫法 Esc 後再 Ctrl+\ 等於又把它打開,斷言必紅)
+  await page.keyboard.press('Escape')
   await page.waitForTimeout(100)
   await expect(page.locator('.cardbox-sidebar')).toHaveCount(0)
 })
 
-test('批次 A4:打 #標籤 顯示 tag chip', async ({ page }) => {
+// 卡面 tag chip 顯示已在後續重構移除(6e48af0 起 .cardbox-tag-chip 只剩 CSS 死碼);
+// tag 功能現在走 Tag 庫 / tag 篩選(extractCardTags)。要不要恢復卡面 chip 由多米決定。
+test.skip('批次 A4:打 #標籤 顯示 tag chip', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   // 進入第一張卡編輯,打一個 tag

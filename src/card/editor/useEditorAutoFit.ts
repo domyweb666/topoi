@@ -5,6 +5,7 @@ import type { BaseEditor } from 'slate'
 import { ReactEditor } from 'slate-react'
 import type { HistoryEditor } from 'slate-history'
 import { useCardStore } from '../../store/cardStore'
+import { useEditingStore } from '../../store/editingStore'
 
 // CardEditor 實際用的 editor 是 withMarkdownShortcuts(withHistory(withReact(...)))
 // — 同時是 ReactEditor 與 HistoryEditor。Transforms / Editor 需要完整交集型別才不報錯。
@@ -16,14 +17,48 @@ const AUTOFIT_MAX_H = 1200
 // .cardbox-card-editor 的上下 padding(20 + 24),量內容高時要加回去
 const EDITOR_PAD_V = 44
 
+// 把螢幕座標轉成 DOM Range。WebView2 / Chromium 走 caretRangeFromPoint;
+// caretPositionFromPoint 是標準版 fallback(Firefox 只有它)。
+function caretRangeAtPoint(x: number, y: number): globalThis.Range | null {
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null
+  }
+  if (typeof doc.caretRangeFromPoint === 'function') {
+    return doc.caretRangeFromPoint(x, y)
+  }
+  const pos = doc.caretPositionFromPoint?.(x, y)
+  if (!pos) return null
+  const range = document.createRange()
+  range.setStart(pos.offsetNode, pos.offset)
+  range.collapse(true)
+  return range
+}
+
 // 進編輯立即把游標放進去:Slate 的 autoFocus 在剛掛載時常常沒真的 place caret,
-// 導致新卡看得到 placeholder 卻打不進字。明確 focus 一次;只有在還沒有 selection
-// (新卡 / 雙擊既有卡時 caret 尚未落點)才把游標移到文末,不覆蓋使用者真的點到的位置。
+// 導致新卡看得到 placeholder 卻打不進字。明確 focus 一次,然後:
+// 1. 有 enterPoint(單擊卡片進編輯)→ 游標落在點擊的那個字上(Heptabase 手感)。
+//    預覽與編輯共用同一組排版(8802dce 的 WYSIWYG 對齊),所以點擊當下看到的字
+//    和編輯器掛載後同座標的字是同一個。
+// 2. 沒有 enterPoint 或落點在內容外(padding / 卡片邊框)→ 游標移到文末。
 export function useEditorAutoFocus(editor: FullEditor) {
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       try {
         ReactEditor.focus(editor)
+        const point = useEditingStore.getState().consumeEnterPoint()
+        if (point) {
+          const domRange = caretRangeAtPoint(point.x, point.y)
+          if (domRange) {
+            const slateRange = ReactEditor.toSlateRange(editor, domRange, {
+              exactMatch: false,
+              suppressThrow: true,
+            })
+            if (slateRange) {
+              Transforms.select(editor, slateRange)
+              return
+            }
+          }
+        }
         if (!editor.selection) {
           Transforms.select(editor, Editor.end(editor, []))
         }

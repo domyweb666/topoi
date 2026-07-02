@@ -34,11 +34,12 @@ test('D3:多選 2 張 → Toolbar 出現摘要按鈕(web 版 disabled)', async (
   await cards.nth(1).click({ modifiers: ['Control'] })
   await page.waitForTimeout(100)
 
-  const summarizeBtn = page.locator('[data-ai-button="summarize"]')
-  await expect(summarizeBtn).toBeVisible()
-  await expect(summarizeBtn).toBeDisabled()
-  const title = await summarizeBtn.getAttribute('title')
-  expect(title).toContain('Tauri')
+  // 「摘要」按鈕已改版:搬進 MultiSelectToolbar、改名「問 AI」、不再 disabled
+  // (web 版點擊時 toast 提示改用桌面版)。斷言 repoint 到現行 UI。
+  const askAiBtn = page.locator('.cardbox-mst-btn[title^="問 AI"]')
+  await expect(askAiBtn).toBeVisible()
+  const title = await askAiBtn.getAttribute('title')
+  expect(title).toContain('2 張卡')
 })
 
 test('D3:沒選任何卡時 Toolbar 不顯示摘要按鈕', async ({ page }) => {
@@ -49,6 +50,6 @@ test('D3:沒選任何卡時 Toolbar 不顯示摘要按鈕', async ({ page }) => 
   await page.keyboard.press('Escape')
   await page.waitForTimeout(100)
 
-  // 一開始沒選,按鈕不該存在
-  await expect(page.locator('[data-ai-button="summarize"]')).toHaveCount(0)
+  // 一開始沒選,MultiSelectToolbar(含問 AI 鈕)不該存在
+  await expect(page.locator('.cardbox-mst-btn')).toHaveCount(0)
 })

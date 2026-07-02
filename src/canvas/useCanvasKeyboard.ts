@@ -7,13 +7,23 @@ import type { Link } from '../link/linkStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useLinkSelection } from '../link/linkSelection'
 import { pushHistory } from '../history/historyStore'
+import { createSectionFromSelectionOrCenter } from '../section/createSection'
 
 // Esc:退出編輯 / 取消拖線 / 取消 link 選中 / 取消多選
 // Del/Backspace:多選優先刪卡(批次 confirm),否則刪 link
+// Ctrl+G:建 Section(2026-07-02 從沒掛載的 Toolbar.tsx 搬來,原 handler 是死碼)
 // 編輯中不接管,讓 Slate 自己處理刪字
 export function useCanvasKeyboard() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'g') {
+        const tgt = e.target as HTMLElement | null
+        if (tgt && (tgt.isContentEditable || tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA'))
+          return
+        e.preventDefault()
+        createSectionFromSelectionOrCenter()
+        return
+      }
       if (e.key === 'Escape') {
         useEditingStore.getState().setEditing(null)
         useLinkDraft.getState().end()

@@ -10,6 +10,7 @@ import { computeSnap } from '../canvas/snap'
 import { useSnapStore } from '../store/snapStore'
 import { queryBounds } from '../store/spatialIndex'
 import { pushHistory } from '../history/historyStore'
+import { setSnapDragBusy } from '../canvas/snapshotScheduler'
 
 // 從 CardView 抽出 — 遷就 CLAUDE.md 400 行上限。邏輯一字未改,只是搬家。
 
@@ -22,6 +23,8 @@ interface DragState {
   lastX: number
   lastY: number
   moved: boolean
+  // 點擊起於 toolbar(拖曳把手)→ 放開時維持「選取」,不進編輯
+  fromToolbar: boolean
   ids: string[]
   startBoxX: number
   startBoxY: number
@@ -52,7 +55,7 @@ interface Result {
   onPointerUp: (e: ReactPointerEvent<HTMLDivElement>) => void
 }
 
-export function useCardDrag({ cardId, placement, isEditing }: Args): Result {
+export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): Result {
   const dragRef = useRef<DragState | null>(null)
   const [isDragging, setIsDragging] = useState(false)
 
@@ -99,6 +102,7 @@ export function useCardDrag({ cardId, placement, isEditing }: Args): Result {
       lastX: e.clientX,
       lastY: e.clientY,
       moved: false,
+      fromToolbar,
       ids,
       startBoxX: placement.x,
       startBoxY: placement.y,
@@ -184,6 +188,8 @@ export function useCardDrag({ cardId, placement, isEditing }: Args): Result {
       if (Math.abs(totalDx) < DRAG_THRESHOLD && Math.abs(totalDy) < DRAG_THRESHOLD) return
       drag.moved = true
       setIsDragging(true)
+      // 拖曳期間暫停背景快照生成,別跟 60fps 搶主執行緒
+      setSnapDragBusy(true)
       // 全域鎖游標:Pointer capture 只把事件導向被拖的元素,
       // 不會強制 cursor 圖案,游標跑出卡片邊界就掉回箭頭。
       // 改 body 的 cursor + 加 .cardbox-dragging class 統一蓋掉所有元素 cursor。
@@ -211,6 +217,7 @@ export function useCardDrag({ cardId, placement, isEditing }: Args): Result {
     const startPositions = drag.startPositions
     dragRef.current = null
     setIsDragging(false)
+    setSnapDragBusy(false)
     document.body.classList.remove('cardbox-dragging')
     useSnapStore.getState().clear()
     if (!wasClick) {
@@ -228,10 +235,16 @@ export function useCardDrag({ cardId, placement, isEditing }: Args): Result {
         )
       if (records.length > 0) pushHistory({ kind: 'movePlacements', cards: records })
     }
-    // Heptabase 模式:單擊 = 選取(藍綠外框),不進編輯;雙擊才進編輯(CardView.onDoubleClick)。
-    // 選取後按 Delete 可直接刪卡(useCanvasKeyboard)。
+    // 單擊 = 直接進編輯,游標落在點擊的字上(2026-07-02 反轉 8802dce 的「單擊選取」,
+    // 見 DECISIONS.md)。選取語意保留給:toolbar 把手點擊、collapsed 卡、
+    // Ctrl+點(toggle)、框選 — Delete 刪卡路徑因此不受影響。
     if (wasClick) {
-      useSelectionStore.getState().set([cardId])
+      if (drag.fromToolbar || collapsed) {
+        useSelectionStore.getState().set([cardId])
+      } else {
+        useSelectionStore.getState().clear()
+        useEditingStore.getState().setEditing(cardId, { x: e.clientX, y: e.clientY })
+      }
     }
   }
 

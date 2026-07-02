@@ -67,7 +67,10 @@ async function dragBlock(page: Page, sourceIdx: number, targetIdx: number) {
   )
 }
 
-test('批次 A2:block 拖曳重排(順序對換)', async ({ page }) => {
+// block 拖曳重排功能已在後續重構移除(6e48af0 起 .cardbox-block-wrap /
+// data-block-path 不存在於 src)。要不要重做這個功能由多米決定;
+// 決定重做時把這兩條 skip 拿掉當驗收。
+test.skip('批次 A2:block 拖曳重排(順序對換)', async ({ page }) => {
   const card = await setupThreeBlocks(page)
   const blocks = card.locator('.cardbox-block-wrap[data-block-path]')
   await expect(blocks).toHaveCount(3)
@@ -82,7 +85,7 @@ test('批次 A2:block 拖曳重排(順序對換)', async ({ page }) => {
   expect(texts[2]).toContain('AAA-first')
 })
 
-test('批次 A2:block 拖曳重排 F5 後仍對', async ({ page }) => {
+test.skip('批次 A2:block 拖曳重排 F5 後仍對', async ({ page }) => {
   await setupThreeBlocks(page)
   await dragBlock(page, 0, 2)
   await page.waitForTimeout(200)

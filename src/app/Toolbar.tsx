@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   exportAllCardsAsMarkdown,
   exportCardsAsPdf,
@@ -6,15 +6,10 @@ import {
 } from '../persistence/export'
 import { useSelectionStore } from '../store/selectionStore'
 import { useCardStore } from '../store/cardStore'
-import { useCameraStore } from '../store/cameraStore'
-import { useSectionStore } from '../section/sectionStore'
-import { bboxOfPlacements } from '../section/sectionGeometry'
-import { SECTION_COLORS } from '../section/SectionEditor'
-import { screenToWorld } from '../canvas/Viewport'
+import { createSectionFromSelectionOrCenter } from '../section/createSection'
 import { AI_UNAVAILABLE_HINT, askClaude, isAiAvailable } from '../ai/claudeBridge'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
 import { appToast } from './dialogStore'
-import { pushHistory } from '../history/historyStore'
 
 // 左上工具列。匯出按鈕若有多選 → 對選中的卡片操作;沒選 → 全部
 // 階段 6 chunk C1 / C2:加「+ Section」與「Today」
@@ -49,25 +44,8 @@ export function Toolbar() {
 
   const scopeLabel = selectedIds.size > 0 ? `(選中 ${selectedIds.size})` : '(全部)'
 
-  // 全域 keydown:Ctrl+G 建 Section
-  // 為什麼放在 Toolbar 而不是 App.tsx:邏輯就近,Toolbar 本來就是這個動作的觸發點
-  // 編輯中的卡片要排除這個快捷鍵,避免吃掉使用者打字
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tgt = e.target as HTMLElement | null
-      if (tgt) {
-        if (tgt.isContentEditable) return
-        const tag = tgt.tagName
-        if (tag === 'INPUT' || tag === 'TEXTAREA') return
-      }
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'g') {
-        e.preventDefault()
-        createSectionFromSelectionOrCenter()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  // Ctrl+G 建 Section 的全域 keydown 原本在這裡,但 Toolbar 已不掛載,
+  // handler 跟著死掉 → 2026-07-02 搬到 useCanvasKeyboard(常駐)。
 
   const sectionLabel = selectedIds.size >= 2 ? `框選 ${selectedIds.size} 卡 → Section` : '+ Section'
 
@@ -241,39 +219,3 @@ async function debugSnapFirstVisibleCard(): Promise<void> {
   }
 }
 
-// 建立 section:選中 ≥ 2 張卡 → 用其 bbox + padding;否則在視口中央放 400×300 空 section
-function createSectionFromSelectionOrCenter(): void {
-  const selIds = useSelectionStore.getState().selectedIds
-  const placements = useCardStore.getState().placements
-
-  let frame: { x: number; y: number; width: number; height: number } | null = null
-  if (selIds.size >= 2) {
-    frame = bboxOfPlacements(selIds, placements, 80)
-  }
-  if (!frame) {
-    // 視口中央世界座標
-    const w = typeof window !== 'undefined' ? window.innerWidth : 1280
-    const h = typeof window !== 'undefined' ? window.innerHeight : 720
-    const c = screenToWorld(w / 2, h / 2, useCameraStore.getState())
-    const W = 400
-    const H = 300
-    frame = { x: c.x - W / 2, y: c.y - H / 2, width: W, height: H }
-  }
-
-  const id = crypto.randomUUID()
-  const section = {
-    id,
-    label: 'Section',
-    x: frame.x,
-    y: frame.y,
-    width: frame.width,
-    height: frame.height,
-    color: SECTION_COLORS[0],
-    createdAt: Date.now(),
-  }
-  useSectionStore.getState().addSection(section)
-  pushHistory({ kind: 'addSection', section })
-  // 建立完要清掉多選(避免 Del 之類誤刪框內所有卡)
-  if (selIds.size > 0) useSelectionStore.getState().clear()
-  // 不主動進編輯 SectionEditor;label 雙擊或右鍵才開,避免每次建都跳 modal 干擾
-}

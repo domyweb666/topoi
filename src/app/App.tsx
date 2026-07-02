@@ -179,6 +179,12 @@ export default function App() {
       if (mounted) setReady(true)
     })
 
+    // 閒置預載 Slate 編輯器 chunk:code split 保持主 bundle 小,
+    // 但第一次點卡片進編輯不必現場等下載(消除首次進編輯的延遲)
+    const preloadEditor = window.setTimeout(() => {
+      void import('../card/CardEditor')
+    }, 1500)
+
     // 關頁前盡量 flush(瀏覽器 best-effort)
     const onBeforeUnload = () => {
       void flushNow()
@@ -262,6 +268,7 @@ export default function App() {
 
     return () => {
       mounted = false
+      window.clearTimeout(preloadEditor)
       window.removeEventListener('beforeunload', onBeforeUnload)
       window.removeEventListener('keydown', onKey)
     }

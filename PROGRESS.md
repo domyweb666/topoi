@@ -259,6 +259,22 @@
 - ⚠ `npm run build` 在此環境 exit=127(中文路徑 vite build 既有問題,
   stash 掉本輪改動重跑同樣掛,與本輪無關;e2e 走 dev server)
 
+### 編輯手感對齊 Heptabase(2026-07-02)
+
+- [x] 單擊卡片直接進編輯,游標落在點擊的那個字(enterPoint + caretRangeFromPoint;
+  反轉 8802dce 的「單擊選取」,Ctrl+點 / 框選 / toolbar / collapsed 仍是選取語意)
+- [x] 首次進編輯零延遲:App 啟動 1.5s 後閒置預載 Slate chunk;
+  Suspense fallback 改用 MarkdownView(跟預覽同一渲染,不再閃 raw markdown)
+- [x] 打字頓挫根因修復:編輯中 + 拖卡中暫停 LOD 快照佇列(snapshotScheduler
+  busy 閘門)。10k 卡打字 p95 48.0→22.5ms,max 749.7→25.9ms
+- [x] 新增 e2e/perf-typing-profile.spec.ts(frame 分布 + CDP CPU self-time 排行,
+  之後懷疑打字卡直接跑這支看熱點)
+- [x] Ctrl+G 建 Section 重接到 useCanvasKeyboard(原 handler 死在沒掛載的 Toolbar.tsx)
+- [x] e2e 舊債清完:A1 收合高度 42px、A3 sidebar Esc-close、D3 repoint 問 AI 鈕;
+  A2 block 拖曳 / A4 卡面 tag chip 確認**功能已在重構中消失**(不是斷言過時),
+  測試標 skip 等多米決定要不要重做
+- 驗收:**全套 e2e 32 過 / 4 skip / 0 敗**
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:
