@@ -8,7 +8,7 @@ async function setupThreeBlocks(page: Page) {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   const card = page.locator('[data-card]').first()
-  await card.click()
+  await card.dblclick() // 雙擊才進編輯(單擊改成選取,commit 8802dce)
   await page.waitForTimeout(300)
   const editable = card.locator('[contenteditable="true"]')
   await editable.click()

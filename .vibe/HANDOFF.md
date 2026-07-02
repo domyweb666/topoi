@@ -1,42 +1,58 @@
-# Handoff: 5000 卡效能優化(快照瘦身 / 磁碟 GC / tag 快取根治)+ vitest 設定,已 commit + push
+# Handoff: 10k 卡效能優化全套落地(面板/熱路徑/Worker),e2e 舊債仍 8 紅
 
-> 產出時間:2026-06-24 05:01
+> 產出時間:2026-07-02 13:10
 > 前一會話的最後狀態,給下一個會話接續用
 
-## ✅ 這次完成了什麼
-- 快照拍攝 dpr 從 2 降為固定 1(只在 zoom<0.5 顯示,dpr 1 已足夠),記憶體/磁碟省 4 倍 — `src/card/useCardSnapshot.ts`
-- 新增開機磁碟孤兒快照 GC:卡片已不存在的整個 snapshot 資料夾刪掉 — `src/app/App.tsx` + `adapter.deleteSnapshotsByCard`(`storageAdapter.ts` / `fsAdapter.ts`)
-- tag 快取根治:`extractTags` 拆成 md-key 與 `cardId@updatedAt`-key 兩層,canvas 繪圖迴圈與 CardView 改用後者 — `src/card/tags.ts` / `CanvasLayer.tsx` / `CardView.tsx`
-- 新增 `vitest.config.ts`,限定 include 到 src、排除 e2e,vitest 不再誤抓 Playwright 測試
-- 已驗證:`npx tsc -b` 通過、`npx vitest run` 20/20 全過
-- 已 commit 兩包(f923b32 perf、e1418a3 test)並 push 到 origin/master
+## ✅ 這次完成了什麼(3 commits,已驗收)
 
-> 註:工作區原本還混著 5/13 Codex 未提交的優化(SnapshotPreloader 並行 4→2 + idle、cardSnapshotCache MAX 2000→1000 + close()、CanvasLayer 監聽器不重建),這次一併提交進 f923b32。
+- **`8f35206` perf: 10k 卡面板與熱路徑優化**
+  - 卡片庫 tile 上限 200 +「顯示更多」;訂閱改 300ms 節流 tick(開面板 5100ms→336ms,tiles 10000→201)
+  - TagLibraryPane + RightSidebar TagsPane 改用 extractCardTags(12k cache)+ 節流(打字 p95 109.5→64.2ms)
+  - cardStore 加 placement delta 通道,spatialIndex 每幀 O(n) diff → O(變動數)
+  - semantic 佇列空停輪詢改事件喚醒;刪卡訂閱器加 cards ref 守衛
+  - SearchBar 不再訂閱 placements
+  - 新增 `e2e/perf-panels.spec.ts` 三場景壓測鎖回歸(before 數字是用 git worktree 在 HEAD 跑同套測試量的)
+- **`8f41b29` semantic: embedding 推理搬進 Web Worker**(`src/search/embedWorker.ts`)
+  - 主執行緒不再被推理咬住;模型層錯誤會停背景迴圈防無限重試
+- **`200aa49` app: 啟動計時寫 `cardbox/startup-last.log`**
+  - 桌面實測(真實資料 13 卡)total 37ms,啟動目前無效能問題
+  - 語意搜尋 Worker 版已在**真桌面 app** 全流程驗過(模型載入→就緒→搜尋,零 pageerror)
 
 ## 🚧 還沒做完 / 待決定
-- **快照 resize 失效**:snap key 仍含 width/height,拉卡片大小就重拍。可做「resize 先縮放舊快照、idle 才重拍」(尚未做)
-- **連線多了 SVG 會變瓶頸**:`src/link/LinkRenderer.tsx` 目前全 SVG;未來普通 link 改 Canvas 畫,只有 hover/selected/draft 留 SVG hit target(尚未做)
-- **大魔王 modern-screenshot**:快照靠 DOM 截圖,並行只能開 2;長線評估改 OffscreenCanvas 自繪(`cardCanvasRenderer.ts` 已有 canvas markdown 渲染器可複用)。大改,動前先問人類
+
+- **e2e 舊債(上上個會話的對齊,本會話重跑仍 8 紅 4 綠)**:
+  - batch-a A1:摺疊高度斷言 `52px` → 現值 42(COLLAPSED_HEIGHT,CardView.tsx)
+  - batch-a A3 / A4、batch-a-dnd A2 ×2:dblclick 對齊改了但還有別的斷言過時,要逐條看 error-context
+  - batch-c C1 ×2:**Ctrl+G 建 section 是真功能回歸**(handler 困在沒掛載的死碼 `src/app/Toolbar.tsx:63`),等多米決定:重接快捷鍵 or 放棄。別改測試蓋掉
+  - batch-d D3 ×1:「摘要」按鈕改名「✨ 問 AI」搬進 MultiSelectToolbar(line ~261),選擇器 + title 斷言要 repoint
+- **拖曳暫態層**(效能最後一塊):拖卡每幀仍複製整份 placements Map(10k 卡 ~0.57ms/幀)。多米用桌面版覺得拖卡不順再做,架構級改動(動 canvas/ 要先問)
 
 ## 📌 關鍵決策(這次定下來的,下次別再爭論)
-- 不換 WebGL / Pixi / tldraw,維持自寫 DOM + Canvas 2D 四層 LOD + 單張 Slate 編輯器(符合 CLAUDE.md)
-- 快照只服務 medium tier(0.2≤zoom<0.5),所以 dpr 固定 1 即可,不隨當下 zoom 動態調
-- tag 熱路徑用 cardId@updatedAt 當 key(短而穩定、不被 md 快取容量互洗);非熱路徑(側欄/清單)維持 md-key 的 `extractTags`
-- 單人專案,直接 commit + push master,不開 feature branch
+
+- 效能優化只做有 profile 證據的;啟動載入(fsAdapter 已是 100 批並行 IPC)等 startup-last.log 顯示變慢再動
+- `npm run build` 在此機 exit=127 是「中文路徑 + vite build」既有環境問題(stash 掉新改動重跑同樣掛),與程式碼無關;e2e 走 dev server。要出正式版時再處理(候選解:搬英文路徑)
+- 綠燈基準 = smoke + batch-b + perf-10000 + perf-panels(20 過/1 skip),動效能相關程式後跑這套
+- **桌面版自動化驗證新招**:`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222 npm run tauri:dev` + playwright `connectOverCDP('http://localhost:9222')`,可讀 console/跑 JS/點 UI。解掉「dev 視窗 topoi.exe 對不上安裝名 Cardbox」的授權死路
+- `cardboxPath(rel)` 的 rel **必含 `cardbox/` 前綴**,否則解到 scope 外被靜默 forbidden
 
 ## 📂 下個會話最重要的檔案
-- `src/canvas/CanvasLayer.tsx` ← 三層 tier 繪圖主迴圈(改動要先問,屬 CLAUDE.md 5.2 清單)
-- `src/canvas/cardSnapshotCache.ts` ← 快照記憶體/磁碟兩層快取
-- `src/card/useCardSnapshot.ts` ← 快照拍攝(dpr 在這)
-- `src/canvas/useFoveaIds.ts` ← DOM cap 300 + hysteresis
-- `src/card/tags.ts` ← 本次新增 extractCardTags
-- `CLAUDE.md` 5.2 ← 動 canvas/ 與資料模型前必須先問人類
+
+- `e2e/batch-a.spec.ts`、`e2e/batch-a-dnd.spec.ts`、`e2e/batch-c.spec.ts`、`e2e/batch-d.spec.ts` ← 8 紅在這,test-results/ 有各自 error-context.md
+- `src/app/Toolbar.tsx:63` ← Ctrl+G handler 困在死碼(多米決策點)
+- `src/app/MultiSelectToolbar.tsx` ← D3 repoint 目標
+- `e2e/perf-panels.spec.ts` ← 新壓測(參考範式)
+- `src/search/embedWorker.ts` + `src/search/semantic.ts` ← Worker 橋接
+- `PROGRESS.md`「效能:10k 卡片面板與熱路徑優化」段 ← 本輪完整記錄
 
 ## ⏭️ 下一步從哪繼續
-1. 先讀這份 `.vibe/HANDOFF.md`
-2. 若要繼續效能:從上面「還沒做完」三項挑一,**首推 tag 快取做完後實機驗證**——用 `?seed=5000` 開 5000 假卡,開 tag 篩選 + 拖拉,確認不卡(這輪只跑了 tsc/單元測試,尚未實機 profile)
-3. 若要做「快照 resize 不重拍」那刀:動的是 `useCardSnapshot.ts` 的 snap key 與 `CanvasLayer.tsx` 的 drawImage 縮放,屬 canvas/ 範圍,動前先跟人類確認
+
+1. 先讀這份 HANDOFF.md。
+2. **先跟多米確認 Ctrl+G**:重接(把 handler 搬到有掛載的地方,如 useCanvasKeyboard)還是放棄快捷鍵(備援:右鍵空白→Section 還在)。這決定 batch-c 兩紅怎麼修。
+3. 修 batch-a A1(52→42)、batch-d D3(repoint 問 AI 按鈕),再逐條看 batch-a/A3/A4/dnd 的 error-context 修過時斷言。目標:12/12 綠。
+4. 全綠後問多米要不要清 `Toolbar.tsx` 死碼(§5.3 未經同意不刪)。
 
 ## 🗑️ 這次會話的雜訊(下次別重新討論)
-- vitest 為何不能 import 'vitest/config':因為它是 npx 臨時跑、沒裝進 node_modules,已用「export 純物件」解決,別再回頭試 import
-- 順帶發現但未處理(留給人類決定):① vitest 沒列進 devDependencies、也沒 happy-dom,碰 DOM 的測試跑不了;② `vite.config.js` 與 `vite.config.ts` 兩份並存,`.js` 會蓋掉 `.ts`(dev 時 .ts 是死檔);③ `dist-test*/`、`dev-server.pid`、`vite.config.ts.bak`、`.codex/`、`AGENTS.md` 還沒進 .gitignore
+
+- tauri:dev 背景啟動時管線別接 `head`(SIGPIPE 會把 cargo/app 一起帶走);vite 埠被殘骸佔走會跳 5174 但 devUrl 寫死 5173 → 視窗載空頁,先 taskkill topoi 再起
+- perf 測試的 before 數字已量到手寫進 commit message,不用重量
+- 多米真實資料只有 13 張卡,啟動效能短期內不會是問題

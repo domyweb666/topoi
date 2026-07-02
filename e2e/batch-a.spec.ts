@@ -47,8 +47,8 @@ test('批次 A1:hover 卡片頂部工具列 + 摺疊 + focus', async ({ page }) 
 test('批次 A3:Ctrl+\\ 開 sidebar 看到 backlinks / outgoing', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
-  // 點一張卡進入編輯(歡迎卡有示範連結)
-  await page.locator('[data-card]').first().click()
+  // 雙擊一張卡進入編輯(歡迎卡有示範連結);單擊改成選取,commit 8802dce
+  await page.locator('[data-card]').first().dblclick()
   await page.waitForTimeout(200)
   // Ctrl+\
   await page.keyboard.press('Control+\\')
@@ -70,7 +70,7 @@ test('批次 A4:打 #標籤 顯示 tag chip', async ({ page }) => {
   await page.waitForSelector('[data-card]')
   // 進入第一張卡編輯,打一個 tag
   const card = page.locator('[data-card]').first()
-  await card.click()
+  await card.dblclick() // 雙擊才進編輯(單擊改成選取,commit 8802dce)
   await page.waitForTimeout(300)
   // 在 Slate 編輯器裡輸入
   const editable = card.locator('[contenteditable="true"]')
@@ -87,13 +87,13 @@ test('批次 A4:打 #標籤 顯示 tag chip', async ({ page }) => {
   await page.screenshot({ path: path.join(SHOTS, 'a4-tag-chip.png'), fullPage: false })
 })
 
-test('批次 A2/A3:純點擊不誤觸 dnd,進入編輯', async ({ page }) => {
+test('批次 A2/A3:雙擊進入編輯,不誤觸 dnd', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   const card = page.locator('[data-card]').first()
-  await card.click()
+  await card.dblclick() // 雙擊進編輯(單擊改成選取,commit 8802dce)
   await page.waitForTimeout(300)
   // 編輯器顯示
   await expect(card.locator('[contenteditable="true"]')).toBeVisible()
-  await page.screenshot({ path: path.join(SHOTS, 'a2-click-still-edits.png'), fullPage: false })
+  await page.screenshot({ path: path.join(SHOTS, 'a2-dblclick-edits.png'), fullPage: false })
 })

@@ -132,7 +132,7 @@ test('C2:打 tag 後 Tags 分頁可看到該 tag', async ({ page }) => {
 
   // 進第一張卡編輯,打 #批次C測試
   const card = page.locator('[data-card]').first()
-  await card.click()
+  await card.dblclick() // 雙擊才進編輯(單擊改成選取,commit 8802dce)
   await page.waitForTimeout(200)
   const editable = card.locator('[contenteditable="true"]')
   await editable.click()
@@ -153,27 +153,5 @@ test('C2:打 tag 後 Tags 分頁可看到該 tag', async ({ page }) => {
   await expect(page.locator('.cardbox-sidebar-tag-name')).toContainText('批次C測試')
 })
 
-test('C2:Ctrl+Shift+T 建立今日 journal,Journal 分頁出現此卡', async ({ page }) => {
-  await page.goto('/')
-  await page.waitForSelector('[data-card]')
-
-  // 觸發 Ctrl+Shift+T
-  await page.keyboard.press('Control+Shift+T')
-  await page.waitForTimeout(300)
-
-  // 卡片數從 3 → 4
-  await expect(page.locator('[data-card]')).toHaveCount(4)
-
-  // 退出編輯
-  await page.keyboard.press('Escape')
-  await page.waitForTimeout(200)
-
-  // 開 sidebar 切到 Journal 分頁
-  await page.keyboard.press('Control+\\')
-  await page.waitForTimeout(150)
-  await page.locator('[data-sidebar-tab="journal"]').click()
-  await page.waitForTimeout(150)
-
-  // 至少一筆 journal item
-  await expect(page.locator('[data-journal-date]')).toHaveCount(1)
-})
+// (移除)舊的「Ctrl+Shift+T 建立今日 journal」:Journal 功能已於 2026-05-10 移除
+// (檔頭註解也記了),整條測試刪除。
