@@ -1,0 +1,172 @@
+import { useState } from 'react'
+import { useAiSettings, DEFAULT_OPENAI_BASE_URL } from '../ai/aiSettingsStore'
+import { testOpenAiConnection } from '../ai/openaiBridge'
+import { isTauri } from '../persistence/tauriEnv'
+
+// 「AI 供應商」設定分頁(2026-07-02)。
+// 兩個選項:claude CLI(桌面版預設,吃使用者的 Claude Code 登入)
+// 或 OpenAI 相容 API(自填 baseUrl + key + model,涵蓋 OpenAI / DeepSeek /
+// Groq / OpenRouter / 本地 Ollama 等)。
+
+// 常見端點速查,點一下自動帶入 baseUrl(model 還是要自己填,各家一直出新款)
+const PRESETS: { label: string; baseUrl: string; modelHint: string }[] = [
+  { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', modelHint: '例:gpt-4o-mini' },
+  { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1', modelHint: '例:deepseek-chat' },
+  { label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', modelHint: '例:llama-3.3-70b-versatile' },
+  { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', modelHint: '例:anthropic/claude-sonnet-4.5' },
+  { label: 'Ollama(本機)', baseUrl: 'http://localhost:11434/v1', modelHint: '例:llama3.1(key 隨便填)' },
+]
+
+const fieldStyle: React.CSSProperties = {
+  width: '100%',
+  boxSizing: 'border-box',
+  padding: '6px 8px',
+  fontSize: 13,
+  fontFamily: 'inherit',
+  border: '1px solid #d8d8e0',
+  borderRadius: 6,
+}
+
+export function AiProviderSettings() {
+  const provider = useAiSettings((s) => s.provider)
+  const baseUrl = useAiSettings((s) => s.openaiBaseUrl)
+  const apiKey = useAiSettings((s) => s.openaiApiKey)
+  const model = useAiSettings((s) => s.openaiModel)
+  const update = useAiSettings((s) => s.update)
+
+  const [showKey, setShowKey] = useState(false)
+  const [testing, setTesting] = useState(false)
+  const [testResult, setTestResult] = useState<string | null>(null)
+
+  const desktop = isTauri()
+  const modelHint =
+    PRESETS.find((p) => p.baseUrl === baseUrl)?.modelHint ?? '各家模型名稱不同,照該廠商文件填'
+
+  const onTest = async () => {
+    setTesting(true)
+    setTestResult(null)
+    try {
+      const reply = await testOpenAiConnection()
+      setTestResult(`✅ 連線成功,模型回覆:「${reply.slice(0, 60)}」`)
+    } catch (err) {
+      setTestResult(`❌ ${err instanceof Error ? err.message : String(err)}`)
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  return (
+    <>
+      <h4 style={{ margin: '4px 0 8px' }}>問 AI 用哪個供應商</h4>
+
+      <label className="cardbox-import-hint" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
+        <input
+          type="radio"
+          name="ai-provider"
+          checked={provider === 'claude-cli'}
+          onChange={() => update({ provider: 'claude-cli' })}
+          style={{ marginTop: 2 }}
+        />
+        <span>
+          <strong>Claude CLI(預設)</strong>
+          <br />
+          呼叫這台電腦上的 claude 指令,用你 Claude Code 的登入身分,不用另外填 key。
+          {!desktop && <span style={{ color: '#d9534f' }}>(僅桌面版可用,目前是瀏覽器版)</span>}
+        </span>
+      </label>
+
+      <label className="cardbox-import-hint" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer', marginTop: 8 }}>
+        <input
+          type="radio"
+          name="ai-provider"
+          checked={provider === 'openai'}
+          onChange={() => update({ provider: 'openai' })}
+          style={{ marginTop: 2 }}
+        />
+        <span>
+          <strong>自訂 API(OpenAI 相容)</strong>
+          <br />
+          自己填 API Key,可串 OpenAI / DeepSeek / Groq / OpenRouter / 本機 Ollama 等。
+        </span>
+      </label>
+
+      {provider === 'openai' && (
+        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {PRESETS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                className={'cardbox-sidebar-tab' + (baseUrl === p.baseUrl ? ' is-active' : '')}
+                style={{ flex: 'none', padding: '4px 10px', border: '1px solid #e0e0e8', borderRadius: 6 }}
+                onClick={() => update({ openaiBaseUrl: p.baseUrl })}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="cardbox-import-hint" style={{ display: 'block' }}>
+            Base URL
+            <input
+              type="text"
+              style={fieldStyle}
+              value={baseUrl}
+              placeholder={DEFAULT_OPENAI_BASE_URL}
+              onChange={(e) => update({ openaiBaseUrl: e.target.value })}
+              spellCheck={false}
+            />
+          </label>
+
+          <label className="cardbox-import-hint" style={{ display: 'block' }}>
+            API Key
+            <span style={{ display: 'flex', gap: 6 }}>
+              <input
+                type={showKey ? 'text' : 'password'}
+                style={{ ...fieldStyle, flex: 1 }}
+                value={apiKey}
+                placeholder="sk-…"
+                onChange={(e) => update({ openaiApiKey: e.target.value })}
+                spellCheck={false}
+                autoComplete="off"
+              />
+              <button type="button" onClick={() => setShowKey((v) => !v)}>
+                {showKey ? '隱藏' : '顯示'}
+              </button>
+            </span>
+          </label>
+
+          <label className="cardbox-import-hint" style={{ display: 'block' }}>
+            模型名稱({modelHint})
+            <input
+              type="text"
+              style={fieldStyle}
+              value={model}
+              placeholder="gpt-4o-mini"
+              onChange={(e) => update({ openaiModel: e.target.value })}
+              spellCheck={false}
+            />
+          </label>
+
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button
+              type="button"
+              disabled={testing || !apiKey.trim() || !model.trim()}
+              onClick={() => void onTest()}
+            >
+              {testing ? '測試中…' : '測試連線'}
+            </button>
+            {testResult && (
+              <span className="cardbox-import-hint" style={{ wordBreak: 'break-all' }}>{testResult}</span>
+            )}
+          </div>
+
+          <p className="cardbox-import-hint">
+            Key 以明文存在這台電腦的本機設定(不會寫進卡片資料夾,所以不會被雲端同步或備份帶走;
+            換電腦要重填)。問 AI 時,你的問題與相關卡片內容會送到上面填的端點。
+          </p>
+        </div>
+      )}
+    </>
+  )
+}

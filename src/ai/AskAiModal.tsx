@@ -3,7 +3,7 @@ import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
-import { askClaude, isAiAvailable, AI_UNAVAILABLE_HINT } from './claudeBridge'
+import { askAi, isAiReady, aiUnavailableHint } from './askAi'
 import { spawnAiCard } from './summarize'
 import { useChatStore, type ChatMessage } from './chatStore'
 import { buildChatPrompt } from './prompt'
@@ -158,8 +158,8 @@ export function AskAiModal() {
   const submit = async () => {
     const q = question.trim()
     if (!q || loading) return
-    if (!isAiAvailable()) {
-      setError(AI_UNAVAILABLE_HINT)
+    if (!isAiReady()) {
+      setError(aiUnavailableHint())
       return
     }
     setLoading(true)
@@ -199,7 +199,7 @@ export function AskAiModal() {
             ? { sourceCardMd: { id: cardId, md: singleSourceCard.md } }
             : {}),
       })
-      await askClaude(prompt, (chunk) => {
+      await askAi(prompt, (chunk) => {
         useChatStore.getState().appendChunk(convId, asstMsg.id, chunk)
       })
       useChatStore.getState().finalizeMessage(convId, asstMsg.id, {

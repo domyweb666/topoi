@@ -1,0 +1,76 @@
+import { useEffect } from 'react'
+import { useUiStore, type SettingsTab } from '../store/uiStore'
+import { AiProviderSettings } from './AiProviderSettings'
+import { DataBackupSettings } from './DataSettings'
+
+// 統一設定 modal(2026-07-02)。分頁:
+//   ai   — AI 供應商(claude CLI / OpenAI 相容 API)
+//   data — 資料與備份(原 DataMenu:雲端資料夾 / 備份還原 / Git 同步)
+// 沿用 ImportModal 的 .cardbox-import-* 樣式,維持外觀一致。
+
+const TABS: { id: SettingsTab; label: string }[] = [
+  { id: 'ai', label: 'AI 供應商' },
+  { id: 'data', label: '資料與備份' },
+]
+
+export function SettingsModal() {
+  const tab = useUiStore((s) => s.settingsTab)
+  if (!tab) return null
+  return <SettingsModalInner tab={tab} />
+}
+
+function SettingsModalInner({ tab }: { tab: SettingsTab }) {
+  const setTab = useUiStore((s) => s.setSettingsTab)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setTab(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [setTab])
+
+  return (
+    <div
+      className="cardbox-import-overlay"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) setTab(null)
+      }}
+    >
+      <div className="cardbox-import-modal" onMouseDown={(e) => e.stopPropagation()}>
+        <header className="cardbox-import-header">
+          <span>設定</span>
+          <button type="button" className="cardbox-sidebar-close" onClick={() => setTab(null)}>
+            ×
+          </button>
+        </header>
+
+        <nav className="cardbox-import-tabs">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={'cardbox-sidebar-tab' + (tab === t.id ? ' is-active' : '')}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="cardbox-import-body">
+          {tab === 'ai' ? <AiProviderSettings /> : <DataBackupSettings />}
+        </div>
+
+        <footer className="cardbox-import-footer">
+          <button type="button" onClick={() => setTab(null)}>
+            關閉
+          </button>
+        </footer>
+      </div>
+    </div>
+  )
+}

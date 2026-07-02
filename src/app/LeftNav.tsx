@@ -36,6 +36,19 @@ function IconData(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// 設定齒輪圖示(設定 modal:AI 供應商等)
+function IconGear(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} {...props}>
+      <circle cx="12" cy="12" r="3" />
+      <path
+        d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09c0 .68.4 1.3 1.03 1.56a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.26.63.88 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
 // 左側垂直 icon nav。寬 48px,fixed 在最左邊
 // 按鈕角色:快速切到右側 sidebar 對應分頁,或聚焦上方 SearchBar
 //
@@ -148,7 +161,13 @@ export function LeftNav() {
       key: 'data',
       label: '資料 / 備份',
       Icon: IconData,
-      onClick: () => useUiStore.getState().setDataMenuOpen(true),
+      onClick: () => useUiStore.getState().setSettingsTab('data'),
+    },
+    {
+      key: 'settings',
+      label: '設定(AI 供應商等)',
+      Icon: IconGear,
+      onClick: () => useUiStore.getState().setSettingsTab('ai'),
     },
     {
       key: 'section',

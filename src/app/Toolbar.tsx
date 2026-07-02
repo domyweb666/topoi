@@ -7,7 +7,7 @@ import {
 import { useSelectionStore } from '../store/selectionStore'
 import { useCardStore } from '../store/cardStore'
 import { createSectionFromSelectionOrCenter } from '../section/createSection'
-import { AI_UNAVAILABLE_HINT, askClaude, isAiAvailable } from '../ai/claudeBridge'
+import { aiUnavailableHint, askAi, isAiReady } from '../ai/askAi'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
 import { appToast } from './dialogStore'
 
@@ -17,7 +17,7 @@ export function Toolbar() {
   const [busy, setBusy] = useState<null | 'md' | 'png' | 'pdf'>(null)
   const [aiBusy, setAiBusy] = useState(false)
   const selectedIds = useSelectionStore((s) => s.selectedIds)
-  const aiOk = isAiAvailable()
+  const aiOk = isAiReady()
 
   const targetIds = (): string[] | null => (selectedIds.size > 0 ? Array.from(selectedIds) : null)
 
@@ -52,7 +52,7 @@ export function Toolbar() {
   // D3:多選 ≥ 2 → AI 摘要新卡
   const canSummarize = selectedIds.size >= 2 && aiOk && !aiBusy
   const summarizeTooltip = !aiOk
-    ? AI_UNAVAILABLE_HINT
+    ? aiUnavailableHint()
     : selectedIds.size < 2
       ? '請先多選 2 張以上卡片'
       : `用 claude 摘要這 ${selectedIds.size} 張卡的共同主題`
@@ -81,7 +81,7 @@ export function Toolbar() {
       const placeY = minY - 80 - 220 // 80px 間隔 + 預估高 220 → 整張在 selection 上方
 
       const prompt = buildSummaryPrompt(cards)
-      const reply = await askClaude(prompt)
+      const reply = await askAi(prompt)
       spawnAiCard({
         md: reply,
         metadata: {

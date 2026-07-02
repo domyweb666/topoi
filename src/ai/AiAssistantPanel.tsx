@@ -4,7 +4,7 @@ import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
 import { useChatStore, type ChatMessage } from './chatStore'
-import { askClaude, isAiAvailable, AI_UNAVAILABLE_HINT } from './claudeBridge'
+import { askAi, isAiReady, aiUnavailableHint } from './askAi'
 import { spawnAiCard } from './summarize'
 import { buildChatPrompt } from './prompt'
 import { ragShortId } from './rag'
@@ -158,8 +158,8 @@ export function AiAssistantPanel() {
   const submit = async () => {
     const q = question.trim()
     if (!q || loading) return
-    if (!isAiAvailable()) {
-      setError(AI_UNAVAILABLE_HINT)
+    if (!isAiReady()) {
+      setError(aiUnavailableHint())
       return
     }
     setLoading(true)
@@ -197,7 +197,7 @@ export function AiAssistantPanel() {
             ? { sourceCardMd: { id: askAiCardId, md: singleSourceCard.md } }
             : {}),
       })
-      await askClaude(prompt, (chunk) => {
+      await askAi(prompt, (chunk) => {
         useChatStore.getState().appendChunk(convId, asstMsg.id, chunk)
       })
       useChatStore.getState().finalizeMessage(convId, asstMsg.id, { citedCardIds: [] })

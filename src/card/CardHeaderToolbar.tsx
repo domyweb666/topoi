@@ -4,7 +4,7 @@ import { useUiStore } from '../store/uiStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { SaveIndicator } from './SaveIndicator'
-import { isAiAvailable } from '../ai/claudeBridge'
+import { isAiReady } from '../ai/askAi'
 import {
   IconAi,
   IconChevronDown,
@@ -54,7 +54,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
     useLinkDraft.getState().start(cardId, cx, cy)
   }
 
-  const aiOk = isAiAvailable()
+  const aiOk = isAiReady()
   const onAskAi = (e: ReactMouseEvent) => {
     e.stopPropagation()
     if (!aiOk) return

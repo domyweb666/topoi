@@ -13,7 +13,7 @@ import { useCardContextMenu } from './cardContextMenuStore'
 import { useCardInfoStore } from './cardInfoStore'
 import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
-import { askClaude, isAiAvailable, AI_UNAVAILABLE_HINT } from '../ai/claudeBridge'
+import { askAi, isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
 import { appConfirm, appToast } from '../app/dialogStore'
 
@@ -77,7 +77,7 @@ export function CardContextMenu() {
   const onExportPng = () => safeFire(() => exportCardsAsPng([cardId]))
   const onExportPdf = () => safeFire(() => exportCardsAsPdf([cardId]))
   const onExportMd = () => safeFire(() => exportSingleCardAsMarkdown(card))
-  const aiOk = isAiAvailable()
+  const aiOk = isAiReady()
   const currentColor = (card.metadata['color'] as string | undefined) ?? null
   const onColorClick = (c: string | null) => {
     useCardStore.getState().setMetadata(cardId, { color: c })
@@ -169,7 +169,7 @@ export function CardContextMenu() {
       const placeY = minY - 80 - 220
 
       const prompt = buildSummaryPrompt(sourceCards)
-      const reply = await askClaude(prompt)
+      const reply = await askAi(prompt)
       spawnAiCard({
         md: reply,
         metadata: { aiSummaryOf: ids },
@@ -229,7 +229,7 @@ export function CardContextMenu() {
             type="button"
             onClick={() => void onSummarizeSelection()}
             disabled={!aiOk}
-            title={aiOk ? `用 Claude 摘要這 ${selCount} 張卡的共同主題` : AI_UNAVAILABLE_HINT}
+            title={aiOk ? `用 AI 摘要這 ${selCount} 張卡的共同主題` : aiUnavailableHint()}
             data-ai-button="summarize"
           >
             <span className="icon">✨</span>
@@ -282,7 +282,7 @@ export function CardContextMenu() {
         type="button"
         onClick={onAskAi}
         disabled={!aiOk}
-        title={aiOk ? '送出問題,把回答存成新卡並連回此卡' : AI_UNAVAILABLE_HINT}
+        title={aiOk ? '送出問題,把回答存成新卡並連回此卡' : aiUnavailableHint()}
         data-ai-button="ask"
       >
         <span className="icon">✨</span>

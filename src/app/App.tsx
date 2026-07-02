@@ -14,7 +14,7 @@ import { LeftEdgeTab, RightEdgeTab } from './EdgeTabs'
 import { MultiSelectToolbar } from './MultiSelectToolbar'
 import { RightSidebar } from './RightSidebar'
 import { ImportModal } from '../import/ImportModal'
-import { DataMenu } from './DataMenu'
+import { SettingsModal } from './SettingsModal'
 import { AppDialogs } from './AppDialogs'
 import { VersionBadge } from './VersionBadge'
 import { BrandLockup } from './BrandLogo'
@@ -302,7 +302,7 @@ export default function App() {
       <RightEdgeTab />
       <LeftSidebar />
       <ImportModal />
-      <DataMenu />
+      <SettingsModal />
       <MultiSelectToolbar />
       <CardContextMenu />
       <CardInfoPanel />

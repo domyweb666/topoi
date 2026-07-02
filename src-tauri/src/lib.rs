@@ -1,7 +1,8 @@
-// Tauri 主入口。註冊 shell / fs / dialog 三個 plugin + ask_claude commands:
+// Tauri 主入口。註冊 shell / fs / dialog / http 四個 plugin + ask_claude commands:
 // - shell:留著給未來其他用途
 // - fs:fsAdapter 寫卡片到 $APPDATA/cardbox
 // - dialog:之後可能用「選擇匯出資料夾」之類
+// - http:問 AI 的 OpenAI 相容供應商(webview fetch 被 CORS 擋,走 Rust reqwest)
 // - ask_claude:一次性回完整字串(留著當 fallback / 簡單呼叫)
 // - ask_claude_stream:用 Tauri Channel 邊讀 stdout 邊推 chunk,UI 可逐字顯示
 
@@ -258,6 +259,7 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_http::init())
         .invoke_handler(tauri::generate_handler![
             ask_claude,
             ask_claude_stream,

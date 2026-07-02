@@ -17,6 +17,8 @@ tauri = { version = "2", features = [] }
 tauri-plugin-shell = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-dialog = "2"
+# 問 AI 的 OpenAI 相容供應商:webview fetch 會被 CORS 擋,走 Rust 端 reqwest 發請求
+tauri-plugin-http = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # 跨平台 OS-level screenshot,用於 medium tier snap(html-to-image / modern-screenshot 都有 SVG foreignObject 渲染差異)

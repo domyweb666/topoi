@@ -6,7 +6,7 @@ import { useLinkStore } from '../link/linkStore'
 import type { Link } from '../link/linkStore'
 import { worldToScreen } from '../canvas/Viewport'
 import { pushHistory } from '../history/historyStore'
-import { isAiAvailable, AI_UNAVAILABLE_HINT } from '../ai/claudeBridge'
+import { isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { exportCombinedCards } from '../persistence/combinedExport'
 import { useUiStore } from '../store/uiStore'
 import { appConfirm, appToast } from './dialogStore'
@@ -79,8 +79,8 @@ export function MultiSelectToolbar() {
   // 改成「開 AskAiModal 多選版」,讓使用者輸入問題對 AI 多輪對話。
   // 之前直接呼叫 askClaude + spawnAiCard 會跳過對話框,使用者反映「無法觸發 AI 對話」
   const onAskAi = () => {
-    if (!isAiAvailable()) {
-      appToast(AI_UNAVAILABLE_HINT, 'error')
+    if (!isAiReady()) {
+      appToast(aiUnavailableHint(), 'error')
       return
     }
     setPopover(null)
