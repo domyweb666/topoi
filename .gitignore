@@ -5,9 +5,11 @@ node_modules/
 
 # Build outputs
 dist/
-dist-ssr/
+dist-*/
 build/
 *.local
+*.bak
+*.pid
 
 # Editor
 .vscode/*
