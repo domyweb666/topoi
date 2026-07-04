@@ -9,7 +9,7 @@ test('C1:框選 2 卡 + Ctrl+G → section 出現,卡片仍在內', async ({ pag
   await page.waitForSelector('[data-card]')
 
   // 用左鍵在白板上拖一個包住前兩張歡迎卡的框選矩形
-  // 三張歡迎卡水平排在 (0,0)/(320,0)/(640,0) 世界座標,初始 camera 0/0/zoom=1
+  // 四張歡迎卡水平排在 (0,0)/(340,0)/(680,0)/(1020,0) 世界座標,初始 camera 0/0/zoom=1
   // 螢幕視口尺寸由瀏覽器決定,但歡迎卡應在畫面左上角附近(world 0..600 區間)
   // 找出前兩張卡的 boundingBox 算框選範圍
   const cards = page.locator('[data-card]')
@@ -35,7 +35,7 @@ test('C1:框選 2 卡 + Ctrl+G → section 出現,卡片仍在內', async ({ pag
   await expect(sections).toHaveCount(1)
 
   // 框內卡片仍存在
-  await expect(cards).toHaveCount(3)
+  await expect(cards).toHaveCount(4)
 })
 
 test('C1:拖 section 框 → 框內卡片一起移', async ({ page }) => {

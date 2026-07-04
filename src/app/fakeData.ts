@@ -119,7 +119,7 @@ export function generateFakeData(n: number, withLinks = false): {
 // 第一次開 app(DB 空)的歡迎卡片
 export function generateWelcomeData(): { cards: Card[]; placements: CardPlacement[]; links: Link[] } {
   const now = Date.now()
-  const make = (md: string, x: number, y: number, w = 260, h = 160): [Card, CardPlacement] => {
+  const make = (md: string, x: number, y: number, w = 280, h = 210): [Card, CardPlacement] => {
     const id = crypto.randomUUID()
     return [
       { id, md, metadata: {}, createdAt: now, updatedAt: now },
@@ -130,18 +130,23 @@ export function generateWelcomeData(): { cards: Card[]; placements: CardPlacemen
   const placements: CardPlacement[] = []
   const samples: [string, number, number][] = [
     [
-      '# 歡迎使用 Cardbox\n\n雙擊白板任何位置 = 新增卡片\n雙擊既有卡片 = 進入編輯\nEsc 或點空白 = 退出編輯',
+      '# 歡迎使用 Cardbox\n\n- 右鍵白板空白處 = 新增卡片\n- 點一下卡片 = 進入編輯\n- Esc 或點空白 = 退出編輯\n- 按 `?` 看完整快捷鍵表',
       0,
       0,
     ],
     [
-      '# 手勢與操作\n\n中鍵拖曳 = 平移畫布\n左鍵拖空白 = 平移\n左鍵拖卡片 = 移動卡片\n滾輪 = 縮放(以游標為錨)',
-      320,
+      '# 手勢\n\n- 中鍵拖曳 = 平移畫布\n- 滾輪 = 縮放(以游標為錨)\n- 左鍵拖空白 = 框選多張卡\n- 左鍵拖卡片 = 移動卡片',
+      340,
       0,
     ],
     [
-      '# 自動儲存\n\n所有變更會自動存到本機 IndexedDB,\n關掉視窗、重開瀏覽器內容都還在。',
-      640,
+      '# 連結與整理\n\n- 拖卡片工具列的連結鈕到另一張卡 = 建連結\n- 編輯中打 `[[` = 引用其他卡片\n- 內文打 `#標籤` = 自動變 tag\n- 框選多卡按 Ctrl+G = 包成 Section',
+      680,
+      0,
+    ],
+    [
+      '# 搜尋與儲存\n\n- Ctrl+K = 搜尋(全文 / 語意)\n- Ctrl+Z = 復原任何白板操作\n- 所有變更自動儲存:桌面版存成本機 markdown 檔,瀏覽器版存 IndexedDB',
+      1020,
       0,
     ],
   ]
@@ -150,22 +155,13 @@ export function generateWelcomeData(): { cards: Card[]; placements: CardPlacemen
     cards.push(c)
     placements.push(p)
   }
-  // 歡迎卡之間串兩條示範連結:卡 1 → 卡 2 → 卡 3
-  const links: Link[] = [
-    {
-      id: crypto.randomUUID(),
-      fromId: cards[0].id,
-      toId: cards[1].id,
-      type: 'manual',
-      createdAt: now,
-    },
-    {
-      id: crypto.randomUUID(),
-      fromId: cards[1].id,
-      toId: cards[2].id,
-      type: 'manual',
-      createdAt: now,
-    },
-  ]
+  // 歡迎卡之間串示範連結:卡 1 → 卡 2 → 卡 3 → 卡 4
+  const links: Link[] = cards.slice(0, -1).map((c, i) => ({
+    id: crypto.randomUUID(),
+    fromId: c.id,
+    toId: cards[i + 1].id,
+    type: 'manual' as const,
+    createdAt: now,
+  }))
   return { cards, placements, links }
 }

@@ -10,19 +10,19 @@ async function newCardViaMenu(page: Page, x = 600, y = 450): Promise<void> {
 }
 
 // 每個 test 是獨立 browser context = 獨立 IndexedDB,
-// 進站時會發現 DB 空 → 自動 seed 三張歡迎卡
+// 進站時會發現 DB 空 → 自動 seed 四張歡迎卡
 
-test('app 載入,顯示三張歡迎卡', async ({ page }) => {
+test('app 載入,顯示四張歡迎卡', async ({ page }) => {
   await page.goto('/')
   // 等載入畫面消失
   await page.waitForSelector('[data-card]', { timeout: 10000 })
-  await expect(page.locator('[data-card]')).toHaveCount(3)
+  await expect(page.locator('[data-card]')).toHaveCount(4)
 })
 
 test('HUD 顯示 cards 計數', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
-  await expect(page.locator('.cardbox-hud')).toContainText('cards: 3')
+  await expect(page.locator('.cardbox-hud')).toContainText('cards: 4')
 })
 
 // (移除)舊的「Toolbar 三個匯出按鈕都在」:頂部 Toolbar 已不再掛載(Toolbar.tsx 變死碼),
@@ -57,7 +57,7 @@ test('右鍵空白 → 新卡片 會新增一張卡', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   await newCardViaMenu(page)
-  await expect(page.locator('[data-card]')).toHaveCount(4)
+  await expect(page.locator('[data-card]')).toHaveCount(5)
 })
 
 test('單擊卡片 = 直接進編輯(2026-07-02 反轉 8802dce)', async ({ page }) => {
