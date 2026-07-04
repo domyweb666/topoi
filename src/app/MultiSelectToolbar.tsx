@@ -10,28 +10,19 @@ import { isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { copyCombinedCards, exportCombinedCards } from '../persistence/combinedExport'
 import { useUiStore } from '../store/uiStore'
 import { appConfirm, appToast } from './dialogStore'
-import { IconAi, IconSection, IconMore } from '../card/icons'
+import { IconAi, IconSection, IconMore, IconPalette } from '../card/icons'
+import { ColorSwatchRow } from '../card/cardColors'
 
 // 多選浮動小工具列。當 selection ≥ 2 才顯示。
 // 位置:選取範圍世界 bbox 上邊界中央 → 螢幕座標往上 12px
 //
-// 三組功能:
+// 四組功能:
 //  ✨ 問 AI:把選中卡當參考,丟給 Claude
 //  🗂 排版:Align(6 向)+ Distribute(水平/垂直均分)
-//  ⋯ 更多:批次染色 / 批次刪除
+//  🎨 染色:直接一排色點(原本埋在「更多」裡,拉出來少一層)
+//  ⋯ 更多:批次 tag / 合併匯出 / 批次刪除
 
-const CARD_COLORS = [
-  null,
-  '#ef4444',
-  '#f97316',
-  '#eab308',
-  '#22c55e',
-  '#3b82f6',
-  '#8b5cf6',
-  '#0f0f17',
-] as const
-
-type Popover = null | 'layout' | 'more'
+type Popover = null | 'layout' | 'color' | 'more'
 
 export function MultiSelectToolbar() {
   const selectedIds = useSelectionStore((s) => s.selectedIds)
@@ -281,11 +272,26 @@ export function MultiSelectToolbar() {
       <button
         type="button"
         className="cardbox-mst-btn"
+        onClick={() => setPopover((p) => (p === 'color' ? null : 'color'))}
+        title="批次染色"
+      >
+        <IconPalette width={18} height={18} />
+      </button>
+      <button
+        type="button"
+        className="cardbox-mst-btn"
         onClick={() => setPopover((p) => (p === 'more' ? null : 'more'))}
-        title="更多(批次染色 / 刪除)"
+        title="更多(批次 tag / 匯出 / 刪除)"
       >
         <IconMore width={18} height={18} />
       </button>
+
+      {popover === 'color' && (
+        <div className="cardbox-mst-popover">
+          <div className="cardbox-mst-pop-label">批次染色</div>
+          <ColorSwatchRow className="cardbox-mst-colors" onPick={setColor} />
+        </div>
+      )}
 
       {popover === 'layout' && (
         <div className="cardbox-mst-popover">
@@ -311,25 +317,6 @@ export function MultiSelectToolbar() {
 
       {popover === 'more' && (
         <div className="cardbox-mst-popover">
-          <div className="cardbox-mst-pop-label">批次染色</div>
-          <div className="cardbox-mst-colors">
-            {CARD_COLORS.map((c, i) => (
-              <button
-                key={i}
-                type="button"
-                className="cardbox-color-swatch"
-                style={{
-                  background: c ?? 'transparent',
-                  border: c ? '1px solid rgba(0,0,0,0.05)' : '1px dashed #c8c8d0',
-                }}
-                onClick={() => setColor(c)}
-                title={c ?? '無色'}
-              >
-                {c === null && <span style={{ fontSize: 11, color: '#9b9bab' }}>×</span>}
-              </button>
-            ))}
-          </div>
-          <div className="cardbox-mst-divider" />
           <div className="cardbox-mst-pop-label">批次加 tag</div>
           <div className="cardbox-mst-row">
             <input

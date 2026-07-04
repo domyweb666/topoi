@@ -52,6 +52,18 @@ export function IconMore(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// 調色盤(快速染色)
+export function IconPalette(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...baseProps} {...props}>
+      <path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 0-4H12a1.5 1.5 0 0 1 0-3h6.5A2.5 2.5 0 0 0 21 11.5 8.5 8.5 0 0 0 12 3z" />
+      <circle cx="7.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="11" cy="7.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="15.5" cy="8" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 // AI 對話氣泡 + 火花
 export function IconAi(props: SVGProps<SVGSVGElement>) {
   return (

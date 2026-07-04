@@ -16,18 +16,7 @@ import { useSelectionStore } from '../store/selectionStore'
 import { askAi, isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
 import { appConfirm, appToast } from '../app/dialogStore'
-
-// 卡片配色 — 跟 SECTION_COLORS 同套,但「無色」放第一個讓使用者退回預設
-const CARD_COLORS = [
-  null, // 無色
-  '#ef4444', // red
-  '#f97316', // orange
-  '#eab308', // yellow
-  '#22c55e', // green
-  '#3b82f6', // blue
-  '#8b5cf6', // violet
-  '#0f0f17', // black
-] as const
+import { ColorSwatchRow } from './cardColors'
 
 // 單一全域選單(放在 App 裡 mount 一次)
 // 點空白 / Esc / 點選項都會關
@@ -248,20 +237,11 @@ export function CardContextMenu() {
       )}
       {/* 卡片色彩 */}
       <div className="cardbox-context-menu-section-label">卡片色彩</div>
-      <div className="cardbox-context-menu-colors">
-        {CARD_COLORS.map((c, i) => (
-          <button
-            key={i}
-            type="button"
-            className={`cardbox-color-swatch${currentColor === c ? ' is-active' : ''}`}
-            style={{ background: c ?? 'transparent', border: c ? '1px solid rgba(0,0,0,0.05)' : '1px dashed #c8c8d0' }}
-            onClick={() => onColorClick(c)}
-            title={c ?? '無色'}
-          >
-            {c === null && <span style={{ fontSize: 11, color: '#9b9bab' }}>×</span>}
-          </button>
-        ))}
-      </div>
+      <ColorSwatchRow
+        className="cardbox-context-menu-colors"
+        current={currentColor}
+        onPick={onColorClick}
+      />
       <div className="cardbox-context-menu-divider" />
       {/* 卡片資訊 — 點開彈出資訊面板(包含標籤、日期、字數、Backlinks) */}
       <button type="button" onClick={onOpenInfo}>

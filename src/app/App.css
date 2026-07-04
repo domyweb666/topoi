@@ -3635,3 +3635,21 @@ body.cardbox-dragging * {
 .cardbox-shortcuts-row .desc {
   color: var(--hb-text);
 }
+
+/* ===== 卡片工具列快速染色 popover ===== */
+.cardbox-card-toolbar-color {
+  position: relative;
+  display: inline-flex;
+}
+.cardbox-card-toolbar-color-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background: #ffffff;
+  border: 1px solid var(--hb-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 15, 30, 0.16);
+  padding: 8px;
+  z-index: 30;
+  width: 200px;
+}
