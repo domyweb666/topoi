@@ -36,6 +36,17 @@ function IconData(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// 快捷鍵一覽的問號圖示
+function IconHelp(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.4 9.2a2.7 2.7 0 0 1 5.3.7c0 1.8-2.7 2.2-2.7 3.6" strokeLinecap="round" />
+      <circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 // 設定齒輪圖示(設定 modal:AI 供應商等)
 function IconGear(props: SVGProps<SVGSVGElement>) {
   return (
@@ -181,6 +192,12 @@ export function LeftNav() {
       Icon: IconAi,
       onClick: () => useUiStore.getState().toggleAiPanel(),
       active: aiPanelOpen,
+    },
+    {
+      key: 'shortcuts',
+      label: '快捷鍵一覽 (?)',
+      Icon: IconHelp,
+      onClick: () => useUiStore.getState().setShortcutsOpen(true),
     },
   ]
 

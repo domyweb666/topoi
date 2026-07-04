@@ -122,6 +122,20 @@ test('Esc 關閉 slash menu', async ({ page }) => {
 // 記憶體 adapter(browserAdapter.ts),reload 一定清空,沒得測。
 // 桌面版持久化已有真測試:e2e/desktop-f5.spec.ts(npm run test:e2e:desktop 對真 app 跑)。
 
+test('按 ? 開快捷鍵總表,Esc 關閉;編輯中打 ? 不觸發', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForSelector('[data-card]')
+  await page.keyboard.press('?')
+  await expect(page.locator('.cardbox-shortcuts-panel')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cardbox-shortcuts-panel')).toHaveCount(0)
+
+  // 編輯器內打 ? 是正常打字,不該彈面板
+  await newCardViaMenu(page)
+  await page.keyboard.type('?')
+  await expect(page.locator('.cardbox-shortcuts-panel')).toHaveCount(0)
+})
+
 test('Ctrl+K 全域聚焦搜尋框', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')

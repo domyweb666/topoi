@@ -15,6 +15,7 @@ import { MultiSelectToolbar } from './MultiSelectToolbar'
 import { RightSidebar } from './RightSidebar'
 import { ImportModal } from '../import/ImportModal'
 import { SettingsModal } from './SettingsModal'
+import { ShortcutsPanel } from './ShortcutsPanel'
 import { AppDialogs } from './AppDialogs'
 import { VersionBadge } from './VersionBadge'
 import { BrandLockup } from './BrandLogo'
@@ -234,6 +235,21 @@ export default function App() {
         useUiStore.getState().toggleAiPanel()
         return
       }
+      // ?:快捷鍵總表(打字中不觸發,不然編輯器打問號會彈面板)
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tgt = e.target as HTMLElement | null
+        if (
+          tgt?.isContentEditable ||
+          tgt?.tagName === 'INPUT' ||
+          tgt?.tagName === 'TEXTAREA'
+        ) {
+          return
+        }
+        e.preventDefault()
+        const ui = useUiStore.getState()
+        ui.setShortcutsOpen(!ui.shortcutsOpen)
+        return
+      }
       // Ctrl+Enter:全螢幕 / 退出全螢幕(對齊 Heptabase「Open in new tab」)
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'Enter') {
         const fs = useUiStore.getState().fullscreenCardId
@@ -331,6 +347,7 @@ export default function App() {
       <LeftSidebar />
       <ImportModal />
       <SettingsModal />
+      <ShortcutsPanel />
       <MultiSelectToolbar />
       <CardContextMenu />
       <CardInfoPanel />
