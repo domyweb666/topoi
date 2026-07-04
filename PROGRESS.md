@@ -339,6 +339,25 @@
     (啟動 tauri:dev 帶 remote-debugging → 等 CDP → 跑測試 → 收掉 app)
   - 實跑通過(44.4s);瀏覽器全套 39 過 / 1 skip(= desktop spec 自身的設計性跳過)
 
+### UI 傻瓜化 + repo 清理(2026-07-05)
+
+多米要求全專案體檢「哪裡可優化、UI 哪裡可以更傻瓜」後全做:
+
+- [x] repo 清理:dist-retest / dist-test2~4 / dist-verify(107MB 建置驗證產物)
+  移出 git 並刪除;.gitignore 補 dist-*/、*.bak、*.pid
+- [x] 移除從未 import 的依賴 immer / remark-gfm / zundo(CLAUDE.md 技術棧同步改)
+- [x] 歡迎卡重寫:舊卡教「雙擊白板建卡」但該操作 2026-06 已移除,新使用者照做
+  第一步就失敗。改成四張(建卡編輯 / 手勢 / 連結整理 / 搜尋儲存),全部對齊現況
+- [x] 快捷鍵總表面板:按 ? 或 LeftNav 問號鈕開啟(src/app/ShortcutsPanel.tsx)。
+  Ctrl+G / Ctrl+\ / Ctrl+F / Ctrl+S 原本畫面上零入口。新增快捷鍵記得同步 GROUPS
+- [x] 白板右鍵選單標快捷鍵(Ctrl+G / Ctrl+K / Ctrl+Shift+L);
+  「Chat AI 助理」原本點了只彈 M2 佔位 Toast,改接真的 AiAssistantPanel
+- [x] 滑鼠命中區加寬:拖線目標 24px 螢幕容差(空間索引擴框)+ 目標卡綠框高亮
+  「放開就連到我」;resize 左右邊 8→14px;連線隱形點擊線 14→20px
+- [x] 快速染色:卡片工具列加調色盤鈕、多選工具列把染色從「更多」拉成獨立鈕;
+  色票抽成 src/card/cardColors.tsx 單一來源三處共用
+- 驗收:build 過、vitest 31 過、e2e 40 過 / 1 skip(桌面版限定)/ 0 敗
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:
