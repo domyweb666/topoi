@@ -40,8 +40,8 @@ const SAMPLE_BODIES = [
 // 開發用壓力測試:N 張假卡片均勻撒在格線 + jitter
 // 用於驗收效能(階段 1 的 5000 張 60fps 關卡)
 // 走 ?seed=N URL flag 觸發;withLinks(?links=1)另外生連線負載。
-// 連線不預設開:連線的隱形命中區(14px 粗)會攔截點擊,既有 e2e 的
-// 「點空白處」操作會被誤中,所以只有明確要壓連線的測試才開。
+// 連線不預設開:連線的隱形命中區(20px 粗,LinkRenderer)會攔截點擊,
+// 既有 e2e 的「點空白處」操作會被誤中,所以只有明確要壓連線的測試才開。
 export function generateFakeData(n: number, withLinks = false): {
   cards: Card[]
   placements: CardPlacement[]

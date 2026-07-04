@@ -187,11 +187,13 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
         const selected = l.id === selectedLinkId
         return (
           <g key={l.id} data-link={l.id} onClick={onLinkClick(l.id)}>
-            {/* 隱形粗線給點擊用,變大命中區避免細線難按 */}
+            {/* 隱形粗線給點擊用,變大命中區避免細線難按。
+                加寬要小心:這條會攔截「點空白處」,fakeData ?links=1 的註解
+                有記這件事,別加到誇張 */}
             <path
               d={l.d}
               stroke="transparent"
-              strokeWidth={14}
+              strokeWidth={20}
               fill="none"
               style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
             />

@@ -666,11 +666,13 @@ body.cardbox-dragging * {
   pointer-events: auto;
   z-index: 3;
 }
-/* 邊:沿著一邊鋪整條,寬度 6px;角區塊由四角 handle 蓋掉 */
+/* 邊:沿著一邊鋪整條;角區塊由四角 handle 蓋掉。
+   左右(e/w)是唯一實際在用的 resize(高度交給內容自動貼合),
+   加寬到 14px(外 7 內 7)— 原本 8px 要滑很準才抓得到 */
 .cardbox-resize-n { left: 8px; right: 8px; top: -3px; height: 8px; }
 .cardbox-resize-s { left: 8px; right: 8px; bottom: -3px; height: 8px; }
-.cardbox-resize-e { top: 8px; bottom: 8px; right: -3px; width: 8px; }
-.cardbox-resize-w { top: 8px; bottom: 8px; left: -3px; width: 8px; }
+.cardbox-resize-e { top: 8px; bottom: 8px; right: -7px; width: 14px; }
+.cardbox-resize-w { top: 8px; bottom: 8px; left: -7px; width: 14px; }
 /* 角:12×12 正方形,蓋過邊 handle 確保斜角 cursor 優先 */
 .cardbox-resize-nw { top: -4px; left: -4px; width: 12px; height: 12px; }
 .cardbox-resize-ne { top: -4px; right: -4px; width: 12px; height: 12px; }

@@ -9,6 +9,7 @@ import { useSelectionStore } from '../store/selectionStore'
 import { useUiStore } from '../store/uiStore'
 import { useCardZOrderStore } from '../store/cardZOrderStore'
 import { useLinkStore } from '../link/linkStore'
+import { useLinkDraft } from '../link/linkDraft'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { CardHeaderToolbar } from './CardHeaderToolbar'
 import { extractCardTags } from './tags'
@@ -82,6 +83,9 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   const importance = importanceStyle(tier)
   // 反向連結數 — O(1) 查衍生 Map
   const backlinkCount = useLinkStore((s) => s.inboundCountByCardId.get(card.id) ?? 0)
+
+  // 拖線中且游標貼近本卡 → 高亮「放開就連到我」。沒在拖線時恆為 false,不觸發 re-render
+  const isLinkDropTarget = useLinkDraft((s) => s.hoverTargetId === card.id)
 
   const collapsed = placement.collapsed === true
 
@@ -168,12 +172,18 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
             ? 1000
             : touchOrder,
         cursor: isEditing ? 'text' : isDragging ? 'grabbing' : undefined,
-        outline: isEditing
-          ? '2px solid #1f8a5b'
-          : isSelected
+        outline: isLinkDropTarget
+          ? '3px solid #1f8a5b'
+          : isEditing
             ? '2px solid #1f8a5b'
-            : 'none',
-        outlineOffset: isSelected && !isEditing ? '2px' : undefined,
+            : isSelected
+              ? '2px solid #1f8a5b'
+              : 'none',
+        outlineOffset: isLinkDropTarget
+          ? '3px'
+          : isSelected && !isEditing
+            ? '2px'
+            : undefined,
         borderColor: importance.borderColor,
         borderWidth: importance.borderWidth,
         background: cardBg,
