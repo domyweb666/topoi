@@ -12,7 +12,7 @@ import {
   IconSection,
   IconSearch,
 } from '../card/icons'
-import { appToast } from '../app/dialogStore'
+import { useUiStore } from '../store/uiStore'
 
 // 白板空白處右鍵選單。位置用 fixed,世界座標已在 store 裡
 //
@@ -117,17 +117,18 @@ export function CanvasContextMenu() {
     input?.select()
   }
 
-  const aiNotice = () => {
+  const openAiPanel = () => {
     close()
-    appToast('AI 助理面板開發中(M2)。目前請對單張卡片右鍵 → 問 AI', 'info')
+    useUiStore.getState().setAiPanelOpen(true)
   }
 
+  // hint 同時是右側快捷鍵標示:讓使用者用滑鼠點的同時學會快捷鍵
   const items: MenuItem[] = [
     { kind: 'item', label: 'Note card 新卡片', Icon: IconNote, onClick: newCardHere },
-    { kind: 'item', label: 'Section', Icon: IconSection, onClick: newSectionHere },
+    { kind: 'item', label: 'Section', Icon: IconSection, onClick: newSectionHere, hint: 'Ctrl+G' },
     { kind: 'divider' },
-    { kind: 'item', label: 'Chat AI 助理', Icon: IconAi, onClick: aiNotice, hint: 'M2' },
-    { kind: 'item', label: '搜尋', Icon: IconSearch, onClick: focusSearch },
+    { kind: 'item', label: 'Chat AI 助理', Icon: IconAi, onClick: openAiPanel, hint: 'Ctrl+Shift+L' },
+    { kind: 'item', label: '搜尋', Icon: IconSearch, onClick: focusSearch, hint: 'Ctrl+K' },
   ]
 
   // 視口邊界保護:超出右/下邊就往內推
