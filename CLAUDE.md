@@ -38,7 +38,7 @@ Heptabase 卡在 100-150 張的原因不是物理極限,**是「所有卡片都�
 | 測試 | Vitest (happy-dom) + Playwright (E2E) | 單元測試用 Vitest,IME / selection 用 Playwright |
 | 無限畫布 | **自己寫**(~300 行) | tldraw 4.x 商用要 $6,000/年;Pixi.js 對我們的場景過度 |
 | 富文本 | Slate 0.123 | 既定,但**只在編輯中的卡片啟用** |
-| 狀態管理 | Zustand + immer | 簡單、AI 不易寫錯、效能好 |
+| 狀態管理 | Zustand | 簡單、AI 不易寫錯、效能好(immer 裝過但從未用上,2026-07-05 移除) |
 | 空間索引 | rbush (R-tree) | 5000+ 卡片時找視口內卡片必須 O(log n) |
 | 持久化 | Dexie.js (IndexedDB) | 5000 卡片在 IndexedDB 綽綽有餘 |
 | 全文搜尋 | MiniSearch | 純前端、輕量、5K 卡片秒搜 |

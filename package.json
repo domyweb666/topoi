@@ -21,7 +21,6 @@
     "@tauri-apps/plugin-http": "^2.5.9",
     "@tauri-apps/plugin-shell": "^2.3.5",
     "html-to-image": "^1.11.13",
-    "immer": "^11.1.7",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.1",
     "minisearch": "^7.2.0",
@@ -30,11 +29,9 @@
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
     "slate": "^0.124.1",
     "slate-history": "^0.113.1",
     "slate-react": "^0.124.0",
-    "zundo": "^2.3.0",
     "zustand": "^5.0.13"
   },
   "devDependencies": {
