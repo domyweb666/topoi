@@ -358,6 +358,67 @@
   色票抽成 src/card/cardColors.tsx 單一來源三處共用
 - 驗收:build 過、vitest 31 過、e2e 40 過 / 1 skip(桌面版限定)/ 0 敗
 
+### UI 打磨第二輪 + 匯入強化(2026-07-05,多米逐項回饋)
+
+多米開著 tauri:dev 邊用邊回饋,一輪一輪修。三個 commit:
+`b4b30bb`(UI 批次 + resize)、`15edeea`(把手 SVG + 區塊選單)、`4e909ad`(匯入甜蜜區)。
+
+編輯器 / 卡片手感:
+- [x] **resize 卡頓修復**:`useCardResize` 漏接背景快照 busy 閘門。拖曳(`useCardDrag`)
+  與編輯都會 `setSnapDragBusy` 暫停快照佇列,唯獨 resize 沒接 → 每幀改 width/height
+  觸發 `useCardSnapshot` 重排、狂拍快照(每張 DOM→canvas 100~700ms)跟 reflow 搶主
+  執行緒。補上同一支閘門即解。只動 `useCardResize.ts`(非保護檔,重用既有匯出)
+- [x] **拖曳把手位移錯覺**:實測標題 x 座標在把手顯示前後都 33px,**根本沒動**。是
+  ⠿ 淡入時右緣貼死文字左緣(都 33)造成錯覺。先讓圖示靠左留白;後直接把 unicode ⠿
+  換成 6 點 SVG(`IconGrip`)——點字元在字型裡本來就偏上、跨字型不一致,SVG viewBox
+  能精準置中;把手框高改 28px 對齊段落行高
+- [x] **把手 hover 更明顯**:opacity 0.55→0.9、加中性灰底 + grab 游標;命中區維持
+  貼齊文字(無 hover 死區)
+- [x] **拖曳浮動預覽(ghost)**:新 `DragGhostPortal`,拖曳時 clone 被拖 block 的 HTML
+  portal 到 body 跟游標走(掛 `.cardbox-card-body` 還原排版樣式)。`blockDnd` 加
+  cursor/ghost 狀態;`DraggableBlock` 改**選擇性訂閱**(只訂 draggingPath/dropTarget,
+  不訂 cursor)避免每次 pointermove 害卡內每個 block 重繪
+- [x] **點把手叫區塊選單**:非拖曳的純點擊 → `BlockActionMenu`(刪除 + Turn into)。
+  Turn into 重用 slash 的就地型別轉換(`SLASH_ITEMS`),排除結構型 table/toggle;
+  刪最後一個 block 補空段落。`blockMenuStore` + 掛在 `CardEditor`
+
+卡片工具列 / 圖示:
+- [x] 移除工具列常駐調色鈕(2026-07-05 上午才加的),染色收進「⋯ 更多」選單
+  (`CardContextMenu` 本來就有色票)+ 右鍵,常駐列更精簡
+- [x] 問 AI 圖示:對話泡泡+加號 → ✨ sparkle 星芒(`IconAi`,LeftNav AI 助理共用)
+- [x] 邊緣頁籤(LeftEdgeTab/RightEdgeTab):半透明白 → 品牌綠底 + 白箭頭 + 陰影,明顯
+
+設定入口重整:
+- [x] **踩到大坑:`LeftNav` 從沒被 render**。`App.tsx` 無 `<LeftNav/>`,git 全史查不到
+  `<LeftNav`,`setSettingsTab` 全專案只有 LeftNav 呼叫 → **設定頁根本打不開**。
+  一度把 LeftNav 掛上(icon bar),多米不要側邊欄形式 → **刪除 `LeftNav.tsx`**,
+  設定齒輪改放**搜尋框右側**(整合進 `SearchBar` 的 input flex row,跟著置中搜尋框走,
+  不被右側 AI 面板蓋到)。`IconGear` 抽進 `icons.tsx`
+- [x] **快捷鍵表收進設定 modal**:`ShortcutsPanel.tsx` → `ShortcutsSettings.tsx`,
+  當設定第三分頁(AI 供應商 / 資料與備份 / 快捷鍵)。`?` 鍵改開此分頁;
+  `SettingsTab` 加 'shortcuts',移除 `shortcutsOpen`/`setShortcutsOpen`
+- [x] 資料設定移除 Git/GitHub 同步整塊(雲端資料夾 + 備份 zip 已足夠)。
+  `gitSync.ts` 模組留休眠(入口沒了)
+
+匯入強化(甜蜜區,參考 `E:\AI NOTE` 的匯入實作,濾成符合純前端本機架構的):
+- [x] **編碼偵測 + 亂碼修復**(`textDecode.ts`):讀 bytes 先試嚴格 UTF-8,失敗退
+  Big5 / GB18030,用「可讀 CJK 多、控制字元少」打分挑對的;另修 UTF-8 被當 latin-1
+  的雙重編碼(含中文,你好→ä½ å¥½)。字元範圍全用 charCodeAt 數值比對(避免字面控制字元)
+- [x] **內容去重**(`dedupeAndReport.ts`):FNV-1a 內容雜湊,跟現有卡 + 同批比對,
+  重複/空白略過
+- [x] **匯入結果報告**:`ImportModal` 顯示「會匯入 N / 重複略過 K / 空白略過 L /
+  編碼警告 M」+ 可展開明細。`parsers` 改回傳 `ParseOutput`(cards + warnings)
+- [x] 新增 10 條單元測試(`textDecode.test.ts` / `dedupeAndReport.test.ts`),全套 41 過
+- 不做:Readwise 匯入(甜蜜區第 4 項)——多米沒在用;PDF/OCR、DOCX(要新套件)也不做
+
+其他:
+- [x] `啟動 Cardbox.bat`:點兩下跑 `tauri:dev` 開桌面版(前後端)。用 `%~dp0` 不寫死
+  中文路徑(避 cmd 讀中文路徑編碼雷);手動把 `%USERPROFILE%\.cargo\bin` 補進 PATH
+
+⚠ 驗證限制:此環境開兩個 vite(tauri:dev 佔 5173、preview 被推到 5174)導致 Claude 的
+瀏覽器預覽一直對不上 port / 凍結,**UI 互動無法自動截圖驗**。這輪改動靠 tsc + 真實
+tauri:dev 的 HMR 無錯 + 單元測試 + 多米人工實測把關。
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:
