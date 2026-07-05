@@ -23,6 +23,20 @@ import { firstLineTitle } from './firstLineTitle'
 // collapsed 卡高(只夠塞一行標題)
 const COLLAPSED_HEIGHT = 42
 
+// 雙擊上/下 resize 把手:清掉「手動高度」、立刻把卡片高度貼回內容。
+// body.scrollHeight 就算被 overflow:hidden 裁切也回報真實內容高,靜態卡與編輯中卡都適用;
+// 加 16px 緩衝蓋掉 Chromium 對 contenteditable scrollHeight 的虛高(同 useEditorAutoFit)。
+function resetToAutoHeight(cardId: string): void {
+  useCardStore.getState().setMetadata(cardId, { manualHeight: false })
+  const cardEl = document.querySelector<HTMLElement>(`[data-card="${cardId}"]`)
+  const body = cardEl?.querySelector<HTMLElement>('.cardbox-card-body')
+  const cur = useCardStore.getState().placements.get(cardId)
+  if (!cardEl || !body || !cur) return
+  const toolbarH = cardEl.querySelector<HTMLElement>('.cardbox-card-toolbar')?.offsetHeight ?? 0
+  const newH = Math.max(80, Math.min(1200, toolbarH + body.scrollHeight + 16))
+  useCardStore.getState().resizePlacement(cardId, cur.width, newH)
+}
+
 // Slate 編輯器 lazy load:第一次有人雙擊卡進編輯才下載
 const CardEditor = lazy(() => import('./CardEditor').then((m) => ({ default: m.CardEditor })))
 
@@ -256,10 +270,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       ) : (
         <StaticCardBody card={card} />
       )}
-      {/* 只剩左右(e/w)resize:卡片寬度手動調,高度交給內容自動貼合(Heptabase 模式)。
-          垂直 / 四角 handle 已停用 — 高度由 CardEditor 的 ResizeObserver 即時量內容決定。 */}
+      {/* 8 向 resize:左右(e/w)只調寬度、高度仍自動貼合;
+          上下 / 四角(含 n/s)一拉就進「手動高度」模式,卡片記住這高度、auto-fit 讓位。
+          雙擊上/下把手 → 清掉手動高度,回到自動貼合內容(useCardResize / useEditorAutoFit)。 */}
       {!collapsed &&
-        (['e', 'w'] as ResizeDir[]).map((dir) => (
+        (['e', 'w', 'n', 's', 'ne', 'nw', 'se', 'sw'] as ResizeDir[]).map((dir) => (
           <div
             key={dir}
             className={`cardbox-resize-edge cardbox-resize-${dir}`}
@@ -268,6 +283,14 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
             onPointerMove={onResizeMove}
             onPointerUp={onResizeUp}
             onPointerCancel={onResizeUp}
+            onDoubleClick={
+              dir === 'n' || dir === 's'
+                ? (e) => {
+                    e.stopPropagation()
+                    resetToAutoHeight(card.id)
+                  }
+                : undefined
+            }
           />
         ))}
     </div>

@@ -17,6 +17,11 @@ const AUTOFIT_MIN_H = 80
 const AUTOFIT_MAX_H = 20000
 // .cardbox-card-editor 的上下 padding(20 + 24),量內容高時要加回去
 const EDITOR_PAD_V = 44
+// 底部緩衝:Chromium 對 contenteditable 捲動容器的 scrollHeight 會比實際
+// 內容(editable.offsetHeight + padding)多回報約 10px(非真實內容,沒有東西在那)。
+// 不補的話 overflow:hidden 下 clientHeight 會略小於 scrollHeight,雖不裁到內容但不乾淨。
+// 加一點緩衝讓 clientHeight ≥ scrollHeight 恆成立,順便當編輯器底部留白(對齊 Heptabase 手感)。
+const EDITOR_BOTTOM_SLACK = 16
 
 // 把螢幕座標轉成 DOM Range。WebView2 / Chromium 走 caretRangeFromPoint;
 // caretPositionFromPoint 是標準版 fallback(Firefox 只有它)。
@@ -83,11 +88,16 @@ export function useEditorAutoFit(cardId: string, wrapperRef: RefObject<HTMLDivEl
     if (!editable) return
     const cardEl = wrapper.closest<HTMLElement>('[data-card]')
     const fit = () => {
+      // 使用者拉過上下高度的卡片:尊重手動高度,auto-fit 不再覆蓋。
+      if (useCardStore.getState().cards.get(cardId)?.metadata['manualHeight']) return
       const toolbar = cardEl?.querySelector<HTMLElement>('.cardbox-card-toolbar')
       const toolbarH = toolbar?.offsetHeight ?? 0
       const newH = Math.max(
         AUTOFIT_MIN_H,
-        Math.min(AUTOFIT_MAX_H, toolbarH + EDITOR_PAD_V + editable.offsetHeight),
+        Math.min(
+          AUTOFIT_MAX_H,
+          toolbarH + EDITOR_PAD_V + EDITOR_BOTTOM_SLACK + editable.offsetHeight,
+        ),
       )
       const cur = useCardStore.getState().placements.get(cardId)
       if (!cur || Math.abs(cur.height - newH) <= 1) return

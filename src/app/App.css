@@ -1114,9 +1114,29 @@ body.cardbox-dragging * {
   /* 品牌色細游標,打字更有「在場感」(預覽卡片無 caret,不受影響) */
   caret-color: var(--cb-accent);
   box-sizing: border-box;
-  /* 不捲動:高度由 useEditorAutoFit 貼合內容,卡片跟著內容長高(Heptabase 模式),
-     不像圖1 那樣冒出右側捲軸。內容破上限(罕見)才 clip,看全文請進全螢幕。 */
+  /* 預設(自動高度)不捲動:高度由 useEditorAutoFit 貼合內容,卡片隨內容長高
+     (Heptabase 模式),不冒右側捲軸。手動高度模式由 CardEditor inline style 蓋成
+     overflow:auto,此時才會用下面的細捲軸。 */
   overflow: hidden;
+  /* Firefox 細捲軸(只在手動高度 overflow:auto 時可見) */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
+}
+
+/* Chromium / WebKit:極細淡灰捲軸,只在手動拉短的卡片(overflow:auto)時出現 */
+.cardbox-card-editor::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.cardbox-card-editor::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.cardbox-card-editor::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.26);
+  background-clip: padding-box;
 }
 
 /* 強制 Slate contenteditable 內的所有元素套相同換行規則,

@@ -44,6 +44,11 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
       e.preventDefault()
       e.currentTarget.setPointerCapture(e.pointerId)
       useCardZOrderStore.getState().bringToFront(cardId)
+      // 拉到含上下方向 = 使用者主動決定高度 → 標記手動,讓 auto-fit 讓位、卡片記住這高度。
+      // 純左右(e/w)只調寬度,不影響「高度自動貼合」的預設。
+      if (dir.includes('n') || dir.includes('s')) {
+        useCardStore.getState().setMetadata(cardId, { manualHeight: true })
+      }
       resizeRef.current = {
         pointerId: e.pointerId,
         dir,

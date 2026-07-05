@@ -1,40 +1,53 @@
 # HANDOFF — 給下一個會話
 
-> 每次交接覆寫這份。詳細進度看 PROGRESS.md,設計決策看 DECISIONS.md。
+> 每次交接覆寫這份。舊版備份在 handoff/archive/。詳細進度看 PROGRESS.md,設計決策看 DECISIONS.md。
 
 ## 現在狀態(2026-07-05)
 
-階段 6 全批次(A-E)完成。這個會話做的是「全專案體檢 + UI 傻瓜化」,已全部 commit,推上 origin/master。
+這個會話只做一件事:**卡片高度改成雙模式**(自動貼合 + 手動拉伸)。已 commit、push 上 origin/master。
+
+⚠️ 這個會話全程有**另一個 session 同時在動同一個資料夾**,期間它提交了兩個 commit(見下),偶爾會改到同一批檔。若還會並行,建議錯開避免互蓋。
 
 ## 這次會話做了什麼
 
-一句話:清掉 repo 垃圾、拔沒用的依賴、把「只有快捷鍵能碰」的功能補上畫面入口。
+起點是使用者回報:編輯中的卡片內容沒滿卻冒出右側捲軸(不想要捲軸,要像 Heptabase 卡片跟著內容長高)。後續延伸成兩種高度模式。
 
-1. **repo 清理** — dist-retest / dist-test2~4 / dist-verify(107MB build 驗證產物,修 build 假綠時留的)移出 git 並刪除;.gitignore 補 `dist-*/`、`*.bak`、`*.pid`
-2. **拔依賴** — immer / remark-gfm / zundo 全專案零 import,移除;CLAUDE.md 技術棧那行同步改
-3. **歡迎卡重寫**(src/app/fakeData.ts) — 舊卡教「雙擊白板建卡」,該操作 2026-06 已移除,新使用者照做第一步就失敗。改成四張對齊現況
-4. **快捷鍵總表面板**(src/app/ShortcutsPanel.tsx,新檔) — 按 `?` 或 LeftNav 問號鈕開。以前 Ctrl+G / Ctrl+\ / Ctrl+F / Ctrl+S 畫面上零入口。**新增快捷鍵記得同步 ShortcutsPanel 的 GROUPS**
-5. **右鍵選單標快捷鍵**(src/canvas/CanvasContextMenu.tsx) — Section/搜尋/AI 標上快捷鍵;「Chat AI 助理」原本點了只彈 M2 佔位 Toast,改接真的 AiAssistantPanel
-6. **命中區加寬** — 拖線目標 24px 螢幕容差 + 目標卡綠框高亮;resize 邊 8→14px;連線點選線 14→20px
-7. **快速染色** — 卡片工具列加調色盤鈕、多選工具列染色從「更多」拉成獨立鈕;色票抽成 src/card/cardColors.tsx 單一來源
+**卡片兩種高度模式:**
 
-## 驗收(這次會話已跑)
+- **自動高度(預設)** — 內容多就長高,永不出捲軸。編輯器 `overflow: hidden`,高度由 `useEditorAutoFit` 量 `editable.offsetHeight` 貼合。
+- **手動高度** — 使用者拉過上/下/四角把手後,`card.metadata.manualHeight = true`,auto-fit 讓位、卡片記住高度;編輯器 inline 改 `overflow: auto`,拉短的長卡卡內可捲動。
+- **回自動** — 雙擊上/下把手 → `resetToAutoHeight`(CardView)清旗標並立刻貼回內容高。
 
-build 過 / vitest 31 過 / e2e 40 過 + 1 skip(桌面版 F5,設計性跳過)/ 0 敗。
+改到的檔(5 個):
+1. `src/card/CardView.tsx` — resize 把手從只有 e/w 補齊 8 向;雙擊 n/s 把手回自動;新增 `resetToAutoHeight` helper
+2. `src/card/useCardResize.ts` — 拉的方向含 n/s 時寫 `metadata.manualHeight = true`
+3. `src/card/editor/useEditorAutoFit.ts` — `manualHeight` 時 fit() 直接 return;上限 1200→20000;加 16px 底部緩衝(蓋 Chromium 對 contenteditable scrollHeight 的虛高)
+4. `src/card/editor/CardEditor.tsx` — 編輯器 `overflow` 依 `manualHeight` 在 auto / hidden 間切
+5. `src/app/App.css` — `.cardbox-card-editor` 預設 hidden、去掉舊捲軸樣式;補回細捲軸(只在手動 overflow:auto 時可見)
+
+「手動高度」旗標存 `card.metadata`,跟既有 `metadata.color` 同一種寫法,**沒動 cardStore 資料模型結構**。
+
+## 驗收(這次會話已跑,Playwright 自帶 server)
+
+- 新增 `e2e/card-autofit-no-scrollbar.spec.ts`:打多行 → 卡片長高、`overflow:hidden`、`scrollHeight ≤ clientHeight`(不出捲軸不裁切)。過。
+- 新增 `e2e/card-manual-height.spec.ts`:拉下緣把手縮短 → 高度記住、`overflow:auto`、可捲動、auto-fit 不撐回;雙擊把手 → 長回貼合內容。過。
+- `tsc -b` 過。
+- 註:此環境的 preview 工具連不到 dev server(harness 埠對映與 Vite 實際埠不一致),所以改用 Playwright 做真實驗收。
+
+## 期間另一個 session 提交的 commit(不是我做的)
+
+- `4e909ad` import: 編碼偵測 + 內容去重 + 匯入結果報告(甜蜜區 1-3)
+- `c2d11bc` card: 編輯中點卡頂工具列即可切選取刪卡 + 選取/編輯外框統一實線
+
+(我的 App.css / CardEditor 早期改動被 `4e909ad` 一起掃進去過,已釐清、無資料遺失。)
 
 ## 待多米親自驗(桌面版,此環境跑不了)
 
-topoi.exe 開起來實測三個新東西:
-- 按 `?` 看快捷鍵面板
-- hover 卡片點調色盤鈕換色
-- 拖線時故意放在目標卡邊緣附近,看綠框亮不亮、連線建不建得成
+topoi.exe 開起來實測:
+- 編輯一張卡打很多行 → 卡片跟著長高、右邊沒捲軸
+- 抓卡片下緣/四角把手往上拉 → 卡變扁、卡內可捲動看完整內容
+- 在上/下把手上雙擊 → 卡片長回貼合內容
 
-要跑桌面 e2e:`npm run test:e2e:desktop`(需 Rust toolchain,會啟 tauri:dev 帶 remote-debugging)。
+## 沒有進行中的半成品(我這邊)
 
-## 下一步候選(PROGRESS「下一步」段)
-
-編輯器/卡片:卡片摺疊只顯示標題、Mindmap 樹狀排版。這些都還沒開工,沒有半成品掛著。
-
-## 沒有進行中的半成品
-
-工作區乾淨,沒有 stash,沒有開一半的分支。下個會話可以直接接新任務。
+我的工作區乾淨,沒有 stash、沒開分支。但**另一個 session 可能還有未提交/staged 的東西**,接手前先 `git status` 看清楚是誰的。
