@@ -240,6 +240,10 @@ export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): 
     // Ctrl+點(toggle)、框選 — Delete 刪卡路徑因此不受影響。
     if (wasClick) {
       if (drag.fromToolbar || collapsed) {
+        // 點卡頂工具列 = 切成「純選取」,即使原本在編輯中也退出編輯。
+        // 這樣接著按 Delete 就能刪掉整張卡 —— useCanvasKeyboard 在 editingCardId
+        // 非 null 時會把 Delete 放行給 Slate 刪字,所以刪卡前必須先把 editing 收掉。
+        useEditingStore.getState().setEditing(null)
         useSelectionStore.getState().set([cardId])
       } else {
         useSelectionStore.getState().clear()
