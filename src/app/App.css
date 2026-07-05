@@ -1434,13 +1434,13 @@ body.cardbox-dragging * {
   left: -24px;
   top: 0;
   width: 24px;
-  height: 1.7em;
+  /* 高度對齊段落第一行(16px × 1.75 ≈ 28px),SVG 在框內垂直置中 → 對齊文字中央 */
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: flex-start;
   padding-left: 2px;
   box-sizing: border-box;
-  font-size: 13px;
   color: var(--hb-text-muted);
   cursor: grab;
   opacity: 0;
@@ -1480,6 +1480,61 @@ body.cardbox-dragging * {
 /* 雙 class 提高 specificity,蓋掉 .cardbox-card-body 的大 padding */
 .cardbox-drag-ghost.cardbox-card-body {
   padding: 4px 12px;
+}
+
+/* 點 block 把手叫出的小選單(刪除 / Turn into) */
+.cardbox-block-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 180px;
+  background: #ffffff;
+  border: 1px solid #e8e8ed;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 15, 30, 0.16);
+  padding: 4px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+.cardbox-block-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  color: #1f1f2a;
+  text-align: left;
+}
+.cardbox-block-menu-item:hover {
+  background: var(--cb-accent-bg);
+}
+.cardbox-block-menu-item.danger {
+  color: #d9534f;
+}
+.cardbox-block-menu-item.danger:hover {
+  background: rgba(217, 83, 79, 0.1);
+}
+.cardbox-block-menu-item .ic {
+  width: 18px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 12px;
+  color: #6a6a75;
+}
+.cardbox-block-menu-divider {
+  height: 1px;
+  background: #eee;
+  margin: 4px 2px;
+}
+.cardbox-block-menu-label {
+  font-size: 11px;
+  color: #9b9bab;
+  padding: 4px 8px 2px;
 }
 
 .cardbox-block-wrap.is-dragging > .cardbox-block-handle {

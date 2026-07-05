@@ -19,6 +19,7 @@ import { computeRefFilter, computeSlashFilter } from './menuFilter'
 import { writeAndSyncWikilinks } from './wikilinkSync'
 import { BubbleMenu } from './BubbleMenu'
 import { DragGhostPortal } from './DragGhostPortal'
+import { BlockActionMenu } from './BlockActionMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
 import { useEditorAutoFit, useEditorAutoFocus } from './useEditorAutoFit'
 import { useEditorFind } from './useEditorFind'
@@ -354,6 +355,7 @@ export function CardEditor({ card }: { card: Card }) {
         <BubbleMenu />
       </Slate>
       <DragGhostPortal />
+      <BlockActionMenu editor={editor} />
       {find.open && (
         <EditorFindBar
           query={find.query}

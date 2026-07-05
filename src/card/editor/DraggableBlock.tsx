@@ -9,6 +9,8 @@ import {
   isImeComposing,
   useBlockDnd,
 } from './blockDnd'
+import { useBlockMenu } from './blockMenuStore'
+import { IconGrip } from '../icons'
 
 // 拖曳 wrapper:hover 浮出左側 ⠿ 把手,只有把手能啟動拖曳。
 // 為什麼包在 DOM 外層而不直接 hook 進 ElementRenderer 的 attributes?
@@ -110,7 +112,14 @@ export function DraggableBlock({
     if (!drag || drag.pointerId !== e.pointerId) return
     const wasDragging = drag.captured
     dragRef.current = null
-    if (!wasDragging) return
+    if (!wasDragging) {
+      // 純點擊把手(沒拖過 threshold)→ 叫出區塊選單(刪除 / Turn into)
+      if (path) {
+        const rect = e.currentTarget.getBoundingClientRect()
+        useBlockMenu.getState().open(path, rect.right + 4, rect.top)
+      }
+      return
+    }
     try {
       e.currentTarget.releasePointerCapture(e.pointerId)
     } catch {
@@ -160,13 +169,13 @@ export function DraggableBlock({
       <span
         contentEditable={false}
         className="cardbox-block-handle"
-        title="拖曳調整順序"
+        title="拖曳排序 · 點擊選單(刪除 / 轉換)"
         onPointerDown={onHandlePointerDown}
         onPointerMove={onHandlePointerMove}
         onPointerUp={onHandlePointerUp}
         onPointerCancel={onHandlePointerCancel}
       >
-        ⠿
+        <IconGrip />
       </span>
       {children}
     </div>

@@ -77,6 +77,21 @@ export function IconAi(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// ⠿ 拖曳把手 — 6 點抓握(2×3)。用 SVG 而非 unicode ⠿:
+// 點字元在字型裡垂直位置偏上、跨字型不一致,SVG 的 viewBox 能精準置中對齊文字。
+export function IconGrip(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width={14} height={14} fill="currentColor" {...props}>
+      <circle cx="9" cy="6" r="1.6" />
+      <circle cx="15" cy="6" r="1.6" />
+      <circle cx="9" cy="12" r="1.6" />
+      <circle cx="15" cy="12" r="1.6" />
+      <circle cx="9" cy="18" r="1.6" />
+      <circle cx="15" cy="18" r="1.6" />
+    </svg>
+  )
+}
+
 // ⚙ 設定齒輪
 export function IconGear(props: SVGProps<SVGSVGElement>) {
   return (
