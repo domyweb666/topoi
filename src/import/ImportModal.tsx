@@ -6,8 +6,9 @@ import {
   parseFolder,
   parseHeptabaseOrObsidian,
   parsePastedMarkdown,
-  type ParsedCard,
+  type ParseOutput,
 } from './parsers'
+import { finalizeImport, type FinalizedImport } from './dedupeAndReport'
 
 // 匯入卡片 modal — 4 種來源,匯入後只進卡片庫不放白板
 //
@@ -31,7 +32,7 @@ function ImportModalInner() {
   const [tab, setTab] = useState<Tab>('paste')
   const [pasted, setPasted] = useState('')
   const [pathAsTag, setPathAsTag] = useState(true)
-  const [preview, setPreview] = useState<ParsedCard[] | null>(null)
+  const [preview, setPreview] = useState<FinalizedImport | null>(null)
   const [busy, setBusy] = useState(false)
   const filesInputRef = useRef<HTMLInputElement>(null)
   const folderInputRef = useRef<HTMLInputElement>(null)
@@ -51,28 +52,30 @@ function ImportModalInner() {
   const doPreview = async () => {
     setBusy(true)
     try {
-      let cards: ParsedCard[] = []
+      let out: ParseOutput = { cards: [], warnings: [] }
       if (tab === 'paste') {
-        cards = parsePastedMarkdown(pasted)
+        out = parsePastedMarkdown(pasted)
       } else if (tab === 'files') {
         const fs = filesInputRef.current?.files
-        if (fs) cards = await parseFiles(Array.from(fs))
+        if (fs) out = await parseFiles(Array.from(fs))
       } else if (tab === 'folder') {
         const fs = folderInputRef.current?.files
-        if (fs) cards = await parseFolder(fs, { pathAsTag })
+        if (fs) out = await parseFolder(fs, { pathAsTag })
       } else if (tab === 'vault') {
         const fs = vaultInputRef.current?.files
-        if (fs) cards = await parseHeptabaseOrObsidian(fs, { pathAsTag })
+        if (fs) out = await parseHeptabaseOrObsidian(fs, { pathAsTag })
       }
-      setPreview(cards)
+      // 去重(跟現有卡 + 同批)+ 過濾空白,產出報告
+      const existing = useCardStore.getState().cards.values()
+      setPreview(finalizeImport(out.cards, out.warnings, existing))
     } finally {
       setBusy(false)
     }
   }
 
   const doImport = () => {
-    if (!preview || preview.length === 0) return
-    useCardStore.getState().addManyCards(preview)
+    if (!preview || preview.cards.length === 0) return
+    useCardStore.getState().addManyCards(preview.cards)
     setOpen(false)
     // 匯完直接打開卡片庫,讓使用者立刻看見成果並能拖到白板
     setLeftPanelTab('library')
@@ -189,11 +192,34 @@ function ImportModalInner() {
 
           {preview && (
             <div className="cardbox-import-preview">
-              <h4>預覽:會匯入 {preview.length} 張卡</h4>
-              {preview.length > 0 && (
+              <h4>會匯入 {preview.report.toImport} 張卡</h4>
+              <div className="cardbox-import-report">
+                {preview.report.duplicates > 0 && (
+                  <span className="cardbox-import-chip">重複略過 {preview.report.duplicates}</span>
+                )}
+                {preview.report.empties > 0 && (
+                  <span className="cardbox-import-chip">空白略過 {preview.report.empties}</span>
+                )}
+                {preview.report.warnings > 0 && (
+                  <span className="cardbox-import-chip warn">編碼警告 {preview.report.warnings}</span>
+                )}
+              </div>
+              {preview.report.records.length > 0 && (
+                <details className="cardbox-import-report-details">
+                  <summary>看略過 / 警告明細({preview.report.records.length})</summary>
+                  <ul>
+                    {preview.report.records.map((r, i) => (
+                      <li key={i}>
+                        <b>{r.name}</b> — {r.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {preview.cards.length > 0 && (
                 <div className="cardbox-import-preview-card">
                   <div className="cardbox-import-preview-label">第一張預覽:</div>
-                  <pre>{preview[0]?.md.slice(0, 400)}</pre>
+                  <pre>{preview.cards[0]?.md.slice(0, 400)}</pre>
                 </div>
               )}
             </div>
@@ -210,7 +236,7 @@ function ImportModalInner() {
           <button
             type="button"
             className="is-primary"
-            disabled={!preview || preview.length === 0}
+            disabled={!preview || preview.cards.length === 0}
             onClick={doImport}
           >
             匯入到卡片庫

@@ -11,9 +11,10 @@ import { useEditingStore } from '../../store/editingStore'
 // — 同時是 ReactEditor 與 HistoryEditor。Transforms / Editor 需要完整交集型別才不報錯。
 type FullEditor = BaseEditor & ReactEditor & HistoryEditor
 
-// 自動貼合高度的上下限。超過上限就讓編輯器內部捲動,不再無限長高。
+// 自動貼合高度的上下限。編輯器不再內部捲動(overflow:hidden),所以上限拉高,
+// 讓卡片跟著內容一路長高(Heptabase 模式);上限只是防呆,避免異常內容撐出天文數字。
 const AUTOFIT_MIN_H = 80
-const AUTOFIT_MAX_H = 1200
+const AUTOFIT_MAX_H = 20000
 // .cardbox-card-editor 的上下 padding(20 + 24),量內容高時要加回去
 const EDITOR_PAD_V = 44
 

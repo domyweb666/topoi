@@ -172,12 +172,14 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
             ? 1000
             : touchOrder,
         cursor: isEditing ? 'text' : isDragging ? 'grabbing' : undefined,
+        // 編輯中 = 實線(游標在裡面,打字會生效);已選取 = 虛線(可直接 Delete 刪卡)。
+        // 兩者用「線型」區分,不用不同顏色,才不會跟 importance 邊框/品牌綠打架。
         outline: isLinkDropTarget
           ? '3px solid #1f8a5b'
           : isEditing
             ? '2px solid #1f8a5b'
             : isSelected
-              ? '2px solid #1f8a5b'
+              ? '2px dashed #1f8a5b'
               : 'none',
         outlineOffset: isLinkDropTarget
           ? '3px'

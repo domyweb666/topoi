@@ -1107,40 +1107,16 @@ body.cardbox-dragging * {
   box-sizing: border-box;
 }
 
-/* 編輯模式:CardEditor 才允許捲動,並用淡灰色客製捲軸 */
+/* 編輯模式:高度貼合內容、不捲動(Heptabase 模式) */
 .cardbox-card-editor {
   /* 對齊 Heptabase 寫作舒適度:左右留白 20→32,讓文字不貼邊 */
   padding: 20px 32px 24px;
   /* 品牌色細游標,打字更有「在場感」(預覽卡片無 caret,不受影響) */
   caret-color: var(--cb-accent);
   box-sizing: border-box;
-  overflow: auto;
-  /* gutter 改 auto:auto-fit 高度後平常不捲軸 → 跟預覽同寬,WYSIWYG。
-     只有內容破 1200px 上限真的要捲時才出現 8px gutter(罕見,可接受的小位移) */
-  scrollbar-gutter: auto;
-  /* Firefox */
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.18) transparent;
-}
-
-/* Chromium / WebKit:極細淡灰色,僅 hover 滑塊時稍微加深 */
-.cardbox-card-editor::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-.cardbox-card-editor::-webkit-scrollbar-track {
-  background: transparent;
-}
-.cardbox-card-editor::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.14);
-  border-radius: 4px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-.cardbox-card-editor::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.26);
-  background-clip: padding-box;
-  border: 2px solid transparent;
+  /* 不捲動:高度由 useEditorAutoFit 貼合內容,卡片跟著內容長高(Heptabase 模式),
+     不像圖1 那樣冒出右側捲軸。內容破上限(罕見)才 clip,看全文請進全螢幕。 */
+  overflow: hidden;
 }
 
 /* 強制 Slate contenteditable 內的所有元素套相同換行規則,
@@ -1535,6 +1511,44 @@ body.cardbox-dragging * {
   font-size: 11px;
   color: #9b9bab;
   padding: 4px 8px 2px;
+}
+
+/* 匯入結果報告:略過 / 警告計數 chip + 可展開明細 */
+.cardbox-import-report {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.cardbox-import-chip {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #f0f0f3;
+  color: #5b5b6b;
+}
+.cardbox-import-chip.warn {
+  background: #fff3cd;
+  color: #886200;
+}
+.cardbox-import-report-details {
+  margin: 4px 0 8px;
+  font-size: 12px;
+}
+.cardbox-import-report-details summary {
+  cursor: pointer;
+  color: var(--cb-accent);
+  user-select: none;
+}
+.cardbox-import-report-details ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  max-height: 160px;
+  overflow-y: auto;
+  color: #5b5b6b;
+}
+.cardbox-import-report-details li {
+  margin: 2px 0;
 }
 
 .cardbox-block-wrap.is-dragging > .cardbox-block-handle {

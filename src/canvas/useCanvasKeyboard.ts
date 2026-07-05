@@ -9,7 +9,8 @@ import { useLinkSelection } from '../link/linkSelection'
 import { pushHistory } from '../history/historyStore'
 import { createSectionFromSelectionOrCenter } from '../section/createSection'
 
-// Esc:退出編輯 / 取消拖線 / 取消 link 選中 / 取消多選
+// Esc:退出編輯時「保留該卡為選取」(Heptabase/Figma 流程,讓後續 Delete 能直接刪)
+//      非編輯狀態的 Esc 才真的取消選取 / 拖線 / link 選中(等於第二次 Esc 收乾淨)
 // Del/Backspace:多選優先刪卡(批次 confirm),否則刪 link
 // Ctrl+G:建 Section(2026-07-02 從沒掛載的 Toolbar.tsx 搬來,原 handler 是死碼)
 // 編輯中不接管,讓 Slate 自己處理刪字
@@ -25,10 +26,18 @@ export function useCanvasKeyboard() {
         return
       }
       if (e.key === 'Escape') {
+        const wasEditing = useEditingStore.getState().editingCardId
         useEditingStore.getState().setEditing(null)
         useLinkDraft.getState().end()
         useLinkSelection.getState().select(null)
-        useSelectionStore.getState().clear()
+        if (wasEditing !== null) {
+          // 退出編輯後把該卡留成「選取」,使用者接著按 Delete 就能刪掉這張卡。
+          // 不是清空,否則卡片變成「沒編輯也沒選取」,Delete 無從下手(就是原本的困惑點)。
+          useSelectionStore.getState().set([wasEditing])
+        } else {
+          // 已經不在編輯:這次 Esc 才真的把選取收乾淨。
+          useSelectionStore.getState().clear()
+        }
         return
       }
       if (e.key === 'Delete' || e.key === 'Backspace') {

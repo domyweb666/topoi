@@ -330,7 +330,9 @@ export function CardEditor({ card }: { card: Card }) {
       style={{
         width: '100%',
         height: '100%',
-        overflow: 'auto',
+        // 不捲動 — 高度由 useEditorAutoFit 量內容即時長高(Heptabase 模式)。
+        // 內容超出時交給卡片自己長高,而不是冒出右側捲軸;真的破上限才 clip。
+        overflow: 'hidden',
         position: 'relative',
       }}
       onPointerDown={onWrapperPointerDown}
