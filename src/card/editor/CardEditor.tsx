@@ -18,6 +18,7 @@ import { applyCardRefHit as doApplyCardRefHit, applySlashItem as doApplySlashIte
 import { computeRefFilter, computeSlashFilter } from './menuFilter'
 import { writeAndSyncWikilinks } from './wikilinkSync'
 import { BubbleMenu } from './BubbleMenu'
+import { DragGhostPortal } from './DragGhostPortal'
 import { useCardScrollMemory } from './useCardScrollMemory'
 import { useEditorAutoFit, useEditorAutoFocus } from './useEditorAutoFit'
 import { useEditorFind } from './useEditorFind'
@@ -352,6 +353,7 @@ export function CardEditor({ card }: { card: Card }) {
         />
         <BubbleMenu />
       </Slate>
+      <DragGhostPortal />
       {find.open && (
         <EditorFindBar
           query={find.query}

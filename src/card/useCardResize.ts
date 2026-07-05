@@ -6,6 +6,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { useCardZOrderStore } from '../store/cardZOrderStore'
 import { applyResize, type ResizeDir } from './resizeHandles'
 import { pushHistory } from '../history/historyStore'
+import { setSnapDragBusy } from '../canvas/snapshotScheduler'
 
 // 從 CardView 抽出 — 遷就 CLAUDE.md 400 行上限。邏輯一字未改。
 
@@ -54,6 +55,10 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
         startH: placement.height,
       }
       setIsResizing(true)
+      // resize 每幀改 width/height 會讓 useCardSnapshot 重排、狂拍新快照
+      // (DOM→canvas 每張 100~700ms),跟 resize 自己的 reflow 搶主執行緒 → 卡頓。
+      // 沿用拖曳同一支背景快照閘門:resize 期間暫停佇列,放開再續拍最終尺寸一次。
+      setSnapDragBusy(true)
     }
 
   const onResizeMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -78,6 +83,8 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
     e.currentTarget.releasePointerCapture(e.pointerId)
     resizeRef.current = null
     setIsResizing(false)
+    // 放開:恢復背景快照佇列(閘門 false 會立刻 pump,補拍最終尺寸)
+    setSnapDragBusy(false)
     const after = useCardStore.getState().placements.get(cardId)
     if (
       after &&

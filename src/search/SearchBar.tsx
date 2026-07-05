@@ -3,6 +3,8 @@ import type { ChangeEvent, KeyboardEvent } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
+import { useUiStore } from '../store/uiStore'
+import { IconGear } from '../card/icons'
 import { searchFulltext } from './fulltext'
 import { searchSemantic, startBackgroundEmbedding, useSemanticStatus } from './semantic'
 
@@ -164,16 +166,28 @@ export function SearchBar() {
         </button>
         {semanticBadge}
       </div>
-      <input
-        ref={inputRef}
-        type="text"
-        placeholder={mode === 'fulltext' ? '搜尋卡片(Ctrl/Cmd+K)' : '輸入概念(語意搜尋)'}
-        value={query}
-        onChange={onChange}
-        onKeyDown={onKeyDown}
-        spellCheck={false}
-        autoComplete="off"
-      />
+      <div className="cardbox-search-inputrow">
+        <input
+          ref={inputRef}
+          type="text"
+          placeholder={mode === 'fulltext' ? '搜尋卡片(Ctrl/Cmd+K)' : '輸入概念(語意搜尋)'}
+          value={query}
+          onChange={onChange}
+          onKeyDown={onKeyDown}
+          spellCheck={false}
+          autoComplete="off"
+        />
+        {/* 設定入口:放搜尋框右側,跟著置中的搜尋框走,不會被右側 AI 面板蓋到 */}
+        <button
+          type="button"
+          className="cardbox-search-settings"
+          title="設定"
+          aria-label="設定"
+          onClick={() => useUiStore.getState().setSettingsTab('ai')}
+        >
+          <IconGear width={18} height={18} />
+        </button>
+      </div>
       {query && (
         <div className="cardbox-search-results">
           {mode === 'semantic' && semaStatus.modelLoading && hits.length === 0 ? (

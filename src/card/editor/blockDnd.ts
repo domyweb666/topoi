@@ -19,18 +19,31 @@ type DndState = {
   // 滑鼠下方目前指到的 block 路徑(畫 drop indicator 用)
   // before: 插在該 block 之前 / after: 插在之後
   dropTarget: { path: Path; position: 'before' | 'after' } | null
+  // 跟著游標的浮動預覽:被拖 block 的 HTML 快照 + 原寬度 + 當前游標座標
+  // (DragGhostPortal 訂閱這幾個;cursorX/Y 每次 pointermove 都更新)
+  ghostHtml: string | null
+  ghostWidth: number
+  cursorX: number
+  cursorY: number
 
-  start: (path: Path) => void
+  start: (path: Path, ghostHtml: string, ghostWidth: number) => void
   setDropTarget: (t: { path: Path; position: 'before' | 'after' } | null) => void
+  setCursor: (x: number, y: number) => void
   end: () => void
 }
 
 export const useBlockDnd = create<DndState>((set) => ({
   draggingPath: null,
   dropTarget: null,
-  start: (path) => set({ draggingPath: path, dropTarget: null }),
+  ghostHtml: null,
+  ghostWidth: 0,
+  cursorX: 0,
+  cursorY: 0,
+  start: (path, ghostHtml, ghostWidth) =>
+    set({ draggingPath: path, dropTarget: null, ghostHtml, ghostWidth }),
   setDropTarget: (t) => set({ dropTarget: t }),
-  end: () => set({ draggingPath: null, dropTarget: null }),
+  setCursor: (x, y) => set({ cursorX: x, cursorY: y }),
+  end: () => set({ draggingPath: null, dropTarget: null, ghostHtml: null }),
 }))
 
 // document 級的 IME 監聽(避免去動 ime.ts 內部 ref)

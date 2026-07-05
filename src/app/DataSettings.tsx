@@ -6,13 +6,6 @@ import {
   resetDataFolder,
 } from '../persistence/dataLocation'
 import { exportBackup, importBackup } from '../persistence/backup'
-import {
-  isGitSyncEnabled,
-  setGitSyncEnabled,
-  gitRepoState,
-  commitAndPush,
-  type RepoState,
-} from '../persistence/gitSync'
 import { isTauri } from '../persistence/tauriEnv'
 import { appConfirm } from './dialogStore'
 
@@ -26,8 +19,6 @@ export function DataBackupSettings() {
   const [custom, setCustom] = useState(false)
   const [busy, setBusy] = useState<null | string>(null)
   const [msg, setMsg] = useState<string | null>(null)
-  const [gitOn, setGitOn] = useState(isGitSyncEnabled())
-  const [repoState, setRepoState] = useState<RepoState | null>(null)
 
   useEffect(() => {
     if (!desktop) return
@@ -105,40 +96,6 @@ export function DataBackupSettings() {
     }
   }
 
-  // 開了 Git 同步才去查 repo 狀態(沒裝 git / 不是 repo / 沒 remote / ready),
-  // 用來決定下面顯示什麼提示。切到桌面版 + gitOn 才查。
-  useEffect(() => {
-    if (!desktop || !gitOn) return
-    let alive = true
-    gitRepoState()
-      .then((s) => alive && setRepoState(s))
-      .catch(() => alive && setRepoState('no-git'))
-    return () => {
-      alive = false
-    }
-  }, [desktop, gitOn])
-
-  const onToggleGit = (on: boolean) => {
-    setGitSyncEnabled(on)
-    setGitOn(on)
-    if (!on) setRepoState(null)
-    setMsg(null)
-  }
-
-  const onPush = async () => {
-    setBusy('push')
-    setMsg(null)
-    try {
-      const r = await commitAndPush()
-      if (r.ok) setMsg(r.noChange ? '✅ 沒有新變更,已確認推送' : '✅ 已提交並推送到 GitHub')
-      else if (r.reason) setMsg(`失敗:${r.reason}`)
-      // 推送後重查狀態(例如剛設好 remote)
-      gitRepoState().then(setRepoState).catch(() => setRepoState('no-git'))
-    } finally {
-      setBusy(null)
-    }
-  }
-
   return (
     <>
       {!desktop && (
@@ -185,48 +142,6 @@ export function DataBackupSettings() {
           {busy === 'import' ? '還原中…' : '匯入備份…'}
         </button>
       </div>
-
-      <div className="cardbox-mst-divider" style={{ margin: '16px 0' }} />
-
-      <h4 style={{ margin: '4px 0 8px' }}>Git / GitHub 同步</h4>
-      <label
-        className="cardbox-import-hint"
-        style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: desktop ? 'pointer' : 'default' }}
-      >
-        <input
-          type="checkbox"
-          checked={gitOn}
-          disabled={!desktop}
-          onChange={(e) => onToggleGit(e.target.checked)}
-        />
-        啟用 Git 同步(把資料夾當 git repo,一鍵推送到 GitHub)
-      </label>
-
-      {gitOn && (
-        <>
-          <p className="cardbox-import-hint" style={{ marginTop: 8 }}>
-            資料夾本身就是純 .md + index.json,可直接版本控管。第一次要先在資料夾裡
-            <code> git init</code>、設好 GitHub 遠端與認證(跟平常用 git 一樣);之後按下面的鈕就會
-            <code> add → commit → push</code>。
-          </p>
-          {repoState && repoState !== 'ready' && (
-            <p className="cardbox-import-hint" style={{ color: '#d9534f' }}>
-              {repoState === 'no-git' && '⚠ 找不到 git,請先安裝 git 並確認在系統 PATH 裡。'}
-              {repoState === 'not-repo' && '⚠ 資料夾還不是 git repo,請先在資料夾裡執行 git init 並設好 GitHub 遠端。'}
-              {repoState === 'no-remote' && '⚠ 還沒設定遠端(origin),請先 git remote add origin <你的 GitHub repo>。'}
-            </p>
-          )}
-          <div className="cardbox-import-pick" style={{ flexDirection: 'row', gap: 8 }}>
-            <button
-              type="button"
-              disabled={!desktop || busy !== null || repoState !== 'ready'}
-              onClick={onPush}
-            >
-              {busy === 'push' ? '推送中…' : '提交並推送到 GitHub'}
-            </button>
-          </div>
-        </>
-      )}
 
       {msg && (
         <p className="cardbox-import-hint" style={{ marginTop: 12, color: '#7c5cff' }}>

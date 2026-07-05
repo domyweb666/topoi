@@ -15,7 +15,6 @@ import { MultiSelectToolbar } from './MultiSelectToolbar'
 import { RightSidebar } from './RightSidebar'
 import { ImportModal } from '../import/ImportModal'
 import { SettingsModal } from './SettingsModal'
-import { ShortcutsPanel } from './ShortcutsPanel'
 import { AppDialogs } from './AppDialogs'
 import { VersionBadge } from './VersionBadge'
 import { BrandLockup } from './BrandLogo'
@@ -247,7 +246,8 @@ export default function App() {
         }
         e.preventDefault()
         const ui = useUiStore.getState()
-        ui.setShortcutsOpen(!ui.shortcutsOpen)
+        // ? = 開/關設定的「快捷鍵」分頁(2026-07-05:快捷鍵表已收編進設定 modal)
+        ui.setSettingsTab(ui.settingsTab === 'shortcuts' ? null : 'shortcuts')
         return
       }
       // Ctrl+Enter:全螢幕 / 退出全螢幕(對齊 Heptabase「Open in new tab」)
@@ -347,7 +347,6 @@ export default function App() {
       <LeftSidebar />
       <ImportModal />
       <SettingsModal />
-      <ShortcutsPanel />
       <MultiSelectToolbar />
       <CardContextMenu />
       <CardInfoPanel />

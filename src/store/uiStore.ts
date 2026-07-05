@@ -17,8 +17,9 @@ export type SidebarTab = 'backlinks' | 'outgoing' | 'tags'
 // 左側常駐抽屜的分頁(2026-05-10 新增)— 跟右側 sidebar 完全獨立
 export type LeftPanelTab = 'tags' | 'library'
 
-// 設定 modal 的分頁(2026-07-02:AI 供應商 + 收編原「資料/備份」)
-export type SettingsTab = 'ai' | 'data'
+// 設定 modal 的分頁(2026-07-02:AI 供應商 + 收編原「資料/備份」;
+// 2026-07-05:快捷鍵表也收編進設定)
+export type SettingsTab = 'ai' | 'data' | 'shortcuts'
 
 type UiState = {
   sidebarOpen: boolean
@@ -42,9 +43,7 @@ type UiState = {
   settingsTab: SettingsTab | null
   // 右側 AI 助理面板(常駐 docked panel,跟 askAiCardId modal 不同)
   aiPanelOpen: boolean
-  // 快捷鍵總表(? 或 LeftNav 開啟)
-  shortcutsOpen: boolean
-  // 兩側 panel 的寬度(可拖曳調整,LocalStorage 持久化)。給 InfiniteCanvas / LeftNav 跟著移
+  // 兩側 panel 的寬度(可拖曳調整,LocalStorage 持久化)。給 InfiniteCanvas 跟著移
   leftSidebarWidth: number
   aiPanelWidth: number
   toggleSidebar: () => void
@@ -61,7 +60,6 @@ type UiState = {
   setSettingsTab: (t: SettingsTab | null) => void
   setAiPanelOpen: (v: boolean) => void
   toggleAiPanel: () => void
-  setShortcutsOpen: (v: boolean) => void
   setLeftSidebarWidth: (n: number) => void
   setAiPanelWidth: (n: number) => void
 }
@@ -79,7 +77,6 @@ export const useUiStore = create<UiState>((set) => ({
   importOpen: false,
   settingsTab: null,
   aiPanelOpen: false,
-  shortcutsOpen: false,
   leftSidebarWidth: readNumLs('cardbox.leftSidebar.width', 360),
   aiPanelWidth: readNumLs('cardbox.aiPanel.width', 360),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
@@ -96,7 +93,6 @@ export const useUiStore = create<UiState>((set) => ({
   setSettingsTab: (t) => set({ settingsTab: t }),
   setAiPanelOpen: (v) => set({ aiPanelOpen: v }),
   toggleAiPanel: () => set((s) => ({ aiPanelOpen: !s.aiPanelOpen })),
-  setShortcutsOpen: (v) => set({ shortcutsOpen: v }),
   setLeftSidebarWidth: (n) => {
     if (typeof window !== 'undefined') window.localStorage.setItem('cardbox.leftSidebar.width', String(n))
     set({ leftSidebarWidth: n })

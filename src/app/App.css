@@ -1426,32 +1426,60 @@ body.cardbox-dragging * {
   bottom: -1px;
 }
 
-/* ⠿ 把手:貼齊 wrapper 左緣往外延伸(left+width 剛好補滿到 wrapper 邊),
-   從文字滑向把手不會經過 hover 死區 */
+/* ⠿ 把手:命中區(24px 寬)右緣仍貼齊 wrapper 左緣(從文字滑過去沒有 hover 死區),
+   但 ⠿ 圖示靠命中區「左端」對齊,跟文字之間留一段留白 →
+   把手浮出時不貼著標題,不會讓人以為標題被往右頂(這是「按 Enter 標題位移」的錯覺根源)。*/
 .cardbox-block-handle {
   position: absolute;
-  left: -22px;
+  left: -24px;
   top: 0;
-  width: 22px;
+  width: 24px;
   height: 1.7em;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  padding-left: 2px;
+  box-sizing: border-box;
   font-size: 13px;
   color: var(--hb-text-muted);
   cursor: grab;
   opacity: 0;
-  transition: opacity 120ms;
+  border-radius: 5px;
+  transition: opacity 120ms ease, background 120ms ease;
   user-select: none;
   touch-action: none;
 }
 
+/* hover 到 block:把手清楚浮出(0.9,不再是若隱若現的 0.55) */
 .cardbox-block-wrap:hover > .cardbox-block-handle {
-  opacity: 0.55;
+  opacity: 0.9;
 }
 
+/* hover 到把手本身:滿版不透明 + 中性灰底 + 抓取游標,一看就知道能抓來拖 */
 .cardbox-block-wrap > .cardbox-block-handle:hover {
   opacity: 1;
+  background: var(--hb-bg-hover, rgba(0, 0, 0, 0.06));
+  cursor: grab;
+}
+
+/* 拖曳 block 時跟著游標的浮動預覽(Heptabase 風)。
+   portal 到 body,所以同時掛 .cardbox-card-body,讓內部 h1 / li 等排版樣式生效。 */
+.cardbox-drag-ghost {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.9;
+  background: #ffffff;
+  border: 1px solid var(--cb-accent, #7c5cff);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 15, 30, 0.18);
+  max-width: 380px;
+  max-height: 160px;
+  overflow: hidden;
+}
+/* 雙 class 提高 specificity,蓋掉 .cardbox-card-body 的大 padding */
+.cardbox-drag-ghost.cardbox-card-body {
+  padding: 4px 12px;
 }
 
 .cardbox-block-wrap.is-dragging > .cardbox-block-handle {
@@ -2076,8 +2104,15 @@ body.cardbox-dragging * {
   margin-left: 6px;
 }
 
-.cardbox-searchbar > input {
-  width: 100%;
+.cardbox-search-inputrow {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.cardbox-search-inputrow > input {
+  flex: 1;
+  min-width: 0;
   padding: 8px 10px;
   border: 1px solid #e8e8ed;
   border-radius: 6px;
@@ -2088,9 +2123,30 @@ body.cardbox-dragging * {
   color: #0f0f17;
 }
 
-.cardbox-searchbar > input:focus {
+.cardbox-search-inputrow > input:focus {
   border-color: var(--cb-accent);
   box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.18);
+}
+
+/* 搜尋框右側的設定齒輪(取代原右上角 fab,跟著置中搜尋框走,不被右側 AI 面板蓋到) */
+.cardbox-search-settings {
+  flex-shrink: 0;
+  width: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e8e8ed;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  color: #6a6a75;
+  cursor: pointer;
+  transition: background 120ms, color 120ms, border-color 120ms;
+}
+.cardbox-search-settings:hover {
+  background: var(--cb-accent-bg-hover);
+  color: var(--cb-accent);
+  border-color: var(--cb-accent);
 }
 
 .cardbox-search-results {
@@ -3151,26 +3207,25 @@ body.cardbox-dragging * {
   position: fixed;
   top: 50%;
   transform: translateY(-50%);
-  width: 16px;
+  width: 18px;
   height: 64px;
-  border: 1px solid rgba(15, 15, 30, 0.06);
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid var(--cb-accent-deep);
+  background: var(--cb-accent);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #9b9bab;
+  color: #ffffff;
   font-size: 14px;
   padding: 0;
   z-index: 90;
+  box-shadow: 0 2px 8px rgba(31, 138, 91, 0.28);
   transition: background 0.12s ease, color 0.12s ease, width 0.12s ease;
 }
 .cardbox-edge-tab:hover {
-  background: rgba(255, 255, 255, 0.95);
-  color: #1f1f2a;
-  width: 22px;
+  background: var(--cb-accent-deep);
+  color: #ffffff;
+  width: 24px;
 }
 .cardbox-edge-tab-left {
   left: 0;

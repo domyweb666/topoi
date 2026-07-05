@@ -39,12 +39,15 @@ export function DraggableBlock({
   }
   const draggable = path !== null && path.length === 1 && !editor.isInline(element)
 
-  const dndState = useBlockDnd()
+  // 只訂閱 draggingPath / dropTarget — 不訂閱 cursorX/Y(那個每次 pointermove 都變,
+  // 若整包訂閱會害卡內每個 block 每幀重繪)。ghost 位置由 DragGhostPortal 獨立訂閱。
+  const draggingPath = useBlockDnd((s) => s.draggingPath)
+  const dropTarget = useBlockDnd((s) => s.dropTarget)
   const isDragging =
-    dndState.draggingPath !== null && path !== null && Path.equals(dndState.draggingPath, path)
+    draggingPath !== null && path !== null && Path.equals(draggingPath, path)
   const dropHere =
-    dndState.dropTarget !== null && path !== null && Path.equals(dndState.dropTarget.path, path)
-      ? dndState.dropTarget.position
+    dropTarget !== null && path !== null && Path.equals(dropTarget.path, path)
+      ? dropTarget.position
       : null
 
   const onHandlePointerDown = (e: ReactPointerEvent<HTMLSpanElement>) => {
@@ -77,8 +80,22 @@ export function DraggableBlock({
       const sel = window.getSelection()
       if (sel) sel.removeAllRanges()
       drag.captured = true
-      if (path) useBlockDnd.getState().start(path)
+      if (path) {
+        // 擷取被拖 block 的 HTML 當浮動預覽(排除把手自己),連同原寬度
+        const wrap = e.currentTarget.closest<HTMLElement>('.cardbox-block-wrap')
+        let html = ''
+        let width = 320
+        if (wrap) {
+          width = Math.round(wrap.getBoundingClientRect().width)
+          const clone = wrap.cloneNode(true) as HTMLElement
+          clone.querySelector('.cardbox-block-handle')?.remove()
+          html = clone.innerHTML
+        }
+        useBlockDnd.getState().start(path, html, width)
+      }
     }
+    // 游標位置 → 浮動預覽跟隨
+    useBlockDnd.getState().setCursor(e.clientX, e.clientY)
     // 更新 drop target(指到自己時不畫 indicator,視覺乾淨)
     const t = dropTargetAtPoint(e.clientX, e.clientY)
     if (t && path && Path.equals(t.path, path)) {

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useUiStore, type SettingsTab } from '../store/uiStore'
 import { AiProviderSettings } from './AiProviderSettings'
 import { DataBackupSettings } from './DataSettings'
+import { ShortcutsSettings } from './ShortcutsSettings'
 
 // 統一設定 modal(2026-07-02)。分頁:
 //   ai   — AI 供應商(claude CLI / OpenAI 相容 API)
@@ -11,6 +12,7 @@ import { DataBackupSettings } from './DataSettings'
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'ai', label: 'AI 供應商' },
   { id: 'data', label: '資料與備份' },
+  { id: 'shortcuts', label: '快捷鍵' },
 ]
 
 export function SettingsModal() {
@@ -62,7 +64,13 @@ function SettingsModalInner({ tab }: { tab: SettingsTab }) {
         </nav>
 
         <div className="cardbox-import-body">
-          {tab === 'ai' ? <AiProviderSettings /> : <DataBackupSettings />}
+          {tab === 'ai' ? (
+            <AiProviderSettings />
+          ) : tab === 'data' ? (
+            <DataBackupSettings />
+          ) : (
+            <ShortcutsSettings />
+          )}
         </div>
 
         <footer className="cardbox-import-footer">
