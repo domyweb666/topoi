@@ -44,6 +44,13 @@ export function CardInfoPanel() {
     return () => window.removeEventListener('keydown', onKey)
   }, [cardId, close])
 
+  // 開卡片資訊時退出編輯:否則底下還活著的 CardEditor 之後 flush(checkpoint / blur /
+  // 卸載)會用它的 Slate 值覆寫 store,把在這裡 / 標籤選單改的 tag 蓋掉
+  // (2026-07-06 多米回報:選了 tag 再開卡片資訊卻沒存到)。退出會先把當前內容 flush 存好。
+  useEffect(() => {
+    if (cardId) useEditingStore.getState().setEditing(null)
+  }, [cardId])
+
   const card = cardId ? cards.get(cardId) : null
 
   const backlinks = useMemo(() => {
