@@ -108,11 +108,20 @@ export function extractCardTags(card: { id: string; updatedAt: number; md: strin
   return result
 }
 
-// 抽取結果現在會受「註冊過的數字 tag」影響(見 parseTags),
-// 所以註冊 / 取消註冊 / 改名 tag 時要清快取,否則會拿到舊結果。
-// 這是單向依賴(tags → tagStore),不造成循環:tagStore 不 import 這裡。
+// 抽取結果只會受「註冊過的數字 tag」影響(見 parseTags):非數字 tag 不論有沒有
+// 註冊都照抓,所以註冊一般 tag 不必清快取。只有數字 tag 的註冊狀態變動才清,
+// 避免每次加 tag 都全清快取、害整批卡片重算(2026-07-06 多米回報加 tag lag)。
+// 單向依賴(tags → tagStore),不造成循環:tagStore 不 import 這裡。
 function clearTagCaches(): void {
   mdCache.clear()
   cardCache.clear()
 }
-useTagStore.subscribe(clearTagCaches)
+function numericRegistrationChanged(a: Set<string>, b: Set<string>): boolean {
+  const isNum = (t: string) => /^\d+$/.test(t)
+  for (const t of a) if (isNum(t) && !b.has(t)) return true
+  for (const t of b) if (isNum(t) && !a.has(t)) return true
+  return false
+}
+useTagStore.subscribe((state, prev) => {
+  if (numericRegistrationChanged(prev.registeredTags, state.registeredTags)) clearTagCaches()
+})

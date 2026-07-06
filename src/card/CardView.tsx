@@ -109,13 +109,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   // 這裡只訂閱自己的數值,其他卡互動時這個 selector 回傳值不變 → 不會觸發本卡 re-render。
   const touchOrder = useCardZOrderStore((s) => s.order.get(card.id) ?? 0)
 
-  // tag 篩選:不為 null 時,本卡若沒此 tag 就淡化
+  // tag 篩選:不為 null 時,本卡若沒此 tag 就淡化(tag 不再顯示在卡面上,
+  // 2026-07-06 多米要求 tag 只在卡片資訊看得到;但白板篩選仍需要知道本卡有哪些 tag)
   const tagFilter = useUiStore((s) => s.tagFilter)
   const tags = extractCardTags(card)
   const dimmed = tagFilter !== null && !tags.includes(tagFilter)
-  // 卡面 chip(A4):只顯示前 3 個,其餘收成 +N;編輯 / 收合時不佔空間
-  const visibleTags = tags.slice(0, 3)
-  const moreTags = tags.length - visibleTags.length
 
   // metadata.color → 整張卡背景色(對齊 Heptabase 視覺)
   const colorAccent = (card.metadata['color'] as string | undefined) ?? null
@@ -239,25 +237,6 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         >
           ↩ {backlinkCount}
         </span>
-      )}
-
-      {!isEditing && !collapsed && visibleTags.length > 0 && (
-        <div className="cardbox-card-tags">
-          {visibleTags.map((t) => (
-            <span
-              key={t}
-              className="cardbox-tag-chip"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation()
-                useUiStore.getState().setSelectedTag(t)
-              }}
-            >
-              #{t}
-            </span>
-          ))}
-          {moreTags > 0 && <span className="cardbox-tag-more">+{moreTags}</span>}
-        </div>
       )}
 
       {collapsed ? null : isEditing ? (
