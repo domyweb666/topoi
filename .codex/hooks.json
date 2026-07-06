@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'E:\\一體化卡片盒\\.codex\\hooks\\check-file-size.sh'"
+            "command": "'E:\\Topoi\\.codex\\hooks\\check-file-size.sh'"
           }
         ]
       }

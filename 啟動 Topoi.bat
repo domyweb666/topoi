@@ -1,13 +1,13 @@
-@echo off
+﻿@echo off
 chcp 65001 >nul
-title Cardbox 啟動器
+title Topoi 啟動器
 
 REM 切換到這個 bat 檔所在的資料夾(就是專案根目錄),
 REM 用 %~dp0 而不是寫死中文路徑,避開 cmd 讀中文路徑的編碼雷
 cd /d "%~dp0"
 
 echo ============================================================
-echo    Cardbox 啟動中...
+echo    Topoi 啟動中...
 echo.
 echo    - 前端 (Vite) + 後端 (Rust/Tauri) 會一起啟動
 echo    - 第一次啟動要編譯 Rust,約 30-60 秒,請耐心等
@@ -32,6 +32,6 @@ npm run tauri:dev
 
 echo.
 echo ------------------------------------------------------------
-echo    Cardbox 已關閉。按任意鍵結束視窗。
+echo    Topoi 已關閉。按任意鍵結束視窗。
 echo ------------------------------------------------------------
 pause >nul
