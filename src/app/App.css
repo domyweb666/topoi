@@ -921,70 +921,69 @@ body.cardbox-dragging * {
   border-color: var(--cb-accent);
 }
 
-/* 卡片標籤選單(Manage tags popover) */
+/* 卡片標籤選單(Manage tags,參考 Heptabase 的固定大版面) */
 .cardbox-tag-picker-backdrop {
   position: fixed;
   inset: 0;
   z-index: 6500;
-  background: rgba(15, 15, 30, 0.12);
+  background: rgba(15, 15, 30, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .cardbox-tag-picker {
-  width: 300px;
-  max-height: 60vh;
+  width: min(560px, 92vw);
+  max-height: 70vh;
   display: flex;
   flex-direction: column;
   background: #ffffff;
-  border: 0.5px solid #e8e8ed;
+  border: 0.5px solid #e2e2e8;
   border-radius: 12px;
-  box-shadow: 0 12px 48px rgba(15, 15, 30, 0.2);
+  box-shadow: 0 20px 60px rgba(15, 15, 30, 0.28);
   overflow: hidden;
 }
 .cardbox-tag-picker-input {
   border: none;
   border-bottom: 1px solid var(--hb-divider);
-  padding: 12px 14px;
-  font-size: 14px;
+  padding: 16px 18px;
+  font-size: 16px;
   outline: none;
   font-family: inherit;
+  color: #2a2a33;
+}
+.cardbox-tag-picker-input::placeholder {
+  color: #b6b6c0;
 }
 .cardbox-tag-picker-list {
   overflow-y: auto;
-  padding: 4px;
+  padding: 6px 6px;
+  min-height: 120px;
 }
 .cardbox-tag-picker-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: 100%;
   text-align: left;
   background: transparent;
   border: none;
-  border-radius: 6px;
-  padding: 7px 10px;
-  font-size: 13px;
-  color: #3a3a45;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #2a2a33;
   cursor: pointer;
   font-family: inherit;
 }
-.cardbox-tag-picker-item:hover {
-  background: #f4f4f7;
+/* 用 is-active(鍵盤 / hover 同步)做整列高亮,對齊 Heptabase */
+.cardbox-tag-picker-item.is-active {
+  background: #ececf0;
 }
-.cardbox-tag-picker-item.is-on .cardbox-tag-picker-name {
-  color: var(--cb-accent);
-  font-weight: 500;
-}
-.cardbox-tag-picker-item.is-create .cardbox-tag-picker-name {
-  color: var(--cb-accent);
-}
-.cardbox-tag-picker-check {
+.cardbox-tag-picker-hash {
   flex: none;
   width: 14px;
   text-align: center;
-  color: var(--cb-accent);
-  font-size: 12px;
+  color: #a0a0ac;
+  font-size: 14px;
 }
 .cardbox-tag-picker-name {
   flex: 1;
@@ -992,11 +991,54 @@ body.cardbox-dragging * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cardbox-tag-picker-item.is-create .cardbox-tag-picker-name {
+  color: var(--cb-accent);
+}
+.cardbox-tag-picker-on {
+  flex: none;
+  color: var(--cb-accent);
+  font-size: 13px;
+}
 .cardbox-tag-picker-empty {
-  padding: 12px;
+  padding: 20px;
   text-align: center;
   color: var(--hb-text-muted);
+  font-size: 13px;
+}
+.cardbox-tag-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--hb-divider);
+  background: #fafafa;
   font-size: 12px;
+  color: var(--hb-text-muted);
+}
+.cardbox-tag-picker-cardtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardbox-tag-picker-doc {
+  flex: none;
+}
+.cardbox-tag-picker-hint {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cardbox-tag-picker-hint kbd {
+  background: #ececf0;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-family: inherit;
+  font-size: 11px;
 }
 
 /* More 選單擴充段落:色彩 / Tag / Info */
