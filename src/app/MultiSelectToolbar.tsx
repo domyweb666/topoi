@@ -12,6 +12,8 @@ import { useUiStore } from '../store/uiStore'
 import { appConfirm, appToast } from './dialogStore'
 import { IconAi, IconSection, IconMore, IconPalette } from '../card/icons'
 import { ColorSwatchRow } from '../card/cardColors'
+import { extractCardTags } from '../card/tags'
+import { useTagStore } from '../tag/tagStore'
 
 // 多選浮動小工具列。當 selection ≥ 2 才顯示。
 // 位置:選取範圍世界 bbox 上邊界中央 → 螢幕座標往上 12px
@@ -173,21 +175,19 @@ export function MultiSelectToolbar() {
     setPopover(null)
   }
 
-  // 批次加 tag:把 #tag 接到每張卡 md 末尾(已有同 tag 跳過)
-  // 為什麼用 md 而不是 metadata:cardbox tag 是 inline #tag(extractTags 從 md 抓),
-  // 寫 metadata 會導致 RightSidebar Tags 看不到
+  // 批次加 tag:寫進每張卡的 metadata.tags(已有同 tag 跳過)
+  // 2026-07-06:tag 改存 metadata,不再接到內文
   const addTagToAll = (raw: string) => {
     const tag = raw.trim().replace(/^#+/, '').trim()
     if (!tag) return
     const cardStore = useCardStore.getState()
-    // 比對既有 #tag(支援中英數,不要碰到 markdown heading 之類)
-    const re = new RegExp(`#${tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{Script=Han}A-Za-z0-9_-])`, 'u')
+    useTagStore.getState().registerTag(tag)
     for (const id of ids) {
       const card = cardStore.cards.get(id)
       if (!card) continue
-      if (re.test(card.md)) continue
-      const sep = card.md.endsWith('\n') || card.md.length === 0 ? '' : '\n'
-      cardStore.updateMd(id, `${card.md}${sep}#${tag}`)
+      const existing = extractCardTags(card)
+      if (existing.includes(tag)) continue
+      cardStore.setMetadata(id, { tags: [...existing, tag] })
     }
     setTagInput('')
   }

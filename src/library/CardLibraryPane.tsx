@@ -3,7 +3,7 @@ import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
 import { useUiStore } from '../store/uiStore'
-import { extractTags } from '../card/tags'
+import { extractCardTags } from '../card/tags'
 import { LIBRARY_DRAG_MIME } from './dragToCanvas'
 
 // 卡片庫 — Heptabase 風格 grid 視圖
@@ -180,7 +180,8 @@ function FilterBtn({
 
 function LibraryTile({ id, md, inBoard }: { id: string; md: string; inBoard: boolean }) {
   const { title, body } = previewBody(md)
-  const tags = extractTags(md)
+  const card = useCardStore.getState().cards.get(id)
+  const tags = card ? extractCardTags(card) : []
 
   const onClick = () => {
     if (inBoard) {

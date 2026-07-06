@@ -5,7 +5,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
 import { useCardInfoStore } from './cardInfoStore'
 import { useCardTagPickerStore } from './cardTagPickerStore'
-import { extractTags } from './tags'
+import { extractCardTags } from './tags'
 
 // 卡片資訊面板(2026-05-10)
 // 從右鍵選單的「卡片資訊」項打開,取代原來分散的「標籤 / 建立更新字數 / 反向連結」三段
@@ -71,7 +71,7 @@ export function CardInfoPanel() {
     })
   }, [cardId, links, cards])
 
-  const tags = useMemo(() => (card ? extractTags(card.md) : []), [card])
+  const tags = useMemo(() => (card ? extractCardTags(card) : []), [card])
 
   if (!cardId || !card) return null
 
@@ -87,11 +87,7 @@ export function CardInfoPanel() {
   }
 
   const onRemoveTag = (tag: string) => {
-    const re = new RegExp(
-      `\\s?#${tag.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')}(?![\\p{Script=Han}A-Za-z0-9_-])`,
-      'gu',
-    )
-    useCardStore.getState().updateMd(cardId, card.md.replace(re, ''))
+    useCardStore.getState().setMetadata(cardId, { tags: tags.filter((t) => t !== tag) })
   }
 
   return (

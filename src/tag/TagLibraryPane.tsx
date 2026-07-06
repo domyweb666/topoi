@@ -4,7 +4,7 @@ import { useUiStore } from '../store/uiStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
 import { extractCardTags } from '../card/tags'
-import { isValidTag, removeTagFromMd, renameTagInMd } from './tagOps'
+import { isValidTag } from './tagOps'
 import { useTagStore } from './tagStore'
 import { appConfirm, appToast } from '../app/dialogStore'
 import { IconSearch } from '../card/icons'
@@ -95,7 +95,16 @@ export function TagLibraryPane() {
       appToast('Tag 名稱不合法(只能用中英數 / _ / -,且不可全數字)', 'error')
       return
     }
-    useCardStore.getState().applyToAllMd((md) => renameTagInMd(md, oldTag, newTag))
+    // tag 存 metadata.tags:逐卡把 oldTag 換 newTag(去重)
+    const store = useCardStore.getState()
+    Array.from(store.cards.values()).forEach((c) => {
+      const tags = extractCardTags(c)
+      if (tags.includes(oldTag)) {
+        store.setMetadata(c.id, {
+          tags: Array.from(new Set(tags.map((t) => (t === oldTag ? newTag : t)))),
+        })
+      }
+    })
     if (registered.has(oldTag)) renameTag(oldTag, newTag)
     if (tagFilter === oldTag) setTagFilter(newTag)
   }
@@ -106,7 +115,13 @@ export function TagLibraryPane() {
       ? `要刪除 #${tag} 嗎?`
       : `要刪除 #${tag} 嗎?(會從 ${count} 張卡片裡移除)`
     if (!(await appConfirm(msg, { title: '刪除 Tag', danger: true }))) return
-    if (count > 0) useCardStore.getState().applyToAllMd((md) => removeTagFromMd(md, tag))
+    if (count > 0) {
+      const store = useCardStore.getState()
+      Array.from(store.cards.values()).forEach((c) => {
+        const tags = extractCardTags(c)
+        if (tags.includes(tag)) store.setMetadata(c.id, { tags: tags.filter((t) => t !== tag) })
+      })
+    }
     if (registered.has(tag)) unregisterTag(tag)
     if (tagFilter === tag) setTagFilter(null)
     if (expanded === tag) setExpanded(null)

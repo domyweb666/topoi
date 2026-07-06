@@ -1,4 +1,5 @@
-// Tag 抽取(階段 6 chunk A4)
+// Tag 抽取(階段 6 chunk A4;2026-07-06 tag 改存 metadata 後,extractTags 只剩
+// 「存檔 / 載入遷移把 inline #tag 抽出來」在用,顯示一律走 extractCardTags 讀 metadata)
 // 規則:`#` 後面接「中日韓字 / 拉丁字母 / 數字 / _ / -」一個以上,例如 #深度工作、#GTD-2
 // 為什麼要排除 fence code block?程式碼裡的 #include / # comment 不是 tag,
 // 強行抓會讓使用者貼一段 C / Bash 進來瞬間爆出十個假 tag。
@@ -7,18 +8,9 @@ import { useTagStore } from '../tag/tagStore'
 
 const TAG_RE = /(?:^|[^\w#-])#([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}A-Za-z0-9_-]+)/gu
 
-// 兩層快取,各自獨立:
-// - mdCache:key = 整段 md。給「只有 md、沒有卡片身分」的呼叫端(清單/側欄聚合)。
-// - cardCache:key = `cardId@updatedAt`。給熱路徑(CanvasLayer 繪圖迴圈、CardView 渲染)。
-//   為什麼熱路徑要用 cardId 而非 md:開 tag 篩選時,canvas 迴圈每幀對視口內每張卡呼叫;
-//   用 md 當 key 要每次 hash 整段長字串,且視口卡片數 > mdCache 上限時會互相洗掉,等於沒快取。
-//   cardId@updatedAt 是短而穩定的 key,內容沒變 → 命中;編輯後 updatedAt 跳動 → 自動失效重算。
+// mdCache:key = 整段 md。extractTags(解析 inline #tag)用。
 const MD_CACHE_MAX = 2000
 const mdCache = new Map<string, string[]>()
-// 一張卡同時只有一個有效 key(當前 updatedAt),上限抓在目標規模 10000 卡之上,
-// 留餘裕給編輯時短暫殘留的舊 key,實際每筆是極小的 string[],記憶體可忽略
-const CARD_CACHE_MAX = 12000
-const cardCache = new Map<string, string[]>()
 
 function lruGet(cache: Map<string, string[]>, key: string): string[] | undefined {
   const v = cache.get(key)
@@ -97,25 +89,16 @@ export function extractTags(md: string): string[] {
   return result
 }
 
-// cardId@updatedAt 為 key:給熱路徑(canvas 繪圖迴圈、卡片渲染)。
-// 同內容穩定命中、編輯後 updatedAt 跳動自動失效,且 key 短、不受 mdCache 容量互洗。
-export function extractCardTags(card: { id: string; updatedAt: number; md: string }): string[] {
-  const key = `${card.id}@${card.updatedAt}`
-  const cached = lruGet(cardCache, key)
-  if (cached) return cached
-  const result = parseTags(card.md)
-  lruSet(cardCache, key, result, CARD_CACHE_MAX)
-  return result
+// 卡片的 tag = 存在 metadata.tags(2026-07-06 從 inline #tag 搬過來)。
+// 直接讀陣列,O(1),不需解析、不需快取;metadata 沒變時回同一個陣列 ref,memo 友善。
+export function extractCardTags(card: { metadata: Record<string, unknown> }): string[] {
+  const t = card.metadata.tags
+  return Array.isArray(t) ? (t as string[]) : []
 }
 
-// 抽取結果只會受「註冊過的數字 tag」影響(見 parseTags):非數字 tag 不論有沒有
-// 註冊都照抓,所以註冊一般 tag 不必清快取。只有數字 tag 的註冊狀態變動才清,
-// 避免每次加 tag 都全清快取、害整批卡片重算(2026-07-06 多米回報加 tag lag)。
+// extractTags 的結果會受「註冊過的數字 tag」影響(見 parseTags),
+// 數字 tag 註冊狀態變動時清 mdCache,避免存檔 / 遷移時拿到舊結果。
 // 單向依賴(tags → tagStore),不造成循環:tagStore 不 import 這裡。
-function clearTagCaches(): void {
-  mdCache.clear()
-  cardCache.clear()
-}
 function numericRegistrationChanged(a: Set<string>, b: Set<string>): boolean {
   const isNum = (t: string) => /^\d+$/.test(t)
   for (const t of a) if (isNum(t) && !b.has(t)) return true
@@ -123,5 +106,5 @@ function numericRegistrationChanged(a: Set<string>, b: Set<string>): boolean {
   return false
 }
 useTagStore.subscribe((state, prev) => {
-  if (numericRegistrationChanged(prev.registeredTags, state.registeredTags)) clearTagCaches()
+  if (numericRegistrationChanged(prev.registeredTags, state.registeredTags)) mdCache.clear()
 })

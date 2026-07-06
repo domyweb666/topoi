@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 import { useCardStore } from '../store/cardStore'
 import { useTagStore } from '../tag/tagStore'
 import { useCardTagPickerStore } from './cardTagPickerStore'
-import { extractTags, extractCardTags } from './tags'
-import { isValidTag, removeTagFromMd } from '../tag/tagOps'
+import { extractCardTags } from './tags'
+import { isValidTag } from '../tag/tagOps'
 import { appToast } from '../app/dialogStore'
 import { acquireSnapMenuBusy } from '../canvas/snapshotScheduler'
 
@@ -36,7 +36,7 @@ function CardTagPickerInner({ cardId, onClose }: { cardId: string; onClose: () =
   const [active, setActive] = useState(0)
 
   const card = cards.get(cardId)
-  const cardTags = useMemo(() => (card ? extractTags(card.md) : []), [card])
+  const cardTags = useMemo(() => (card ? extractCardTags(card) : []), [card])
   const cardTagSet = useMemo(() => new Set(cardTags), [cardTags])
 
   const allTags = useMemo(() => {
@@ -79,12 +79,12 @@ function CardTagPickerInner({ cardId, onClose }: { cardId: string; onClose: () =
 
   const toggle = (tag: string) => {
     if (!card) return
+    // tag 存 metadata.tags,不寫進內文
     if (cardTagSet.has(tag)) {
-      useCardStore.getState().updateMd(cardId, removeTagFromMd(card.md, tag))
+      useCardStore.getState().setMetadata(cardId, { tags: cardTags.filter((t) => t !== tag) })
     } else {
       useTagStore.getState().registerTag(tag)
-      const sep = card.md.endsWith('\n') || card.md === '' ? '' : ' '
-      useCardStore.getState().updateMd(cardId, card.md + sep + `#${tag}`)
+      useCardStore.getState().setMetadata(cardId, { tags: [...cardTags, tag] })
     }
   }
 

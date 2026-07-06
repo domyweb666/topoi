@@ -5,6 +5,8 @@
 // 共用同一條 boundary regex,確保抓到的範圍跟 extractTags 一致,
 // 不會出現「列表上看到 #foo,改名後找不到」的鬼故事
 
+import { extractTags } from '../card/tags'
+
 // 跟 extractTags 的字元集一致:CJK / 拉丁 / 數字 / _ / -
 const TAG_CHAR = '\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}A-Za-z0-9_-'
 
@@ -44,4 +46,17 @@ export function removeTagFromMd(md: string, tag: string): string {
     'gu',
   )
   return md.replace(re, (_m, before: string) => before)
+}
+
+// 2026-07-06:tag 改存在卡片 metadata,不再留在內文。
+// 這支把 md 裡的 inline #tag 抽出來(用跟顯示一致的規則:數字要註冊過)、
+// 並從 md 剝掉,回傳乾淨的 md + 抽到的 tag 陣列。存檔與載入遷移共用。
+export function consumeInlineTags(md: string): { md: string; tags: string[] } {
+  const tags = extractTags(md)
+  if (tags.length === 0) return { md, tags }
+  let out = md
+  for (const t of tags) out = removeTagFromMd(out, t)
+  // 收尾:剝完 tag 後行尾可能留下多餘空白 / 整行變空
+  out = out.replace(/[ \t]+$/gm, '')
+  return { md: out, tags }
 }

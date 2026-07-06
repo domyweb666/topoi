@@ -24,6 +24,7 @@ import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
 import { useSectionStore } from '../section/sectionStore'
 import { clearAll, getStorageAdapter, loadAll } from '../persistence/db'
+import { consumeInlineTags } from '../tag/tagOps'
 import { flushNow, startAutosave } from '../persistence/autosave'
 import { loadEmbeddingCache } from '../search/semantic'
 import { seedProgressFromDisk } from '../canvas/cardSnapshotCache'
@@ -47,13 +48,27 @@ export async function seedIntoDb(data: ReturnType<typeof generateWelcomeData>) {
   if (data.links.length) await adapter.saveLinks(data.links, [])
 }
 
+// 載入遷移:舊卡的 tag 是 inline #tag,搬進 metadata.tags 並從 md 剝掉。
+// 冪等(剝完後再跑 extractTags 為空,不再變動);只改記憶體,磁碟等該卡下次存檔才清。
+function migrateInlineTags(
+  cards: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[0],
+): typeof cards {
+  return cards.map((c) => {
+    const { md, tags } = consumeInlineTags(c.md)
+    if (tags.length === 0) return c
+    const existing = Array.isArray(c.metadata.tags) ? (c.metadata.tags as string[]) : []
+    const merged = Array.from(new Set([...existing, ...tags]))
+    return { ...c, md, metadata: { ...c.metadata, tags: merged } }
+  })
+}
+
 export function hydrateAll(data: {
   cards: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[0]
   placements: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[1]
   links: Parameters<ReturnType<typeof useLinkStore.getState>['hydrate']>[0]
   sections?: Parameters<ReturnType<typeof useSectionStore.getState>['hydrate']>[0]
 }) {
-  useCardStore.getState().hydrate(data.cards, data.placements)
+  useCardStore.getState().hydrate(migrateInlineTags(data.cards), data.placements)
   useLinkStore.getState().hydrate(data.links)
   useSectionStore.getState().hydrate(data.sections ?? [])
 }
