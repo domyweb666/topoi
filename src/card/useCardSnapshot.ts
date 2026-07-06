@@ -8,6 +8,12 @@ import { enqueueSnap } from '../canvas/snapshotScheduler'
 // dpr 1 即足夠,故不跟 devicePixelRatio。
 const SNAPSHOT_DPR = 1
 
+// 內容變動後,延遲這麼久才排快照(2026-07-06)。
+// 單張 domToCanvas 是 100~700ms 的主執行緒大塊工作;內容一改就立刻拍會卡住互動
+// (多米回報:加 tag 很 lag —— 加 tag 改了 md → updatedAt 跳動 → 立刻重拍)。
+// 快照只在縮小(medium tier)才畫得出來,晚幾百 ms 生成完全無感;期間又有變動就重計時。
+const SNAPSHOT_DEBOUNCE_MS = 600
+
 interface Args {
   cardId: string
   updatedAt: number
@@ -82,9 +88,14 @@ export function useCardSnapshot(args: Args): void {
       }
     }
 
-    enqueueSnap(doSnap)
+    // 延遲排程:內容剛變(如加 tag)不立刻拍,等 600ms 沒再變動才排。
+    // 期間 deps 又變 → 這個 effect 重跑、cleanup 清掉舊 timer → 自動重計時。
+    const timer = window.setTimeout(() => {
+      if (!cancelled) enqueueSnap(doSnap)
+    }, SNAPSHOT_DEBOUNCE_MS)
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
     }
   }, [cardId, updatedAt, color, collapsed, isEditing, dimmed, width, height])
 }
