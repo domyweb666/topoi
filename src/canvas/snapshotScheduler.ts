@@ -20,6 +20,10 @@ let runningCount = 0
 // 用 boolean 而非計數器:呼叫端 idempotent,不怕 unmount 漏配對造成永久卡死。
 let editBusy = false
 let dragBusy = false
+// 互動面板開著時也暫停快照(2026-07-06 多米):換色 / 尺寸(卡片選單)、加 tag(標籤選單)
+// 這類動作會改 md/metadata → updatedAt 跳動 → 立刻重拍縮圖卡住互動。面板開著期間先擋住,
+// 關掉才繼續。用 ref count(可能同時開多個面板),acquire 回傳 release,配 useEffect cleanup。
+let menuBusyCount = 0
 
 export function setSnapEditBusy(busy: boolean): void {
   editBusy = busy
@@ -31,13 +35,24 @@ export function setSnapDragBusy(busy: boolean): void {
   if (!busy) pump()
 }
 
+export function acquireSnapMenuBusy(): () => void {
+  menuBusyCount++
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    menuBusyCount = Math.max(0, menuBusyCount - 1)
+    if (menuBusyCount === 0) pump()
+  }
+}
+
 export function enqueueSnap(task: Task): void {
   queue.push(task)
   pump()
 }
 
 function pump(): void {
-  while (!editBusy && !dragBusy && runningCount < CONCURRENCY && queue.length > 0) {
+  while (!editBusy && !dragBusy && menuBusyCount === 0 && runningCount < CONCURRENCY && queue.length > 0) {
     const t = queue.shift()!
     runningCount++
     void runOne(t)

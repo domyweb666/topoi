@@ -6,6 +6,7 @@ import { useCardTagPickerStore } from './cardTagPickerStore'
 import { extractTags, extractCardTags } from './tags'
 import { isValidTag, removeTagFromMd } from '../tag/tagOps'
 import { appToast } from '../app/dialogStore'
+import { acquireSnapMenuBusy } from '../canvas/snapshotScheduler'
 
 // 卡片標籤選單(2026-07-06,參考 Heptabase 的 Manage tags)。
 // 從 CardInfoPanel 的「管理標籤」按鈕打開(打開時關掉卡片資訊面板,避免畫面太亂)。
@@ -61,6 +62,9 @@ function CardTagPickerInner({ cardId, onClose }: { cardId: string; onClose: () =
   useEffect(() => {
     setActive(0)
   }, [query])
+
+  // 標籤選單開著期間暫停快照佇列:多次切 tag 都在改 md,不讓它每次立刻重拍縮圖卡住
+  useEffect(() => acquireSnapMenuBusy(), [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
