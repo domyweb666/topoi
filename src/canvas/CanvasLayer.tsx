@@ -7,6 +7,7 @@ import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { drawCardContent } from './cardCanvasRenderer'
 import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
+import { noteCanvasDrawMs } from './snapshotPolicy'
 
 interface Props {
   // 視口內所有卡片 ID。tier 策略由 zoom 決定(見 draw 函式內部註解)
@@ -54,6 +55,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       if (!canvas || size.w === 0) return
       const ctx = canvas.getContext('2d')
       if (!ctx) return
+      const drawStart = performance.now()
 
       // store 從 getState 即時拿,不訂閱
       const placements = useCardStore.getState().placements
@@ -179,6 +181,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         ctx.strokeStyle = '#e8e8ed'
         ctx.lineWidth = 1
       }
+
+      noteCanvasDrawMs(performance.now() - drawStart)
     }
 
     const schedule = () => {

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { hasFailed, hasSnapshot, setSnapshot } from '../canvas/cardSnapshotCache'
 import { enqueueSnap } from '../canvas/snapshotScheduler'
+import { snapshotsWanted } from '../canvas/snapshotPolicy'
 
 // 2026-05-11 換 modern-screenshot(html-to-image 改進版),解 foreignObject 渲染怪 bug
 
@@ -26,6 +27,8 @@ interface Args {
   // 卡片設計尺寸,進 snap key 避免 resize 後拉伸舊 snap
   width: number
   height: number
+  // A(zoom 閘門):zoom 夠低、接近中景才烤(高 zoom 不顯示快照,烤了純浪費 + 卡頓)
+  zoomActive: boolean
 }
 
 // Plan A 快照產生 hook(從 CardView 抽出 — 拆檔遷就 CLAUDE.md 400 行上限)
@@ -34,10 +37,13 @@ interface Args {
 // dpr 固定 SNAPSHOT_DPR(=1):快照只在 medium tier 縮小狀態顯示,dpr 1 已足夠(見 doSnap 註解)
 // 全域 enqueueSnap 節流:50 卡同時 mount 不會 thundering herd
 export function useCardSnapshot(args: Args): void {
-  const { cardId, updatedAt, color, collapsed, isEditing, dimmed, width, height } = args
+  const { cardId, updatedAt, color, collapsed, isEditing, dimmed, width, height, zoomActive } = args
 
   useEffect(() => {
     if (isEditing || collapsed || dimmed) return
+    // A:高 zoom 不烤(不顯示快照);B:卡片少一律不烤(即時畫就順)。多米幾十張 → 永不烤 → 零 lag
+    if (!zoomActive) return
+    if (!snapshotsWanted()) return
     const key = { cardId, updatedAt, color, collapsed, width, height }
     if (hasSnapshot(key)) return
     if (hasFailed(key)) return
@@ -97,5 +103,5 @@ export function useCardSnapshot(args: Args): void {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [cardId, updatedAt, color, collapsed, isEditing, dimmed, width, height])
+  }, [cardId, updatedAt, color, collapsed, isEditing, dimmed, width, height, zoomActive])
 }

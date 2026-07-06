@@ -19,6 +19,8 @@ import { useCardDrag } from './useCardDrag'
 import { useCardResize } from './useCardResize'
 import { useCardSnapshot } from './useCardSnapshot'
 import { firstLineTitle } from './firstLineTitle'
+import { useCameraStore } from '../store/cameraStore'
+import { SNAPSHOT_ZOOM_MAX } from '../canvas/snapshotPolicy'
 
 // collapsed 卡高(只夠塞一行標題)
 const COLLAPSED_HEIGHT = 42
@@ -133,6 +135,9 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     placement,
   )
 
+  // zoom 接近中景才允許烤快照(高 zoom 不顯示快照)。boolean selector 只在跨門檻時 re-render
+  const snapZoomActive = useCameraStore((s) => s.zoom < SNAPSHOT_ZOOM_MAX)
+
   useCardSnapshot({
     cardId: card.id,
     updatedAt: card.updatedAt,
@@ -142,6 +147,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     dimmed,
     width: placement.width,
     height: placement.height,
+    zoomActive: snapZoomActive,
   })
 
   const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {

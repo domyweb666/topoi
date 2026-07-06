@@ -21,6 +21,7 @@ import { useBoxSelect } from './useBoxSelect'
 import { useFoveaIds } from './useFoveaIds'
 import { useVisibleIds } from './useVisibleIds'
 import { useSnapshotProgressStore } from './snapshotProgressStore'
+import { recordCardCount, getCanvasDrawMs, snapshotsWanted } from './snapshotPolicy'
 
 // 右側 sidebar 寬度,開啟時要從可見邊界扣掉這麼多 px
 // 為什麼在這裡 hardcode 而不從 RightSidebar export:避免 InfiniteCanvas → app/ 的反向依賴
@@ -52,7 +53,15 @@ export function InfiniteCanvas() {
   const progressDone = useSnapshotProgressStore((s) => s.done)
   useEffect(() => {
     useSnapshotProgressStore.getState().setTotal(cardsCount)
+    recordCardCount(cardsCount)
   }, [cardsCount])
+
+  // HUD 用的 draw-ms 儀表:每 500ms 抓一次(不進渲染熱路徑)
+  const [drawMs, setDrawMs] = useState(0)
+  useEffect(() => {
+    const h = window.setInterval(() => setDrawMs(getCanvasDrawMs()), 500)
+    return () => window.clearInterval(h)
+  }, [])
 
   useLayoutEffect(() => {
     if (containerRef.current) setContainer(containerRef.current)
@@ -275,6 +284,8 @@ export function InfiniteCanvas() {
         <span>DOM: {closeIds.length}</span>
         <span>canvas: {farCount}</span>
         <span>zoom: {Math.round(cam.zoom * 100)}%</span>
+        <span>draw: {drawMs.toFixed(1)}ms</span>
+        <span>snap: {snapshotsWanted() ? 'on' : 'off'}</span>
       </div>
     </div>
   )
