@@ -113,8 +113,13 @@ function finishDragOut(
     height: NEW_CARD_H,
   })
 
-  // 退出編輯 → Ctrl+Z 才會走全域 history(編輯器內 Ctrl+Z 被 Slate 攔)。
-  // 一筆 dragOutCut 讓單次 Ctrl+Z 就把「來源文字 + 新卡 + 連線」整組復原。
-  useEditingStore.getState().setEditing(null)
   pushHistory({ kind: 'dragOutCut', sourceId: srcId, beforeMd, afterMd, card, placement, link })
+
+  // 退出編輯 → Ctrl+Z 才會走全域 history(編輯器內 Ctrl+Z 被 Slate 攔)。
+  // 但退出「延到下一個 task」:剛才的 Transforms.delete 會讓 CardEditor 排一次
+  // setValue,它的 valueRef 要等 re-render 才更新到剪下後的內容。若同一個 tick 就
+  // setEditing(null),CardEditor 會直接卸載、來不及 re-render,卸載時的 flush 就用
+  // 「剪下前」的舊 valueRef 把 md 覆寫回去 → 看起來像沒剪(只複製)。
+  // setTimeout 0 讓 React 先 flush 那次 re-render(valueRef 同步成剪下後),再退出編輯。
+  setTimeout(() => useEditingStore.getState().setEditing(null), 0)
 }

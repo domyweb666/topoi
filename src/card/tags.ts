@@ -3,6 +3,8 @@
 // 為什麼要排除 fence code block?程式碼裡的 #include / # comment 不是 tag,
 // 強行抓會讓使用者貼一段 C / Bash 進來瞬間爆出十個假 tag。
 
+import { useTagStore } from '../tag/tagStore'
+
 const TAG_RE = /(?:^|[^\w#-])#([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}A-Za-z0-9_-]+)/gu
 
 // 兩層快取,各自獨立:
@@ -75,8 +77,10 @@ function parseTags(md: string): string[] {
   while ((m = TAG_RE.exec(cleaned)) !== null) {
     const tag = m[1]
     if (!tag) continue
-    // 2026-07-06:多米要求純數字標籤(如 #123)也要能用,拿掉全數字擋阻。
-    // 代價:內文若真的寫 #1、#2 也會被當 tag —— 多米評估自己內容少見,可接受。
+    // 純數字 tag(#1、#123)只認「手動建立過的」(在 tagStore 註冊過),
+    // 內文裡順手寫的 #1、#2 章節編號不自動變 tag(2026-07-06 多米指定)。
+    // 非數字 tag 不受影響,照抓。
+    if (/^\d+$/.test(tag) && !useTagStore.getState().registeredTags.has(tag)) continue
     if (seen.has(tag)) continue
     seen.add(tag)
     result.push(tag)
@@ -103,3 +107,12 @@ export function extractCardTags(card: { id: string; updatedAt: number; md: strin
   lruSet(cardCache, key, result, CARD_CACHE_MAX)
   return result
 }
+
+// 抽取結果現在會受「註冊過的數字 tag」影響(見 parseTags),
+// 所以註冊 / 取消註冊 / 改名 tag 時要清快取,否則會拿到舊結果。
+// 這是單向依賴(tags → tagStore),不造成循環:tagStore 不 import 這裡。
+function clearTagCaches(): void {
+  mdCache.clear()
+  cardCache.clear()
+}
+useTagStore.subscribe(clearTagCaches)
