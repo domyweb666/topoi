@@ -75,8 +75,8 @@ function parseTags(md: string): string[] {
   while ((m = TAG_RE.exec(cleaned)) !== null) {
     const tag = m[1]
     if (!tag) continue
-    // 全數字不算 tag(避免抓到 #1、#2 章節編號)
-    if (/^\d+$/.test(tag)) continue
+    // 2026-07-06:多米要求純數字標籤(如 #123)也要能用,拿掉全數字擋阻。
+    // 代價:內文若真的寫 #1、#2 也會被當 tag —— 多米評估自己內容少見,可接受。
     if (seen.has(tag)) continue
     seen.add(tag)
     result.push(tag)

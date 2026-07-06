@@ -7,6 +7,7 @@ import { extractCardTags } from '../card/tags'
 import { isValidTag, removeTagFromMd, renameTagInMd } from './tagOps'
 import { useTagStore } from './tagStore'
 import { appConfirm, appToast } from '../app/dialogStore'
+import { IconSearch } from '../card/icons'
 
 // Tag 庫面板:列出所有 tag → 數量,可改名 / 刪除 / 套篩選 / 新增 / 搜尋
 //
@@ -126,13 +127,18 @@ export function TagLibraryPane() {
   return (
     <div className="cardbox-tag-library">
       <div className="cardbox-tag-toolbar">
-        <input
-          className="cardbox-tag-search"
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="搜尋 tag…"
-        />
+        {/* 搜尋:找現有標籤(放大鏡 icon 一眼看出是搜尋) */}
+        <div className="cardbox-tag-search-wrap">
+          <IconSearch className="cardbox-tag-search-icon" />
+          <input
+            className="cardbox-tag-search"
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜尋現有標籤…"
+          />
+        </div>
+        {/* 新增:建一個全新標籤(明確文字按鈕,跟搜尋分開) */}
         {adding ? (
           <input
             autoFocus
@@ -147,16 +153,15 @@ export function TagLibraryPane() {
               }
             }}
             onBlur={handleCommitNew}
-            placeholder="新 tag 名"
+            placeholder="輸入新標籤名稱,Enter 建立"
           />
         ) : (
           <button
             type="button"
             className="cardbox-tag-add-btn"
             onClick={() => setAdding(true)}
-            title="新增 tag"
           >
-            +
+            ＋ 新增標籤
           </button>
         )}
       </div>

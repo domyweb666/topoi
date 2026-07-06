@@ -16,6 +16,8 @@ interface Props {
   // 多畫一層 snapshot,pan 時兩層不同步看起來像有殘影
   domIds: Set<string>
   size: { w: number; h: number }
+  // 聚焦模式:有卡片正在編輯時,遠景色塊層整體變暗(編輯卡一定是 DOM tier,不在此層)
+  focusMode?: boolean
 }
 
 // Plan B:自寫 canvas markdown render(取代 html-to-image snap),完整實作見 cardCanvasRenderer.ts
@@ -33,7 +35,7 @@ interface Props {
 //   原本 cam.x/y/zoom 在 useEffect deps 裡 → 每幀 cam 變動 effect 整段重執行
 //   (cancel rAF + 重新 subscribe x2 + new closure),60Hz 累計 ~3ms/sec 開銷
 //   現在 effect 只在 mount/size/tagFilter 變動才重執行
-export function CanvasLayer({ allIds, domIds, size }: Props) {
+export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const scheduleRef = useRef<(() => void) | null>(null)
   const tagFilter = useUiStore((s) => s.tagFilter)
@@ -218,6 +220,8 @@ export function CanvasLayer({ allIds, domIds, size }: Props) {
         width: size.w,
         height: size.h,
         pointerEvents: 'none',
+        opacity: focusMode ? 0.28 : 1,
+        transition: 'opacity 0.18s ease',
       }}
     />
   )

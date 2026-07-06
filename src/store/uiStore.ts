@@ -18,8 +18,8 @@ export type SidebarTab = 'backlinks' | 'outgoing' | 'tags'
 export type LeftPanelTab = 'tags' | 'library'
 
 // 設定 modal 的分頁(2026-07-02:AI 供應商 + 收編原「資料/備份」;
-// 2026-07-05:快捷鍵表也收編進設定)
-export type SettingsTab = 'ai' | 'data' | 'shortcuts'
+// 2026-07-05:快捷鍵表也收編進設定;2026-07-06:新增「新手上路」)
+export type SettingsTab = 'guide' | 'ai' | 'data' | 'shortcuts'
 
 type UiState = {
   sidebarOpen: boolean

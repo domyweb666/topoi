@@ -5,6 +5,8 @@ import { Editor, Element as SlateElement, Range, Transforms } from 'slate'
 import { ReactEditor, useSlate } from 'slate-react'
 import type { CardboxBlockType, HighlightColor } from '../markdown'
 import { HIGHLIGHT_BG } from '../markdown'
+import { IconGrip } from '../icons'
+import { useSelectionDragOut } from './useSelectionDragOut'
 
 // Slate 浮動格式工具列(對齊 Heptabase bubble menu 規格)
 // 觸發:selection 不為 null 且 !Range.isCollapsed → 浮在選區上方
@@ -69,6 +71,7 @@ function setBlockType(editor: Editor, type: CardboxBlockType): void {
 
 export function BubbleMenu() {
   const editor = useSlate()
+  const { onGripPointerDown } = useSelectionDragOut(editor)
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const [blockMenuOpen, setBlockMenuOpen] = useState(false)
@@ -224,6 +227,17 @@ export function BubbleMenu() {
       onMouseDown={stopMouseDown}
       style={menuStyle}
     >
+      {/* 6 點把手:按住往卡片外拖 = 把選取文字複製成新卡(對齊 Heptabase) */}
+      <button
+        type="button"
+        className="cardbox-bubble-grip"
+        onPointerDown={onGripPointerDown}
+        title="拖到卡片外 = 建立新卡片"
+        aria-label="拖曳選取內容成新卡片"
+      >
+        <IconGrip />
+      </button>
+      <div className="cardbox-bubble-sep" />
       <button
         type="button"
         className="cardbox-bubble-block"

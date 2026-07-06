@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import type { CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
+import { useEditingStore } from '../store/editingStore'
 import { useLinkDraft } from './linkDraft'
 import { useLinkSelection } from './linkSelection'
 import { useLinkStore } from './linkStore'
@@ -60,6 +61,9 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
   const links = useLinkStore((s) => s.links)
   const linkIdsByCardId = useLinkStore((s) => s.linkIdsByCardId)
   const selectedLinkId = useLinkSelection((s) => s.selectedLinkId)
+  // 聚焦模式:有卡片正在編輯時,跟它相連的線加亮、其餘變暗
+  const editingId = useEditingStore((s) => s.editingCardId)
+  const focusLinkIds = editingId ? linkIdsByCardId.get(editingId) ?? null : null
 
   // 拆三個 selector 避免每次回傳新 object 觸發無窮 re-render
   const draftFromId = useLinkDraft((s) => s.fromId)
@@ -185,8 +189,18 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
       </defs>
       {lines.map((l) => {
         const selected = l.id === selectedLinkId
+        // 聚焦模式:只加亮「編輯卡連出去」的線(fromId === 編輯卡),
+        // 別人連進來的不算;其餘線一律淡出
+        const focused = (focusLinkIds?.has(l.id) ?? false) && links.get(l.id)?.fromId === editingId
+        const dimLink = focusLinkIds != null && !focused
+        const accent = selected || focused
         return (
-          <g key={l.id} data-link={l.id} onClick={onLinkClick(l.id)}>
+          <g
+            key={l.id}
+            data-link={l.id}
+            onClick={onLinkClick(l.id)}
+            style={{ opacity: dimLink ? 0.12 : 1, transition: 'opacity 0.18s ease' }}
+          >
             {/* 隱形粗線給點擊用,變大命中區避免細線難按。
                 加寬要小心:這條會攔截「點空白處」,fakeData ?links=1 的註解
                 有記這件事,別加到誇張 */}
@@ -200,11 +214,11 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
             {/* 視覺線 + 箭頭 */}
             <path
               d={l.d}
-              stroke={selected ? '#1f8a5b' : '#1a1a1f'}
-              strokeWidth={selected ? 2.5 : 1.6}
+              stroke={accent ? '#1f8a5b' : '#1a1a1f'}
+              strokeWidth={focused ? 2.6 : selected ? 2.5 : 1.6}
               fill="none"
               pointerEvents="none"
-              markerEnd={selected ? 'url(#cardbox-arrow-active)' : 'url(#cardbox-arrow)'}
+              markerEnd={accent ? 'url(#cardbox-arrow-active)' : 'url(#cardbox-arrow)'}
             />
           </g>
         )

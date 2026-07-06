@@ -174,6 +174,8 @@ export function InfiniteCanvas() {
   const visibleIds = useVisibleIds(bounds)
 
   const editingId = useEditingStore((s) => s.editingCardId)
+  // 聚焦模式:有卡片正在編輯時,遠景與其他卡片變暗、編輯卡連出的線加亮
+  const focusMode = editingId !== null
   const { closeIds, farCount } = useFoveaIds({
     visibleIds,
     cam,
@@ -210,10 +212,11 @@ export function InfiniteCanvas() {
         allIds={visibleIds}
         domIds={domIdsSet}
         size={size}
+        focusMode={focusMode}
       />
 
       <div
-        className="cardbox-world"
+        className={'cardbox-world' + (focusMode ? ' is-focus-mode' : '')}
         style={{
           position: 'absolute',
           left: 0,

@@ -27,6 +27,17 @@ export type HistoryAction =
   | { kind: 'addLink'; link: Link }
   | { kind: 'removeLink'; link: Link }
   | { kind: 'setCollapsed'; id: string; from: boolean; to: boolean }
+  // 框選拖出生卡(剪下版):一次動作同時改來源 md + 建新卡 + 連線,
+  // 一個 Ctrl+Z 就整組復原(來源文字回來、新卡消失、連線消失)
+  | {
+      kind: 'dragOutCut'
+      sourceId: string
+      beforeMd: string
+      afterMd: string
+      card: Card
+      placement: CardPlacement
+      link: Link
+    }
 
 const STACK_LIMIT = 50
 
@@ -119,6 +130,12 @@ function applyInverse(a: HistoryAction): void {
     case 'setCollapsed':
       useCardStore.getState().setCollapsed(a.id, a.from)
       return
+    case 'dragOutCut':
+      // 還原:來源 md 回到剪下前、移除新卡與其連線
+      useCardStore.getState().updateMd(a.sourceId, a.beforeMd)
+      useLinkStore.getState().removeLinksForCard(a.card.id)
+      useCardStore.getState().removeCard(a.card.id)
+      return
   }
 }
 
@@ -163,6 +180,12 @@ function applyForward(a: HistoryAction): void {
       return
     case 'setCollapsed':
       useCardStore.getState().setCollapsed(a.id, a.to)
+      return
+    case 'dragOutCut':
+      // 重做:來源 md 設回剪下後、重建新卡與連線
+      useCardStore.getState().updateMd(a.sourceId, a.afterMd)
+      useCardStore.getState().addCard(a.card, a.placement)
+      useLinkStore.getState().addLink(a.link)
       return
   }
 }

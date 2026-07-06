@@ -41,6 +41,7 @@ function resetToAutoHeight(cardId: string): void {
 const CardEditor = lazy(() => import('./CardEditor').then((m) => ({ default: m.CardEditor })))
 
 // 連線數 → 重要度。只用「外框粗細與深淺」做區分(中性灰階,無色彩干擾)
+// (2026-07-06 曾試「輕外框 + 陰影」版,多米覺得原版比較好,改回)
 type ImportanceTier = 'none' | 'low' | 'mid' | 'high'
 
 function importanceTier(linkCount: number): ImportanceTier {

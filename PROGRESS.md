@@ -358,6 +358,70 @@
   色票抽成 src/card/cardColors.tsx 單一來源三處共用
 - 驗收:build 過、vitest 31 過、e2e 40 過 / 1 skip(桌面版限定)/ 0 敗
 
+### UI 打磨第四輪:重要度 / 聚焦 / 拖曳 / tag / 設定(2026-07-06 下午,多米逐項回饋)
+
+八項回饋,含兩個問答(重要度方向、雲端同步機制),實作六項:
+
+- [x] **重要度視覺改版(輕外框 + 柔和陰影)**:舊的「連線越多外框越粗越黑(2.5px 近黑)」
+  多米覺得突兀。改成 `data-importance` 屬性 + CSS 驅動:輕灰階外框(不動 border-width
+  避免 reflow)+ box-shadow 隨重要度變深(mid/high/top 三級)。重要卡「浮起感」而非刺眼。
+  tier 改 none/low(1-2)/mid(3-5)/high(6-9)/top(10+)
+- [x] **聚焦連線只亮「連出去」的**:`LinkRenderer` 的 focused 判定加 `links.get(id).fromId === editingId`,
+  別人連進來的線一律淡出(原本進+出都亮)
+- [x] **拖曳生卡改「剪下」**:原本複製,多米改成剪下(錯了 Ctrl+Z 復原,損失小)。
+  `useSelectionDragOut.finishDragOut`:記 beforeMd → `Transforms.delete(editor, {at:range})` →
+  afterMd → updateMd 來源 → 建卡 + 連線 → `setEditing(null)`(退出編輯,Ctrl+Z 才走全域 history)。
+  新增 history action `dragOutCut`:一次 Ctrl+Z 復原「來源文字 + 新卡 + 連線」整組。
+  `spawnCardFromText` 改回傳 {card,placement,link} 不再 setEditing;`dragOutCard.test.ts` 補 undo/redo 測試
+- [x] **新手上路分頁**:設定 modal 加第一個分頁「新手上路」(`GettingStartedSettings`),
+  四組操作對照(建卡編輯 / 移動縮放 / 連結整理 / 搜尋備份)+ 底部聯絡作者卡片
+- [x] **聯絡作者卡片(參考圖 5)**:取代上一輪的 footer 連結,改成米白底卡片(標題 + 說明 + ↗),
+  放在新手上路分頁底部,點擊 openExternal 到 domyweb.org/tools/topoi/
+- [x] **卡片資訊面板:去橫向捲軸 + 管理標籤按鈕**:`.cardbox-card-info-panel` 加 `overflow-x:hidden`
+  (原本 overflow-y:auto 讓瀏覽器把 x 也算 auto 冒出底部 bar);tag 區的 inline 輸入框換成
+  「管理標籤」按鈕 → 開 `CardTagPicker`(參考圖 3 Heptabase Manage tags:搜尋 / 打勾切換 / 建新)
+- [x] **Tag 庫搜尋 vs 新增分清楚**:搜尋框加放大鏡 icon + placeholder「搜尋現有標籤」;
+  新增從「+」小方鈕改成「＋ 新增標籤」文字按鈕,兩者操作語意分明
+- 問答(未改碼):
+  - 重要度方向 → 多米選「輕外框 + 柔和陰影」(已實作)
+  - 雲端同步「誰最新」→ 目前**沒有** app 層仲裁,靠雲端資料夾(Drive/Dropbox)自己同步檔案;
+    不是「關閉上傳 / 開啟下載」。風險:兩台同時開、或開太快(雲端還沒下載完)可能蓋掉新版。
+    見對話回覆,若要做 app 層 updatedAt 合併再開 chunk
+- 驗收:tsc 乾淨、vitest 43 過(含 dragOutCut undo/redo);⚠ 此環境瀏覽器預覽 proxy 連不上 dev server
+  (同 07-05 紀錄),UI 改動靠 tsc + 單元測試 + 多米 tauri:dev 目視
+
+微調(2026-07-06 傍晚,承第四輪回饋):
+- [x] 重要度視覺**改回原版**(灰階外框 1.5/2/2.5px):多米試了「輕外框+陰影」覺得原版好。
+  拿掉 `data-importance` + CSS box-shadow,還原 `importanceStyle` inline border
+- [x] **允許純數字標籤**(如 #123):拿掉 `tagOps.isValidTag` 與 `tags.ts` parseTags 的
+  全數字擋阻。代價:內文若真寫 #1、#2 也會變 tag,多米評估可接受
+- [x] **管理標籤按鈕移到標籤區下方靠左**(原本擠在標題右邊會擋到)
+- [x] **點管理標籤時關掉卡片資訊面板**(避免兩層疊著亂):`CardTagPicker` 改由
+  `cardTagPickerStore` 驅動、掛在 App 根層(不再掛 CardInfoPanel 底下,才不會被一起卸載);
+  按鈕 onClick = open picker + close info panel
+- 未改碼:雲端同步「誰最新」仍是待辦(見對話,可做輕量「偵測檔案較新→提示重載」護欄)
+
+### UI 打磨第三輪:聚焦模式 + 選取拖曳生卡(2026-07-06,多米逐項回饋)
+
+五項回饋,一次做四項(第一項是問答:重要度視覺見 `CardView.tsx` importanceTier + backlink badge):
+
+- [x] **設定頁加「聯絡多米」**:`SettingsModal` footer 左側連結 → `openExternal(https://domyweb.org/tools/topoi/)`
+- [x] **聚焦模式(編輯時自動啟用)**:某卡進編輯 → 周圍變暗、該卡亮、它相連的線加亮
+  - `.cardbox-world` 加 `is-focus-mode` class;CSS `:not([data-editing='true'])` 淡化其他卡 / section
+  - `CanvasLayer` 收 `focusMode` prop,遠景色塊層整體 opacity 0.28
+  - `LinkRenderer` 讀 `editingCardId` + `linkIdsByCardId`:相連線綠色加粗 opacity 1,其餘 opacity 0.12
+  - 動到保護檔 `InfiniteCanvas` / `CanvasLayer`(§5.2),已先問多米核准
+- [x] **框選拖曳生新卡(對齊 Heptabase)**:選取文字 → BubbleMenu 左側 6 點把手 → 拖出卡外放開
+  → 複製成新卡 + 自動連線 + 焦點移到新卡(多米選「複製 + 連線」)
+  - `useSelectionDragOut`:`slateToMd(Editor.fragment)` 抓選取 → imperative ghost 跟游標 →
+    window pointermove/up → 落點在來源卡外才建卡(`.cardbox-canvas` rect + `screenToWorld`)
+  - `dragOutCard.ts` 純資料層(建卡 + `dragout_` 前綴連線 + setEditing);`dragOutCard.test.ts` 2 測試
+  - BubbleMenu 只加把手(+15 行,仍 < 400);重邏輯全在新 hook,避開 §2.1
+- [x] **Tag 面板 + 號換行**:`.cardbox-tag-toolbar` 改直排,搜尋框整寬、+ 號自成一行靠左
+- 驗收:tsc 乾淨、vitest 43 過;聚焦模式 + 拖曳生卡在 dev server 實測通過
+  (焦點類別 / 卡片 opacity 0.28 / 連線綠加粗 / 拖曳 ghost + 建卡 + 連線 + 焦點轉移都驗到)
+- ⚠ 此環境瀏覽器預覽多分頁易凍結(同 07-05 紀錄),截圖驗證不可靠;上述靠 DOM eval 逐項驗
+
 ### UI 打磨第二輪 + 匯入強化(2026-07-05,多米逐項回饋)
 
 多米開著 tauri:dev 邊用邊回饋,一輪一輪修。三個 commit:

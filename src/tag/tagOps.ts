@@ -17,12 +17,13 @@ function buildTagRegex(tag: string): RegExp {
 }
 
 // 驗證新 tag 名是否合法
-// 規則跟 extractTags 對齊:1+ 個合法字元、不可全數字
+// 規則跟 extractTags 對齊:1+ 個合法字元(CJK / 拉丁 / 數字 / _ / -)
+// 2026-07-06:多米要求「123」這類純數字也能當標籤,拿掉全數字擋阻
+// (代價:內文若出現 #1、#2 也會被當 tag,見 tags.ts 的對應說明)
 const TAG_VALID = new RegExp(`^[${TAG_CHAR}]+$`, 'u')
 export function isValidTag(tag: string): boolean {
   if (!tag) return false
   if (!TAG_VALID.test(tag)) return false
-  if (/^\d+$/.test(tag)) return false
   return true
 }
 

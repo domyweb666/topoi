@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AiAssistantPanel } from '../ai/AiAssistantPanel'
 import { CardContextMenu } from '../card/CardContextMenu'
 import { CardInfoPanel } from '../card/CardInfoPanel'
+import { CardTagPicker } from '../card/CardTagPicker'
 import { CanvasContextMenu } from '../canvas/CanvasContextMenu'
 import { SectionContextMenu } from '../section/SectionContextMenu'
 import { FullscreenCard } from '../card/FullscreenCard'
@@ -350,6 +351,7 @@ export default function App() {
       <MultiSelectToolbar />
       <CardContextMenu />
       <CardInfoPanel />
+      <CardTagPicker />
       <CanvasContextMenu />
       <SectionContextMenu />
       <FullscreenCard />

@@ -4,10 +4,8 @@ import { useLinkStore } from '../link/linkStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
 import { useCardInfoStore } from './cardInfoStore'
-import { useTagStore } from '../tag/tagStore'
+import { useCardTagPickerStore } from './cardTagPickerStore'
 import { extractTags } from './tags'
-import { isValidTag } from '../tag/tagOps'
-import { appToast } from '../app/dialogStore'
 
 // 卡片資訊面板(2026-05-10)
 // 從右鍵選單的「卡片資訊」項打開,取代原來分散的「標籤 / 建立更新字數 / 反向連結」三段
@@ -36,7 +34,6 @@ export function CardInfoPanel() {
   const cards = useCardStore((s) => s.cards)
   const links = useLinkStore((s) => s.links)
   const [backlinksOpen, setBacklinksOpen] = useState(true)
-  const [draftTag, setDraftTag] = useState('')
 
   useEffect(() => {
     if (!cardId) return
@@ -88,21 +85,6 @@ export function CardInfoPanel() {
       'gu',
     )
     useCardStore.getState().updateMd(cardId, card.md.replace(re, ''))
-  }
-
-  const onAddTag = () => {
-    const name = draftTag.trim().replace(/^#/, '')
-    setDraftTag('')
-    if (!name) return
-    if (!isValidTag(name)) {
-      appToast('Tag 名稱不合法(只能用中英數 / _ / -,且不可全數字)', 'error')
-      return
-    }
-    if (tags.includes(name)) return // 已有
-    // 註冊到 tag store(讓它出現在 tag 庫)+ 在 md 末尾追加 #name
-    useTagStore.getState().registerTag(name)
-    const sep = card.md.endsWith('\n') || card.md === '' ? '' : ' '
-    useCardStore.getState().updateMd(cardId, card.md + sep + `#${name}`)
   }
 
   return (
@@ -169,34 +151,35 @@ export function CardInfoPanel() {
           <span># Tags ({tags.length})</span>
         </div>
         <div className="cardbox-card-info-tags">
-          {tags.map((t) => (
-            <span key={t} className="cardbox-card-info-tag-pill">
-              <span>#{t}</span>
-              <button
-                type="button"
-                className="cardbox-card-info-tag-remove"
-                onClick={() => onRemoveTag(t)}
-                title="移除此 tag"
-              >
-                ×
-              </button>
-            </span>
-          ))}
-          <input
-            className="cardbox-card-info-tag-input"
-            type="text"
-            value={draftTag}
-            onChange={(e) => setDraftTag(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                onAddTag()
-              }
-            }}
-            onBlur={onAddTag}
-            placeholder={tags.length === 0 ? 'Add tag…' : '+ tag'}
-          />
+          {tags.length === 0 ? (
+            <span className="cardbox-card-info-empty">還沒有標籤</span>
+          ) : (
+            tags.map((t) => (
+              <span key={t} className="cardbox-card-info-tag-pill">
+                <span>#{t}</span>
+                <button
+                  type="button"
+                  className="cardbox-card-info-tag-remove"
+                  onClick={() => onRemoveTag(t)}
+                  title="移除此 tag"
+                >
+                  ×
+                </button>
+              </span>
+            ))
+          )}
         </div>
+        <button
+          type="button"
+          className="cardbox-card-info-manage-tags"
+          onClick={() => {
+            // 開標籤選單前先關掉這個資訊面板,避免兩層疊在一起太亂
+            useCardTagPickerStore.getState().open(cardId)
+            close()
+          }}
+        >
+          管理標籤
+        </button>
       </div>
       </div>
     </div>

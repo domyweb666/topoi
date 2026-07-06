@@ -3,6 +3,7 @@ import { useUiStore, type SettingsTab } from '../store/uiStore'
 import { AiProviderSettings } from './AiProviderSettings'
 import { DataBackupSettings } from './DataSettings'
 import { ShortcutsSettings } from './ShortcutsSettings'
+import { GettingStartedSettings } from './GettingStartedSettings'
 
 // 統一設定 modal(2026-07-02)。分頁:
 //   ai   — AI 供應商(claude CLI / OpenAI 相容 API)
@@ -10,6 +11,7 @@ import { ShortcutsSettings } from './ShortcutsSettings'
 // 沿用 ImportModal 的 .cardbox-import-* 樣式,維持外觀一致。
 
 const TABS: { id: SettingsTab; label: string }[] = [
+  { id: 'guide', label: '新手上路' },
   { id: 'ai', label: 'AI 供應商' },
   { id: 'data', label: '資料與備份' },
   { id: 'shortcuts', label: '快捷鍵' },
@@ -64,7 +66,9 @@ function SettingsModalInner({ tab }: { tab: SettingsTab }) {
         </nav>
 
         <div className="cardbox-import-body">
-          {tab === 'ai' ? (
+          {tab === 'guide' ? (
+            <GettingStartedSettings />
+          ) : tab === 'ai' ? (
             <AiProviderSettings />
           ) : tab === 'data' ? (
             <DataBackupSettings />

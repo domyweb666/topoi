@@ -455,6 +455,46 @@ body.cardbox-dragging * {
   margin: 0 5px;
 }
 
+/* BubbleMenu 左側 6 點把手:按住拖到卡片外 = 選取變新卡 */
+.cardbox-bubble-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  color: #8a8a95;
+  cursor: grab;
+  border-radius: 5px;
+}
+.cardbox-bubble-grip:hover {
+  background: var(--hb-bg-hover, #f0f0f4);
+  color: #4a4a55;
+}
+.cardbox-bubble-grip:active {
+  cursor: grabbing;
+}
+
+/* 拖曳選取內容時跟游標走的浮動預覽 */
+.cardbox-selection-drag-ghost {
+  position: fixed;
+  z-index: 9000;
+  max-width: 260px;
+  padding: 8px 12px;
+  background: #ffffff;
+  border: 1px solid var(--cb-accent, #2bb673);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #1f1f2a;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .cardbox-bubble-btn {
   display: inline-flex;
   align-items: center;
@@ -729,6 +769,9 @@ body.cardbox-dragging * {
   color: #3a3a45;
   max-height: 80vh;
   overflow-y: auto;
+  /* 只需要垂直捲動;不加這條時瀏覽器會把 overflow-x 也算成 auto,
+     內容稍寬就冒出底部橫向捲軸(2026-07-06 多米回報) */
+  overflow-x: hidden;
 }
 .cardbox-card-info-header {
   display: flex;
@@ -860,15 +903,100 @@ body.cardbox-dragging * {
 .cardbox-card-info-tag-remove:hover {
   color: #c83030;
 }
-.cardbox-card-info-tag-input {
-  flex: 1;
-  min-width: 80px;
+/* 卡片資訊面板:「管理標籤」按鈕(放在標籤區下方、靠左,不再擠在標題右邊) */
+.cardbox-card-info-manage-tags {
+  display: block;
+  margin: 4px 10px 4px;
   background: transparent;
-  border: none;
+  border: 1px solid var(--hb-border);
+  border-radius: 6px;
+  color: var(--cb-accent);
+  cursor: pointer;
   font-size: 12px;
+  padding: 4px 10px;
+  font-family: inherit;
+}
+.cardbox-card-info-manage-tags:hover {
+  background: var(--cb-accent-bg);
+  border-color: var(--cb-accent);
+}
+
+/* 卡片標籤選單(Manage tags popover) */
+.cardbox-tag-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 6500;
+  background: rgba(15, 15, 30, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cardbox-tag-picker {
+  width: 300px;
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 0.5px solid #e8e8ed;
+  border-radius: 12px;
+  box-shadow: 0 12px 48px rgba(15, 15, 30, 0.2);
+  overflow: hidden;
+}
+.cardbox-tag-picker-input {
+  border: none;
+  border-bottom: 1px solid var(--hb-divider);
+  padding: 12px 14px;
+  font-size: 14px;
   outline: none;
   font-family: inherit;
+}
+.cardbox-tag-picker-list {
+  overflow-y: auto;
+  padding: 4px;
+}
+.cardbox-tag-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 13px;
   color: #3a3a45;
+  cursor: pointer;
+  font-family: inherit;
+}
+.cardbox-tag-picker-item:hover {
+  background: #f4f4f7;
+}
+.cardbox-tag-picker-item.is-on .cardbox-tag-picker-name {
+  color: var(--cb-accent);
+  font-weight: 500;
+}
+.cardbox-tag-picker-item.is-create .cardbox-tag-picker-name {
+  color: var(--cb-accent);
+}
+.cardbox-tag-picker-check {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  color: var(--cb-accent);
+  font-size: 12px;
+}
+.cardbox-tag-picker-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardbox-tag-picker-empty {
+  padding: 12px;
+  text-align: center;
+  color: var(--hb-text-muted);
+  font-size: 12px;
 }
 
 /* More 選單擴充段落:色彩 / Tag / Info */
@@ -2784,13 +2912,31 @@ body.cardbox-dragging * {
 }
 .cardbox-tag-toolbar {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
   padding: 8px 10px;
   border-bottom: 1px solid var(--hb-divider);
 }
+/* 搜尋列:放大鏡 + 輸入框,一眼看出「這是找現有標籤」 */
+.cardbox-tag-search-wrap {
+  position: relative;
+  width: 100%;
+}
+.cardbox-tag-search-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--hb-text-muted);
+  pointer-events: none;
+}
 .cardbox-tag-search {
-  flex: 1;
-  padding: 6px 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px 6px 28px;
   border: 1px solid var(--hb-border);
   border-radius: 6px;
   font-size: 13px;
@@ -2801,7 +2947,8 @@ body.cardbox-dragging * {
   border-color: var(--cb-accent);
 }
 .cardbox-tag-new-input {
-  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
   padding: 6px 10px;
   border: 1px solid var(--cb-accent);
   border-radius: 6px;
@@ -2809,16 +2956,16 @@ body.cardbox-dragging * {
   outline: none;
   font-family: inherit;
 }
+/* 新增:實心綠色文字按鈕,跟上方搜尋框明顯區分 */
 .cardbox-tag-add-btn {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
+  align-self: flex-start;
+  padding: 5px 12px;
   background: var(--cb-accent);
   color: #ffffff;
   border: none;
   border-radius: 6px;
-  font-size: 18px;
-  line-height: 1;
+  font-size: 13px;
+  line-height: 1.2;
   cursor: pointer;
   font-family: inherit;
 }
@@ -3153,6 +3300,21 @@ body.cardbox-dragging * {
   pointer-events: none;
 }
 
+/* 聚焦模式:某張卡進編輯時,周圍卡片 / section 稍微變暗,凸顯編輯中那張。
+   用 data-editing 屬性排除編輯卡本身(它 opacity 維持 1)。
+   遠景 canvas 層與連線的變暗 / 加亮各自在元件內處理。 */
+.cardbox-world.is-focus-mode .cardbox-card:not([data-editing='true']) {
+  opacity: 0.28;
+  transition: opacity 0.18s ease;
+}
+.cardbox-world.is-focus-mode [data-section] {
+  opacity: 0.4;
+  transition: opacity 0.18s ease;
+}
+.cardbox-card:not([data-editing='true']) {
+  transition: opacity 0.18s ease;
+}
+
 /* ===== 匯入 modal ===== */
 .cardbox-import-overlay {
   position: fixed;
@@ -3289,6 +3451,85 @@ body.cardbox-dragging * {
 .cardbox-import-footer button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+/* 新手上路分頁 */
+.cardbox-guide {
+  font-size: 13px;
+  color: #3a3a45;
+}
+.cardbox-guide-intro {
+  margin: 2px 0 14px;
+  color: var(--hb-text-muted);
+}
+.cardbox-guide-group {
+  margin-bottom: 16px;
+}
+.cardbox-guide-group h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hb-text-muted);
+  letter-spacing: 0.03em;
+}
+.cardbox-guide-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #f0f0f3;
+}
+.cardbox-guide-do {
+  flex: 0 0 42%;
+  font-weight: 500;
+  color: #2a2a33;
+}
+.cardbox-guide-arrow {
+  color: var(--cb-accent);
+  flex: none;
+}
+.cardbox-guide-get {
+  flex: 1;
+  color: #5a5a66;
+}
+
+/* 聯絡作者卡片(參考圖 5) */
+.cardbox-contact-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  background: #faf9f6;
+  border: 1px solid #e6e4dd;
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.cardbox-contact-card:hover {
+  background: #f4f2ec;
+  border-color: #d8d5cc;
+}
+.cardbox-contact-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+.cardbox-contact-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #2a2a33;
+}
+.cardbox-contact-sub {
+  font-size: 12px;
+  color: var(--hb-text-muted);
+}
+.cardbox-contact-icon {
+  flex: none;
+  font-size: 16px;
+  color: #9a9aa6;
 }
 
 /* ─────── 左右側收合邊條 tab(panel 收起時顯示) ─────── */
