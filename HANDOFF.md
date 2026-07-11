@@ -2,52 +2,54 @@
 
 > 每次交接覆寫這份。舊版備份在 handoff/archive/。詳細進度看 PROGRESS.md,設計決策看 DECISIONS.md。
 
-## 現在狀態(2026-07-05)
+## 現在狀態(2026-07-11)
 
-這個會話只做一件事:**卡片高度改成雙模式**(自動貼合 + 手動拉伸)。已 commit、push 上 origin/master。
+正在執行 **docs/audit-2026-07-11.md 全面審查報告的修復**(多米指示「全執行」,63 條確認發現)。12 個批次任務,前 7 個已落地並 commit,第 7 個(Canvas 效能)實作完成但**驗證被 session 限額切斷**,要先回頭驗。
 
-⚠️ 這個會話全程有**另一個 session 同時在動同一個資料夾**,期間它提交了兩個 commit(見下),偶爾會改到同一批檔。若還會並行,建議錯開避免互蓋。
+限額 15:20(Asia/Taipei)重置。接續前先丟一個「回覆 OK」的探針 subagent 確認跑得動。
 
-## 這次會話做了什麼
+## 已完成並 commit(對照報告的發現 ID)
 
-起點是使用者回報:編輯中的卡片內容沒滿卻冒出右側捲軸(不想要捲軸,要像 Heptabase 卡片跟著內容長高)。後續延伸成兩種高度模式。
+| commit | 內容 |
+|---|---|
+| ab56ac1 | 未提交批次收尾 + M17 匯出錯誤下沉 saveFile.ts |
+| 1c3c9bb | M27 vitest 裝回 + npm test script(9 檔 52 測) |
+| c290bda | 持久化五連補 H6/M7/M8/M9/M11/L5(原子寫入、lost-update、autosave toast、交易式還原、備份前 flush、殭屍卡) |
+| 142c4d2 | H5/H7 關窗可靠 flush(closeGuard)+ 啟動失敗出口(InitErrorScreen);App.tsx 快捷鍵搬到 appHotkeys.ts |
+| a33890a | H2/H4/M3/M5/M6/M18/M26/L2/L3 鍵盤防護、removeCards 複合 undo(deleteCards.ts)、批次 mutation、metadata 型別收口 |
+| e7b864b | H8/H9/M14/M15/M16/M24/L6/L7/L9 單編輯器不變量、```lang code fence、IME 退出不丟字、tag 剝除保護區、scheme allowlist;CardEditor 抽 useEditorCheckpoint |
+| 2c504cc | **(WIP)**Canvas 效能 H1/H3/M1/M2/L1/L10 — 見下 |
 
-**卡片兩種高度模式:**
+驗證基準線:`npx tsc -b` 0 錯、`npm test` **69 測全綠**、`npm run build` 過。既有(非本輪造成)eslint 錯誤:App.tsx×3、CardEditor×2、SectionEditor×1、CanvasLayer×1、SnapshotPreloader×2、DraggableBlock×14、CardRefChip×1,改檔時別新增就好。
 
-- **自動高度(預設)** — 內容多就長高,永不出捲軸。編輯器 `overflow: hidden`,高度由 `useEditorAutoFit` 量 `editable.offsetHeight` 貼合。
-- **手動高度** — 使用者拉過上/下/四角把手後,`card.metadata.manualHeight = true`,auto-fit 讓位、卡片記住高度;編輯器 inline 改 `overflow: auto`,拉短的長卡卡內可捲動。
-- **回自動** — 雙擊上/下把手 → `resetToAutoHeight`(CardView)清旗標並立刻貼回內容高。
+## 第一件事:驗 2c504cc(Canvas WIP)
 
-改到的檔(5 個):
-1. `src/card/CardView.tsx` — resize 把手從只有 e/w 補齊 8 向;雙擊 n/s 把手回自動;新增 `resetToAutoHeight` helper
-2. `src/card/useCardResize.ts` — 拉的方向含 n/s 時寫 `metadata.manualHeight = true`
-3. `src/card/editor/useEditorAutoFit.ts` — `manualHeight` 時 fit() 直接 return;上限 1200→20000;加 16px 底部緩衝(蓋 Chromium 對 contenteditable scrollHeight 的虛高)
-4. `src/card/editor/CardEditor.tsx` — 編輯器 `overflow` 依 `manualHeight` 在 auto / hidden 間切
-5. `src/app/App.css` — `.cardbox-card-editor` 預設 hidden、去掉舊捲軸樣式;補回細捲軸(只在手動 overflow:auto 時可見)
+實作代理改完 6 個檔後在驗證階段被切斷。tsc/vitest/build 都綠,但:
 
-「手動高度」旗標存 `card.metadata`,跟既有 `metadata.color` 同一種寫法,**沒動 cardStore 資料模型結構**。
+1. 沒逐條對照 docs/audit-2026-07-11.md 的 H1/H3/M1/M2/L1/L10 節(含「驗證員修正建議」)核對實作完整性——尤其 M1 的 wrap 快取要連 width 一起存、fontPx<4 門檻要用螢幕字級判斷這兩個細節
+2. perf e2e 沒跑:`npx playwright test e2e/perf-links.spec.ts`(還有 e2e/perf-10000.spec.ts)
+3. 驗完沒問題就繼續往下(commit 歷史不改);有問題修在新 commit
 
-## 驗收(這次會話已跑,Playwright 自帶 server)
+## 剩下的批次(任務 8-12,對照報告 ID)
 
-- 新增 `e2e/card-autofit-no-scrollbar.spec.ts`:打多行 → 卡片長高、`overflow:hidden`、`scrollHeight ≤ clientHeight`(不出捲軸不裁切)。過。
-- 新增 `e2e/card-manual-height.spec.ts`:拉下緣把手縮短 → 高度記住、`overflow:auto`、可捲動、auto-fit 不撐回;雙擊把手 → 長回貼合內容。過。
-- `tsc -b` 過。
-- 註:此環境的 preview 工具連不到 dev server(harness 埠對映與 Vite 實際埠不一致),所以改用 Playwright 做真實驗收。
+- **任務 8 Tauri/安全**:H11(lib.rs read/write_external_file 收權限)、M10(single-instance)、M13(base64 IPC)、M23(CSP)、L13(http scope)、L14(shell allowlist 死設定)。動 src-tauri 後至少 `cargo check`(此機有 Rust)
+- **任務 9 AI/搜尋**:H10(embedding 搬出 index.json,schemaVersion+1 + migration)、M4(spawnAiCard 進 history)、M19(rag 接上或刪)、M20(刪 AskAiModal 死碼)、M21(問 AI 可取消+timeout)、M22(摘要 prompt 上限)、L11、L12
+- **任務 10 UI 打磨**:M25(confirm Esc 穿透)、L15(API key 備註)、L16(z-index,修多選工具列蓋 modal 遮罩)、L17(App.css 死選擇器)、L18(側欄拖寬 localStorage 節流)
+- **任務 11 測試/CI**:M30(IME 測試)、M31(單編輯器不變量測試)、M32(最小 CI)、L19(e2e retries)
+- **任務 12 文件 + 收尾**:M28(AGENTS.md 過期分叉)、M29(README/CLAUDE.md 失真;**CLAUDE.md 變更要列 diff 給多米看**)、L20(storageAdapter 過期註解)、L4(拆檔評估:MultiSelectToolbar 393、CardEditor 359)、PROGRESS/DECISIONS 補記、跑全套 e2e
 
-## 期間另一個 session 提交的 commit(不是我做的)
+執行模式(前 7 批的作法,沿用):一批 = 一個 subagent,prompt 給發現 ID + 指去讀報告該節 + 專案規範(禁 any、400 行上限、簡潔>抽象)+ 驗收命令;回報後主會話抽查 diff、自跑 tsc+test,再 commit(格式照 git log 前幾筆)。
 
-- `4e909ad` import: 編碼偵測 + 內容去重 + 匯入結果報告(甜蜜區 1-3)
-- `c2d11bc` card: 編輯中點卡頂工具列即可切選取刪卡 + 選取/編輯外框統一實線
+## 給多米的累積實測清單(桌面版 tauri:dev)
 
-(我的 App.css / CardEditor 早期改動被 `4e909ad` 一起掃進去過,已釐清、無資料遺失。)
+1. 關窗 flush:卡片打字後 5 秒內按 X → 重開字要在;連按兩次 X 不卡死
+2. 備份還原:匯出備份 → 匯入還原;還原前會自動做 pre-restore 備份(cardbox/backups/)
+3. 全螢幕編輯點 card-ref chip → 換卡不再雙編輯器
+4. 注音組字中點白板退出 → 組字前的字要在
+5. 匯出到唯讀資料夾 → 要有失敗 toast 不再沒反應
+6. 框選多卡 Delete → 一次 Ctrl+Z 整批回來;搜尋框裡按 Backspace 不再刪卡
+7. Canvas 批次驗完後:10k 卡(?seed=10000)pan/zoom 要順、minimap 拖曳要順
 
-## 待多米親自驗(桌面版,此環境跑不了)
+## 工作區狀態
 
-topoi.exe 開起來實測:
-- 編輯一張卡打很多行 → 卡片跟著長高、右邊沒捲軸
-- 抓卡片下緣/四角把手往上拉 → 卡變扁、卡內可捲動看完整內容
-- 在上/下把手上雙擊 → 卡片長回貼合內容
-
-## 沒有進行中的半成品(我這邊)
-
-我的工作區乾淨,沒有 stash、沒開分支。但**另一個 session 可能還有未提交/staged 的東西**,接手前先 `git status` 看清楚是誰的。
+乾淨,無 stash、無分支,全部在 master。單元測試 69 綠是基準,掉下去就是新改動弄的。
