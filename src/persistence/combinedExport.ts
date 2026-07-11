@@ -1,6 +1,6 @@
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
-import { isTauri } from './tauriEnv'
+import { saveSingleFile } from './saveFile'
 
 // 需求 2:把多選的卡片合併成「一個」檔案,順序照連結結構排。
 // 使用情境:把一本書拆成卡片、寫完筆記後,一次匯出成 .md / .txt 貼進 Word 繼續編輯,
@@ -124,21 +124,6 @@ export function buildCombined(orderedIds: string[], format: 'md' | 'txt'): strin
   return parts.join('\n\n')
 }
 
-function downloadText(content: string, filename: string, mime: string): void {
-  const blob = new Blob([content], { type: `${mime};charset=utf-8` })
-  const url = URL.createObjectURL(blob)
-  try {
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}
-
 // 複製選中卡片合併內容到剪貼簿(貼進 Word 的主流程)。
 // 固定用 txt 格式:Word 不認 # 標記,貼 md 反而多出井字號要手動清。
 export async function copyCombinedCards(
@@ -160,6 +145,8 @@ export async function copyCombinedCards(
 }
 
 // 匯出選中卡片合併檔。format 由 UI 先問使用者(.md / .txt)。
+// 存檔走 saveSingleFile:桌面版用 dialog + Rust write_external_file(繞過收窄的 fs scope,
+// 舊版用 writeTextFile 寫使用者選的路徑會被 scope 擋掉丟錯 → 表面上「沒反應」)。
 export async function exportCombinedCards(
   ids: string[],
   format: 'md' | 'txt',
@@ -169,22 +156,10 @@ export async function exportCombinedCards(
   const content = buildCombined(ordered, format)
   const defaultName = `卡片合併-${new Date().toISOString().slice(0, 10)}.${format}`
   const mime = format === 'md' ? 'text/markdown' : 'text/plain'
+  const filterName = format === 'md' ? 'Markdown' : '純文字'
 
-  if (isTauri()) {
-    const { save } = await import('@tauri-apps/plugin-dialog')
-    const { writeTextFile } = await import('@tauri-apps/plugin-fs')
-    const path = await save({
-      defaultPath: defaultName,
-      filters: [
-        { name: format === 'md' ? 'Markdown' : '純文字', extensions: [format] },
-      ],
-    })
-    if (!path) return { ok: false, count: 0, reason: '已取消' }
-    await writeTextFile(path, content)
-    return { ok: true, count: ordered.length }
-  }
-
-  // 非 Tauri(瀏覽器):直接下載
-  downloadText(content, defaultName, mime)
-  return { ok: true, count: ordered.length }
+  const r = await saveSingleFile(content, defaultName, [{ name: filterName, extensions: [format] }], mime)
+  return r.ok
+    ? { ok: true, count: ordered.length }
+    : { ok: false, count: 0, reason: r.reason }
 }

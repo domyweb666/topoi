@@ -8,6 +8,7 @@ import { worldToScreen } from '../canvas/Viewport'
 import { pushHistory } from '../history/historyStore'
 import { isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { copyCombinedCards, exportCombinedCards } from '../persistence/combinedExport'
+import { exportSelectedCardsAsSeparateFiles } from '../persistence/export'
 import { useUiStore } from '../store/uiStore'
 import { appConfirm, appToast } from './dialogStore'
 import { IconAi, IconSection, IconMore, IconPalette } from '../card/icons'
@@ -217,9 +218,17 @@ export function MultiSelectToolbar() {
       cancelLabel: '純文字 (.txt)',
     })
     const r = await exportCombinedCards(ids, md ? 'md' : 'txt')
-    if (!r.ok && r.reason && r.reason !== '已取消') {
-      appToast(`匯出失敗:${r.reason}`, 'error')
-    }
+    if (r.ok) appToast(`已匯出合併檔(${r.count} 卡)`, 'success')
+    else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
+  }
+
+  // 分別匯出:每張選中卡各存一個 .md,落在使用者選的資料夾(桌面版寫完自動打開)。
+  // 跟「合併匯出」的差別:合併 = 一個檔;分別 = 一個資料夾 N 檔。
+  const exportSeparate = async () => {
+    setPopover(null)
+    const r = await exportSelectedCardsAsSeparateFiles(ids)
+    if (r.ok) appToast(`已匯出 ${r.count} 個 .md 檔`, 'success')
+    else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
   }
 
   const deleteAll = async () => {
@@ -338,7 +347,7 @@ export function MultiSelectToolbar() {
             </button>
           </div>
           <div className="cardbox-mst-divider" />
-          <div className="cardbox-mst-pop-label">合併匯出</div>
+          <div className="cardbox-mst-pop-label">合併匯出(併成一個檔)</div>
           <button
             type="button"
             className="cardbox-mst-add-btn"
@@ -346,7 +355,7 @@ export function MultiSelectToolbar() {
             onClick={copyCombined}
             title="把選中卡片照連結順序合併(自動加編號),複製到剪貼簿,直接貼進 Word"
           >
-            📋 依連結複製 {ids.length} 卡
+            📋 複製合併內容到剪貼簿
           </button>
           <button
             type="button"
@@ -355,7 +364,18 @@ export function MultiSelectToolbar() {
             onClick={exportCombined}
             title="把選中卡片照連結順序合成一個 .md / .txt 檔,標題自動加流水號(1. 2. 3.…)"
           >
-            ⬇ 依連結匯出 {ids.length} 卡(自動加編號)
+            📄 匯出合併檔(.md / .txt)
+          </button>
+          <div className="cardbox-mst-divider" />
+          <div className="cardbox-mst-pop-label">分別匯出(每卡一個檔)</div>
+          <button
+            type="button"
+            className="cardbox-mst-add-btn"
+            style={{ width: '100%' }}
+            onClick={exportSeparate}
+            title="每張選中卡各存一個 .md 檔,放進你選的資料夾(桌面版寫完會自動打開資料夾)"
+          >
+            🗂 匯出成資料夾({ids.length} 個 .md)
           </button>
           <div className="cardbox-mst-divider" />
           <button

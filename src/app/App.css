@@ -54,6 +54,31 @@ body.cardbox-dragging * {
   user-select: none !important;
 }
 
+/* 卡片內「區塊拖曳」期間:鎖系統 grabbing 手勢 + 關掉原生 selection。
+   注意:若使用者 OS 游標配色是白色,系統游標在白底卡片上仍會看不見,
+   所以真正保證看得到的是 DragGhostPortal 自畫的 .cardbox-drag-cursor-dot。 */
+body.cardbox-block-dragging,
+body.cardbox-block-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+/* 拖曳時自畫的游標圓點:綠底 + 白框 + 陰影,任何背景 / 任何 OS 游標配色都看得見。
+   畫在游標精確位置(其 y = 拖放判定基準)。 */
+.cardbox-drag-cursor-dot {
+  position: fixed;
+  z-index: 10000;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--cb-accent);
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
 .cardbox-card {
   background: #ffffff;
   border: 1px solid var(--hb-border);
@@ -1473,8 +1498,14 @@ body.cardbox-dragging * {
 .cardbox-toggle-chevron {
   grid-column: 1;
   width: 18px;
-  height: 1.6em;
-  line-height: 1.6em;
+  /* box 高 = summary 首行行高(內文 16px × 1.6 ≈ 25.6px);grid align-items:start 讓它貼齊首行,
+     小 ▶(font-size 10px)靠 line-height 在這個高度內垂直置中。
+     ▶ 三角形視覺重心偏低,再 top:-2px 往上抬一點才真的跟「原文」文字中線齊。
+     預覽的 .cardbox-toggle-view summary::before 用同一組數值,兩個狀態一致。 */
+  height: 26px;
+  line-height: 26px;
+  position: relative;
+  top: -2px;
   text-align: center;
   font-size: 10px;
   color: var(--hb-text-muted);
@@ -1549,9 +1580,10 @@ body.cardbox-dragging * {
   content: '▶';
   position: absolute;
   left: 4px;
-  top: 0;
+  /* 跟編輯狀態的 .cardbox-toggle-chevron 對齊:line-height 26px 置中於首行 + top -2px 往上抬。 */
+  top: -2px;
   font-size: 10px;
-  line-height: 1.6em;
+  line-height: 26px;
   color: var(--hb-text-muted);
 }
 .cardbox-toggle-view[open] > summary::before {
@@ -1578,18 +1610,22 @@ body.cardbox-dragging * {
   position: absolute;
   left: 0;
   right: 0;
-  height: 2px;
+  height: 3px;
   background: var(--cb-accent);
-  border-radius: 1px;
+  border-radius: 2px;
+  /* 綠光暈,拖放時一眼看出會插在哪(修「放開位置跑掉」的關鍵:讓插入點明顯) */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 6px 1px var(--cb-accent);
   pointer-events: none;
 }
 
+/* 插入線畫在「上一段與這段之間的空隙中央」,不是貼著這段上緣。
+   段間空隙 ≈ 段落 margin(0.7em ≈ 11px);往上抬約半個空隙,看起來落在兩段正中間。 */
 .cardbox-block-wrap.drop-before::before {
-  top: -1px;
+  top: -0.4em;
 }
 
 .cardbox-block-wrap.drop-after::after {
-  bottom: -1px;
+  bottom: -0.4em;
 }
 
 /* ⠿ 把手:命中區(24px 寬)右緣仍貼齊 wrapper 左緣(從文字滑過去沒有 hover 死區),
@@ -1614,6 +1650,12 @@ body.cardbox-dragging * {
   transition: opacity 120ms ease, background 120ms ease;
   user-select: none;
   touch-action: none;
+}
+
+/* toggle 首行(25.6px)比一般段落(28px)矮,⠿ 把手往上抬 2px 對齊「▶ 原文」那行中線。
+   跟 .cardbox-toggle-chevron 的 top:-2px 對應,三者(⠿ / ▶ / 原文)同一水平。 */
+.cardbox-block-wrap:has(> .cardbox-toggle) > .cardbox-block-handle {
+  top: -2px;
 }
 
 /* hover 到 block:把手清楚浮出(0.9,不再是若隱若現的 0.55) */
@@ -3889,6 +3931,21 @@ body.cardbox-dragging * {
 }
 .cardbox-sidebar-close:hover {
   color: #1f1f2a;
+}
+
+/* 側邊欄 / AI 面板的收合鈕:綠底白箭頭,跟邊緣頁籤(cardbox-edge-tab)同一套視覺。
+   限定在 .cardbox-sidebar-header 內,才不會波及設定 / 匯入 modal 的關閉「×」(那些在 cardbox-import-header)。 */
+.cardbox-sidebar-header .cardbox-sidebar-close,
+.cardbox-ai-panel-collapse {
+  background: var(--cb-accent);
+  border: 1px solid var(--cb-accent-deep);
+  color: #ffffff;
+  border-radius: 6px;
+}
+.cardbox-sidebar-header .cardbox-sidebar-close:hover,
+.cardbox-ai-panel-collapse:hover {
+  background: var(--cb-accent-deep);
+  color: #ffffff;
 }
 
 /* 自製 confirm modal + toast(取代 Tauri 不支援的 window.confirm/alert) */

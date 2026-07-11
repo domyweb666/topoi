@@ -28,7 +28,7 @@ async function dragBlock(page: Page, sourceIdx: number, targetIdx: number) {
   await page.evaluate(
     async ({ sourceIdx, targetIdx }) => {
       const blocks = Array.from(
-        document.querySelectorAll<HTMLElement>('[data-card] .cardbox-block-wrap[data-block-path]')
+        document.querySelectorAll<HTMLElement>('[data-card] .cardbox-block-wrap')
       )
       const srcWrap = blocks[sourceIdx]
       const tgt = blocks[targetIdx]
@@ -70,7 +70,7 @@ async function dragBlock(page: Page, sourceIdx: number, targetIdx: number) {
 
 test('批次 A2:block 拖曳重排(順序對換)', async ({ page }) => {
   const card = await setupThreeBlocks(page)
-  const blocks = card.locator('.cardbox-block-wrap[data-block-path]')
+  const blocks = card.locator('.cardbox-block-wrap')
   await expect(blocks).toHaveCount(3)
 
   await dragBlock(page, 0, 2)
@@ -106,7 +106,7 @@ test('批次 A2:block 拖曳重排退出編輯後仍對', async ({ page }) => {
   // 再進編輯,block 順序也對(mdToSlate round-trip)
   await card.dblclick()
   await page.waitForTimeout(400)
-  const blocks = card.locator('.cardbox-block-wrap[data-block-path]')
+  const blocks = card.locator('.cardbox-block-wrap')
   const texts = await blocks.allInnerTexts()
   const idxAaa = texts.findIndex((t) => t.includes('AAA-first'))
   const idxBbb = texts.findIndex((t) => t.includes('BBB-second'))

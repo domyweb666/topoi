@@ -8,17 +8,20 @@
 //
 // IME:組字期間整段拒絕進入 dnd(對齊 CLAUDE.md §5.4 守衛精神,但不動 ime.ts)
 import { create } from 'zustand'
-import type { Path } from 'slate'
 
 export const DRAG_THRESHOLD = 4
 
+// 拖放目標:目標 block 的 wrap DOM + 插在它前 / 後。
+// 用 DOM 元素(不用 slate path)當識別 —— path 會因為 memo 沒重繪而過期,
+// 導致「拖 X 放開卻搬到 Y」。DOM 元素 + 即時 DOM 順序永遠是最新的。
+export type DropTarget = { el: HTMLElement; position: 'before' | 'after' } | null
+
 // 進行中的拖曳狀態(供 DraggableBlock 們訂閱以畫 ghost / drop indicator)
 type DndState = {
-  // 正在拖的 block 路徑(編輯器內路徑,如 [3])
-  draggingPath: Path | null
-  // 滑鼠下方目前指到的 block 路徑(畫 drop indicator 用)
-  // before: 插在該 block 之前 / after: 插在之後
-  dropTarget: { path: Path; position: 'before' | 'after' } | null
+  // 拖曳中的群組全部 wrap DOM(第一個 = 起點;清單父項會連同縮排子項)。空 = 沒在拖。
+  groupEls: HTMLElement[]
+  // 目標 wrap + before/after(畫 drop indicator 用)
+  dropTarget: DropTarget
   // 跟著游標的浮動預覽:被拖 block 的 HTML 快照 + 原寬度 + 當前游標座標
   // (DragGhostPortal 訂閱這幾個;cursorX/Y 每次 pointermove 都更新)
   ghostHtml: string | null
@@ -26,25 +29,37 @@ type DndState = {
   cursorX: number
   cursorY: number
 
-  start: (path: Path, ghostHtml: string, ghostWidth: number) => void
-  setDropTarget: (t: { path: Path; position: 'before' | 'after' } | null) => void
+  start: (groupEls: HTMLElement[], ghostHtml: string, ghostWidth: number) => void
+  setDropTarget: (t: DropTarget) => void
   setCursor: (x: number, y: number) => void
   end: () => void
 }
 
 export const useBlockDnd = create<DndState>((set) => ({
-  draggingPath: null,
+  groupEls: [],
   dropTarget: null,
   ghostHtml: null,
   ghostWidth: 0,
   cursorX: 0,
   cursorY: 0,
-  start: (path, ghostHtml, ghostWidth) =>
-    set({ draggingPath: path, dropTarget: null, ghostHtml, ghostWidth }),
-  setDropTarget: (t) => set({ dropTarget: t }),
+  start: (groupEls, ghostHtml, ghostWidth) =>
+    set({ groupEls, dropTarget: null, ghostHtml, ghostWidth }),
+  // 目標沒變就不更新(避免每次 pointermove 都害所有 block 重繪)
+  setDropTarget: (t) =>
+    set((s) =>
+      s.dropTarget?.el === t?.el && s.dropTarget?.position === t?.position
+        ? s
+        : { dropTarget: t },
+    ),
   setCursor: (x, y) => set({ cursorX: x, cursorY: y }),
-  end: () => set({ draggingPath: null, dropTarget: null, ghostHtml: null }),
+  end: () => set({ groupEls: [], dropTarget: null, ghostHtml: null }),
 }))
+
+// 依 DOM 順序取得所有頂層 block 的 wrap(= editor.children 順序,1:1)。
+// 非頂層 / inline 不會有 .cardbox-block-wrap,所以這裡拿到的都是頂層 block。
+export function topLevelWraps(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('.cardbox-block-wrap'))
+}
 
 // document 級的 IME 監聽(避免去動 ime.ts 內部 ref)
 // 用 module 變數 + 一次性 attach,任何 DraggableBlock 都共享
@@ -67,25 +82,23 @@ export function isImeComposing(): boolean {
   return imeComposing
 }
 
-// 從 pointer 螢幕座標找出對應的 block 路徑與插入位置
-// 用 elementFromPoint 找 [data-block-path],用該 element 中線判斷 before/after
-export function dropTargetAtPoint(
-  clientX: number,
-  clientY: number,
-): { path: Path; position: 'before' | 'after' } | null {
-  const el = document.elementFromPoint(clientX, clientY)
-  if (!el) return null
-  const blockEl = (el as HTMLElement).closest<HTMLElement>('[data-block-path]')
-  if (!blockEl) return null
-  const raw = blockEl.getAttribute('data-block-path')
-  if (!raw) return null
-  let path: Path
-  try {
-    path = JSON.parse(raw) as Path
-  } catch {
-    return null
+// 從 pointer 的 Y 座標找出唯一的插入位置。
+// 純 Y 軸判定,完全不靠 elementFromPoint / X —— 垂直重排跟 x 無關,而且抓把手時游標一直
+// 待在左側溝槽,用 elementFromPoint 常常命中不到 block(尤其 toggle / 有特殊內部結構的)。
+//
+// 正規化成「每個間隙唯一一條線」(對齊 Heptabase):由上到下找第一個「中線在游標下方」的
+// block → 插在它前面;都在游標上方 → 插在最後一個之後。這樣同一個間隙不會同時有
+// 「A 的 after」與「B 的 before」兩個目標互相跳。
+// 只有一張卡在編輯,頁面上所有 [data-block-path] 都是同一個編輯器、且照 DOM 順序 = block 順序。
+// clientX 保留在簽名裡(呼叫端傳)但刻意不使用。
+export function dropTargetAtPoint(clientY: number): DropTarget {
+  const wraps = topLevelWraps().filter((w) => w.getBoundingClientRect().height > 0)
+  if (wraps.length === 0) return null
+  // 由上到下,插在第一個「中線在游標下方」的 block 前面 → 每個間隙唯一一條線(對齊 Heptabase)
+  for (const w of wraps) {
+    const r = w.getBoundingClientRect()
+    if (clientY < r.top + r.height / 2) return { el: w, position: 'before' }
   }
-  const rect = blockEl.getBoundingClientRect()
-  const mid = rect.top + rect.height / 2
-  return { path, position: clientY < mid ? 'before' : 'after' }
+  // 游標在所有 block 中線之下 → 插在最後一個之後
+  return { el: wraps[wraps.length - 1], position: 'after' }
 }

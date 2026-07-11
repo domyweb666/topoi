@@ -5,7 +5,8 @@ import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
-import { drawCardContent } from './cardCanvasRenderer'
+import { cardBgFill } from '../card/cardColors'
+import { drawCardContent, CARD_HEADER_H } from './cardCanvasRenderer'
 import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
 import { noteCanvasDrawMs } from './snapshotPolicy'
 
@@ -106,7 +107,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           tagFilter !== null && card !== undefined && !extractCardTags(card).includes(tagFilter)
         if (dimmed) ctx.globalAlpha = 0.18
 
-        ctx.fillStyle = '#ffffff'
+        // 卡片底色跟著 metadata.color 走(對齊 DOM 卡的淡染),拉遠到 canvas 層也看得到顏色
+        ctx.fillStyle = cardBgFill(card?.metadata['color'] as string | undefined)
         ctx.fillRect(sx, sy, sw, sh)
         if (sw > 3 && sh > 3) ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1)
 
@@ -153,7 +155,12 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
             })
           : null
         if (snap && snap.width > 0 && snap.height > 0) {
-          ctx.drawImage(snap, sx, sy, sw, sh)
+          // 快照只拍 .cardbox-card-body(不含 42px 工具列)。畫進「跳過頂部 42px」的區域,
+          // 讓內文位置對齊 DOM(工具列空間留白 = 上面已填的卡片底色),同時因為 body 快照本來就
+          // 矮 42px,畫進 sh-42 的高度是 1:1 不再被硬撐拉伸(修掉舊的垂直變形)。
+          const headerOffset = CARD_HEADER_H * camZoom
+          const bodyH = sh - headerOffset
+          if (bodyH > 1) ctx.drawImage(snap, sx, sy + headerOffset, sw, bodyH)
         } else if (card) {
           drawCardContent(ctx, card, sx, sy, sw, sh, camZoom)
         }

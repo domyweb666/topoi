@@ -8,7 +8,9 @@ import {
   exportCardsAsPdf,
   exportCardsAsPng,
   exportSingleCardAsMarkdown,
+  exportSelectedCardsAsSeparateFiles,
 } from '../persistence/export'
+import { exportCombinedCards } from '../persistence/combinedExport'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { useCardInfoStore } from './cardInfoStore'
 import { useUiStore } from '../store/uiStore'
@@ -57,19 +59,27 @@ export function CardContextMenu() {
   const card = useCardStore.getState().cards.get(cardId)
   if (!card) return null
 
-  const safeFire = (fn: () => unknown | Promise<unknown>) => {
+  // 匯出動作:成功 / 取消 / 失敗都給 toast,避免桌面版「按了沒反應」
+  const fireExport = (
+    label: string,
+    fn: () => Promise<{ ok: boolean; reason?: string }>,
+  ) => {
     close()
     Promise.resolve()
       .then(fn)
+      .then((r) => {
+        if (r.ok) appToast(`已匯出${label}`, 'success')
+        else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
+      })
       .catch((err) => {
-        console.error('[context menu]', err)
-        appToast('動作失敗,請看 console', 'error')
+        console.error('[context menu export]', err)
+        appToast('匯出失敗,請看 console', 'error')
       })
   }
 
-  const onExportPng = () => safeFire(() => exportCardsAsPng([cardId]))
-  const onExportPdf = () => safeFire(() => exportCardsAsPdf([cardId]))
-  const onExportMd = () => safeFire(() => exportSingleCardAsMarkdown(card))
+  const onExportPng = () => fireExport(' PNG', () => exportCardsAsPng([cardId]))
+  const onExportPdf = () => fireExport(' PDF', () => exportCardsAsPdf([cardId]))
+  const onExportMd = () => fireExport(' .md', () => exportSingleCardAsMarkdown(card))
   const aiOk = isAiReady()
   const currentColor = (card.metadata['color'] as string | undefined) ?? null
   const onColorClick = (c: string | null) => {
@@ -175,9 +185,57 @@ export function CardContextMenu() {
     }
   }
 
-  // 匯出選中卡為 PNG / PDF / .md
-  const onExportSelectionPng = () => safeFire(() => exportCardsAsPng(Array.from(selectedIds)))
-  const onExportSelectionPdf = () => safeFire(() => exportCardsAsPdf(Array.from(selectedIds)))
+  // 匯出選中卡:分「合併(併成一個檔)」與「分別(每卡一個檔)」兩組,對齊多選浮動工具列。
+  // PDF = 一個檔 N 頁 → 合併組;PNG = N 張圖打包 → 分別組。
+  const onExportSelectionPdf = () =>
+    fireExport(` ${selectedIds.size} 張 PDF`, () => exportCardsAsPdf(Array.from(selectedIds)))
+  const onExportSelectionPng = () =>
+    fireExport(` ${selectedIds.size} 張 PNG`, () => exportCardsAsPng(Array.from(selectedIds)))
+  const onExportSelectionSeparate = () =>
+    fireExport(
+      ` ${selectedIds.size} 個 .md`,
+      () => exportSelectedCardsAsSeparateFiles(Array.from(selectedIds)),
+    )
+  const onExportSelectionMerged = async () => {
+    close()
+    const md = await appConfirm('要匯出成哪種格式?', {
+      title: '匯出格式',
+      confirmLabel: 'Markdown (.md)',
+      cancelLabel: '純文字 (.txt)',
+    })
+    const r = await exportCombinedCards(Array.from(selectedIds), md ? 'md' : 'txt')
+    if (r.ok) appToast(`已匯出合併檔(${r.count} 卡)`, 'success')
+    else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
+  }
+
+  // 批次染色:套到所有選中卡(多選選單專用)
+  const onBatchColor = (c: string | null) => {
+    const cardStore = useCardStore.getState()
+    for (const id of selectedIds) cardStore.setMetadata(id, { color: c })
+    close()
+  }
+
+  // 刪除選中 N 卡:連同各卡的連結一起刪,整批可 Ctrl+Z 復原
+  const onDeleteSelection = async () => {
+    const ids = Array.from(selectedIds)
+    close()
+    if (!(await appConfirm(`刪除 ${ids.length} 張卡片?`, { title: '刪除卡片', danger: true }))) return
+    const cardStore = useCardStore.getState()
+    const linkStore = useLinkStore.getState()
+    for (const id of ids) {
+      if (useEditingStore.getState().editingCardId === id) useEditingStore.getState().setEditing(null)
+      const c = cardStore.cards.get(id)
+      const placement = cardStore.placements.get(id)
+      const affectedLinks: Link[] = []
+      linkStore.links.forEach((l) => {
+        if (l.fromId === id || l.toId === id) affectedLinks.push(l)
+      })
+      linkStore.removeLinksForCard(id)
+      cardStore.removeCard(id)
+      if (c && placement) pushHistory({ kind: 'removeCard', card: c, placement, affectedLinks })
+    }
+    useSelectionStore.getState().clear()
+  }
 
   const onDelete = async () => {
     const firstLine = card.md.split('\n')[0]?.trim() || '(空白卡)'
@@ -213,7 +271,9 @@ export function CardContextMenu() {
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* 多選聚合操作:選中 ≥2 張卡時優先顯示 */}
-      {isMultiSelect && (
+      {isMultiSelect ? (
+        // === 多選:整份選單只做「選取範圍」操作,不混單卡動作 ===
+        // (右鍵空白處也會轉來這裡,若混單卡刪除會誤刪代表卡)
         <>
           <div className="cardbox-context-menu-section-label">
             選中 {selCount} 張卡
@@ -228,69 +288,90 @@ export function CardContextMenu() {
             <span className="icon">✨</span>
             <span className="label">摘要 {selCount} 卡</span>
           </button>
-          <button type="button" onClick={onExportSelectionPng}>
-            <span className="icon">🖼</span>
-            <span className="label">匯出選中為 PNG</span>
+          <div className="cardbox-context-menu-divider" />
+          <div className="cardbox-context-menu-section-label">合併匯出(併成一個檔)</div>
+          <button type="button" onClick={() => void onExportSelectionMerged()}>
+            <span className="icon">📄</span>
+            <span className="label">合併檔(.md / .txt)</span>
           </button>
           <button type="button" onClick={onExportSelectionPdf}>
-            <span className="icon">📄</span>
-            <span className="label">匯出選中為 PDF</span>
+            <span className="icon">📕</span>
+            <span className="label">PDF({selCount} 頁)</span>
+          </button>
+          <div className="cardbox-context-menu-section-label">分別匯出(每卡一個檔)</div>
+          <button type="button" onClick={onExportSelectionSeparate}>
+            <span className="icon">🗂</span>
+            <span className="label">.md 資料夾({selCount} 個)</span>
+          </button>
+          <button type="button" onClick={onExportSelectionPng}>
+            <span className="icon">🖼</span>
+            <span className="label">PNG({selCount} 張)</span>
           </button>
           <div className="cardbox-context-menu-divider" />
+          <div className="cardbox-context-menu-section-label">批次染色</div>
+          <ColorSwatchRow className="cardbox-context-menu-colors" onPick={onBatchColor} />
+          <div className="cardbox-context-menu-divider" />
+          <button type="button" className="danger" onClick={() => void onDeleteSelection()}>
+            <span className="icon">🗑</span>
+            <span className="label">刪除選中 {selCount} 卡</span>
+          </button>
+        </>
+      ) : (
+        // === 單卡:完整選單 ===
+        <>
+          <div className="cardbox-context-menu-section-label">卡片色彩</div>
+          <ColorSwatchRow
+            className="cardbox-context-menu-colors"
+            current={currentColor}
+            onPick={onColorClick}
+          />
+          <div className="cardbox-context-menu-divider" />
+          {/* 卡片資訊 — 點開彈出資訊面板(包含標籤、日期、字數、Backlinks) */}
+          <button type="button" onClick={onOpenInfo}>
+            <span className="icon">📋</span>
+            <span className="label">卡片資訊</span>
+          </button>
+          <div className="cardbox-context-menu-divider" />
+          <button type="button" onClick={onDefaultSize}>
+            <span className="icon">▭</span>
+            <span className="label">Default size</span>
+          </button>
+          <button type="button" onClick={onFitToContent}>
+            <span className="icon">⇲</span>
+            <span className="label">Fit to content</span>
+          </button>
+          <div className="cardbox-context-menu-divider" />
+          <button
+            type="button"
+            onClick={onAskAi}
+            disabled={!aiOk}
+            title={aiOk ? '送出問題,把回答存成新卡並連回此卡' : aiUnavailableHint()}
+            data-ai-button="ask"
+          >
+            <span className="icon">✨</span>
+            <span className="label">問 AI…</span>
+          </button>
+          <div className="cardbox-context-menu-divider" />
+          <button type="button" onClick={onExportMd}>
+            <span className="icon">📥</span>
+            <span className="label">匯出為 .md</span>
+          </button>
+          <button type="button" onClick={onExportPng}>
+            <span className="icon">🖼</span>
+            <span className="label">匯出為 PNG</span>
+          </button>
+          <button type="button" onClick={onExportPdf}>
+            <span className="icon">📄</span>
+            <span className="label">匯出為 PDF</span>
+          </button>
+          <div className="cardbox-context-menu-divider" />
+          <button type="button" className="danger" onClick={() => void onDelete()}>
+            <span className="icon">🗑</span>
+            <span className="label">刪除卡片</span>
+            <span className="shortcut">Del</span>
+          </button>
         </>
       )}
-      {/* 卡片色彩 */}
-      <div className="cardbox-context-menu-section-label">卡片色彩</div>
-      <ColorSwatchRow
-        className="cardbox-context-menu-colors"
-        current={currentColor}
-        onPick={onColorClick}
-      />
-      <div className="cardbox-context-menu-divider" />
-      {/* 卡片資訊 — 點開彈出資訊面板(包含標籤、日期、字數、Backlinks) */}
-      <button type="button" onClick={onOpenInfo}>
-        <span className="icon">📋</span>
-        <span className="label">卡片資訊</span>
-      </button>
-      <div className="cardbox-context-menu-divider" />
-      <button type="button" onClick={onDefaultSize}>
-        <span className="icon">▭</span>
-        <span className="label">Default size</span>
-      </button>
-      <button type="button" onClick={onFitToContent}>
-        <span className="icon">⇲</span>
-        <span className="label">Fit to content</span>
-      </button>
-      <div className="cardbox-context-menu-divider" />
-      <button
-        type="button"
-        onClick={onAskAi}
-        disabled={!aiOk}
-        title={aiOk ? '送出問題,把回答存成新卡並連回此卡' : aiUnavailableHint()}
-        data-ai-button="ask"
-      >
-        <span className="icon">✨</span>
-        <span className="label">問 AI…</span>
-      </button>
-      <div className="cardbox-context-menu-divider" />
-      <button type="button" onClick={onExportMd}>
-        <span className="icon">📥</span>
-        <span className="label">匯出為 .md</span>
-      </button>
-      <button type="button" onClick={onExportPng}>
-        <span className="icon">🖼</span>
-        <span className="label">匯出為 PNG</span>
-      </button>
-      <button type="button" onClick={onExportPdf}>
-        <span className="icon">📄</span>
-        <span className="label">匯出為 PDF</span>
-      </button>
-      <div className="cardbox-context-menu-divider" />
-      <button type="button" className="danger" onClick={() => void onDelete()}>
-        <span className="icon">🗑</span>
-        <span className="label">刪除卡片</span>
-        <span className="shortcut">Del</span>
-      </button>
     </div>
   )
 }

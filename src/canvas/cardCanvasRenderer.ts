@@ -11,25 +11,32 @@ import {
   type ParsedLine,
 } from './cardMarkdownParse'
 
-// 對齊 App.css 字級 / 行高 / 顏色
+// 對齊 App.css 字級 / 行高 / 顏色(2026-07-07:內文 15→16、行高 25→28 對齊 .cardbox-card-body p
+// 的 font-size:16px / line-height:1.75,縮小 DOM↔canvas 切換時的文字跳動)
+// heading 本來就對齊:h1 28/1.3、h2 22/1.3、h3 18/1.3
 const STYLES: Record<LineKind, { fontPx: number; weight: number; lineHeight: number; color: string }> = {
   h1: { fontPx: 28, weight: 700, lineHeight: 36, color: '#0d0d0d' },
   h2: { fontPx: 22, weight: 700, lineHeight: 29, color: '#0d0d0d' },
   h3: { fontPx: 18, weight: 700, lineHeight: 23, color: '#0d0d0d' },
-  p: { fontPx: 15, weight: 400, lineHeight: 25, color: '#2a2d33' },
-  list: { fontPx: 15, weight: 400, lineHeight: 25, color: '#2a2d33' },
-  numbered: { fontPx: 15, weight: 400, lineHeight: 25, color: '#2a2d33' },
-  todo: { fontPx: 15, weight: 400, lineHeight: 25, color: '#2a2d33' },
-  quote: { fontPx: 15, weight: 400, lineHeight: 25, color: '#5b5b6b' },
+  p: { fontPx: 16, weight: 400, lineHeight: 28, color: '#2a2d33' },
+  list: { fontPx: 16, weight: 400, lineHeight: 28, color: '#2a2d33' },
+  numbered: { fontPx: 16, weight: 400, lineHeight: 28, color: '#2a2d33' },
+  todo: { fontPx: 16, weight: 400, lineHeight: 28, color: '#2a2d33' },
+  quote: { fontPx: 16, weight: 400, lineHeight: 28, color: '#5b5b6b' },
 }
 
 const FONT_FAMILY = '-apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif'
 const MONO_FAMILY = '"SF Mono", Consolas, "Courier New", monospace'
-// 對齊 .cardbox-card-body 的 padding(16/28/20/20),取上 padding 為基準
-const PADDING_TOP = 16
-const PADDING_BOTTOM = 20
-const PADDING_LEFT = 20
-const PADDING_RIGHT = 28
+// 對齊 .cardbox-card-body 的 padding: 20px 32px 24px(上 20 / 右 32 / 下 24 / 左 32)
+const PADDING_TOP = 20
+const PADDING_BOTTOM = 24
+const PADDING_LEFT = 32
+const PADDING_RIGHT = 32
+
+// DOM 卡頂部工具列(.cardbox-card-toolbar)的預留高度 = 8+26+8 ≈ 42px(= COLLAPSED_HEIGHT)。
+// 工具列 position:relative + flex-shrink:0,即使 hover 才顯示,空間永遠佔著把內文往下推。
+// canvas 沒這塊 chrome,若不補這段偏移,拉遠(canvas tier)時內文會整體上移 42px(跟 DOM 對不上)。
+export const CARD_HEADER_H = 42
 const INDENT_PX = 22 // 每層 indent 縮排(對齊 .cardbox-edit-li margin-left)
 
 // measureText 結果快取:key = `${font}|${text}` → width。
@@ -143,16 +150,17 @@ export function drawCardContent(
   zoom: number,
 ): void {
   if (!card.md) return
+  const headerH = CARD_HEADER_H * zoom // 頂部工具列預留(對齊 DOM,內文從這下面才開始)
   const padTop = PADDING_TOP * zoom
   const padBottom = PADDING_BOTTOM * zoom
   const padLeft = PADDING_LEFT * zoom
   const padRight = PADDING_RIGHT * zoom
   const usableW = sw - padLeft - padRight
-  const usableH = sh - padTop - padBottom
+  const usableH = sh - headerH - padTop - padBottom
   if (usableW < 20 || usableH < STYLES.p.lineHeight * zoom) return
 
   const lines = getParsedLines(card)
-  let cy = sy + padTop
+  let cy = sy + headerH + padTop
   const yLimit = sy + sh - padBottom
 
   for (const line of lines) {

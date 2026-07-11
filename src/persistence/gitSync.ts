@@ -51,7 +51,7 @@ async function repoDir(): Promise<string> {
 // snapshots/(可重生縮圖)、backups/(本機備份,git 本身就是版本史)、壞檔備份都不該進 repo,
 // 否則 repo 會肥、diff 很亂。推送前確保 .gitignore 存在(已存在就不動,尊重使用者自己改的)。
 const GITIGNORE_BODY = [
-  '# Cardbox 自動產生:只版本控管卡片內文與 index.json',
+  '# Topoi 自動產生:只版本控管卡片內文與 index.json',
   'snapshots/',
   'backups/',
   'index.json.corrupt-*',

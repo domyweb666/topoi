@@ -1,21 +1,51 @@
 import { useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
-import { Path, Transforms } from 'slate'
-import type { Editor, Element as SlateElement } from 'slate'
+import { Editor, Element as SlateElement, Path, Transforms } from 'slate'
+import type { Descendant } from 'slate'
 import { ReactEditor } from 'slate-react'
 import {
   DRAG_THRESHOLD,
   dropTargetAtPoint,
   isImeComposing,
+  topLevelWraps,
   useBlockDnd,
 } from './blockDnd'
 import { useBlockMenu } from './blockMenuStore'
 import { IconGrip } from '../icons'
 
+// 只有清單類 block 有 indent(視覺縮排的平行 sibling,不是真巢狀);
+// 拖父項時要連同後面 indent 更大的子項一起搬。回傳該 block 的 indent,非清單類回傳 null。
+function indentOf(node: Descendant): number | null {
+  if (!SlateElement.isElement(node)) return null
+  if (
+    node.type === 'list-item' ||
+    node.type === 'todo-item' ||
+    node.type === 'numbered-list-item'
+  ) {
+    return node.indent ?? 0
+  }
+  return null
+}
+
+// 從 startIndex 這個頂層 block 起算,群組 = 它本身 + 後面「連續且 indent 更大」的子項。
+// 非清單類(段落 / 標題 / toggle / 表格…)沒有子項概念 → 群組就是它自己(count 1)。
+function computeGroupCount(editor: Editor, startIndex: number): number {
+  const children = editor.children
+  const baseIndent = indentOf(children[startIndex])
+  if (baseIndent === null) return 1
+  let count = 1
+  for (let j = startIndex + 1; j < children.length; j++) {
+    const ind = indentOf(children[j])
+    if (ind !== null && ind > baseIndent) count++
+    else break
+  }
+  return count
+}
+
 // 拖曳 wrapper:hover 浮出左側 ⠿ 把手,只有把手能啟動拖曳。
 // 為什麼包在 DOM 外層而不直接 hook 進 ElementRenderer 的 attributes?
 // Slate 的 attributes.ref 一定要綁在「同一個 DOM 節點」上,我們在外層加一層 div
-// 並把 data-block-path 標在外層,dropTargetAtPoint 用它定位插入點。
+// (.cardbox-block-wrap);拖放定位靠這些 wrap 的即時 DOM 順序,不靠會過期的 slate path。
 export function DraggableBlock({
   editor,
   element,
@@ -31,8 +61,12 @@ export function DraggableBlock({
     startY: number
     captured: boolean
   } | null>(null)
+  // 這個 block 的 wrap DOM ref —— 拖曳識別一律用「元素本身 + 即時 DOM 順序」,
+  // 不用 slate path(path 會因 memo 沒重繪而過期,造成「拖 X 放開變 Y」)。
+  const wrapRef = useRef<HTMLDivElement>(null)
 
-  // 此 block 的當前路徑(只取頂層 — toggle body / inline 都不參與 DnD)
+  // path 只拿來判斷「是不是可拖的頂層 block」—— 頂層性(length 1 / 非 inline)不會因重排改變,
+  // 就算索引過期也不影響這個布林。實際搬移 / 群組 / 選單全部改用 wrapRef 的即時 DOM 索引。
   let path: Path | null = null
   try {
     path = ReactEditor.findPath(editor, element)
@@ -41,23 +75,32 @@ export function DraggableBlock({
   }
   const draggable = path !== null && path.length === 1 && !editor.isInline(element)
 
-  // 只訂閱 draggingPath / dropTarget — 不訂閱 cursorX/Y(那個每次 pointermove 都變,
-  // 若整包訂閱會害卡內每個 block 每幀重繪)。ghost 位置由 DragGhostPortal 獨立訂閱。
-  const draggingPath = useBlockDnd((s) => s.draggingPath)
+  // 訂閱 groupEls / dropTarget(元素識別);不訂閱 cursorX/Y(每幀變,會害每個 block 重繪)
+  const groupEls = useBlockDnd((s) => s.groupEls)
   const dropTarget = useBlockDnd((s) => s.dropTarget)
-  const isDragging =
-    draggingPath !== null && path !== null && Path.equals(draggingPath, path)
+  const inGroup = wrapRef.current !== null && groupEls.includes(wrapRef.current)
+  // 整片(父 + 子)一起變淡
+  const isDragging = inGroup
+  // 指示線:目標就是這個 wrap,且這個 wrap 不在拖曳群組內(不能丟進自己)
   const dropHere =
-    dropTarget !== null && path !== null && Path.equals(dropTarget.path, path)
+    !inGroup && dropTarget !== null && dropTarget.el === wrapRef.current
       ? dropTarget.position
       : null
 
+  // 這個 wrap 目前在所有頂層 block 裡的即時索引(= editor.children 索引)
+  const liveIndex = (): number => {
+    const w = wrapRef.current
+    return w ? topLevelWraps().indexOf(w) : -1
+  }
+
   const onHandlePointerDown = (e: ReactPointerEvent<HTMLSpanElement>) => {
-    if (e.button !== 0 || path === null) return
+    if (e.button !== 0 || !draggable) return
     // IME 組字中拒絕進入 dnd
     if (isImeComposing()) return
-    // 把手不是文字,preventDefault 擋掉原生 selection / 游標移動
+    // 把手不是文字,preventDefault 擋掉原生 selection / 游標移動;
+    // stopPropagation 擋掉冒泡到卡片層的 pointer 處理(避免卡片誤判成點擊 / 拖曳)
     e.preventDefault()
+    e.stopPropagation()
     dragRef.current = {
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -82,29 +125,28 @@ export function DraggableBlock({
       const sel = window.getSelection()
       if (sel) sel.removeAllRanges()
       drag.captured = true
-      if (path) {
-        // 擷取被拖 block 的 HTML 當浮動預覽(排除把手自己),連同原寬度
-        const wrap = e.currentTarget.closest<HTMLElement>('.cardbox-block-wrap')
-        let html = ''
-        let width = 320
-        if (wrap) {
-          width = Math.round(wrap.getBoundingClientRect().width)
-          const clone = wrap.cloneNode(true) as HTMLElement
-          clone.querySelector('.cardbox-block-handle')?.remove()
-          html = clone.innerHTML
-        }
-        useBlockDnd.getState().start(path, html, width)
+      const wrap = e.currentTarget.closest<HTMLElement>('.cardbox-block-wrap')
+      const startIndex = wrap ? topLevelWraps().indexOf(wrap) : -1
+      if (wrap && startIndex >= 0) {
+        // 群組:清單父項連同後面 indent 更大的子項一起搬(用即時 DOM 索引對 editor.children)
+        const count = computeGroupCount(editor, startIndex)
+        const allWraps = topLevelWraps()
+        const groupWraps = allWraps.slice(startIndex, startIndex + count)
+        // 擷取群組全部 block 的 HTML 當浮動預覽(排除把手自己),連同原寬度
+        const width = Math.round(wrap.getBoundingClientRect().width)
+        const html = groupWraps
+          .map((w) => {
+            const clone = w.cloneNode(true) as HTMLElement
+            clone.querySelector('.cardbox-block-handle')?.remove()
+            return clone.innerHTML
+          })
+          .join('')
+        useBlockDnd.getState().start(groupWraps, html, width)
       }
     }
-    // 游標位置 → 浮動預覽跟隨
+    // 游標位置 → 浮動預覽跟隨 + 更新 drop target(純 Y 軸,永遠有目標)
     useBlockDnd.getState().setCursor(e.clientX, e.clientY)
-    // 更新 drop target(指到自己時不畫 indicator,視覺乾淨)
-    const t = dropTargetAtPoint(e.clientX, e.clientY)
-    if (t && path && Path.equals(t.path, path)) {
-      useBlockDnd.getState().setDropTarget(null)
-    } else {
-      useBlockDnd.getState().setDropTarget(t)
-    }
+    useBlockDnd.getState().setDropTarget(dropTargetAtPoint(e.clientY))
   }
 
   const onHandlePointerUp = (e: ReactPointerEvent<HTMLSpanElement>) => {
@@ -113,10 +155,11 @@ export function DraggableBlock({
     const wasDragging = drag.captured
     dragRef.current = null
     if (!wasDragging) {
-      // 純點擊把手(沒拖過 threshold)→ 叫出區塊選單(刪除 / Turn into)
-      if (path) {
+      // 純點擊把手(沒拖過 threshold)→ 叫出區塊選單(刪除 / Turn into)。用即時索引避免過期路徑。
+      const i = liveIndex()
+      if (i >= 0) {
         const rect = e.currentTarget.getBoundingClientRect()
-        useBlockMenu.getState().open(path, rect.right + 4, rect.top)
+        useBlockMenu.getState().open([i], rect.right + 4, rect.top)
       }
       return
     }
@@ -126,19 +169,30 @@ export function DraggableBlock({
       // ignore
     }
     const target = useBlockDnd.getState().dropTarget
-    const source = useBlockDnd.getState().draggingPath
+    const gEls = useBlockDnd.getState().groupEls
     useBlockDnd.getState().end()
-    if (!source || !target) return
-    if (Path.equals(source, target.path)) return
-    // 計算最終插入索引(target before/after → 索引)
-    let toIndex = target.path[0]
-    if (target.position === 'after') toIndex += 1
-    // 如果搬離原位置在前,索引要 -1(移除後後面的 index 退一格)
-    if (source[0] < toIndex) toIndex -= 1
-    if (source[0] === toIndex) return
-    Transforms.moveNodes(editor, {
-      at: source,
-      to: [toIndex],
+    if (!target || gEls.length === 0) return
+    // 全部用即時 DOM 順序換算索引(DOM 順序 = editor.children 順序,永遠最新)
+    const wraps = topLevelWraps()
+    const srcStart = wraps.indexOf(gEls[0])
+    const count = gEls.length
+    const srcEnd = srcStart + count - 1
+    const targetIndex = wraps.indexOf(target.el)
+    if (srcStart < 0 || targetIndex < 0) return
+    // 正規化插入 gap 索引(0..N):before X = X;after X = X+1
+    let toIndex = targetIndex + (target.position === 'after' ? 1 : 0)
+    // 落在群組自身範圍內(含前後緊鄰邊界)→ 位置沒變,no-op
+    if (toIndex >= srcStart && toIndex <= srcEnd + 1) return
+    // 整片搬移:先收集群組節點 → 由後往前移除(低索引在移除過程保持有效)→ 插到目標。
+    // 目標在群組之後 → 移除 count 個後索引要退 count 格。
+    const group: Descendant[] = []
+    for (let p = srcStart; p <= srcEnd; p++) group.push(editor.children[p])
+    const insertAt = toIndex < srcStart ? toIndex : toIndex - count
+    Editor.withoutNormalizing(editor, () => {
+      for (let p = srcEnd; p >= srcStart; p--) {
+        Transforms.removeNodes(editor, { at: [p] })
+      }
+      Transforms.insertNodes(editor, group, { at: [insertAt] })
     })
   }
 
@@ -156,7 +210,7 @@ export function DraggableBlock({
   }
   return (
     <div
-      data-block-path={path ? JSON.stringify(path) : undefined}
+      ref={wrapRef}
       className={[
         'cardbox-block-wrap',
         isDragging ? 'is-dragging' : '',
