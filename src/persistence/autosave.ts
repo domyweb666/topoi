@@ -5,8 +5,12 @@ import { useLinkStore } from '../link/linkStore'
 import type { Section } from '../section/sectionStore'
 import { useSectionStore } from '../section/sectionStore'
 import { getStorageAdapter } from './db'
+import { appToast } from '../app/dialogStore'
 
 const SAVE_DEBOUNCE_MS = 1000
+// 寫檔失敗(磁碟滿、資料夾被同步軟體鎖住)後的重試間隔。lastSaved 基準沒推進,
+// 重試會把同一批 dirty 再寫一次,直到成功為止
+const RETRY_DELAY_MS = 5000
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 let lastSavedCards: Map<string, Card> = new Map()
@@ -16,6 +20,8 @@ let lastSavedSections: Map<string, Section> = new Map()
 let unsubCards: (() => void) | null = null
 let unsubLinks: (() => void) | null = null
 let unsubSections: (() => void) | null = null
+// 失敗 toast 去重:重試每 5 秒一輪,連續失敗只彈一次,恢復時再告知(不然 error toast 轟炸)
+let failureNotified = false
 
 // 啟動防抖儲存。在 hydrate 完成後呼叫一次,把當下的 store 狀態當作「已存」基準
 // (避免剛從 Dexie 載入的資料又被原封不動寫回去)
@@ -125,7 +131,23 @@ async function flush(): Promise<void> {
     lastSavedPlacements = cardState.placements
     lastSavedLinks = linkState.links
     lastSavedSections = sectionState.sections
+    if (failureNotified) {
+      failureNotified = false
+      appToast('儲存已恢復,資料已寫入磁碟', 'success')
+    }
   } catch (err) {
     console.error('[autosave] flush 失敗', err)
+    if (!failureNotified) {
+      failureNotified = true
+      appToast(
+        `儲存失敗,資料尚未寫入磁碟,${RETRY_DELAY_MS / 1000} 秒後自動重試:` +
+          `${err instanceof Error ? err.message : String(err)}`,
+        'error',
+      )
+    }
+    // flush 期間可能已有新變更排了 1s debounce(它會重寫同一批 dirty),沒有才排退避重試。
+    // stopAutosave 的 clearTimeout 同樣蓋得到這顆 timer;flush 進行中被 stopAutosave
+    // (unsubCards 已 null,如還原備份時)就不再排 —— 那時磁碟即將被還原內容接管
+    if (!saveTimer && unsubCards) saveTimer = setTimeout(flush, RETRY_DELAY_MS)
   }
 }

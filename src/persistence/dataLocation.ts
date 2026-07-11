@@ -1,5 +1,6 @@
 import { appDataDir } from '@tauri-apps/api/path'
-import { DATA_DIR_KEY, ROOT } from './fsAdapter'
+import { DATA_DIR_KEY, flushIndexNow, ROOT } from './fsAdapter'
+import { flushNow } from './autosave'
 import { isTauri } from './tauriEnv'
 
 // 需求 1(雲端資料夾):讓使用者把資料夾指到 Google Drive / Dropbox / OneDrive 等
@@ -85,6 +86,11 @@ export async function chooseDataFolder(): Promise<{
   if (newBase === currentBase) {
     return { ok: true, changed: false, reason: '已經是這個資料夾' }
   }
+
+  // M11:接下來直接讀磁碟複製(或就地切走),先把 1s debounce / in-flight index 寫入
+  // 全部落盤,否則搬過去(或留在原地)的資料會少掉最近幾秒的變更
+  await flushNow()
+  await flushIndexNow()
 
   const { exists } = await import('@tauri-apps/plugin-fs')
   const targetIndex = join(newBase, `${ROOT}/index.json`)

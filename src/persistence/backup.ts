@@ -1,6 +1,9 @@
-import { cardboxPath, ROOT } from './fsAdapter'
+import { backupDataNow, cardboxPath, flushIndexNow, ROOT } from './fsAdapter'
 import { clearAll } from './db'
 import { isTauri } from './tauriEnv'
+import { flushNow, startAutosave, stopAutosave } from './autosave'
+import { stopBackgroundEmbedding } from '../search/semantic'
+import { writeTextFileAtomic } from './atomicWrite'
 
 // 需求 1(備份 / 還原):把整份資料(cards/*.md + index.json)打包成單一 .zip,
 // 換電腦時匯入還原,連白板位置 / 連結 / section / embedding 一起回來(檔案不變)。
@@ -12,6 +15,11 @@ const NOT_DESKTOP = '備份 / 還原僅在桌面版可用'
 // 匯出整包備份 .zip
 export async function exportBackup(): Promise<{ ok: boolean; reason?: string }> {
   if (!isTauri()) return { ok: false, reason: NOT_DESKTOP }
+
+  // M11:直接讀磁碟前先把 autosave 的 1s debounce 內變更落盤,備份才含最新狀態;
+  // flushIndexNow 補 flushNow 蓋不到的縫(store 無 dirty 時背景 embedding 排的 index 寫入)
+  await flushNow()
+  await flushIndexNow()
 
   const { exists, readDir, readTextFile } = await import('@tauri-apps/plugin-fs')
   const { save } = await import('@tauri-apps/plugin-dialog')
@@ -48,7 +56,9 @@ export async function exportBackup(): Promise<{ ok: boolean; reason?: string }> 
   return { ok: true }
 }
 
-// 匯入備份 .zip → 覆蓋目前資料 → reload 由 caller 觸發
+// 匯入備份 .zip → 覆蓋目前資料 → 寫完直接 reload(不回頭)。
+// H6 的還原順序是刻意的:解壓全數成功 → pre-restore 備份成功 → 才動現有資料。
+// 任何一步失敗都在 clearAll 之前返回,原資料一根汗毛都不少。
 export async function importBackup(): Promise<{
   ok: boolean
   reason?: string
@@ -57,7 +67,6 @@ export async function importBackup(): Promise<{
   if (!isTauri()) return { ok: false, reason: NOT_DESKTOP }
 
   const { open } = await import('@tauri-apps/plugin-dialog')
-  const { writeTextFile } = await import('@tauri-apps/plugin-fs')
   const { invoke } = await import('@tauri-apps/api/core')
   const { default: JSZip } = await import('jszip')
 
@@ -81,18 +90,57 @@ export async function importBackup(): Promise<{
     return { ok: false, reason: '這不像 Topoi 備份檔(找不到 cards/ 或 index.json)' }
   }
 
-  // 先清掉目前資料(卡片檔 + index + snapshots),再寫回備份內容
-  await clearAll()
-
-  for (const name of cardFiles) {
-    const text = await zip.file(name)!.async('string')
-    const base = name.slice('cards/'.length)
-    await writeTextFile(await cardboxPath(`${ROOT}/cards/${base}`), text)
+  // 先把 zip 內容「全部」解進記憶體,確認每個 entry 都完好才准動現有資料
+  const cards: { name: string; text: string }[] = []
+  let indexText: string | null = null
+  try {
+    for (const name of cardFiles) {
+      cards.push({
+        name: name.slice('cards/'.length),
+        text: await zip.file(name)!.async('string'),
+      })
+    }
+    if (hasIndex) indexText = await zip.file('index.json')!.async('string')
+  } catch (err) {
+    return {
+      ok: false,
+      reason: `備份檔解壓失敗,已中止(原資料未動):${err instanceof Error ? err.message : String(err)}`,
+    }
   }
-  if (hasIndex) {
-    const indexText = await zip.file('index.json')!.async('string')
-    await writeTextFile(await cardboxPath(`${ROOT}/index.json`), indexText)
+
+  // 停掉所有背景寫入者再動磁碟:clearAll 之後記憶體 indexCache 是空的,
+  // 放任 autosave / 背景 embedding 排 index 寫入,會用空資料覆寫剛還原好的 index.json。
+  // flushNow 先走(讓 pre-restore 備份收到最新狀態),flushIndexNow 等掉 in-flight 的寫入
+  await flushNow()
+  stopAutosave()
+  stopBackgroundEmbedding()
+  await flushIndexNow()
+
+  // 「先刪後寫」唯一的復原點:pre-restore 整包備份。備不成就不清
+  const backupDir = await backupDataNow('pre-restore')
+  if (backupDir === null) {
+    startAutosave() // 中止還原,恢復正常寫入
+    return { ok: false, reason: '還原前自動備份失敗,已中止還原(原資料未動)' }
   }
 
+  try {
+    await clearAll()
+    for (const c of cards) {
+      await writeTextFileAtomic(await cardboxPath(`${ROOT}/cards/${c.name}`), c.text)
+    }
+    if (indexText !== null) {
+      await writeTextFileAtomic(await cardboxPath(`${ROOT}/index.json`), indexText)
+    }
+  } catch (err) {
+    // 過了 clearAll 就沒有回頭路:磁碟已動,不能讓使用者停在「記憶體舊世界 +
+    // autosave 已停」的狀態繼續編輯。直接 reload 以磁碟現況重啟(內容已預先解壓
+    // 驗證過,會走到這裡只剩磁碟層錯誤);完整舊資料在 cardbox/backups/pre-restore-*
+    console.error('[backup] 還原寫檔中途失敗,以磁碟現況重啟', err)
+    window.location.reload()
+    return { ok: false, reason: '還原寫入中途失敗,舊資料已備份在 cardbox/backups/' }
+  }
+
+  // 直接 reload,不留「記憶體與磁碟脫鉤」的空窗(還原後 store / indexCache 都是舊世界的)
+  window.location.reload()
   return { ok: true, needReload: true }
 }

@@ -4,9 +4,9 @@ import {
   readDir,
   readTextFile,
   remove,
-  writeTextFile,
 } from '@tauri-apps/plugin-fs'
 import { appDataDir } from '@tauri-apps/api/path'
+import { writeTextFileAtomic } from './atomicWrite'
 import {
   buildCardFile,
   parseCardFile,
@@ -176,17 +176,28 @@ async function runUpgradeCheck(): Promise<void> {
   }
 }
 
-// 寫整個 index.json。簡易節流:50ms 內合併呼叫
+// 寫整個 index.json。簡易節流:50ms 內合併呼叫。
+// mutationGen / flushedGen(M9):writeTextFile 的 IPC await 期間 indexCache 可能又被改
+// (背景 embedding 的 saveEmbeddings 跟 autosave 的 savePlacements 會並行),沒補寫的話
+// caller 拿到 resolve 卻沒落盤,autosave 基準一推進該筆變更就永久遺失。
+// 寫完發現世代落後就立刻再寫,promise 也要等追平才 resolve。
 let writeTimer: ReturnType<typeof setTimeout> | null = null
 let writePending: Promise<void> | null = null
+let mutationGen = 0
+let flushedGen = 0
 async function flushIndex(): Promise<void> {
   if (writeTimer) {
     clearTimeout(writeTimer)
     writeTimer = null
   }
-  await writeTextFile(await abs(INDEX_PATH), JSON.stringify(indexCache))
+  do {
+    const gen = mutationGen
+    await writeTextFileAtomic(await abs(INDEX_PATH), JSON.stringify(indexCache))
+    flushedGen = gen
+  } while (flushedGen !== mutationGen)
 }
 function scheduleIndexWrite(): Promise<void> {
+  mutationGen++
   if (writePending) return writePending
   writePending = new Promise<void>((resolve, reject) => {
     writeTimer = setTimeout(() => {
@@ -202,6 +213,16 @@ function scheduleIndexWrite(): Promise<void> {
     }, 50)
   })
   return writePending
+}
+
+// 等掉還在排程 / 進行中的 index 寫入(備份、還原前要確保磁碟已是最新且不再有人補寫)。
+export async function flushIndexNow(): Promise<void> {
+  if (writePending) await writePending
+}
+
+// 讓 fsAdapter 外(backup.ts 還原前)也能觸發整包備份;dataSafety 綁著這裡的 abs,不外露實例。
+export function backupDataNow(label: string): Promise<string | null> {
+  return dataSafety.backupData(label)
 }
 
 export const fsAdapter: StorageAdapter = {
@@ -248,7 +269,7 @@ export const fsAdapter: StorageAdapter = {
     if (rows.length === 0 && deletedIds.length === 0) return
     await ensureRoot()
     for (const c of rows) {
-      await writeTextFile(await abs(`${CARDS_DIR}/${c.id}.md`), buildCardFile(c))
+      await writeTextFileAtomic(await abs(`${CARDS_DIR}/${c.id}.md`), buildCardFile(c))
     }
     for (const id of deletedIds) {
       const path = await abs(`${CARDS_DIR}/${id}.md`)
@@ -327,7 +348,9 @@ export const fsAdapter: StorageAdapter = {
     }
     indexCache = emptyIndex()
     indexCacheLoaded = true
-    await flushIndex()
+    // 走 scheduleIndexWrite 而非直呼 flushIndex:flushIndex 只從 timer 單一入口進,
+    // 才不會跟進行中的排程寫入並發搶同一個 index.json.tmp
+    await scheduleIndexWrite()
   },
 
   // snapshot 的 6 個方法在 fsSnapshots.ts,直接展開進來

@@ -62,8 +62,14 @@ export function parseCardFile(id: string, raw: string): Card | null {
   i++
   if (lines[i] === '') i++
   const md = lines.slice(i).join('\n')
+  // L5:檔名才是 id 的權威來源。使用者手動複製 cards/<id>.md 時 frontmatter id 不會跟著改,
+  // 若以 frontmatter 為準,兩張卡同 id 互蓋,而刪卡只 remove <id>.md,副本每次啟動都復活
+  // (殭屍卡)。以檔名為準,下次 autosave 重寫檔案時 frontmatter 會自動修正。
+  if (typeof fm.id === 'string' && fm.id !== id) {
+    console.warn(`[cardFileCodec] ${id}.md 的 frontmatter id(${fm.id})與檔名不符,以檔名為準`)
+  }
   return {
-    id: fm.id ?? id,
+    id,
     md,
     luhmannId: fm.luhmannId,
     metadata: (fm.metadata as Record<string, unknown> | undefined) ?? {},
