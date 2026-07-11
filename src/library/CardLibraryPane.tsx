@@ -58,10 +58,13 @@ export function CardLibraryPane() {
     }
   }, [])
 
-  // 換篩選 / 搜尋時回到第一批
-  useEffect(() => {
+  // 換篩選 / 搜尋時回到第一批。render 期間調整,不走 effect
+  const [prevListKey, setPrevListKey] = useState(`${filter} ${query}`)
+  const listKey = `${filter} ${query}`
+  if (prevListKey !== listKey) {
+    setPrevListKey(listKey)
     setVisibleLimit(TILE_BATCH)
-  }, [filter, query])
+  }
 
   // 一趟掃描同時算清單與計數(tick 驅動,store 用 getState 即時讀)
   const { list, counts } = useMemo(() => {

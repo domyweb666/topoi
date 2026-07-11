@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Editor, Transforms } from 'slate'
 import { useBlockMenu } from './blockMenuStore'
 import { topLevelWraps } from './blockDnd'
-import { SLASH_ITEMS, type SlashItem } from '../SlashMenu'
+import { SLASH_ITEMS, type SlashItem } from '../slashItems'
 
 // 點 block 把手(非拖曳)叫出的小選單。只有兩類功能:刪除 + Turn into(轉換型別)。
 // Turn into 重用 slash 的區塊型別,濾掉 table / toggle(那兩種是結構型 void,

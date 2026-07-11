@@ -86,6 +86,9 @@ export function InfiniteCanvas() {
   const isUnitZoom = Math.abs(cam.zoom - 1) < ZOOM_EPSILON
   const [animating, setAnimating] = useState(false)
   useEffect(() => {
+    // 相機每動一次就重置 200ms 閒置計時,是刻意的「動 → 靜」偵測;
+    // animating 只影響 willChange,這裡的同步 setState 不會造成 cascading render
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 刻意:相機移動偵測,200ms 閒置後關 GPU layer
     setAnimating(true)
     const t = window.setTimeout(() => setAnimating(false), 200)
     return () => window.clearTimeout(t)
@@ -103,6 +106,8 @@ export function InfiniteCanvas() {
       setSize({ w: container.clientWidth, h: container.clientHeight })
     })
     ro.observe(container)
+    // 初次同步量測:RO 的 initial callback 是非同步的,等它會多一幀 size=0 空白
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 刻意:mount 後立即量 DOM 尺寸
     setSize({ w: container.clientWidth, h: container.clientHeight })
     return () => ro.disconnect()
   }, [container])

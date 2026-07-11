@@ -2,19 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useSectionStore } from './sectionStore'
 import { pushHistory } from '../history/historyStore'
 import { appConfirm } from '../app/dialogStore'
+import { SECTION_COLORS } from './sectionColors'
 
 // Section 的「重新命名 / 換色 / 刪除」彈窗,雙擊 label 或右鍵框觸發
 // 為什麼用 fixed 浮層而不就地編輯:
 // 在 transform: scale 的 cardbox-world 內就地編輯會跟著縮放,
 // 縮太遠時 input 字會小到看不見,fixed 浮層永遠在 1x 縮放下顯示
-
-export const SECTION_COLORS = [
-  '#1f8a5b', // 墨綠(預設)
-  '#3aa6ff', // 藍
-  '#f5a623', // 橙
-  '#e25563', // 紅
-  '#5b5b6b', // 灰
-] as const
 
 export function SectionEditor({
   sectionId,

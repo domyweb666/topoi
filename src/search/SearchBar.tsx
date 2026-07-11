@@ -33,18 +33,29 @@ export function SearchBar() {
   // 全文模式:同步算
   const fulltextHits = useMemo(
     () => (mode === 'fulltext' ? searchFulltext(query, MAX_RESULTS) : []),
+    // cards 沒直接出現在算式裡,但 searchFulltext 讀的是外部 MiniSearch 索引,
+    // 靠 cards 變動觸發重算才不會給舊結果
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cards 是外部索引的重算訊號
     [query, cards, mode],
   )
+
+  // 語意搜尋條件變化 → 同步調整 loading / 清空舊命中(render 期間調整,不走 effect)
+  const searchKey = `${mode} ${semaStatus.embeddedCount} ${query}`
+  const [prevSearchKey, setPrevSearchKey] = useState(searchKey)
+  if (prevSearchKey !== searchKey) {
+    setPrevSearchKey(searchKey)
+    if (mode === 'semantic') {
+      if (query.trim()) setSemanticLoading(true)
+      // L11:query 清空時不能留著上一輪的舊命中騙人
+      else setSemanticHits([])
+    }
+  }
 
   // 語意模式:async,debounce 300ms 才送
   useEffect(() => {
     if (mode !== 'semantic') return
-    if (!query.trim()) {
-      setSemanticHits([])
-      return
-    }
+    if (!query.trim()) return
     let cancelled = false
-    setSemanticLoading(true)
     const timer = setTimeout(async () => {
       try {
         const hits = await searchSemantic(query, MAX_RESULTS)
@@ -65,9 +76,13 @@ export function SearchBar() {
 
   const hits = mode === 'fulltext' ? fulltextHits : semanticHits
 
-  useEffect(() => {
+  // query / mode 換了 → 選取列歸零(render 期間調整,不走 effect)
+  const navKey = `${mode} ${query}`
+  const [prevNavKey, setPrevNavKey] = useState(navKey)
+  if (prevNavKey !== navKey) {
+    setPrevNavKey(navKey)
     setActiveIdx(0)
-  }, [query, mode])
+  }
 
   // 第一次切到語意 → 啟動模型載入 + 背景 embedding
   useEffect(() => {

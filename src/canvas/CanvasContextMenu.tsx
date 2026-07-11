@@ -4,7 +4,7 @@ import { useCanvasContextMenu } from './canvasContextMenuStore'
 import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useSectionStore } from '../section/sectionStore'
-import { SECTION_COLORS } from '../section/SectionEditor'
+import { SECTION_COLORS } from '../section/sectionColors'
 import { pushHistory } from '../history/historyStore'
 import {
   IconAi,

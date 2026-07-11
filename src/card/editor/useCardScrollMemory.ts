@@ -69,8 +69,11 @@ export function useCardScrollMemory(
 
     return () => {
       window.clearTimeout(watchdogTimeout)
-      // 只有使用者真的滾過才更新 cache;沒動過保留原 saved
+      // 只有使用者真的滾過才更新 cache;沒動過保留原 saved。
+      // 刻意在 cleanup 重讀 wrapperRef.current:unmount 時它已是 null → 跳過存檔;
+      // 若改抄進區域變數,unmount 後讀 detached node 的 scrollTop 會存到 0
       if (userTookOver && wrapperRef.current) {
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- 見上,detached node 的 scrollTop 不可信
         saveCardScroll(cardId, wrapperRef.current.scrollTop)
       }
       el.removeEventListener('scroll', onScroll)

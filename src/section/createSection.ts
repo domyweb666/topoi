@@ -3,7 +3,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { useSectionStore } from './sectionStore'
 import { bboxOfPlacements } from './sectionGeometry'
-import { SECTION_COLORS } from './SectionEditor'
+import { SECTION_COLORS } from './sectionColors'
 import { screenToWorld } from '../canvas/Viewport'
 import { pushHistory } from '../history/historyStore'
 

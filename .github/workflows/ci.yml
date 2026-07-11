@@ -23,12 +23,9 @@ jobs:
 
       - run: npm ci
 
-      # 2026-07-11:master 既有 45 個 lint error(多為 eslint-plugin-react-hooks v7
-      # 新 compiler 規則:refs-during-render / setState-in-effect),與測試批次無關。
-      # 先不擋 CI;清完 lint 債後把 continue-on-error 拿掉,讓 lint 變硬閘門。
-      - name: Lint (non-blocking, 見上方註解)
-        run: npm run lint
-        continue-on-error: true
+      # 2026-07-11:lint 債清零(45 error + 5 warning),lint 從此是硬閘門
+      - name: Lint
+        run: npm run lint -- --max-warnings 0
 
       - name: Typecheck
         run: npx tsc -b

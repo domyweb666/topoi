@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CardView } from '../card/CardView'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
@@ -64,8 +64,12 @@ export function SnapshotPreloader() {
   const [queue, setQueue] = useState<string[]>([])
   const [activeSlots, setActiveSlots] = useState<(string | null)[]>(emptySlots)
 
+  // 保險絲:clearActiveSlots / refillSlots 都是「先寫 ref 再 setState」,
+  // 這裡的 layout effect 只是把 ref 跟 state 對齊的最後防線(消費者全在 commit 後才讀)
   const activeSlotsRef = useRef<(string | null)[]>(activeSlots)
-  activeSlotsRef.current = activeSlots
+  useLayoutEffect(() => {
+    activeSlotsRef.current = activeSlots
+  }, [activeSlots])
 
   const nextIdxRef = useRef(0)
   const slotStartTimeRef = useRef<(number | null)[]>(emptyStartTimes())
@@ -121,6 +125,9 @@ export function SnapshotPreloader() {
         need.push(cardId)
       })
     }
+    // 這是「卡片數變動 → 重建背景佇列」的一次性 reset,不是渲染同步;
+    // 佇列內容來自 store 掃描(impure),沒辦法搬到 render 期間推導
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 背景佇列重建,刻意的一次性 reset
     setQueue(sortByCameraDistance(need))
     nextIdxRef.current = 0
     clearActiveSlots()
