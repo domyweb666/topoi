@@ -20,14 +20,6 @@
 // 不做的:RGB color、font、margin 之類視覺屬性,通通丟掉。
 // 這是 feature 不是 bug — 貼進來就乾淨。
 
-function escapeMd(text: string): string {
-  // 只 escape 會被當 markdown 控制字元的:**  ==  ~~ ` [ ] ( ) > # *
-  // 過度 escape 反而難讀,折衷:只 escape 行首敏感字元和反引號
-  return text
-    .replace(/\\/g, '\\\\')
-    .replace(/`/g, '\\`')
-}
-
 function isBlockElement(el: Element): boolean {
   const tag = el.tagName.toLowerCase()
   return [
@@ -41,8 +33,11 @@ function isBlockElement(el: Element): boolean {
 // 處理 strong/em/code/a/strikethrough 等行內語意
 function inlineToMd(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) {
-    // 折疊連續空白(HTML 預設行為),但保留至少一個空格
-    return escapeMd((node.textContent ?? '').replace(/\s+/g, ' '))
+    // 折疊連續空白(HTML 預設行為),但保留至少一個空格。
+    // M16:不做 markdown escape —— 自家 parser 不解 \x escape 序列,escape 了
+    // 只會把 C:\Users 永久寫成 C:\\Users 進 source of truth。代價是貼上內容
+    // 長得像 markdown 會被解析,跟純文字貼上、使用者手打的行為一致。
+    return (node.textContent ?? '').replace(/\s+/g, ' ')
   }
   if (node.nodeType !== Node.ELEMENT_NODE) return ''
   const el = node as Element

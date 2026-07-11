@@ -78,7 +78,8 @@ export type TableElement = {
   raw: string
   children: [CustomText]
 }
-export type CodeBlockElement = { type: 'code-block'; children: CustomText[] }
+// lang:code fence 的 info string(```js 的 "js"),只為 round-trip 保留,不做語法高亮
+export type CodeBlockElement = { type: 'code-block'; lang?: string; children: CustomText[] }
 
 // toggle-summary:toggle 的標題行,inline children(可含 bold/italic/card-ref 等)
 // 抽成獨立 element 是因為 Slate 限制:同一個 element 的 children 必須全 inline 或全 block

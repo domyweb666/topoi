@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useBlockDnd } from './blockDnd'
 
 // 拖曳 block 時,portal 到 body 的浮動預覽,跟著游標移動(對齊 Heptabase:一眼看出在拖什麼)。
-// 只在拖曳中(draggingPath != null 且有 ghostHtml)才 render;平常回傳 null,零成本。
+// 只在拖曳中(groupEls 非空且有 ghostHtml)才 render;平常回傳 null,零成本。
 //
 // 為什麼掛 .cardbox-card-body:ghost 內容是從編輯器 clone 出來的 block HTML,
 // portal 到 body 後就脫離 .cardbox-card-body 作用域,h1 / li / 粗體等排版樣式全都定義在

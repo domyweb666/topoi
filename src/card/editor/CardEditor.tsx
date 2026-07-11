@@ -5,9 +5,8 @@ import type { Descendant, Point } from 'slate'
 import { Editable, ReactEditor, Slate } from 'slate-react'
 import type { RenderElementProps } from 'slate-react'
 import type { Card } from '../../store/cardStore'
-import { registerActiveEditorFlush, unregisterActiveEditorFlush, useEditingStore } from '../../store/editingStore'
-import { useSaveStateStore } from '../../store/saveStateStore'
-import { mdToSlate, slateToMd } from '../markdown'
+import { useEditingStore } from '../../store/editingStore'
+import { mdToSlate } from '../markdown'
 import { useImeGuard } from '../ime'
 import { SlashMenu, filterSlashItems, type SlashItem } from '../SlashMenu'
 import { CardRefMenu, searchCardRef, type CardRefHit } from '../CardRefMenu'
@@ -16,7 +15,7 @@ import { renderLeaf } from './renderLeaf'
 import { createCardEditor, type SlashCallbacks } from './createCardEditor'
 import { applyCardRefHit as doApplyCardRefHit, applySlashItem as doApplySlashItem } from './SlashApply'
 import { computeRefFilter, computeSlashFilter } from './menuFilter'
-import { writeAndSyncWikilinks } from './wikilinkSync'
+import { useEditorCheckpoint } from './useEditorCheckpoint'
 import { BubbleMenu } from './BubbleMenu'
 import { DragGhostPortal } from './DragGhostPortal'
 import { BlockActionMenu } from './BlockActionMenu'
@@ -29,9 +28,6 @@ import {
   handleToggleBackspace,
   handleToggleSummaryEnter,
 } from './editorStructuralKeys'
-
-// 5 秒安全 checkpoint;blur / Esc / Ctrl+Enter / unmount 都會立即 flush
-const CHECKPOINT_INTERVAL_MS = 5000
 
 export function CardEditor({ card }: { card: Card }) {
   // Slash menu state
@@ -118,19 +114,17 @@ export function CardEditor({ card }: { card: Card }) {
     [editor, closeMenu],
   )
 
-  // dirty 旗標:onChange 設 true,save 後設 false;checkpoint 只在 dirty 時才寫
-  const dirtyRef = useRef(false)
   const valueRef = useRef(value)
   valueRef.current = value
+
+  // 儲存策略(5 秒 checkpoint / unmount flush / 關窗 flush)抽在 useEditorCheckpoint
+  const { markDirty, flushIfDirty } = useEditorCheckpoint(card.id, valueRef, ime)
 
   // 每次 Slate value 變動時:若 menu 開著,重新計算 filter
   const onChange = useCallback(
     (newValue: Descendant[]) => {
       setValue(newValue)
-      if (!dirtyRef.current) {
-        dirtyRef.current = true
-        useSaveStateStore.getState().setDirty()
-      }
+      markDirty()
       if (menuOpen) {
         const slash = slashAnchorRef.current
         const r = slash ? computeSlashFilter(editor, slash) : { close: true as const }
@@ -152,40 +146,8 @@ export function CardEditor({ card }: { card: Card }) {
         }
       }
     },
-    [menuOpen, refMenuOpen, editor, closeMenu, closeRefMenu],
+    [menuOpen, refMenuOpen, editor, markDirty, closeMenu, closeRefMenu],
   )
-
-  // 儲存策略:不在 onChange 每次跑 serialize / Zustand 寫入;
-  // 改成「離開編輯 / 5 秒安全 checkpoint」才 flush。
-  // IME 組字中跳過,等 compositionend 才存。
-  const saveMd = useCallback(
-    (md: string) => writeAndSyncWikilinks(card.id, md),
-    [card.id],
-  )
-
-  const flushIfDirty = useCallback(() => {
-    if (!dirtyRef.current) return
-    if (ime.isComposing()) return
-    saveMd(slateToMd(valueRef.current))
-    dirtyRef.current = false
-    useSaveStateStore.getState().setSaved()
-  }, [ime, saveMd])
-
-  useEffect(() => {
-    const handle = window.setInterval(flushIfDirty, CHECKPOINT_INTERVAL_MS)
-    // 關窗 flush(H5):closeGuard 靠這個把還沒過 checkpoint 的 Slate 內容逼進 store
-    registerActiveEditorFlush(flushIfDirty)
-    return () => {
-      unregisterActiveEditorFlush(flushIfDirty)
-      window.clearInterval(handle)
-      // unmount(退編輯)立即 flush;IME 組字中的話,放棄(下次進編輯前 onChange 還會再標 dirty)
-      if (dirtyRef.current && !ime.isComposing()) {
-        saveMd(slateToMd(valueRef.current))
-        dirtyRef.current = false
-      }
-      useSaveStateStore.getState().reset()
-    }
-  }, [flushIfDirty, ime, saveMd])
 
   const wrapperRef = useRef<HTMLDivElement>(null)
   useCardScrollMemory(card.id, wrapperRef)

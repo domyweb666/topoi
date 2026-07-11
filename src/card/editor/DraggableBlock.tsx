@@ -87,12 +87,6 @@ export function DraggableBlock({
       ? dropTarget.position
       : null
 
-  // 這個 wrap 目前在所有頂層 block 裡的即時索引(= editor.children 索引)
-  const liveIndex = (): number => {
-    const w = wrapRef.current
-    return w ? topLevelWraps().indexOf(w) : -1
-  }
-
   const onHandlePointerDown = (e: ReactPointerEvent<HTMLSpanElement>) => {
     if (e.button !== 0 || !draggable) return
     // IME 組字中拒絕進入 dnd
@@ -155,11 +149,12 @@ export function DraggableBlock({
     const wasDragging = drag.captured
     dragRef.current = null
     if (!wasDragging) {
-      // 純點擊把手(沒拖過 threshold)→ 叫出區塊選單(刪除 / Turn into)。用即時索引避免過期路徑。
-      const i = liveIndex()
-      if (i >= 0) {
+      // 純點擊把手(沒拖過 threshold)→ 叫出區塊選單(刪除 / Turn into)。
+      // 傳 wrap 元素本身,選單執行動作當下才換算即時索引(L6:數字索引在
+      // 選單開著繼續打字時會過期,砍到別的 block)。
+      if (wrapRef.current) {
         const rect = e.currentTarget.getBoundingClientRect()
-        useBlockMenu.getState().open([i], rect.right + 4, rect.top)
+        useBlockMenu.getState().open(wrapRef.current, rect.right + 4, rect.top)
       }
       return
     }

@@ -15,7 +15,7 @@ import type {
 import { computeNumberedIndex, mdToSlateReadonly, HIGHLIGHT_BG } from './markdown'
 import { TableView } from './TableView'
 import { CardRefChip } from './CardRefChip'
-import { openExternal } from './openExternal'
+import { isSafeUrl, openExternal } from './openExternal'
 
 type InlineChild = CustomText | CardRefElement | LinkElement
 function isCardRef(c: InlineChild): c is CardRefElement {
@@ -34,6 +34,14 @@ function renderInline(child: InlineChild, key: number): ReactNode {
   }
   if (isLink(child)) {
     const text = child.children.map((t: CustomText) => t.text).join('')
+    // M24:非 http/https/mailto(javascript:/data: 等)不進 href、不可點,降級純文字展示
+    if (!isSafeUrl(child.url)) {
+      return (
+        <span key={key} className="cardbox-inline-link" title={child.url}>
+          {text}
+        </span>
+      )
+    }
     const onClick = (e: React.MouseEvent) => {
       // 預覽模式直接點就開,不必 Ctrl/Cmd(因為這裡不是編輯區,游標不會誤碰)
       e.preventDefault()

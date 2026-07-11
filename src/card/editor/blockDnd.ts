@@ -89,8 +89,7 @@ export function isImeComposing(): boolean {
 // 正規化成「每個間隙唯一一條線」(對齊 Heptabase):由上到下找第一個「中線在游標下方」的
 // block → 插在它前面;都在游標上方 → 插在最後一個之後。這樣同一個間隙不會同時有
 // 「A 的 after」與「B 的 before」兩個目標互相跳。
-// 只有一張卡在編輯,頁面上所有 [data-block-path] 都是同一個編輯器、且照 DOM 順序 = block 順序。
-// clientX 保留在簽名裡(呼叫端傳)但刻意不使用。
+// 只有一張卡在編輯,頁面上所有 .cardbox-block-wrap 都是同一個編輯器、且照 DOM 順序 = block 順序。
 export function dropTargetAtPoint(clientY: number): DropTarget {
   const wraps = topLevelWraps().filter((w) => w.getBoundingClientRect().height > 0)
   if (wraps.length === 0) return null

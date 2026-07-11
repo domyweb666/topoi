@@ -1,4 +1,4 @@
-import type { CardRefElement, CardboxElement, CustomText, LinkElement } from './types'
+import type { CardRefElement, CardboxElement, CodeBlockElement, CustomText, LinkElement } from './types'
 import { HIGHLIGHT_FROM_CODE } from './highlightColors'
 
 type InlineChild = CustomText | CardRefElement | LinkElement
@@ -134,16 +134,24 @@ function isTableHeaderLine(line: string): boolean {
   return /^\|.*\|$/.test(line.trim()) || /^\|/.test(line.trim())
 }
 
+// lang 只在有 info string 時才寫進 element,讓裸 fence 的節點形狀跟過去完全一致
+function codeBlock(buffer: string[], lang: string): CodeBlockElement {
+  const el: CodeBlockElement = { type: 'code-block', children: [{ text: buffer.join('\n') }] }
+  if (lang) el.lang = lang
+  return el
+}
+
 export function parse(md: string): CardboxElement[] {
   const lines = md.length === 0 ? [''] : md.split('\n')
   const result: CardboxElement[] = []
   let inCode = false
+  let codeLang = ''
   let codeBuffer: string[] = []
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     if (inCode) {
       if (line.trim() === '```') {
-        result.push({ type: 'code-block', children: [{ text: codeBuffer.join('\n') }] })
+        result.push(codeBlock(codeBuffer, codeLang))
         inCode = false
         codeBuffer = []
       } else {
@@ -151,8 +159,14 @@ export function parse(md: string): CardboxElement[] {
       }
       continue
     }
-    if (line.trim() === '```') {
+    // 開欄接受 ```lang 帶 info string(H9:只認裸 ``` 會把 ```js 當段落,
+    // 之後關欄的 ``` 反而開欄,fence 後整份內容被吞進 code block)。
+    // info string 不得含反引號(CommonMark 規則,避免行內 ```code``` 被誤當開欄);
+    // 關欄維持只認裸 ```(上面 inCode 分支)。
+    const trimmed = line.trim()
+    if (trimmed.startsWith('```') && !trimmed.slice(3).includes('`')) {
       inCode = true
+      codeLang = trimmed.slice(3).trim()
       continue
     }
     // toggle list:吃 <details>...</details> 整段(不允許巢狀)
@@ -228,7 +242,7 @@ export function parse(md: string): CardboxElement[] {
     result.push(parseLine(line))
   }
   if (inCode) {
-    result.push({ type: 'code-block', children: [{ text: codeBuffer.join('\n') }] })
+    result.push(codeBlock(codeBuffer, codeLang))
   }
   return result
 }

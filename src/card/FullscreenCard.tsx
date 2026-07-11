@@ -63,7 +63,10 @@ export function FullscreenCard() {
         </div>
         <div className="cardbox-fullscreen-body">
           <Suspense fallback={<pre style={{ whiteSpace: 'pre-wrap' }}>{card.md}</pre>}>
-            <CardEditor card={card} />
+            {/* key=id:全螢幕中切卡(點 card-ref chip)必須 remount —— 重用同一個
+                CardEditor 實例會讓 value state 停在舊卡內容、saveMd 卻已指向新卡,
+                flush 時把 A 的內文寫進 B(H8 驗證員指出的資料毀損路徑) */}
+            <CardEditor key={id} card={card} />
           </Suspense>
         </div>
       </div>

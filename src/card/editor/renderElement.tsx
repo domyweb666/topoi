@@ -18,7 +18,7 @@ import type {
 import { CardRefChip } from '../CardRefChip'
 import { TableVoid } from './TableVoid'
 import { DraggableBlock } from './DraggableBlock'
-import { openExternal } from '../openExternal'
+import { isSafeUrl, openExternal } from '../openExternal'
 
 // 為什麼要傳 editor:numbered-list-item 序號是「同卡內前面連續同 indent 數第幾個」,
 // 必須讀 editor.children 重算,沒法從 element 自己得到。
@@ -142,7 +142,10 @@ function ElementRendererInner({
       // 編輯期 a 標籤本身要可選中,所以不 contentEditable={false}。
       // Cmd/Ctrl+click 才開外部連結,避免打字游標移過去時誤觸。
       const link = element as LinkElement
+      // M24:非 http/https/mailto 不進 href、Ctrl+Click 也不開(文字仍可編輯/刪改)
+      const safe = isSafeUrl(link.url)
       const onClick = (e: React.MouseEvent) => {
+        if (!safe) return
         if (!(e.metaKey || e.ctrlKey)) return
         e.preventDefault()
         e.stopPropagation()
@@ -151,10 +154,10 @@ function ElementRendererInner({
       return (
         <a
           {...attributes}
-          href={link.url}
+          href={safe ? link.url : undefined}
           className="cardbox-inline-link"
           onClick={onClick}
-          title={`Ctrl/Cmd+Click 開啟:${link.url}`}
+          title={safe ? `Ctrl/Cmd+Click 開啟:${link.url}` : `已封鎖不安全連結:${link.url}`}
         >
           {children}
         </a>

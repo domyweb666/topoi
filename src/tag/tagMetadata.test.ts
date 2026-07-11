@@ -30,6 +30,28 @@ describe('consumeInlineTags', () => {
     expect(tags).toEqual([])
     expect(md).toBe('第 #1 章 #2 節')
   })
+
+  // M15:偵測有 fence/inline-code/url 保護,剝除必須對稱,不能改壞程式碼與連結
+  it('連結 url 裡的 #fragment 不被剝掉,內文同名 tag 照剝', () => {
+    const { md, tags } = consumeInlineTags('#api\n[docs](https://example.com/#api)')
+    expect(tags).toEqual(['api'])
+    expect(md).toContain('https://example.com/#api')
+    expect(md.startsWith('#api')).toBe(false)
+  })
+
+  it('code fence 裡的 #tag 不被剝掉', () => {
+    const { md, tags } = consumeInlineTags('```\n# comment #api\n```\n#api')
+    expect(tags).toEqual(['api'])
+    expect(md).toContain('# comment #api')
+    expect(md.endsWith('#api')).toBe(false)
+  })
+
+  it('行內 `code` 裡的 #tag 不被剝掉', () => {
+    const { md, tags } = consumeInlineTags('`#api` 的說明 #api')
+    expect(tags).toEqual(['api'])
+    expect(md).toContain('`#api`')
+    expect(md.endsWith('#api')).toBe(false)
+  })
 })
 
 describe('extractCardTags 讀 metadata', () => {

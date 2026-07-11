@@ -48,25 +48,60 @@ export function useSelectionDragOut(editor: Editor) {
       if (!sel || Range.isCollapsed(sel)) return
       const md = slateToMd(Editor.fragment(editor, sel)).trim()
       if (!md) return
-      const srcId = useEditingStore.getState().editingCardId
-      if (!srcId) return
+      const editingId = useEditingStore.getState().editingCardId
+      if (!editingId) return
+      // 固定住 narrow 過的型別:onUp 是 hoisted function declaration,
+      // TS 不會把 sel / editingId 的 non-null narrowing 帶進去
+      const srcRange: Range = sel
+      const srcId: string = editingId
 
       const ghost = makeGhost(ghostText(md))
       positionGhost(ghost, e.clientX, e.clientY)
 
-      const onMove = (ev: PointerEvent) => {
-        positionGhost(ghost, ev.clientX, ev.clientY)
+      // L7:pointer capture 讓「拖出視窗外放開」也收得到 pointerup —— 沒 capture 的話
+      // up 不派發,ghost 卡在畫面上,listener 掛著,下一次視窗內點擊還會被當放置點誤生卡。
+      // pointercancel(視窗失焦、觸控被系統接管)與 Escape 則是「取消不生卡」的收尾。
+      const grip = e.currentTarget
+      const pointerId = e.pointerId
+      try {
+        grip.setPointerCapture(pointerId)
+      } catch {
+        // 元素已移出 DOM 時會丟,忽略(退化成沒 capture 的舊行為)
       }
 
-      const onUp = (ev: PointerEvent) => {
+      // 用 function declaration:cleanup 與 onUp 互相引用,hoisting 才不會踩 TDZ
+      function cleanup() {
         window.removeEventListener('pointermove', onMove)
         window.removeEventListener('pointerup', onUp)
+        window.removeEventListener('pointercancel', onCancel)
+        window.removeEventListener('keydown', onKeyDown, true)
+        try {
+          grip.releasePointerCapture(pointerId)
+        } catch {
+          // ignore
+        }
         ghost.remove()
-        finishDragOut(editor, sel, md, srcId, ev.clientX, ev.clientY)
+      }
+      function onMove(ev: PointerEvent) {
+        positionGhost(ghost, ev.clientX, ev.clientY)
+      }
+      function onUp(ev: PointerEvent) {
+        cleanup()
+        finishDragOut(editor, srcRange, md, srcId, ev.clientX, ev.clientY)
+      }
+      function onCancel() {
+        cleanup()
+      }
+      function onKeyDown(ev: KeyboardEvent) {
+        if (ev.key !== 'Escape') return
+        ev.stopPropagation() // 只取消拖出,不要順帶退出編輯
+        cleanup()
       }
 
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', onUp)
+      window.addEventListener('pointercancel', onCancel)
+      window.addEventListener('keydown', onKeyDown, true)
     },
     [editor],
   )

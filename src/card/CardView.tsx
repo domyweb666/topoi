@@ -93,8 +93,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   const isSelected = useSelectionStore((s) => s.selectedIds.has(card.id))
   const isEditingRaw = useEditingStore((s) => s.editingCardId === card.id)
   const fullscreenCardId = useUiStore((s) => s.fullscreenCardId)
-  // 全螢幕開啟時,FullscreenCard 自己掛一個 Slate editor;這張卡 inline 不再渲染 editor
-  const isEditing = isEditingRaw && fullscreenCardId !== card.id
+  // 全螢幕開啟時,FullscreenCard 自己掛一個 Slate editor;任何全螢幕卡開著,
+  // inline 編輯器一律不 mount(H8:只擋「同一張卡」的話,全螢幕中點 card-ref chip
+  // 把 editing 切到別張卡,還是會在 overlay 底下開出第二個 Slate)。
+  // 「全域單一編輯器」做成結構保證,不靠呼叫端自律。
+  const isEditing = isEditingRaw && fullscreenCardId === null
   const linkCount = useLinkStore((s) => s.countByCardId.get(card.id) ?? 0)
   const tier = importanceTier(linkCount)
   const importance = importanceStyle(tier)

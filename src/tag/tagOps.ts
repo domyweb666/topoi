@@ -37,15 +37,58 @@ export function renameTagInMd(md: string, oldTag: string, newTag: string): strin
   return md.replace(re, (_m, before: string) => `${before}#${newTag}`)
 }
 
+// M15:偵測(extractTags)有 stripFencedCode / stripInlineNoise 保護,剝除必須對稱 —
+// 否則 code fence 裡的 `#api`、連結 `https://x.com/#api` 的 fragment 會被連坐刪掉。
+// 回傳「不可剝除」的 [start, end) 字元區間:fence code(含 fence 行)、行內 code、
+// [text](url) 的 url 部分(text 部分照剝)。
+function protectedRanges(md: string): Array<[number, number]> {
+  const ranges: Array<[number, number]> = []
+  // fence code block:逐行掃,累計字元 offset(對齊 tags.ts stripFencedCode 的判定)
+  let offset = 0
+  let fenceStart = -1
+  for (const line of md.split('\n')) {
+    if (/^\s*```/.test(line)) {
+      if (fenceStart < 0) fenceStart = offset
+      else {
+        ranges.push([fenceStart, offset + line.length])
+        fenceStart = -1
+      }
+    }
+    offset += line.length + 1
+  }
+  // 沒關欄:保護到結尾(parser 也是把剩餘內容全吞進 code block)
+  if (fenceStart >= 0) ranges.push([fenceStart, md.length])
+  // 行內 `code`(對齊 stripInlineNoise:單一對 backtick)
+  let m: RegExpExecArray | null
+  const inlineCode = /`[^`\n]*`/g
+  while ((m = inlineCode.exec(md)) !== null) ranges.push([m.index, m.index + m[0].length])
+  // [text](url) 的 url 部分
+  const mdLink = /\[([^\]\n]+)\]\([^)\n]*\)/g
+  while ((m = mdLink.exec(md)) !== null) {
+    const urlStart = m.index + 1 + m[1].length // `]` 的位置,從這裡到 `)` 都不動
+    ranges.push([urlStart, m.index + m[0].length])
+  }
+  return ranges
+}
+
 // 刪除:#tag 整段抹掉
 // 為什麼吃掉後面一個空白:#foo 後面通常有空白,不吃會留兩個連空白
 // 但若 #foo 在行末或後面是換行,就不動
 export function removeTagFromMd(md: string, tag: string): string {
+  // 每次呼叫重算保護區:consumeInlineTags 逐 tag 剝除,前一輪剝完 offset 會位移,
+  // 快取一份原始 md 的區間反而會錯位。md 是卡片大小,重算成本可忽略
+  const protect = protectedRanges(md)
   const re = new RegExp(
     `(^|[^\\w#-])#${tag.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}(?![${TAG_CHAR}])[ \\t]?`,
     'gu',
   )
-  return md.replace(re, (_m, before: string) => before)
+  return md.replace(re, (m, before: string, offset: number) => {
+    const tagPos = offset + before.length // `#` 的位置
+    for (const [s, e] of protect) {
+      if (tagPos >= s && tagPos < e) return m // 落在保護區:原樣保留
+    }
+    return before
+  })
 }
 
 // 2026-07-06:tag 改存在卡片 metadata,不再留在內文。
