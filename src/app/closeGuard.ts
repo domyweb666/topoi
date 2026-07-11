@@ -46,8 +46,15 @@ export function installCloseGuard(): () => void {
         } catch (err) {
           // flush 失敗也要讓視窗關得掉,不能把使用者鎖在關不掉的 app 裡
           console.error('[closeGuard] 關窗 flush 失敗', err)
-        } finally {
-          void win.destroy()
+        }
+        try {
+          await win.destroy()
+        } catch (err) {
+          // destroy 也可能失敗(如 capability 缺 core:window:allow-destroy,2026-07-11
+          // 桌面驗收踩過)。此時必須把 closing 重設,否則上面的 early-return 會吞掉
+          // 之後所有關窗嘗試,使用者只能殺行程
+          closing = false
+          console.error('[closeGuard] destroy 失敗,已重設 closing 讓關窗可重試', err)
         }
       })
       .then((fn) => {

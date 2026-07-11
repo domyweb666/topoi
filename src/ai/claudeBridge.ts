@@ -65,8 +65,9 @@ export async function askClaude(
   signal?.addEventListener('abort', onAbort)
 
   try {
-    // invoke 是 sync command:promise 到 claude 行程結束才 resolve;spawn 失敗
-    // 會 reject。不 await 它(取消時它還掛著),失敗導進 finished 單一收尾點
+    // ask_claude_stream 的 promise 到 claude 行程結束才 resolve;spawn 失敗會 reject。
+    // 不 await 它(取消時它還掛著),失敗導進 finished 單一收尾點。
+    // Rust 端是 async command(2026-07-11):生成中 cancel_ask_claude 不會被排隊卡住
     invoke<void>('ask_claude_stream', { prompt, reqId, onEvent: channel }).catch((err) => {
       rejectFinished(err instanceof Error ? err : new Error(String(err)))
     })

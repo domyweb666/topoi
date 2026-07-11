@@ -18,7 +18,7 @@ use tauri::ipc::Channel;
 
 // 問 AI 可取消(audit M21):spawn 出去的 claude 子行程以 req_id 註冊在這,
 // cancel_ask_claude 靠 req_id 找到 child 直接 kill。
-// 為什麼要全域 map:ask_claude_stream 是 sync command,阻塞在讀 stdout 的迴圈裡,
+// 為什麼要全域 map:ask_claude_stream 的讀迴圈阻塞在 spawn_blocking worker 裡,
 // 期間沒有任何入口能碰到堆疊上的 child;放進全域 map 才殺得到。
 // 鎖順序固定「map 鎖 → child 鎖」,且讀迴圈期間不持 child 鎖,kill 不會被擋。
 fn ask_children() -> &'static Mutex<HashMap<String, Arc<Mutex<Child>>>> {
@@ -31,8 +31,10 @@ fn ask_children() -> &'static Mutex<HashMap<String, Arc<Mutex<Child>>>> {
 // prompt 走 stdin 完全不放進命令列,跨平台通用。
 //
 // 為什麼用 sync fn(不是 async):std::process::Command::wait_with_output 是阻塞 I/O,
-// 放在 async fn 裡會把 Tauri 的 async executor 佔住,整個 UI 凍結(連 F5 都進不去)。
-// Tauri 對 sync command 會自動丟到 worker thread,UI 不受影響。
+// 直接放在 async fn 裡會把 Tauri 的 async executor 佔住,整個 UI 凍結(連 F5 都進不去)。
+// Tauri 對 sync command 會丟到 worker thread,UI 不受影響 —— 但注意 sync command 們
+// 共用同一條佇列,阻塞期間其他 sync command 會排隊(2026-07-11 驗收在 stream+cancel
+// 上踩到,所以那兩個改了 async + spawn_blocking;這個 fallback 沒有取消需求,維持 sync)。
 #[tauri::command]
 fn ask_claude(prompt: String) -> Result<String, String> {
     // Windows 直接呼叫 claude.cmd(走 PATH 解析),Linux/macOS 直接呼叫 claude
@@ -89,8 +91,22 @@ enum AskEvent {
     Error { message: String },
 }
 
+// 為什麼是 async fn + spawn_blocking(2026-07-11 桌面驗收根因):sync command 們共用
+// 同一條佇列,ask_claude_stream 阻塞讀 stdout 期間,sync 的 cancel_ask_claude 會被排在
+// 後面,直到生成結束才 resolve —— 取消永遠只殺到已結束的行程。改成 async 後兩者跑在
+// async runtime 上互不卡;阻塞 I/O 本體放進 spawn_blocking worker,不佔 executor。
 #[tauri::command]
-fn ask_claude_stream(
+async fn ask_claude_stream(
+    prompt: String,
+    req_id: String,
+    on_event: Channel<AskEvent>,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || ask_claude_stream_blocking(prompt, req_id, on_event))
+        .await
+        .map_err(|e| format!("stream task join failed: {e}"))?
+}
+
+fn ask_claude_stream_blocking(
     prompt: String,
     req_id: String,
     on_event: Channel<AskEvent>,
@@ -173,8 +189,10 @@ fn ask_claude_stream(
     }
 
     let stderr_text = stderr_handle.join().unwrap_or_default();
-    // 先解除註冊再 wait:此刻 stdout 已 EOF(行程已結束或被 kill),wait 不會久等;
-    // cancel 若剛好同時進來只會 kill 到已死行程,無妨
+    // 先解除註冊再 wait:此刻 stdout 已 EOF(行程自然結束,或已被 cancel 的 taskkill 收掉),
+    // wait 不會久等。cancel 是 async command,生成中隨時殺得進來(2026-07-11 驗收證實
+    // sync 版會被佇列卡到生成結束);若 cancel 剛好在 remove 之後才進來,找不到 req_id
+    // 就 no-op,不會殺錯人
     if let Ok(mut map) = ask_children().lock() {
         map.remove(&req_id);
     }
@@ -207,16 +225,51 @@ fn ask_claude_stream(
     Ok(())
 }
 
-// 取消進行中的問 AI(audit M21):kill 掉 req_id 對應的 claude 子行程。
+// Windows 上殺整棵行程樹。claude.cmd 實際跑起來是 cmd.exe → node.exe 兩層,
+// child.kill() 只殺得到 cmd.exe 包裝層,node(真正在燒 token 的 claude)會孤兒化
+// 繼續跑到生成自然結束(2026-07-11 桌面驗收實測)。taskkill /T 沿父子關係整棵收。
+#[cfg(windows)]
+fn kill_process_tree(pid: u32) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    // CREATE_NO_WINDOW:taskkill 是 console 程式,不加會在使用者面前閃一個黑視窗
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let out = Command::new("taskkill")
+        .args(["/F", "/T", "/PID", &pid.to_string()])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("taskkill spawn failed: {e}"))?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "taskkill exit {:?}: {}",
+            out.status.code(),
+            String::from_utf8_lossy(&out.stderr).trim()
+        ))
+    }
+}
+
+// 取消進行中的問 AI(audit M21):kill 掉 req_id 對應的 claude 子行程樹。
 // kill 後 stdout 讀到 EOF,ask_claude_stream 的迴圈自然收尾(exit code 非 0 會推
 // error 事件,但前端已先行 reject,遲到事件無人理會)。
+// 必須是 async fn:sync command 會跟其他 sync command 排同一條佇列,生成中呼叫
+// 會被卡到生成結束才跑,取消形同虛設(2026-07-11 桌面驗收根因)。
 #[tauri::command]
-fn cancel_ask_claude(req_id: String) -> Result<(), String> {
+async fn cancel_ask_claude(req_id: String) -> Result<(), String> {
     let child = ask_children()
         .lock()
         .map_err(|e| format!("children lock poisoned: {e}"))?
         .remove(&req_id);
     if let Some(child) = child {
+        #[cfg(windows)]
+        {
+            let pid = child
+                .lock()
+                .map_err(|e| format!("child lock poisoned: {e}"))?
+                .id();
+            kill_process_tree(pid)?;
+        }
+        #[cfg(not(windows))]
         child
             .lock()
             .map_err(|e| format!("child lock poisoned: {e}"))?
