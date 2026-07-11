@@ -1,10 +1,14 @@
-// Tauri 主入口。註冊 shell / fs / dialog / http 四個 plugin + ask_claude commands:
-// - shell:留著給未來其他用途
-// - fs:fsAdapter 寫卡片到 $APPDATA/cardbox
-// - dialog:之後可能用「選擇匯出資料夾」之類
+// Tauri 主入口。註冊 single-instance / shell / fs / dialog / http plugin + 自訂 commands:
+// - single-instance:防止開兩個視窗互相覆寫 index.json(audit M10)
+// - shell:openExternal 開外部連結、匯出後開檔案總管
+// - fs:fsAdapter 寫卡片到 $APPDATA/cardbox(scope 收窄成 **/cardbox)
+// - dialog:JS 端只剩「選資料夾」(dataLocation);存/開檔對話框已移進 dialogs.rs
 // - http:問 AI 的 OpenAI 相容供應商(webview fetch 被 CORS 擋,走 Rust reqwest)
 // - ask_claude:一次性回完整字串(留著當 fallback / 簡單呼叫)
 // - ask_claude_stream:用 Tauri Channel 邊讀 stdout 邊推 chunk,UI 可逐字顯示
+// - dialogs 模組:備份/匯出的存開檔對話框 + 讀寫,路徑不經 webview(audit H11/M13)
+
+mod dialogs;
 
 use std::io::{Read, Write};
 use std::process::{Command, Stdio};
@@ -235,27 +239,28 @@ fn capture_card_region(
     Ok(buf)
 }
 
-// 備份匯出 / 匯入專用的「任意路徑」讀寫(2026-06-28)。
-// 為什麼不走 plugin-fs:fs scope 已收窄成只放行 cardbox/ 底下,保護 webview 不能亂讀寫
-// 整顆硬碟。但「備份 zip」是使用者在原生 save/open 對話框親手選的路徑(桌面 / 下載 /
-// Google Drive),不在 cardbox/ 內,會被 scope 擋掉。
-//
-// 這兩個指令是刻意開的「小門」:只搬使用者透過 dialog 選定的那一個檔。比起把 scope 放成
-// `**`(整個 fs plugin 表面 — readDir/remove/mkdir 全可對任意路徑),這裡只暴露單純的
-// 讀 bytes / 寫 bytes 兩個動作,攻擊面小得多。路徑由前端從 dialog 結果直接帶入。
-#[tauri::command]
-fn read_external_file(path: String) -> Result<Vec<u8>, String> {
-    std::fs::read(&path).map_err(|e| format!("read {path} failed: {e}"))
-}
-
-#[tauri::command]
-fn write_external_file(path: String, contents: Vec<u8>) -> Result<(), String> {
-    std::fs::write(&path, &contents).map_err(|e| format!("write {path} failed: {e}"))
-}
+// 2026-07-11(audit H11):原本這裡有 read_external_file / write_external_file 兩個
+// 「任意路徑」小門(給備份 zip / 匯出用)。問題是路徑由 webview 自由帶入,等於把收窄的
+// fs scope 重新打開整顆硬碟。已改成 dialogs.rs 的「對話框在 Rust 開」方案,路徑不再經過
+// webview。
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    // 第二個實例啟動時把焦點交還第一個。fsAdapter 是「in-memory indexCache + 整檔覆寫
+    // index.json」的設計,兩個實例並開會互相覆寫對方 session 的所有位置/連結(audit M10)。
+    // 必須是第一個註冊的 plugin(官方文件要求,確保搶在其他初始化之前攔下第二實例)。
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        use tauri::Manager;
+        if let Some(win) = app.get_webview_window("main") {
+            let _ = win.unminimize();
+            let _ = win.set_focus();
+        }
+    }));
+
+    builder
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
@@ -264,8 +269,9 @@ pub fn run() {
             ask_claude,
             ask_claude_stream,
             capture_card_region,
-            read_external_file,
-            write_external_file
+            dialogs::save_file_dialog,
+            dialogs::open_file_dialog_read,
+            dialogs::pick_folder_write_texts
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

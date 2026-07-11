@@ -4,6 +4,7 @@ import { isTauri } from './tauriEnv'
 import { flushNow, startAutosave, stopAutosave } from './autosave'
 import { stopBackgroundEmbedding } from '../search/semantic'
 import { writeTextFileAtomic } from './atomicWrite'
+import { b64ToBytes, saveSingleFile } from './saveFile'
 
 // 需求 1(備份 / 還原):把整份資料(cards/*.md + index.json)打包成單一 .zip,
 // 換電腦時匯入還原,連白板位置 / 連結 / section / embedding 一起回來(檔案不變)。
@@ -22,8 +23,6 @@ export async function exportBackup(): Promise<{ ok: boolean; reason?: string }> 
   await flushIndexNow()
 
   const { exists, readDir, readTextFile } = await import('@tauri-apps/plugin-fs')
-  const { save } = await import('@tauri-apps/plugin-dialog')
-  const { invoke } = await import('@tauri-apps/api/core')
   const { default: JSZip } = await import('jszip')
 
   const zip = new JSZip()
@@ -46,14 +45,13 @@ export async function exportBackup(): Promise<{ ok: boolean; reason?: string }> 
 
   const bytes = await zip.generateAsync({ type: 'uint8array' })
   const defaultName = `topoi-backup-${new Date().toISOString().slice(0, 10)}.zip`
-  const path = await save({
-    defaultPath: defaultName,
-    filters: [{ name: '備份檔', extensions: ['zip'] }],
-  })
-  if (!path) return { ok: false, reason: '已取消' }
-  // path 是使用者在 save 對話框親手選的(多半在 cardbox/ 外),走 Rust 小門寫,繞過收窄的 fs scope
-  await invoke('write_external_file', { path, contents: Array.from(bytes) })
-  return { ok: true }
+  // 對話框 + 寫檔在 Rust 端完成,路徑不經 webview(audit H11/M13,取代 write_external_file)
+  return saveSingleFile(
+    bytes,
+    defaultName,
+    [{ name: '備份檔', extensions: ['zip'] }],
+    'application/zip',
+  )
 }
 
 // 匯入備份 .zip → 覆蓋目前資料 → 寫完直接 reload(不回頭)。
@@ -66,19 +64,16 @@ export async function importBackup(): Promise<{
 }> {
   if (!isTauri()) return { ok: false, reason: NOT_DESKTOP }
 
-  const { open } = await import('@tauri-apps/plugin-dialog')
   const { invoke } = await import('@tauri-apps/api/core')
   const { default: JSZip } = await import('jszip')
 
-  const picked = await open({
-    multiple: false,
-    filters: [{ name: '備份檔', extensions: ['zip'] }],
+  // 對話框 + 讀檔在 Rust 端完成,webview 只拿到 bytes(audit H11;base64 通道 audit M13)
+  const pickedB64 = await invoke<string | null>('open_file_dialog_read', {
     title: '選擇備份 .zip',
+    filters: [{ name: '備份檔', extensions: ['zip'] }],
   })
-  if (!picked || typeof picked !== 'string') return { ok: false, reason: '已取消' }
-
-  // picked 是使用者選的 zip(多半在 cardbox/ 外),走 Rust 小門讀,繞過收窄的 fs scope
-  const bytes = new Uint8Array(await invoke<number[]>('read_external_file', { path: picked }))
+  if (pickedB64 === null) return { ok: false, reason: '已取消' }
+  const bytes = b64ToBytes(pickedB64)
   const zip = await JSZip.loadAsync(bytes)
 
   // 驗一下這真的是 Topoi 備份(至少要有 cards/ 或 index.json)

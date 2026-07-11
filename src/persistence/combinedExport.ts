@@ -145,8 +145,8 @@ export async function copyCombinedCards(
 }
 
 // 匯出選中卡片合併檔。format 由 UI 先問使用者(.md / .txt)。
-// 存檔走 saveSingleFile:桌面版用 dialog + Rust write_external_file(繞過收窄的 fs scope,
-// 舊版用 writeTextFile 寫使用者選的路徑會被 scope 擋掉丟錯 → 表面上「沒反應」)。
+// 存檔走 saveSingleFile:桌面版由 Rust 端開對話框直接寫檔(dialogs.rs,路徑不經 webview;
+// 舊版用 writeTextFile 寫使用者選的路徑會被收窄的 fs scope 擋掉丟錯 → 表面上「沒反應」)。
 export async function exportCombinedCards(
   ids: string[],
   format: 'md' | 'txt',
