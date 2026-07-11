@@ -4,6 +4,7 @@ import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useLinkStore } from '../link/linkStore'
 import { useUiStore, type SidebarTab } from '../store/uiStore'
+import { useDialogStore } from './dialogStore'
 import { extractCardTags } from '../card/tags'
 
 // 右側資訊面板(階段 6 chunk A3 + C2)
@@ -33,6 +34,8 @@ export function RightSidebar() {
     if (!sidebarOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // confirm 開著時 Esc 只關 confirm,不連同資訊面板一起關(M25)
+        if (useDialogStore.getState().confirms.length > 0) return
         e.preventDefault()
         setOpen(false)
       }

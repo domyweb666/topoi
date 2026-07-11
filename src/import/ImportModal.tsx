@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useDialogStore } from '../app/dialogStore'
 import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import {
@@ -41,6 +42,8 @@ function ImportModalInner() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // confirm 開著時 Esc 只關 confirm,不連同匯入 modal 一起關(M25)
+        if (useDialogStore.getState().confirms.length > 0) return
         e.preventDefault()
         setOpen(false)
       }

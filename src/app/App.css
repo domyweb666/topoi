@@ -19,6 +19,32 @@
   --cb-accent-deep: #136a44;     /* Green Deep — hover / chip 文字 */
   --cb-accent-bg: rgba(31, 138, 91, 0.12);
   --cb-accent-bg-hover: rgba(31, 138, 91, 0.18);
+
+  /* ===== z-index 層級表(L16)=====
+     App 層級浮層的 z-index 全部在這裡定義,新浮層先來這裡掛號,不要在規則裡寫魔術數字。
+     卡片 / 編輯器「內部」的局部 stacking(1-5、卡內 find bar、側欄拖曳把手)不在此列,
+     它們相對的是各自的 stacking context,不跟這張表比大小。
+     由低到高:畫布 chrome → 側欄 → 面板遮罩 → 選單 → modal → 拖曳浮層 → confirm → toast */
+  --z-minimap: 50;
+  --z-box-select: 80;
+  --z-edge-tab: 90;
+  --z-ai-panel: 95;
+  --z-searchbar: 100;
+  --z-left-sidebar: 180;
+  /* 多選工具列必須低於 --z-info-overlay:原本 250 會穿透右側資訊 modal 的遮罩(L16 bug) */
+  --z-multiselect-toolbar: 190;
+  --z-info-overlay: 200;
+  --z-import-overlay: 600;   /* 匯入 + 設定 modal 共用 */
+  --z-menu: 1000;            /* 右鍵選單 / cardref 選單 / 卡片資訊 backdrop */
+  --z-slash-menu: 1100;
+  --z-canvas-menu: 1500;     /* 白板右鍵選單 / Section 名稱編輯框 */
+  --z-fullscreen: 5000;
+  --z-tag-picker: 6500;      /* 要蓋過全螢幕卡,所以高於 --z-fullscreen */
+  --z-selection-drag-ghost: 9000;
+  --z-drag-ghost: 9999;      /* block 拖曳浮影 + block 把手選單 */
+  --z-drag-cursor: 10000;
+  --z-confirm: 11000;
+  --z-toast: 11001;
 }
 
 html,
@@ -67,7 +93,7 @@ body.cardbox-block-dragging * {
    畫在游標精確位置(其 y = 拖放判定基準)。 */
 .cardbox-drag-cursor-dot {
   position: fixed;
-  z-index: 10000;
+  z-index: var(--z-drag-cursor);
   width: 14px;
   height: 14px;
   margin-left: -7px;
@@ -322,37 +348,8 @@ body.cardbox-block-dragging * {
   opacity: 1;
 }
 
-.cardbox-card-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 12px 20px 0;
-  margin: 0;
-}
-
-.cardbox-tag-chip {
-  display: inline-block;
-  padding: 2px 8px;
-  background: var(--hb-bg-hover);
-  border-radius: 10px;
-  font-size: 11.5px;
-  color: var(--hb-text-muted);
-  cursor: pointer;
-  user-select: none;
-  line-height: 1.5;
-  transition: background 120ms;
-}
-
-.cardbox-tag-chip:hover {
-  background: var(--cb-accent-bg-hover);
-  color: var(--cb-accent);
-}
-
-.cardbox-tag-more {
-  font-size: 11.5px;
-  color: var(--hb-text-muted);
-  padding: 2px 4px;
-}
+/* 卡面 tag chip(-card-tags / -tag-chip / -tag-more)已刪 —
+   17b903b 起 tag 只在卡片資訊面板顯示(L17 清死選擇器) */
 
 /* 舊版右上角拉連線圓圈已移除 — 由 toolbar 右側 ↪ 按鈕接管 */
 
@@ -504,7 +501,7 @@ body.cardbox-block-dragging * {
 /* 拖曳選取內容時跟游標走的浮動預覽 */
 .cardbox-selection-drag-ghost {
   position: fixed;
-  z-index: 9000;
+  z-index: var(--z-selection-drag-ghost);
   max-width: 260px;
   padding: 8px 12px;
   background: #ffffff;
@@ -640,7 +637,7 @@ body.cardbox-block-dragging * {
   position: fixed;
   inset: 0;
   background: rgba(15, 15, 30, 0.32);
-  z-index: 5000;
+  z-index: var(--z-fullscreen);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -749,13 +746,13 @@ body.cardbox-block-dragging * {
   border: 1px solid var(--cb-accent);
   background: rgba(31, 138, 91, 0.1);
   border-radius: 2px;
-  z-index: 80;
+  z-index: var(--z-box-select);
 }
 
 /* 卡片右鍵選單 */
 .cardbox-context-menu {
   position: fixed;
-  z-index: 1000;
+  z-index: var(--z-menu);
   width: 240px;
   background: #ffffff;
   border: 0.5px solid #e8e8ed;
@@ -772,7 +769,7 @@ body.cardbox-block-dragging * {
 .cardbox-card-info-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-menu);
   background: rgba(15, 15, 30, 0.45);
   display: flex;
   align-items: center;
@@ -950,7 +947,7 @@ body.cardbox-block-dragging * {
 .cardbox-tag-picker-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 6500;
+  z-index: var(--z-tag-picker);
   background: rgba(15, 15, 30, 0.28);
   display: flex;
   align-items: center;
@@ -1103,69 +1100,7 @@ body.cardbox-block-dragging * {
   outline-offset: 1px;
 }
 
-.cardbox-context-menu-tags {
-  padding: 2px 10px 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  max-height: 80px;
-  overflow-y: auto;
-}
-
-.cardbox-context-menu-tags-empty {
-  font-size: 11px;
-  color: #9b9bab;
-  font-style: italic;
-}
-
-.cardbox-context-menu-tag-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  background: #f0f0f0;
-  border-radius: 8px;
-  padding: 1px 4px 1px 7px;
-  font-size: 11px;
-  color: #5b5b6b;
-}
-
-.cardbox-context-menu-tag-remove {
-  border: none;
-  background: transparent;
-  color: #9b9bab;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0 2px;
-  width: auto;
-}
-
-.cardbox-context-menu-tag-remove:hover {
-  color: #c44;
-}
-
-.cardbox-context-menu-info {
-  padding: 2px 10px 8px;
-  font-size: 11px;
-  color: #5b5b6b;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 8px;
-}
-
-.cardbox-context-menu-info > div {
-  display: flex;
-  justify-content: space-between;
-}
-
-.cardbox-context-menu-info .k {
-  color: #9b9bab;
-}
-
-.cardbox-context-menu-info .v {
-  color: #3a3a45;
-  font-variant-numeric: tabular-nums;
-}
+/* 右鍵選單內嵌 tags / info 區塊已刪 — 內容改由 CardInfoPanel 呈現(L17) */
 
 .cardbox-context-menu button {
   display: flex;
@@ -1223,7 +1158,7 @@ body.cardbox-block-dragging * {
 /* Slash menu(編輯時打 / 跳出) */
 .cardbox-slash-menu {
   position: fixed;
-  z-index: 1100;
+  z-index: var(--z-slash-menu);
   width: 240px;
   max-height: 320px;
   overflow-y: auto;
@@ -1674,7 +1609,7 @@ body.cardbox-block-dragging * {
    portal 到 body,所以同時掛 .cardbox-card-body,讓內部 h1 / li 等排版樣式生效。 */
 .cardbox-drag-ghost {
   position: fixed;
-  z-index: 9999;
+  z-index: var(--z-drag-ghost);
   pointer-events: none;
   opacity: 0.9;
   background: #ffffff;
@@ -1693,7 +1628,7 @@ body.cardbox-block-dragging * {
 /* 點 block 把手叫出的小選單(刪除 / Turn into) */
 .cardbox-block-menu {
   position: fixed;
-  z-index: 9999;
+  z-index: var(--z-drag-ghost);
   min-width: 180px;
   background: #ffffff;
   border: 1px solid #e8e8ed;
@@ -1931,7 +1866,7 @@ body.cardbox-block-dragging * {
 /* CardRefMenu(類似 SlashMenu) */
 .cardbox-cardref-menu {
   position: fixed;
-  z-index: 1000;
+  z-index: var(--z-menu);
   width: 280px;
   max-height: 300px;
   overflow-y: auto;
@@ -1978,85 +1913,13 @@ body.cardbox-block-dragging * {
 /* 不在 :active 用 grabbing,因為 :active 在 pointer capture 下行為不一致。
    實際 pan 時的 cursor 改由 InfiniteCanvas 用 inline style 控制(只在 isPanning 時) */
 
-.cardbox-toolbar {
-  position: absolute;
-  top: 12px;
-  left: 72px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  z-index: 100;
-}
-
-/* Topoi lockup — toolbar 最左邊的品牌標,mark 用墨綠、字用墨黑 serif */
-.cardbox-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px 4px 6px;
-  margin-right: 4px;
-  user-select: none;
-  color: var(--cb-accent);
-}
-.cardbox-brand-word {
-  font-family: 'Times New Roman', Georgia, serif;
-  font-size: 18px;
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  color: var(--hb-text);
-  line-height: 1;
-}
-
-/* 左側浮動膠囊 nav — 垂直置中、不佔整高
-   left 由 React 動態設定:面板開時 = 360+8,面板關時 = 12
-   過渡 220ms 跟 LeftSidebar 同步,視覺一起滑出來 */
-.cardbox-leftnav {
-  position: fixed;
-  top: 50%;
-  left: 12px;
-  transform: translateY(-50%);
-  transition: left 220ms cubic-bezier(0.4, 0, 0.2, 1);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 4px;
-  background: #ffffff;
-  border: 0.5px solid #e8e8ed;
-  border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(15, 15, 30, 0.08);
-  z-index: 200;
-}
-
-.cardbox-leftnav-btn {
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  color: #6a6a75;
-  cursor: pointer;
-  transition: background 120ms, color 120ms;
-  padding: 0;
-}
-
-.cardbox-leftnav-btn:hover {
-  background: var(--cb-accent-bg-hover);
-  color: var(--cb-accent);
-}
-
-.cardbox-leftnav-btn.is-active {
-  background: var(--cb-accent-bg);
-  color: var(--cb-accent);
-}
+/* 舊版畫布工具列(.cardbox-toolbar)、品牌 lockup(.cardbox-brand)、
+   左側浮動膠囊 nav(.cardbox-leftnav)皆已刪 — 元件早已不存在(L17) */
 
 /* 多選浮動工具列 — 顯示在選取範圍上方 */
 .cardbox-multiselect-toolbar {
   position: fixed;
-  z-index: 250;
+  z-index: var(--z-multiselect-toolbar);
   display: flex;
   gap: 2px;
   padding: 4px 6px;
@@ -2208,7 +2071,7 @@ body.cardbox-block-dragging * {
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(15, 15, 30, 0.14);
   padding: 6px;
-  z-index: 1500;
+  z-index: var(--z-canvas-menu);
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -2259,30 +2122,6 @@ body.cardbox-block-dragging * {
   height: 1px;
   background: #f0f0f3;
   margin: 4px 6px;
-}
-
-.cardbox-toolbar button {
-  padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #d0d4d8;
-  border-radius: 6px;
-  font-size: 12px;
-  font-family: inherit;
-  cursor: pointer;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  user-select: none;
-  color: #5b5b6b;
-}
-
-.cardbox-toolbar button:hover:not(:disabled) {
-  background: #fff;
-  border-color: var(--cb-accent);
-  color: var(--cb-accent);
-}
-
-.cardbox-toolbar button:disabled {
-  opacity: 0.6;
-  cursor: wait;
 }
 
 .cardbox-hud {
@@ -2343,7 +2182,7 @@ body.cardbox-block-dragging * {
   width: 480px;
   max-width: calc(100vw - 720px);
   min-width: 320px;
-  z-index: 100;
+  z-index: var(--z-searchbar);
 }
 
 .cardbox-search-mode {
@@ -2508,7 +2347,7 @@ body.cardbox-block-dragging * {
   position: fixed;
   inset: 0;
   background: rgba(15, 15, 23, 0.18);
-  z-index: 200;
+  z-index: var(--z-info-overlay);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -2649,23 +2488,6 @@ body.cardbox-block-dragging * {
   padding: 2px 8px 6px 18px;
 }
 
-.cardbox-sidebar-today-btn {
-  width: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--cb-accent);
-  background: var(--cb-accent);
-  color: #fff;
-  border-radius: 5px;
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  user-select: none;
-}
-
-.cardbox-sidebar-today-btn:hover {
-  background: #258f68;
-}
-
 .cardbox-sidebar-section {
   padding: 12px 14px;
   border-bottom: 0.5px solid #f0f0f3;
@@ -2717,13 +2539,6 @@ body.cardbox-block-dragging * {
   text-overflow: ellipsis;
 }
 
-.cardbox-sidebar-item-meta {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 11px;
-  color: #9b9bab;
-  flex-shrink: 0;
-}
-
 .cardbox-minimap {
   position: absolute;
   bottom: 12px;
@@ -2733,7 +2548,7 @@ body.cardbox-block-dragging * {
   border-radius: 6px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   cursor: pointer;
-  z-index: 50;
+  z-index: var(--z-minimap);
 }
 
 .cardbox-minimap:hover {
@@ -2860,7 +2675,7 @@ body.cardbox-block-dragging * {
   background: #ffffff;
   border-right: 1px solid var(--hb-border);
   box-shadow: 4px 0 18px rgba(15, 15, 30, 0.06);
-  z-index: 180;
+  z-index: var(--z-left-sidebar);
   display: flex;
   flex-direction: column;
   font-size: 13px;
@@ -3287,7 +3102,7 @@ body.cardbox-block-dragging * {
   position: fixed;
   inset: 0;
   background: rgba(15, 15, 30, 0.32);
-  z-index: 600;
+  z-index: var(--z-import-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3515,7 +3330,7 @@ body.cardbox-block-dragging * {
   color: #ffffff;
   font-size: 14px;
   padding: 0;
-  z-index: 90;
+  z-index: var(--z-edge-tab);
   box-shadow: 0 2px 8px rgba(31, 138, 91, 0.28);
   transition: background 0.12s ease, color 0.12s ease, width 0.12s ease;
 }
@@ -3539,51 +3354,7 @@ body.cardbox-block-dragging * {
   font-weight: 600;
 }
 
-/* ─────── 頂部 hover 工具列(已停用,保留 class 不影響) ─────── */
-.cardbox-topbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 44px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--hb-divider);
-  z-index: 110;
-  box-shadow: 0 2px 12px rgba(15, 15, 30, 0.04);
-}
-.cardbox-topbar-group {
-  display: flex;
-  gap: 4px;
-}
-.cardbox-topbar-spacer {
-  flex: 1;
-}
-.cardbox-topbar-btn {
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  border-radius: 6px;
-  font-size: 12px;
-  font-family: inherit;
-  color: #5b5b6b;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.cardbox-topbar-btn:hover {
-  background: #f4f4f6;
-  color: #1f1f2a;
-}
-.cardbox-topbar-btn.is-active {
-  background: #e8f6ee;
-  color: #1f7d56;
-  border-color: rgba(31, 138, 91, 0.3);
-}
+/* 頂部 hover 工具列(.cardbox-topbar 系列)已刪 — 功能早已停用(L17) */
 
 /* ─────── 側欄拖曳邊界 + 右側 AI 助理面板 ─────── */
 .cardbox-side-resize-handle {
@@ -3614,7 +3385,7 @@ body.cardbox-block-dragging * {
   background: #ffffff;
   border-left: 1px solid var(--hb-divider);
   box-shadow: -4px 0 12px rgba(15, 15, 30, 0.04);
-  z-index: 95;
+  z-index: var(--z-ai-panel);
   display: flex;
   flex-direction: column;
   font-size: 13px;
@@ -3629,23 +3400,6 @@ body.cardbox-block-dragging * {
   border-bottom: 1px solid var(--hb-divider);
   font-weight: 600;
   font-size: 13px;
-}
-
-.cardbox-ai-panel-source {
-  font-size: 11px;
-  font-weight: 400;
-  color: #5b5b6b;
-  background: #f4f4f6;
-  border-radius: 10px;
-  padding: 2px 8px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 60%;
-}
-.cardbox-ai-panel-source:hover {
-  background: #e8e8ed;
-  color: #1f1f2a;
 }
 
 .cardbox-ai-panel-newconv,
@@ -3763,23 +3517,6 @@ body.cardbox-block-dragging * {
   gap: 8px;
   padding: 4px 6px 6px 10px;
 }
-.cardbox-ai-panel-save {
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--hb-border);
-  background: #fff;
-  cursor: pointer;
-  font-size: 11px;
-  font-family: inherit;
-  color: #5b5b6b;
-}
-.cardbox-ai-panel-save:hover:not(:disabled) {
-  background: #f4f4f6;
-}
-.cardbox-ai-panel-save:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
 .cardbox-ai-panel-send {
   width: 28px;
   height: 28px;
@@ -3836,7 +3573,7 @@ body.cardbox-block-dragging * {
   position: fixed;
   inset: 0;
   background: rgba(15, 15, 30, 0.32);
-  z-index: 11000;
+  z-index: var(--z-confirm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3894,7 +3631,7 @@ body.cardbox-block-dragging * {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 11001;
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3921,47 +3658,8 @@ body.cardbox-block-dragging * {
   background: #2e7d4f;
 }
 
-/* ===== 快捷鍵總表(? 開啟)===== */
-.cardbox-shortcuts-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 15, 30, 0.32);
-  z-index: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.cardbox-shortcuts-panel {
-  width: min(560px, 92vw);
-  max-height: 80vh;
-  background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(15, 15, 30, 0.28);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  font-size: 13px;
-}
-.cardbox-shortcuts-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--hb-divider);
-  font-weight: 600;
-}
-.cardbox-shortcuts-header button {
-  border: none;
-  background: none;
-  cursor: pointer;
-  font-size: 14px;
-  color: var(--hb-text-muted);
-  padding: 2px 6px;
-  border-radius: 6px;
-}
-.cardbox-shortcuts-header button:hover {
-  background: rgba(15, 15, 30, 0.06);
-}
+/* ===== 快捷鍵總表(? 開啟,2026-07-05 收編進設定 modal 的分頁)=====
+   獨立浮層(-overlay / -panel / -header)已刪,只剩表格本體樣式(L17) */
 .cardbox-shortcuts-body {
   padding: 8px 16px 16px;
   overflow-y: auto;
@@ -4001,22 +3699,4 @@ body.cardbox-block-dragging * {
 }
 .cardbox-shortcuts-row .desc {
   color: var(--hb-text);
-}
-
-/* ===== 卡片工具列快速染色 popover ===== */
-.cardbox-card-toolbar-color {
-  position: relative;
-  display: inline-flex;
-}
-.cardbox-card-toolbar-color-pop {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  background: #ffffff;
-  border: 1px solid var(--hb-border);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(15, 15, 30, 0.16);
-  padding: 8px;
-  z-index: 30;
-  width: 200px;
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useDialogStore } from './dialogStore'
 import { useUiStore, type LeftPanelTab } from '../store/uiStore'
 import { TagLibraryPane } from '../tag/TagLibraryPane'
 import { CardLibraryPane } from '../library/CardLibraryPane'
@@ -32,6 +33,8 @@ export function LeftSidebar() {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
+      // confirm 開著時 Esc 只關 confirm,不連同側欄一起收(M25,如刪 tag 確認)
+      if (useDialogStore.getState().confirms.length > 0) return
       // 編輯器內、有彈窗時不接管
       const tgt = e.target as HTMLElement | null
       if (tgt?.isContentEditable || tgt?.tagName === 'INPUT' || tgt?.tagName === 'TEXTAREA') return

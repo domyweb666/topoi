@@ -10,7 +10,7 @@ const __dirname = path.dirname(__filename)
 // 2. 卡片內任意處按住一個 block 拖到別處,順序對換,F5 後仍對
 // 3. 純點擊 block 仍能正常進編輯、反白文字
 // 4. Ctrl+\ 開 sidebar,看到 backlinks / outgoing
-// 5. 卡內打 #深度工作,chip 出現
+// 5. 卡內打 #深度工作,tag 出現在卡片資訊面板(17b903b 起卡面不再顯示 chip)
 
 const SHOTS = path.resolve(__dirname, '..', 'playwright-report-shots')
 
@@ -23,8 +23,9 @@ test('批次 A1:hover 卡片頂部工具列 + 摺疊 + focus', async ({ page }) 
   // 工具列出現
   const toolbar = card.locator('[data-card-toolbar]')
   await expect(toolbar).toBeVisible()
-  // 左群 2 (Fold/Open) + 右群 4 (Palette/AI/More/Connection) = 6
-  await expect(toolbar.locator('button')).toHaveCount(6)
+  // 左群 2 (Fold/Fullscreen) + 右群 3 (AI/More/Connection) = 5
+  // (Palette 已移到右鍵選單,對應 L17 刪掉的 .cardbox-card-toolbar-color)
+  await expect(toolbar.locator('button')).toHaveCount(5)
   await page.screenshot({ path: path.join(SHOTS, 'a1-toolbar.png'), fullPage: false })
 
   // 點 v 摺疊(直接 dispatch click 事件繞過 Toolbar 遮擋)
@@ -65,7 +66,9 @@ test('批次 A3:Ctrl+\\ 開 sidebar 看到 backlinks / outgoing', async ({ page 
   await expect(page.locator('.cardbox-sidebar')).toHaveCount(0)
 })
 
-test('批次 A4:打 #標籤 顯示 tag chip', async ({ page }) => {
+test('批次 A4:打 #標籤,卡片資訊面板顯示 tag', async ({ page }) => {
+  // 17b903b 起卡面不再顯示 tag chip(.cardbox-tag-chip 已刪,L17),
+  // tag 只在「卡片資訊」面板看得到 — 改斷言那裡
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   // 進入第一張卡編輯,打一個 tag
@@ -82,8 +85,10 @@ test('批次 A4:打 #標籤 顯示 tag chip', async ({ page }) => {
   // 退出編輯
   await page.keyboard.press('Escape')
   await page.waitForTimeout(500)
-  // 卡片改顯示 chip
-  await expect(card.locator('.cardbox-tag-chip')).toContainText('深度工作')
+  // 右鍵 → 卡片資訊 → tag pill 出現(卡片可能本來就有其他 tag,用 hasText 過濾)
+  await card.click({ button: 'right' })
+  await page.locator('.cardbox-context-menu button', { hasText: '卡片資訊' }).click()
+  await expect(page.locator('.cardbox-card-info-tag-pill', { hasText: '深度工作' })).toBeVisible()
   await page.screenshot({ path: path.join(SHOTS, 'a4-tag-chip.png'), fullPage: false })
 })
 

@@ -8,6 +8,27 @@ function readNumLs(key: string, fallback: number): number {
   return Number.isFinite(n) ? n : fallback
 }
 
+// 側欄拖曳調寬時每個 pointermove 都會進 setter(每秒 60-120 次),
+// localStorage 是同步 IO,逐次寫會在低階機器掉幀;持久化只需要最終值,
+// 所以 debounce 200ms 再落盤(L18)。記憶體 state 仍即時更新,不影響畫布跟動。
+const lsWriteTimers = new Map<string, number>()
+function writeLsDebounced(key: string, value: string): void {
+  if (typeof window === 'undefined') return
+  const prev = lsWriteTimers.get(key)
+  if (prev !== undefined) window.clearTimeout(prev)
+  lsWriteTimers.set(
+    key,
+    window.setTimeout(() => {
+      lsWriteTimers.delete(key)
+      try {
+        window.localStorage.setItem(key, value)
+      } catch {
+        // localStorage 滿 / 被禁用:寬度只活在本次 session,不阻斷拖曳
+      }
+    }, 200),
+  )
+}
+
 // UI 狀態(階段 6 chunk A3 / A4 / C2)
 // sidebarOpen:右側資訊面板開關
 // sidebarTab:三個分頁。'tags' 是 A4 點 chip 自動跳的目標,搭配 selectedTag 滾到該 tag
@@ -94,11 +115,11 @@ export const useUiStore = create<UiState>((set) => ({
   setAiPanelOpen: (v) => set({ aiPanelOpen: v }),
   toggleAiPanel: () => set((s) => ({ aiPanelOpen: !s.aiPanelOpen })),
   setLeftSidebarWidth: (n) => {
-    if (typeof window !== 'undefined') window.localStorage.setItem('cardbox.leftSidebar.width', String(n))
+    writeLsDebounced('cardbox.leftSidebar.width', String(n))
     set({ leftSidebarWidth: n })
   },
   setAiPanelWidth: (n) => {
-    if (typeof window !== 'undefined') window.localStorage.setItem('cardbox.aiPanel.width', String(n))
+    writeLsDebounced('cardbox.aiPanel.width', String(n))
     set({ aiPanelWidth: n })
   },
   // 點 tag chip 時:同時設定 tag、強制切到 Tags 分頁、開 sidebar

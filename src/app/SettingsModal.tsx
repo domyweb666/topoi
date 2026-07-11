@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useDialogStore } from './dialogStore'
 import { useUiStore, type SettingsTab } from '../store/uiStore'
 import { AiProviderSettings } from './AiProviderSettings'
 import { DataBackupSettings } from './DataSettings'
@@ -29,6 +30,10 @@ function SettingsModalInner({ tab }: { tab: SettingsTab }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // confirm 對話框開著時 Esc 只該關 confirm(M25)。AppDialogs 的監聽
+        // 在 confirm 推入時才註冊,一定排在這個監聽之後,所以這裡讀得到
+        // 「還沒被 resolve」的 confirms
+        if (useDialogStore.getState().confirms.length > 0) return
         e.preventDefault()
         setTab(null)
       }

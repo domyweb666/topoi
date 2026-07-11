@@ -67,7 +67,8 @@ export function SectionEditor({
         top: '50%',
         left: '50%',
         transform: 'translate(-50%, -50%)',
-        zIndex: 1500,
+        // 層級由 App.css :root 的 z-index 層級表統一管理(L16)
+        zIndex: 'var(--z-canvas-menu)',
         background: '#fff',
         border: '1px solid #e8e8ed',
         borderRadius: 8,

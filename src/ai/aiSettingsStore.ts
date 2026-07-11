@@ -6,6 +6,12 @@ import { create } from 'zustand'
 // 資料夾可能被使用者指到 Google Drive 等同步資料夾(見 dataLocation.ts),
 // API key 若存在那裡會被同步上雲、跟著備份 zip 到處跑。localStorage 留在本機,
 // key 只活在這台電腦。代價是換電腦要重填一次 key,可接受。
+//
+// 已知取捨(audit 2026-07-11 L15):WebView2 的 localStorage 落地在使用者資料夾的
+// EBWebView leveldb,是「明文」— 能讀這台電腦檔案的程式/人就拿得到 key。
+// 對單機筆記 app 這是有意識接受的風險(本機同權限程序本來就讀得到絕大多數東西),
+// 設定頁已對使用者揭露(AiProviderSettings.tsx)。若要真加密得引 OS 憑證庫
+// (keyring / stronghold),屬新依賴,依 CLAUDE.md §7 要先問多米,目前不做。
 
 export type AiProvider = 'claude-cli' | 'openai'
 

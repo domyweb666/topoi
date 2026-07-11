@@ -123,17 +123,19 @@ test('Esc 關閉 slash menu', async ({ page }) => {
 // 桌面版持久化已有真測試:e2e/desktop-f5.spec.ts(npm run test:e2e:desktop 對真 app 跑)。
 
 test('按 ? 開快捷鍵總表,Esc 關閉;編輯中打 ? 不觸發', async ({ page }) => {
+  // 2026-07-05 快捷鍵表收編進設定 modal 的「快捷鍵」分頁,
+  // 舊獨立浮層 .cardbox-shortcuts-panel 已不存在,改斷言表格本體
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   await page.keyboard.press('?')
-  await expect(page.locator('.cardbox-shortcuts-panel')).toBeVisible()
+  await expect(page.locator('.cardbox-shortcuts-body')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.locator('.cardbox-shortcuts-panel')).toHaveCount(0)
+  await expect(page.locator('.cardbox-shortcuts-body')).toHaveCount(0)
 
   // 編輯器內打 ? 是正常打字,不該彈面板
   await newCardViaMenu(page)
   await page.keyboard.type('?')
-  await expect(page.locator('.cardbox-shortcuts-panel')).toHaveCount(0)
+  await expect(page.locator('.cardbox-shortcuts-body')).toHaveCount(0)
 })
 
 test('Ctrl+K 全域聚焦搜尋框', async ({ page }) => {
