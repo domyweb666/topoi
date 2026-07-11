@@ -1,9 +1,11 @@
 import { useCardStore } from '../store/cardStore'
-import { searchSemantic, type SemanticHit } from '../search/semantic'
+import { searchSemantic, useSemanticStatus, type SemanticHit } from '../search/semantic'
 import { searchFulltext, type FulltextHit } from '../search/fulltext'
 
 // Hybrid 檢索 — 借鑑 AI NOTE chat_rag.py
-// semantic 找語意相近,fulltext 找關鍵字命中,合併去重
+// semantic 找語意相近,fulltext 找關鍵字命中,合併去重。
+// 呼叫端:AiAssistantPanel 每輪提問前檢索相關卡片當 context(M19 接上),
+// citations 回填訊息的 citedCardIds,ChatBubble 的引用 chips 才有東西可render
 
 export type RagOpts = {
   topKSemantic?: number     // 預設 10
@@ -50,8 +52,14 @@ export async function retrieveContext(
   const cfg = { ...DEFAULTS, ...opts }
   const exclude = new Set(opts.excludeIds ?? [])
 
+  // 語意側只在模型「已就緒」時參戰:embedding cache 非空但模型檔被瀏覽器清掉時,
+  // embedText 會隱性觸發 110MB 模型下載,問 AI 不該背這個成本。
+  // 沒 ready 就退化成純全文檢索(使用者在搜尋列開過語意分頁後才會 ready)
+  const semanticOk = useSemanticStatus.getState().modelReady
   const [semHits, ftHits] = await Promise.all([
-    searchSemantic(query, cfg.topKSemantic).catch(() => [] as SemanticHit[]),
+    semanticOk
+      ? searchSemantic(query, cfg.topKSemantic).catch(() => [] as SemanticHit[])
+      : Promise.resolve([] as SemanticHit[]),
     Promise.resolve(searchFulltext(query, cfg.topKFulltext)).catch(
       () => [] as FulltextHit[],
     ),

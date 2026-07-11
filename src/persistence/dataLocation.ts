@@ -1,5 +1,5 @@
 import { appDataDir } from '@tauri-apps/api/path'
-import { DATA_DIR_KEY, flushIndexNow, ROOT } from './fsAdapter'
+import { DATA_DIR_KEY, flushEmbeddingsNow, flushIndexNow, ROOT } from './fsAdapter'
 import { flushNow } from './autosave'
 import { isTauri } from './tauriEnv'
 
@@ -40,8 +40,9 @@ export function isUsingCustomDir(): boolean {
   return getDataDirOverride() !== null
 }
 
-// 把 srcBase/cardbox 底下的 cards/*.md 與 index.json 複製到 dstBase/cardbox。
+// 把 srcBase/cardbox 底下的 cards/*.md、index.json、embeddings.json 複製到 dstBase/cardbox。
 // snapshots/ 不複製 — 那是 LOD 快取,新位置開啟時會自動重生,省時間 / 省空間。
+// embeddings.json 雖也是可重生快取,但體積小、重算很慢(5000 卡要跑很久),帶著走。
 async function copyCardboxData(srcBase: string, dstBase: string): Promise<void> {
   const { exists, mkdir, readDir, readTextFile, writeTextFile } = await import(
     '@tauri-apps/plugin-fs'
@@ -59,10 +60,12 @@ async function copyCardboxData(srcBase: string, dstBase: string): Promise<void> 
     }
   }
 
-  const srcIndex = join(srcBase, `${ROOT}/index.json`)
-  if (await exists(srcIndex)) {
-    const text = await readTextFile(srcIndex)
-    await writeTextFile(join(dstBase, `${ROOT}/index.json`), text)
+  for (const name of ['index.json', 'embeddings.json']) {
+    const src = join(srcBase, `${ROOT}/${name}`)
+    if (await exists(src)) {
+      const text = await readTextFile(src)
+      await writeTextFile(join(dstBase, `${ROOT}/${name}`), text)
+    }
   }
 }
 
@@ -91,6 +94,7 @@ export async function chooseDataFolder(): Promise<{
   // 全部落盤,否則搬過去(或留在原地)的資料會少掉最近幾秒的變更
   await flushNow()
   await flushIndexNow()
+  await flushEmbeddingsNow()
 
   const { exists } = await import('@tauri-apps/plugin-fs')
   const targetIndex = join(newBase, `${ROOT}/index.json`)

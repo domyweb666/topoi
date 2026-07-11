@@ -19,6 +19,10 @@ import { appConfirm, appToast } from '../app/dialogStore'
 import { ColorSwatchRow } from './cardColors'
 import { acquireSnapMenuBusy } from '../canvas/snapshotScheduler'
 
+// M22:摘要進行中的防重入旗標。close() 後選單就 unmount,component state 活不過
+// askAi 往返,用模組級旗標才擋得住「以為沒反應再點一次」長出兩張重複摘要卡
+let summarizeInFlight = false
+
 // 單一全域選單(放在 App 裡 mount 一次)
 // 點空白 / Esc / 點選項都會關
 export function CardContextMenu() {
@@ -147,6 +151,11 @@ export function CardContextMenu() {
   const onSummarizeSelection = async () => {
     if (!isMultiSelect || !aiOk) return
     close()
+    if (summarizeInFlight) {
+      appToast('已有一個 AI 摘要正在進行中', 'info')
+      return
+    }
+    summarizeInFlight = true
     try {
       const placements = useCardStore.getState().placements
       const cardsMap = useCardStore.getState().cards
@@ -169,7 +178,14 @@ export function CardContextMenu() {
       const placeX = (minX + maxX) / 2 - NEW_W / 2
       const placeY = minY - 80 - 220
 
-      const prompt = buildSummaryPrompt(sourceCards)
+      const { prompt, truncated } = buildSummaryPrompt(sourceCards)
+      // M22:執行中給回饋 — 以前 close() 後毫無動靜,使用者以為沒反應就再點一次
+      appToast(
+        truncated > 0
+          ? `AI 摘要 ${sourceCards.length} 張卡中…(${truncated} 張內容過長已截斷)`
+          : `AI 摘要 ${sourceCards.length} 張卡中…`,
+        'info',
+      )
       const reply = await askAi(prompt)
       spawnAiCard({
         md: reply,
@@ -177,9 +193,12 @@ export function CardContextMenu() {
         sourceCardIds: ids,
         placement: { x: placeX, y: placeY, width: NEW_W, height: 220 },
       })
+      appToast('已生成摘要卡', 'success')
     } catch (err) {
       console.error('[ai summary]', err)
       appToast(`摘要失敗:${err instanceof Error ? err.message : String(err)}`, 'error')
+    } finally {
+      summarizeInFlight = false
     }
   }
 

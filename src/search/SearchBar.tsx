@@ -49,6 +49,10 @@ export function SearchBar() {
       try {
         const hits = await searchSemantic(query, MAX_RESULTS)
         if (!cancelled) setSemanticHits(hits)
+      } catch {
+        // L11:embed 失敗(worker 掛掉)不能留著上一輪的舊命中騙人,
+        // 清空讓空結果分支的 modelError 訊息接手
+        if (!cancelled) setSemanticHits([])
       } finally {
         if (!cancelled) setSemanticLoading(false)
       }
@@ -190,7 +194,13 @@ export function SearchBar() {
       </div>
       {query && (
         <div className="cardbox-search-results">
-          {mode === 'semantic' && semaStatus.modelLoading && hits.length === 0 ? (
+          {mode === 'semantic' && semaStatus.modelError && hits.length === 0 ? (
+            // L11:模型載入失敗以前落到「語意索引建立中,請稍候」永遠等不到,
+            // 跟上方 badge 的「模型載入失敗」互相矛盾
+            <div className="cardbox-search-empty">
+              語意模型載入失敗:{semaStatus.modelError}(切到「全文」再切回「語意」可重試)
+            </div>
+          ) : mode === 'semantic' && semaStatus.modelLoading && hits.length === 0 ? (
             <div className="cardbox-search-empty">
               {semaStatus.modelDownloadPct === null
                 ? '載入語意模型中…'

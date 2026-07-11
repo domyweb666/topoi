@@ -19,36 +19,59 @@ type AskEvent =
   | { kind: 'done'; exitCode: number | null }
   | { kind: 'error'; message: string }
 
+// signal(M21):abort 時叫 Rust 的 cancel_ask_claude 用 reqId 殺掉 claude 子行程,
+// 並立刻 reject 讓 UI 解鎖(就算 kill 失敗,孤兒行程跑完的結果也無人接收)。
 export async function askClaude(
   prompt: string,
   onChunk?: (s: string) => void,
+  signal?: AbortSignal,
 ): Promise<string> {
   if (!isAiAvailable()) throw new Error(AI_UNAVAILABLE_HINT)
 
+  const reqId = crypto.randomUUID()
   const channel = new Channel<AskEvent>()
   let buffer = ''
 
-  // Rust 推 chunk → 累積進 buffer + 即時回吐給 UI;結尾 done/error 由 promise 收尾
+  // Rust 推 chunk → 累積進 buffer + 即時回吐給 UI;結尾 done/error 由 promise 收尾。
+  // resolve/reject 冪等:取消先 reject 後,遲到的 done/error 事件無效果
+  let resolveFinished!: (s: string) => void
+  let rejectFinished!: (e: Error) => void
   const finished = new Promise<string>((resolve, reject) => {
-    channel.onmessage = (event) => {
-      switch (event.kind) {
-        case 'chunk':
-          buffer += event.data
-          if (onChunk) onChunk(event.data)
-          break
-        case 'done':
-          resolve(buffer.trim())
-          break
-        case 'error':
-          reject(new Error(event.message))
-          break
-      }
-    }
+    resolveFinished = resolve
+    rejectFinished = reject
   })
+  // finished 可能在被 await 前就 reject(取消 / spawn 失敗),先掛空 catch
+  // 壓住 unhandled rejection;實際錯誤仍由結尾的 await 丟給呼叫端
+  finished.catch(() => {})
+  channel.onmessage = (event) => {
+    switch (event.kind) {
+      case 'chunk':
+        buffer += event.data
+        if (onChunk) onChunk(event.data)
+        break
+      case 'done':
+        resolveFinished(buffer.trim())
+        break
+      case 'error':
+        rejectFinished(new Error(event.message))
+        break
+    }
+  }
 
-  // invoke 本身只負責啟動 spawn,完成靠 channel done/error 事件
-  // (注意:後端 spawn 失敗會直接 throw,不走 channel)
-  await invoke<void>('ask_claude_stream', { prompt, onEvent: channel })
+  const onAbort = () => {
+    void invoke('cancel_ask_claude', { reqId }).catch(() => {})
+    rejectFinished(new Error('已取消'))
+  }
+  signal?.addEventListener('abort', onAbort)
 
-  return await finished
+  try {
+    // invoke 是 sync command:promise 到 claude 行程結束才 resolve;spawn 失敗
+    // 會 reject。不 await 它(取消時它還掛著),失敗導進 finished 單一收尾點
+    invoke<void>('ask_claude_stream', { prompt, reqId, onEvent: channel }).catch((err) => {
+      rejectFinished(err instanceof Error ? err : new Error(String(err)))
+    })
+    return await finished
+  } finally {
+    signal?.removeEventListener('abort', onAbort)
+  }
 }

@@ -184,9 +184,33 @@ function embedText(prefixed: string): Promise<Float32Array> {
   })
 }
 
+// 批次落盤(audit H10):以前每 embed 完一張就 saveEmbeddings([row]),每張卡觸發一次
+// embeddings 整檔重寫,初次 5000 卡的累積寫入量以十 GB 計。改成累積 PERSIST_BATCH 筆
+// 或距上次落盤超過 PERSIST_INTERVAL_MS 才寫;佇列清空也補一次。沒落盤就關 app 的
+// 部分是可重生快取,下次啟動 mdHash 對不上會自動重算。
+const PERSIST_BATCH = 20
+const PERSIST_INTERVAL_MS = 5000
+let pendingRows: EmbeddingRow[] = []
+let lastPersistAt = 0
+
+async function persistPendingRows(): Promise<void> {
+  if (pendingRows.length === 0) return
+  const cards = useCardStore.getState().cards
+  // 落盤前再過濾:批次窗內被刪的卡不寫,免得殭屍 embedding 進磁碟(L12)
+  const rows = pendingRows.filter((r) => cards.has(r.cardId))
+  pendingRows = []
+  lastPersistAt = Date.now()
+  if (rows.length === 0) return
+  const adapter = await getStorageAdapter()
+  await adapter.saveEmbeddings(rows, [])
+}
+
 async function embedAndStore(card: Card): Promise<void> {
   const text = `passage: ${card.md.slice(0, 2000)}` // 太長截斷,模型有 max length
   const vec = await embedText(text)
+  // L12:embed 這段(可達數百 ms)卡片可能已被刪 — 刪除清理 subscriber 已跑完,
+  // 這裡再寫入等於把殭屍 embedding 塞回快取與磁碟
+  if (!useCardStore.getState().cards.has(card.id)) return
   const row: EmbeddingRow = {
     cardId: card.id,
     vec,
@@ -194,8 +218,10 @@ async function embedAndStore(card: Card): Promise<void> {
     generatedAt: Date.now(),
   }
   cache.set(card.id, row)
-  const adapter = await getStorageAdapter()
-  await adapter.saveEmbeddings([row], [])
+  pendingRows.push(row)
+  if (pendingRows.length >= PERSIST_BATCH || Date.now() - lastPersistAt >= PERSIST_INTERVAL_MS) {
+    await persistPendingRows()
+  }
 }
 
 // 找下一張需要(重新)embed 的卡:沒有 cache 或 mdHash 對不上
@@ -247,10 +273,12 @@ export function startBackgroundEmbedding(): void {
       processing = false
       return
     }
+    lastPersistAt = Date.now() // 開跑才起算,避免第一張卡就觸發「超過間隔」落盤
     while (processing) {
       const card = pickNext()
       if (!card) {
-        // 佇列清空:歸零後睡到 cards 真的變動,不做週期輪詢
+        // 佇列清空:殘批落盤 + 歸零後睡到 cards 真的變動,不做週期輪詢
+        await persistPendingRows()
         useSemanticStatus.getState().setQueueRemaining(0)
         await waitForCardsChange()
         continue
@@ -276,6 +304,9 @@ export function startBackgroundEmbedding(): void {
 
 export function stopBackgroundEmbedding(): void {
   processing = false
+  // 丟掉未落盤的批次:呼叫端(備份還原)接著會動磁碟,這時排寫入會跟還原互踩;
+  // 這些 row 是可重生快取,丟了下次啟動會重算
+  pendingRows = []
   wakeIfWaiting() // 讓睡著的迴圈醒來檢查 processing 並退出
 }
 
@@ -308,7 +339,10 @@ export async function searchSemantic(query: string, limit = 10): Promise<Semanti
   if (cache.size === 0) return []
   const queryVec = await embedText(`query: ${q}`)
   const hits: SemanticHit[] = []
+  const cards = useCardStore.getState().cards
   cache.forEach((row, id) => {
+    // 殭屍 embedding(卡已刪、清理 subscriber 還沒掃到)不佔 top-K 名額(L12)
+    if (!cards.has(id)) return
     hits.push({ id, score: dot(queryVec, row.vec) })
   })
   hits.sort((a, b) => b.score - a.score)

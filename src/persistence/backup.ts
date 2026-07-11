@@ -1,4 +1,4 @@
-import { backupDataNow, cardboxPath, flushIndexNow, ROOT } from './fsAdapter'
+import { backupDataNow, cardboxPath, flushEmbeddingsNow, flushIndexNow, ROOT } from './fsAdapter'
 import { clearAll } from './db'
 import { isTauri } from './tauriEnv'
 import { flushNow, startAutosave, stopAutosave } from './autosave'
@@ -6,8 +6,10 @@ import { stopBackgroundEmbedding } from '../search/semantic'
 import { writeTextFileAtomic } from './atomicWrite'
 import { b64ToBytes, saveSingleFile } from './saveFile'
 
-// 需求 1(備份 / 還原):把整份資料(cards/*.md + index.json)打包成單一 .zip,
-// 換電腦時匯入還原,連白板位置 / 連結 / section / embedding 一起回來(檔案不變)。
+// 需求 1(備份 / 還原):把整份資料(cards/*.md + index.json + embeddings.json)
+// 打包成單一 .zip,換電腦時匯入還原,連白板位置 / 連結 / section / embedding 一起回來。
+// 舊版備份的 embeddings 內嵌在 index.json(schema v1)也吃得下:還原 reload 後
+// fsAdapter 的升級檢查會自動把它搬到 embeddings.json。
 // 桌面版功能 — 直接讀寫 $APPDATA(或自訂)cardbox/ 底下的真實檔案,格式跟 fsAdapter 一致,
 // 還原後 reload 就能無痛接上。
 
@@ -21,6 +23,7 @@ export async function exportBackup(): Promise<{ ok: boolean; reason?: string }> 
   // flushIndexNow 補 flushNow 蓋不到的縫(store 無 dirty 時背景 embedding 排的 index 寫入)
   await flushNow()
   await flushIndexNow()
+  await flushEmbeddingsNow()
 
   const { exists, readDir, readTextFile } = await import('@tauri-apps/plugin-fs')
   const { default: JSZip } = await import('jszip')
@@ -41,6 +44,12 @@ export async function exportBackup(): Promise<{ ok: boolean; reason?: string }> 
   const indexPath = await cardboxPath(`${ROOT}/index.json`)
   if (await exists(indexPath)) {
     zip.file('index.json', await readTextFile(indexPath))
+  }
+
+  // embedding 是可重生快取,但備份帶著它,還原後就不用整批重算(5000 卡要跑很久)
+  const embPath = await cardboxPath(`${ROOT}/embeddings.json`)
+  if (await exists(embPath)) {
+    zip.file('embeddings.json', await readTextFile(embPath))
   }
 
   const bytes = await zip.generateAsync({ type: 'uint8array' })
@@ -88,6 +97,7 @@ export async function importBackup(): Promise<{
   // 先把 zip 內容「全部」解進記憶體,確認每個 entry 都完好才准動現有資料
   const cards: { name: string; text: string }[] = []
   let indexText: string | null = null
+  let embText: string | null
   try {
     for (const name of cardFiles) {
       cards.push({
@@ -96,6 +106,8 @@ export async function importBackup(): Promise<{
       })
     }
     if (hasIndex) indexText = await zip.file('index.json')!.async('string')
+    // 新版備份才有 embeddings.json;舊版沒有也沒關係(內嵌在 index.json 或直接重算)
+    embText = (await zip.file('embeddings.json')?.async('string')) ?? null
   } catch (err) {
     return {
       ok: false,
@@ -110,6 +122,7 @@ export async function importBackup(): Promise<{
   stopAutosave()
   stopBackgroundEmbedding()
   await flushIndexNow()
+  await flushEmbeddingsNow()
 
   // 「先刪後寫」唯一的復原點:pre-restore 整包備份。備不成就不清
   const backupDir = await backupDataNow('pre-restore')
@@ -125,6 +138,9 @@ export async function importBackup(): Promise<{
     }
     if (indexText !== null) {
       await writeTextFileAtomic(await cardboxPath(`${ROOT}/index.json`), indexText)
+    }
+    if (embText !== null) {
+      await writeTextFileAtomic(await cardboxPath(`${ROOT}/embeddings.json`), embText)
     }
   } catch (err) {
     // 過了 clearAll 就沒有回頭路:磁碟已動,不能讓使用者停在「記憶體舊世界 +

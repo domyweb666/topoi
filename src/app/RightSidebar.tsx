@@ -47,7 +47,7 @@ export function RightSidebar() {
     <div
       className="cardbox-info-overlay"
       onMouseDown={(e) => {
-        // 點外面收掉(像 AskAiModal 的行為)
+        // 點外面收掉(modal overlay 的慣例行為)
         if (e.target === e.currentTarget) setOpen(false)
       }}
     >

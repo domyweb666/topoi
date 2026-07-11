@@ -49,9 +49,12 @@ function drainSseLines(buffer: string): { rest: string; deltas: string[]; done: 
   return { rest, deltas, done }
 }
 
+// signal(M21):取消 / timeout 由 askAi.ts 的 AbortController 統一驅動;
+// plugin-http 的 fetch 一樣支援 AbortSignal(Rust 端會取消 reqwest 請求)
 export async function askOpenAi(
   prompt: string,
   onChunk?: (s: string) => void,
+  signal?: AbortSignal,
 ): Promise<string> {
   const { openaiBaseUrl, openaiApiKey, openaiModel } = getAiSettings()
   if (!openaiApiKey.trim()) throw new Error('尚未填 API Key(設定 → AI 供應商)')
@@ -69,6 +72,7 @@ export async function askOpenAi(
       messages: [{ role: 'user', content: prompt }],
       stream: true,
     }),
+    signal,
   })
 
   if (!res.ok) {
@@ -102,11 +106,24 @@ export async function askOpenAi(
     }
     if (drained.done) break
   }
+  // 部分實作在 abort 時讓 stream 靜靜結束而非 reject —— 這裡補判,
+  // 免得半截內容被當成完整回答回傳
+  if (signal?.aborted) throw new Error('已中止')
   return full.trim()
 }
 
-// 設定頁「測試連線」用:發一個最小請求,成功回模型的一小句回覆
+// 設定頁「測試連線」用:發一個最小請求,成功回模型的一小句回覆。
+// 自帶 30 秒 timeout(M21),端點掛住時設定頁不會永遠轉圈
 export async function testOpenAiConnection(): Promise<string> {
-  const reply = await askOpenAi('請只回覆兩個字:「成功」')
-  return reply || '(連上了,但模型沒回內容)'
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 30_000)
+  try {
+    const reply = await askOpenAi('請只回覆兩個字:「成功」', undefined, ctrl.signal)
+    return reply || '(連上了,但模型沒回內容)'
+  } catch (err) {
+    if (ctrl.signal.aborted) throw new Error('連線逾時(30 秒沒有回應)', { cause: err })
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
 }

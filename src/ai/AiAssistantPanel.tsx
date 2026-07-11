@@ -5,6 +5,7 @@ import { useChatStore, type ChatMessage } from './chatStore'
 import { askAi, isAiReady, aiUnavailableHint } from './askAi'
 import { spawnAiCard } from './summarize'
 import { buildChatPrompt } from './prompt'
+import { retrieveContext, type RagResult } from './rag'
 import { useResizableWidth } from '../app/useResizableWidth'
 import { Bubble } from './ChatBubble'
 import { findOrCreateConv, multiKey } from './conversationScope'
@@ -34,6 +35,8 @@ export function AiAssistantPanel() {
   const [error, setError] = useState<string | null>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
   const threadRef = useRef<HTMLDivElement>(null)
+  // M21:進行中請求的取消把手(loading 時送出鈕變停止鈕)
+  const abortRef = useRef<AbortController | null>(null)
 
   const width = useUiStore((s) => s.aiPanelWidth)
   const setWidth = useUiStore((s) => s.setAiPanelWidth)
@@ -111,6 +114,11 @@ export function AiAssistantPanel() {
   const multiSourceCards = isMulti && askAiMultiIds
     ? askAiMultiIds.map((id) => cards.get(id)).filter((c): c is NonNullable<typeof c> => !!c)
     : []
+  const sourceIds = isMulti
+    ? multiSourceCards.map((c) => c.id)
+    : isCard && askAiCardId
+      ? [askAiCardId]
+      : []
 
   const closeAll = () => {
     setAskAiCardId(null)
@@ -154,27 +162,42 @@ export function AiAssistantPanel() {
     }
     store.addMessage(convId, asstMsg)
 
+    const ctrl = new AbortController()
+    abortRef.current = ctrl
     try {
+      // M19:每輪先做 hybrid 檢索(排除源卡),相關卡片進 prompt 的 [相關卡片] 段,
+      // citations 回填 citedCardIds → 引用 chips 復活。檢索失敗不擋提問
+      const context: RagResult | undefined = await retrieveContext(q, {
+        excludeIds: sourceIds,
+      }).catch(() => undefined)
       const updatedConv = useChatStore.getState().conversations.get(convId)
       const history = updatedConv ? updatedConv.messages.slice(0, -2) : []
       const prompt = buildChatPrompt({
         question: q,
         history,
+        context,
         ...(isMulti
           ? { sourceCardsMd: multiSourceCards.map((c) => ({ id: c.id, md: c.md })) }
           : isCard && singleSourceCard && askAiCardId
             ? { sourceCardMd: { id: askAiCardId, md: singleSourceCard.md } }
             : {}),
       })
-      await askAi(prompt, (chunk) => {
-        useChatStore.getState().appendChunk(convId, asstMsg.id, chunk)
+      await askAi(
+        prompt,
+        (chunk) => {
+          useChatStore.getState().appendChunk(convId, asstMsg.id, chunk)
+        },
+        { signal: ctrl.signal },
+      )
+      useChatStore.getState().finalizeMessage(convId, asstMsg.id, {
+        citedCardIds: context?.citations.map((c) => c.cardId) ?? [],
       })
-      useChatStore.getState().finalizeMessage(convId, asstMsg.id, { citedCardIds: [] })
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       setError(msg)
       useChatStore.getState().finalizeMessage(convId, asstMsg.id, { error: msg })
     } finally {
+      abortRef.current = null
       setLoading(false)
     }
   }
@@ -208,11 +231,6 @@ export function AiAssistantPanel() {
       baseX = p ? p.x + (p.width ?? 280) + 120 : 0
       baseY = p ? p.y : 0
     }
-    const sourceIds = isMulti
-      ? multiSourceCards.map((c) => c.id)
-      : isCard && askAiCardId
-        ? [askAiCardId]
-        : []
     spawnAiCard({
       md: msg.content,
       metadata: {
@@ -368,11 +386,11 @@ export function AiAssistantPanel() {
           <button
             type="button"
             className="primary cardbox-ai-panel-send"
-            onClick={() => void submit()}
-            disabled={loading || question.trim().length === 0}
-            title="送出 (Ctrl+Enter)"
+            onClick={() => (loading ? abortRef.current?.abort() : void submit())}
+            disabled={!loading && question.trim().length === 0}
+            title={loading ? '停止生成' : '送出 (Ctrl+Enter)'}
           >
-            {loading ? '…' : '↑'}
+            {loading ? '◼' : '↑'}
           </button>
         </div>
       </div>

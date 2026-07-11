@@ -1,10 +1,11 @@
 import { create } from 'zustand'
 
-// 對話狀態 — M1 先放 in-memory,M2 再接 Dexie 持久化
+// 對話狀態 — 先放 in-memory(尚未持久化)
 //
-// 為什麼 scope 要拆 'global' / 'card':
-// - 'card':AskAiModal 用,綁定特定源卡,RAG 排除自己
-// - 'global':RightSidebar Chat tab 用,跨整個 cardbox
+// 為什麼 scope 要拆 'global' / 'card' / 'multi':
+// - 'card':AiAssistantPanel 對單卡問 AI 用,綁定特定源卡,RAG 排除自己
+// - 'multi':多選卡片問 AI,cardIds 排序後當身份
+// - 'global':純全域對話,跨整個 cardbox
 
 export type ChatScope =
   | { kind: 'global' }

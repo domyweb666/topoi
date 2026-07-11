@@ -10,9 +10,21 @@
 
 mod dialogs;
 
+use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Arc, Mutex, OnceLock};
 use tauri::ipc::Channel;
+
+// 問 AI 可取消(audit M21):spawn 出去的 claude 子行程以 req_id 註冊在這,
+// cancel_ask_claude 靠 req_id 找到 child 直接 kill。
+// 為什麼要全域 map:ask_claude_stream 是 sync command,阻塞在讀 stdout 的迴圈裡,
+// 期間沒有任何入口能碰到堆疊上的 child;放進全域 map 才殺得到。
+// 鎖順序固定「map 鎖 → child 鎖」,且讀迴圈期間不持 child 鎖,kill 不會被擋。
+fn ask_children() -> &'static Mutex<HashMap<String, Arc<Mutex<Child>>>> {
+    static CHILDREN: OnceLock<Mutex<HashMap<String, Arc<Mutex<Child>>>>> = OnceLock::new();
+    CHILDREN.get_or_init(|| Mutex::new(HashMap::new()))
+}
 
 // 為什麼自己 spawn 而非用 plugin-shell:Windows 上 claude 是 .cmd 批次包,
 // Rust/Node 修補 CVE-2024-27980 後會拒絕含換行的 args → "batch file arguments are invalid"。
@@ -78,7 +90,11 @@ enum AskEvent {
 }
 
 #[tauri::command]
-fn ask_claude_stream(prompt: String, on_event: Channel<AskEvent>) -> Result<(), String> {
+fn ask_claude_stream(
+    prompt: String,
+    req_id: String,
+    on_event: Channel<AskEvent>,
+) -> Result<(), String> {
     let bin = if cfg!(windows) { "claude.cmd" } else { "claude" };
     let mut child = Command::new(bin)
         .arg("-p")
@@ -100,6 +116,12 @@ fn ask_claude_stream(prompt: String, on_event: Channel<AskEvent>) -> Result<(), 
 
     let mut stdout = child.stdout.take().ok_or("no stdout handle")?;
     let stderr = child.stderr.take();
+
+    // 註冊給 cancel_ask_claude。stdout/stderr 已 take 走,child 只剩 wait/kill 用
+    let child_arc = Arc::new(Mutex::new(child));
+    if let Ok(mut map) = ask_children().lock() {
+        map.insert(req_id.clone(), child_arc.clone());
+    }
 
     // 背景 thread 把 stderr 全收起來,免得 claude 寫滿 pipe buffer 卡死
     let stderr_handle = std::thread::spawn(move || {
@@ -151,7 +173,16 @@ fn ask_claude_stream(prompt: String, on_event: Channel<AskEvent>) -> Result<(), 
     }
 
     let stderr_text = stderr_handle.join().unwrap_or_default();
-    let status = match child.wait() {
+    // 先解除註冊再 wait:此刻 stdout 已 EOF(行程已結束或被 kill),wait 不會久等;
+    // cancel 若剛好同時進來只會 kill 到已死行程,無妨
+    if let Ok(mut map) = ask_children().lock() {
+        map.remove(&req_id);
+    }
+    let wait_result = child_arc
+        .lock()
+        .map_err(|e| format!("child lock poisoned: {e}"))?
+        .wait();
+    let status = match wait_result {
         Ok(s) => s,
         Err(e) => {
             let _ = on_event.send(AskEvent::Error {
@@ -172,6 +203,25 @@ fn ask_claude_stream(prompt: String, on_event: Channel<AskEvent>) -> Result<(), 
         });
     } else {
         let _ = on_event.send(AskEvent::Done { exit_code: status.code() });
+    }
+    Ok(())
+}
+
+// 取消進行中的問 AI(audit M21):kill 掉 req_id 對應的 claude 子行程。
+// kill 後 stdout 讀到 EOF,ask_claude_stream 的迴圈自然收尾(exit code 非 0 會推
+// error 事件,但前端已先行 reject,遲到事件無人理會)。
+#[tauri::command]
+fn cancel_ask_claude(req_id: String) -> Result<(), String> {
+    let child = ask_children()
+        .lock()
+        .map_err(|e| format!("children lock poisoned: {e}"))?
+        .remove(&req_id);
+    if let Some(child) = child {
+        child
+            .lock()
+            .map_err(|e| format!("child lock poisoned: {e}"))?
+            .kill()
+            .map_err(|e| format!("kill failed: {e}"))?;
     }
     Ok(())
 }
@@ -268,6 +318,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             ask_claude,
             ask_claude_stream,
+            cancel_ask_claude,
             capture_card_region,
             dialogs::save_file_dialog,
             dialogs::open_file_dialog_read,

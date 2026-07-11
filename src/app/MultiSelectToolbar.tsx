@@ -69,7 +69,7 @@ export function MultiSelectToolbar() {
   const cam = { x: camX, y: camY, zoom: camZoom }
   const top = worldToScreen((minX + maxX) / 2, minY, cam)
 
-  // 改成「開 AskAiModal 多選版」,讓使用者輸入問題對 AI 多輪對話。
+  // 開 AiAssistantPanel 的多選 scope,讓使用者輸入問題對 AI 多輪對話。
   // 之前直接呼叫 askClaude + spawnAiCard 會跳過對話框,使用者反映「無法觸發 AI 對話」
   const onAskAi = () => {
     if (!isAiReady()) {

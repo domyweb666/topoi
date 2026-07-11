@@ -15,7 +15,9 @@ import { appToast } from '../app/dialogStore'
 
 // 目前資料格式版本。日後若改 index.json / 卡片檔結構,把這個 +1,
 // 並在 fsAdapter 的升級檢查裡依舊版號逐步轉換(migration)。
-export const CURRENT_SCHEMA_VERSION = 1
+// v2(2026-07-11,audit H10):embeddings 從 index.json 搬到獨立的 embeddings.json,
+// 讓 placements/links 的高頻 autosave 不再背著 ~10MB embedding 一起重寫。
+export const CURRENT_SCHEMA_VERSION = 2
 
 // 自動備份最多保留幾份(以時間戳前綴字典序淘汰最舊的)。
 const MAX_BACKUPS = 5

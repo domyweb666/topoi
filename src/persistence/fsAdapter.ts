@@ -7,6 +7,7 @@ import {
 } from '@tauri-apps/plugin-fs'
 import { appDataDir } from '@tauri-apps/api/path'
 import { writeTextFileAtomic } from './atomicWrite'
+import { createScheduledWriter } from './scheduledWriter'
 import {
   buildCardFile,
   parseCardFile,
@@ -24,18 +25,21 @@ import type { LoadAllResult, StorageAdapter } from './storageAdapter'
 
 // 檔案佈局(全部相對 $APPDATA/cardbox/):
 //   cards/<id>.md           每張卡一個檔案,有 YAML frontmatter,正文 = card.md
-//   index.json              { placements, links, sections,
-//                              embeddings: [{cardId, mdHash, generatedAt, vecB64}] }
+//   index.json              { schemaVersion, appVersion?, placements, links, sections }
+//   embeddings.json         { embeddings: [{cardId, mdHash, generatedAt, vecB64}] }
 //   .migrated-from-dexie    存在表示已從 IndexedDB 搬完,不再重跑 migrate
 //
-// 為什麼把 placements/links/sections/embeddings 全塞 index.json:
-// 它們資料量小(每筆 < 200B),5000 卡也才 ~1MB JSON,寫整檔比拆檔簡單,
-// 且 autosave 已 1s debounce + diff 過濾,寫入頻率不會高。
+// 為什麼 placements/links/sections 塞 index.json:資料量小(每筆 < 200B,5000 卡
+// 也才 ~1MB JSON),寫整檔比拆檔簡單,且 autosave 已 1s debounce + diff 過濾。
+// embeddings 拆到獨立檔(audit H10,schema v2):每筆 vecB64 約 2KB,5000 卡 ~10MB,
+// 塞 index.json 會讓「拖一張卡」的 autosave 都背著 10MB 重寫 + 主執行緒 stringify 掉幀;
+// 拆出去後各用各的合併窗,index 高頻小寫、embedding 低頻大寫互不拖累。
 // 卡片本體則拆檔 — 才能讓「即使 app 死了使用者仍可讀 markdown」(CLAUDE.md §0)。
 
 export const ROOT = 'cardbox'
 const CARDS_DIR = `${ROOT}/cards`
 const INDEX_PATH = `${ROOT}/index.json`
+const EMB_PATH = `${ROOT}/embeddings.json`
 // LOD snapshot 持久化(2026-05-11):每張卡一個資料夾,裡面放 PNG。
 // 結構:cardbox/snapshots/<cardId>/<encoded-key-suffix>.png
 // key 是 `cardId@updatedAt@color@collapsed@WxH`,suffix = encodeURIComponent(@ 之後的部分)
@@ -84,14 +88,16 @@ const dataSafety = createDataSafety(abs)
 
 type IndexFile = {
   // schemaVersion / appVersion:更新 app 不毀資料的依據(見 dataSafety.ts)。
-  // 舊檔沒有這兩個欄位 → 視為 schemaVersion 1、appVersion 未知,不會誤觸發備份。
+  // 舊檔沒有這兩個欄位 → 視為 schemaVersion 1(當年的現行版),升級檢查會轉換。
   schemaVersion: number
   appVersion?: string
   placements: CardPlacement[]
   links: Link[]
   sections: Section[]
-  embeddings: { cardId: string; mdHash: string; generatedAt: number; vecB64: string }[]
 }
+
+// embeddings.json 的單筆格式(schema v2 起獨立成檔;v1 時代同格式內嵌在 index.json)
+type StoredEmbedding = { cardId: string; mdHash: string; generatedAt: number; vecB64: string }
 
 function emptyIndex(): IndexFile {
   return {
@@ -99,7 +105,6 @@ function emptyIndex(): IndexFile {
     placements: [],
     links: [],
     sections: [],
-    embeddings: [],
   }
 }
 
@@ -107,6 +112,13 @@ function emptyIndex(): IndexFile {
 // 所以一定要有當前完整快照。loadAll 後或 hydrate 後同步進來。
 let indexCache: IndexFile = emptyIndex()
 let indexCacheLoaded = false
+
+// embeddings 的 in-memory 快照(對應 embeddings.json,同「整檔重寫」模式)。
+// legacyEmbeddings:v1 index.json 內殘留的 embeddings — loadIndex 讀到先暫存,
+// runUpgradeCheck 的 v1→v2 migration 把它搬進 embCache 落盤成 embeddings.json。
+let embCache = new Map<string, StoredEmbedding>()
+let embCacheLoaded = false
+let legacyEmbeddings: StoredEmbedding[] | null = null
 
 async function ensureRoot(): Promise<void> {
   if (!(await exists(await abs(ROOT)))) {
@@ -118,6 +130,7 @@ async function ensureRoot(): Promise<void> {
 }
 
 async function loadIndex(): Promise<IndexFile> {
+  legacyEmbeddings = null
   if (!(await exists(await abs(INDEX_PATH)))) {
     indexCache = emptyIndex()
     indexCacheLoaded = true
@@ -125,16 +138,21 @@ async function loadIndex(): Promise<IndexFile> {
   }
   const text = await readTextFile(await abs(INDEX_PATH))
   try {
-    const parsed = JSON.parse(text) as Partial<IndexFile>
+    const parsed = JSON.parse(text) as Partial<IndexFile> & {
+      embeddings?: StoredEmbedding[]
+    }
     indexCache = {
-      // 舊檔沒有 schemaVersion → 當作 1(現行版本),不會誤判成需要升級。
+      // 舊檔沒有 schemaVersion → 當作 1(v1 時代的現行版本),升級檢查會轉換。
       schemaVersion:
         typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : 1,
       appVersion: typeof parsed.appVersion === 'string' ? parsed.appVersion : undefined,
       placements: parsed.placements ?? [],
       links: parsed.links ?? [],
       sections: parsed.sections ?? [],
-      embeddings: parsed.embeddings ?? [],
+    }
+    // v1 遺留的內嵌 embeddings:暫存給 migration 搬家用,不再進 indexCache
+    if (Array.isArray(parsed.embeddings) && parsed.embeddings.length > 0) {
+      legacyEmbeddings = parsed.embeddings
     }
   } catch (err) {
     // 防線 B:解析失敗「不」靜默清空(那會讓接下來的 autosave 用空資料覆蓋掉真資料,
@@ -147,8 +165,32 @@ async function loadIndex(): Promise<IndexFile> {
   return indexCache
 }
 
+// embeddings.json 讀進 embCache。檔案不存在時退回 v1 index.json 內的 legacy
+// embeddings(真正搬檔在 runUpgradeCheck 的 migration)。解析失敗「不」擋啟動 —
+// embedding 是可重生快取,壞了就當沒有,背景 embedding 會自己補回來。
+async function loadEmbFile(): Promise<void> {
+  if (embCacheLoaded) return
+  if (!indexCacheLoaded) await loadIndex()
+  const path = await abs(EMB_PATH)
+  let rows: StoredEmbedding[] = []
+  if (await exists(path)) {
+    try {
+      const parsed = JSON.parse(await readTextFile(path)) as {
+        embeddings?: StoredEmbedding[]
+      }
+      if (Array.isArray(parsed.embeddings)) rows = parsed.embeddings
+    } catch (err) {
+      console.warn('[fsAdapter] embeddings.json 解析失敗,以空快取繼續(會重新 embedding)', err)
+    }
+  } else if (legacyEmbeddings) {
+    rows = legacyEmbeddings
+  }
+  embCache = new Map(rows.map((r) => [r.cardId, r]))
+  embCacheLoaded = true
+}
+
 // 防線 C:啟動時比對「上次寫入的 app 版本」與當前版本。版本前進(更新過 app)或
-// schema 落後時,先整包備份 cards/ + index.json,再戳上當前版本。
+// schema 落後時,先整包備份 cards/ + index.json,再跑 migration、戳上當前版本。
 // 第一次採用本機制時 appVersion 還是 undefined → 只戳版本不備份(沒有舊版可比、
 // 也避免每個人升級當下都被迫備份)。之後每次版本變動都受保護。
 async function runUpgradeCheck(): Promise<void> {
@@ -162,8 +204,14 @@ async function runUpgradeCheck(): Promise<void> {
     if (dir) {
       appToast(`偵測到版本更新,已自動備份舊資料到 backups/${dir}`, 'info')
     }
-    // 未來 schema 升級的 migration 寫在這裡(依 indexCache.schemaVersion 逐步轉換),
-    // 轉完才把版號推到最新。目前只有 v1,沒有可轉的舊格式。
+    // schema migration:依 indexCache.schemaVersion 逐步轉換,轉完才推版號。
+    // v1 → v2(audit H10):embeddings 從 index.json 搬到獨立的 embeddings.json;
+    // index.json 稍後重寫時 embeddings 鍵自然消失(IndexFile 型別已無此欄)。
+    if (indexCache.schemaVersion < 2) {
+      await loadEmbFile() // embeddings.json 還不存在時,會把 legacy embeddings 收進 embCache
+      if (embCache.size > 0) await embWriter.schedule()
+      legacyEmbeddings = null
+    }
     indexCache.schemaVersion = CURRENT_SCHEMA_VERSION
   }
 
@@ -176,49 +224,25 @@ async function runUpgradeCheck(): Promise<void> {
   }
 }
 
-// 寫整個 index.json。簡易節流:50ms 內合併呼叫。
-// mutationGen / flushedGen(M9):writeTextFile 的 IPC await 期間 indexCache 可能又被改
-// (背景 embedding 的 saveEmbeddings 跟 autosave 的 savePlacements 會並行),沒補寫的話
-// caller 拿到 resolve 卻沒落盤,autosave 基準一推進該筆變更就永久遺失。
-// 寫完發現世代落後就立刻再寫,promise 也要等追平才 resolve。
-let writeTimer: ReturnType<typeof setTimeout> | null = null
-let writePending: Promise<void> | null = null
-let mutationGen = 0
-let flushedGen = 0
-async function flushIndex(): Promise<void> {
-  if (writeTimer) {
-    clearTimeout(writeTimer)
-    writeTimer = null
-  }
-  do {
-    const gen = mutationGen
-    await writeTextFileAtomic(await abs(INDEX_PATH), JSON.stringify(indexCache))
-    flushedGen = gen
-  } while (flushedGen !== mutationGen)
-}
-function scheduleIndexWrite(): Promise<void> {
-  mutationGen++
-  if (writePending) return writePending
-  writePending = new Promise<void>((resolve, reject) => {
-    writeTimer = setTimeout(() => {
-      flushIndex()
-        .then(() => {
-          writePending = null
-          resolve()
-        })
-        .catch((err) => {
-          writePending = null
-          reject(err)
-        })
-    }, 50)
-  })
-  return writePending
-}
+// 排程整檔重寫(50ms / 300ms 內合併呼叫 + M9 lost-update 防護,見 scheduledWriter.ts)
+const indexWriter = createScheduledWriter(50, async () =>
+  writeTextFileAtomic(await abs(INDEX_PATH), JSON.stringify(indexCache)),
+)
+// embedding 是可重生快取、5000 卡整檔 ~10MB:合併窗放寬到 300ms(index 是 50ms),
+// 搭配 semantic.ts 的批次落盤(20 筆 / 5 秒)消掉 H10 的「每張卡整檔重寫」放大
+const embWriter = createScheduledWriter(300, async () =>
+  writeTextFileAtomic(
+    await abs(EMB_PATH),
+    JSON.stringify({ embeddings: Array.from(embCache.values()) }),
+  ),
+)
+
+const scheduleIndexWrite = indexWriter.schedule
 
 // 等掉還在排程 / 進行中的 index 寫入(備份、還原前要確保磁碟已是最新且不再有人補寫)。
-export async function flushIndexNow(): Promise<void> {
-  if (writePending) await writePending
-}
+export const flushIndexNow = indexWriter.flushPending
+// embeddings.json 的對應版(關窗 / 備份 / 還原前呼叫)。
+export const flushEmbeddingsNow = embWriter.flushPending
 
 // 讓 fsAdapter 外(backup.ts 還原前)也能觸發整包備份;dataSafety 綁著這裡的 abs,不外露實例。
 export function backupDataNow(label: string): Promise<string | null> {
@@ -307,27 +331,23 @@ export const fsAdapter: StorageAdapter = {
   },
 
   async saveEmbeddings(rows: EmbeddingRow[], deletedIds: string[]): Promise<void> {
-    if (!indexCacheLoaded) await loadIndex()
-    const map = new Map(
-      indexCache.embeddings.map((e) => [e.cardId, e] as const),
-    )
+    if (!embCacheLoaded) await loadEmbFile()
     for (const r of rows) {
-      map.set(r.cardId, {
+      embCache.set(r.cardId, {
         cardId: r.cardId,
         mdHash: r.mdHash,
         generatedAt: r.generatedAt,
         vecB64: f32ToB64(r.vec),
       })
     }
-    for (const id of deletedIds) map.delete(id)
-    indexCache.embeddings = Array.from(map.values())
-    await scheduleIndexWrite()
+    for (const id of deletedIds) embCache.delete(id)
+    await embWriter.schedule()
   },
 
   async loadEmbeddings(): Promise<EmbeddingRow[]> {
-    if (!indexCacheLoaded) await loadIndex()
+    if (!embCacheLoaded) await loadEmbFile()
     const rows: EmbeddingRow[] = []
-    for (const e of indexCache.embeddings) {
+    for (const e of embCache.values()) {
       // H7:vecB64 壞掉(非法 base64 / 長度不是 4 的倍數)只丟這一筆 —
       // embedding 是可重生快取(cache 缺了背景 embedding 會自己補),
       // 不能讓一顆壞 row reject 整條 initApp 鏈害 app 永遠開不起來
@@ -359,9 +379,13 @@ export const fsAdapter: StorageAdapter = {
     }
     indexCache = emptyIndex()
     indexCacheLoaded = true
-    // 走 scheduleIndexWrite 而非直呼 flushIndex:flushIndex 只從 timer 單一入口進,
-    // 才不會跟進行中的排程寫入並發搶同一個 index.json.tmp
+    embCache = new Map()
+    embCacheLoaded = true
+    legacyEmbeddings = null
+    // 走 schedule 而非直接寫檔:writer 的 flush 只從 timer 單一入口進,
+    // 才不會跟進行中的排程寫入並發搶同一個 .tmp
     await scheduleIndexWrite()
+    await embWriter.schedule()
   },
 
   // snapshot 的 6 個方法在 fsSnapshots.ts,直接展開進來

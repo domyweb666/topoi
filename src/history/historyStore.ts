@@ -5,6 +5,7 @@ import { useSectionStore } from '../section/sectionStore'
 import type { Section } from '../section/sectionStore'
 import { useLinkStore } from '../link/linkStore'
 import type { Link } from '../link/linkStore'
+import { useEditingStore } from '../store/editingStore'
 
 // 全域 undo/redo。命令模式 — 每次「使用者層級的動作」推一筆 Action 進 stack,
 // Ctrl+Z 反向 apply,Ctrl+Shift+Z 重做。
@@ -34,6 +35,9 @@ export type HistoryAction =
   | { kind: 'addLink'; link: Link }
   | { kind: 'removeLink'; link: Link }
   | { kind: 'setCollapsed'; id: string; from: boolean; to: boolean }
+  // AI 生成卡(M4):建卡 + 對源卡的連線收成一筆,Ctrl+Z 一次撤掉整組
+  // (摘要卡 / 對話存卡都走 spawnAiCard,以前完全不進 history)
+  | { kind: 'spawnAiCard'; card: Card; placement: CardPlacement; links: Link[] }
   // 框選拖出生卡(剪下版):一次動作同時改來源 md + 建新卡 + 連線,
   // 一個 Ctrl+Z 就整組復原(來源文字回來、新卡消失、連線消失)
   | {
@@ -138,6 +142,14 @@ function applyInverse(a: HistoryAction): void {
     case 'setCollapsed':
       useCardStore.getState().setCollapsed(a.id, a.from)
       return
+    case 'spawnAiCard':
+      // 正在編輯這張 AI 卡就先退出,不讓 editingStore 留 stale id(對齊 deleteCards)
+      if (useEditingStore.getState().editingCardId === a.card.id) {
+        useEditingStore.getState().setEditing(null)
+      }
+      useLinkStore.getState().removeLinksForCard(a.card.id)
+      useCardStore.getState().removeCard(a.card.id)
+      return
     case 'dragOutCut':
       // 還原:來源 md 回到剪下前、移除新卡與其連線
       useCardStore.getState().updateMd(a.sourceId, a.beforeMd)
@@ -192,6 +204,10 @@ function applyForward(a: HistoryAction): void {
       return
     case 'setCollapsed':
       useCardStore.getState().setCollapsed(a.id, a.to)
+      return
+    case 'spawnAiCard':
+      useCardStore.getState().addCard(a.card, a.placement)
+      useLinkStore.getState().addLinks(a.links)
       return
     case 'dragOutCut':
       // 重做:來源 md 設回剪下後、重建新卡與連線

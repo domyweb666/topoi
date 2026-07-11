@@ -122,8 +122,9 @@ export function buildChatPrompt(args: BuildPromptArgs): string {
 
   const recentHistory = (args.history ?? []).slice(-HISTORY_MAX_TURNS)
   // 過濾掉空的 / streaming 中的 / 錯誤的訊息,避免注入垃圾
+  // (!m.streaming 擋「取消後永遠停在半截」的訊息混進下一輪 prompt,M21)
   const cleanHistory = recentHistory.filter(
-    (m) => m.content.trim().length > 0 && !m.error,
+    (m) => m.content.trim().length > 0 && !m.error && !m.streaming,
   )
   if (cleanHistory.length > 0) {
     parts.push('[對話歷史]')

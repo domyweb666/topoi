@@ -6,6 +6,7 @@ import type { Card, CardMetadata, CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore, type Link } from '../link/linkStore'
 import { useEditingStore } from '../store/editingStore'
+import { pushHistory } from '../history/historyStore'
 
 // 對齊畫布雙擊新建的卡片尺寸(InfiniteCanvas 的 NEW_CARD_WIDTH / HEIGHT)
 const NEW_CARD_W = 480
@@ -44,6 +45,7 @@ export function spawnAiCard(args: SpawnAiCardArgs): string {
 
   // 為每張源卡建一條 manual 連線
   const linkStore = useLinkStore.getState()
+  const links: Link[] = []
   for (const fromId of args.sourceCardIds) {
     if (fromId === newId) continue
     const link: Link = {
@@ -54,7 +56,12 @@ export function spawnAiCard(args: SpawnAiCardArgs): string {
       createdAt: now,
     }
     linkStore.addLink(link)
+    links.push(link)
   }
+
+  // M4:AI 生成卡也要能 Ctrl+Z(畫布右鍵新卡 / section 新卡都有進 history)。
+  // 卡 + 連線收成一筆複合動作,一次 undo 整組消失
+  pushHistory({ kind: 'spawnAiCard', card, placement, links })
 
   if (args.enterEditing !== false) {
     useEditingStore.getState().setEditing(newId)
@@ -62,14 +69,27 @@ export function spawnAiCard(args: SpawnAiCardArgs): string {
   return newId
 }
 
-// D3 用的 prompt 組裝
-export function buildSummaryPrompt(cards: readonly Card[]): string {
+// D3 用的 prompt 組裝。
+// M22:以前塞整卡原文、張數無上限,50 張長卡能組出數 MB 的 prompt(端點 400 /
+// token 爆量計費)。比照 buildChatPrompt 的預算策略:每卡至少 400 字,
+// 總預算 ~12000 字按張數均分,超出截斷並回報截了幾張讓 UI 提示。
+const SUMMARY_CHAR_BUDGET = 12000
+export function buildSummaryPrompt(
+  cards: readonly Card[],
+): { prompt: string; truncated: number } {
+  const perCard = Math.max(400, Math.floor(SUMMARY_CHAR_BUDGET / Math.max(1, cards.length)))
+  let truncated = 0
   const parts: string[] = []
   parts.push(
     `請用繁體中文摘要以下 ${cards.length} 張卡片的共同主題與重點(條列):\n`,
   )
   cards.forEach((c, i) => {
-    parts.push(`--- 卡片 ${i + 1} ---\n${c.md}`)
+    let body = c.md
+    if (body.length > perCard) {
+      body = body.slice(0, perCard) + '\n(內容過長,以下省略)'
+      truncated++
+    }
+    parts.push(`--- 卡片 ${i + 1} ---\n${body}`)
   })
-  return parts.join('\n\n')
+  return { prompt: parts.join('\n\n'), truncated }
 }
