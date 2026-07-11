@@ -26,3 +26,24 @@ export const useEditingStore = create<EditingState>((set, get) => ({
     return p
   },
 }))
+
+// ── 關窗 flush(H5)──
+// 編輯中卡片的最新內容可能還停在 Slate 裡(5 秒 checkpoint 未到,store 是舊的),
+// 關窗時得先逼它寫回 store,autosave 的 flushNow 才有東西可存。
+// CardEditor mount 時把自己的 flushIfDirty 註冊進來,unmount 解除;
+// closeGuard(onCloseRequested / beforeunload)呼叫 flushActiveEditor。
+// 放 module 變數而非 zustand state:這是 callback 不是資料,不需要訂閱與重渲染。
+let activeEditorFlush: (() => void) | null = null
+
+export function registerActiveEditorFlush(flush: () => void): void {
+  activeEditorFlush = flush
+}
+
+// 帶參數比對:切卡時若新 register 先於舊 cleanup,亂序也不會把新的清掉
+export function unregisterActiveEditorFlush(flush: () => void): void {
+  if (activeEditorFlush === flush) activeEditorFlush = null
+}
+
+export function flushActiveEditor(): void {
+  activeEditorFlush?.()
+}

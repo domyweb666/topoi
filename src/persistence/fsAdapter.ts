@@ -326,12 +326,23 @@ export const fsAdapter: StorageAdapter = {
 
   async loadEmbeddings(): Promise<EmbeddingRow[]> {
     if (!indexCacheLoaded) await loadIndex()
-    return indexCache.embeddings.map((e) => ({
-      cardId: e.cardId,
-      mdHash: e.mdHash,
-      generatedAt: e.generatedAt,
-      vec: b64ToF32(e.vecB64),
-    }))
+    const rows: EmbeddingRow[] = []
+    for (const e of indexCache.embeddings) {
+      // H7:vecB64 壞掉(非法 base64 / 長度不是 4 的倍數)只丟這一筆 —
+      // embedding 是可重生快取(cache 缺了背景 embedding 會自己補),
+      // 不能讓一顆壞 row reject 整條 initApp 鏈害 app 永遠開不起來
+      try {
+        rows.push({
+          cardId: e.cardId,
+          mdHash: e.mdHash,
+          generatedAt: e.generatedAt,
+          vec: b64ToF32(e.vecB64),
+        })
+      } catch (err) {
+        console.warn('[fsAdapter] 略過壞掉的 embedding row', e.cardId, err)
+      }
+    }
+    return rows
   },
 
   async clearAll(): Promise<void> {

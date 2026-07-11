@@ -5,7 +5,7 @@ import type { Descendant, Point } from 'slate'
 import { Editable, ReactEditor, Slate } from 'slate-react'
 import type { RenderElementProps } from 'slate-react'
 import type { Card } from '../../store/cardStore'
-import { useEditingStore } from '../../store/editingStore'
+import { registerActiveEditorFlush, unregisterActiveEditorFlush, useEditingStore } from '../../store/editingStore'
 import { useSaveStateStore } from '../../store/saveStateStore'
 import { mdToSlate, slateToMd } from '../markdown'
 import { useImeGuard } from '../ime'
@@ -173,7 +173,10 @@ export function CardEditor({ card }: { card: Card }) {
 
   useEffect(() => {
     const handle = window.setInterval(flushIfDirty, CHECKPOINT_INTERVAL_MS)
+    // 關窗 flush(H5):closeGuard 靠這個把還沒過 checkpoint 的 Slate 內容逼進 store
+    registerActiveEditorFlush(flushIfDirty)
     return () => {
+      unregisterActiveEditorFlush(flushIfDirty)
       window.clearInterval(handle)
       // unmount(退編輯)立即 flush;IME 組字中的話,放棄(下次進編輯前 onChange 還會再標 dirty)
       if (dirtyRef.current && !ime.isComposing()) {

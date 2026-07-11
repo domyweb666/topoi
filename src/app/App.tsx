@@ -19,25 +19,19 @@ import { SettingsModal } from './SettingsModal'
 import { AppDialogs } from './AppDialogs'
 import { VersionBadge } from './VersionBadge'
 import { BrandLockup } from './BrandLogo'
-import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
 import { useSectionStore } from '../section/sectionStore'
 import { clearAll, getStorageAdapter, loadAll } from '../persistence/db'
 import { consumeInlineTags } from '../tag/tagOps'
-import { flushNow, startAutosave } from '../persistence/autosave'
+import { startAutosave } from '../persistence/autosave'
+import { installCloseGuard } from './closeGuard'
+import { installAppHotkeys } from './appHotkeys'
+import { InitErrorScreen } from './InitErrorScreen'
 import { loadEmbeddingCache } from '../search/semantic'
 import { seedProgressFromDisk } from '../canvas/cardSnapshotCache'
-import { useHistoryStore, pushHistory } from '../history/historyStore'
-import { useEditingStore } from '../store/editingStore'
+import { pushHistory } from '../history/historyStore'
 import { useCameraStore } from '../store/cameraStore'
-
-// 從 :hover 抓被滑鼠停留的卡 id(Ctrl+Shift+Enter 沒 editing 時備援)
-function hoveredCardId(): string | null {
-  if (typeof document === 'undefined') return null
-  const el = document.querySelector<HTMLElement>('[data-card]:hover')
-  return el?.getAttribute('data-card') ?? null
-}
 import { generateFakeData, generateWelcomeData } from './fakeData'
 
 // seed 完直接寫進儲存,讓 startAutosave 的 baseline 一致
@@ -216,123 +210,61 @@ function initApp(): Promise<void> {
 
 export default function App() {
   const [ready, setReady] = useState(false)
+  // H7:啟動失敗的出口(以前任何 initApp 錯誤都停在永遠的「載入中…」)
+  const [initError, setInitError] = useState<string | null>(null)
+  // 重試計數:+1 讓 init effect 重跑(失敗時 initPromise 已重設,會真的重來)
+  const [initAttempt, setInitAttempt] = useState(0)
 
   useEffect(() => {
     let mounted = true
-    initApp().then(() => {
-      if (mounted) setReady(true)
-    })
+    initApp()
+      .then(() => {
+        if (mounted) setReady(true)
+      })
+      .catch((err: unknown) => {
+        // 失敗的 promise 不能留在 initPromise 快取,不然重試 / remount
+        // 都拿到同一份失敗結果;重設後下一次 initApp() 才會真的重跑
+        initPromise = null
+        console.error('[startup] initApp 失敗', err)
+        if (mounted) setInitError(err instanceof Error ? err.message : String(err))
+      })
+    return () => {
+      mounted = false
+    }
+  }, [initAttempt])
 
+  useEffect(() => {
     // 閒置預載 Slate 編輯器 chunk:code split 保持主 bundle 小,
     // 但第一次點卡片進編輯不必現場等下載(消除首次進編輯的延遲)
     const preloadEditor = window.setTimeout(() => {
       void import('../card/CardEditor')
     }, 1500)
 
-    // 關頁前盡量 flush(瀏覽器 best-effort)
-    const onBeforeUnload = () => {
-      void flushNow()
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
+    // 關窗 flush(H5):桌面版攔 onCloseRequested 等寫檔完成才關;
+    // 瀏覽器版 beforeunload best-effort。細節見 closeGuard.ts
+    const uninstallCloseGuard = installCloseGuard()
 
-    // Ctrl+\ 切換右側 sidebar(階段 6 chunk A3)
-    // Ctrl+Z / Ctrl+Shift+Z 全域 undo/redo;在編輯器內(contenteditable / input / textarea)讓 Slate 自己處理
-    // Ctrl+Shift+Enter 摺疊 / 展開「當前編輯卡」(對齊 Heptabase Fold 快捷鍵)
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
-        e.preventDefault()
-        useUiStore.getState().toggleSidebar()
-        return
-      }
-      // Ctrl+Shift+L:切換右側 AI 助理面板
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'l' || e.key === 'L')) {
-        e.preventDefault()
-        useUiStore.getState().toggleAiPanel()
-        return
-      }
-      // ?:快捷鍵總表(打字中不觸發,不然編輯器打問號會彈面板)
-      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const tgt = e.target as HTMLElement | null
-        if (
-          tgt?.isContentEditable ||
-          tgt?.tagName === 'INPUT' ||
-          tgt?.tagName === 'TEXTAREA'
-        ) {
-          return
-        }
-        e.preventDefault()
-        const ui = useUiStore.getState()
-        // ? = 開/關設定的「快捷鍵」分頁(2026-07-05:快捷鍵表已收編進設定 modal)
-        ui.setSettingsTab(ui.settingsTab === 'shortcuts' ? null : 'shortcuts')
-        return
-      }
-      // Ctrl+Enter:全螢幕 / 退出全螢幕(對齊 Heptabase「Open in new tab」)
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'Enter') {
-        const fs = useUiStore.getState().fullscreenCardId
-        if (fs) {
-          e.preventDefault()
-          useUiStore.getState().setFullscreenCardId(null)
-          return
-        }
-        const editingId = useEditingStore.getState().editingCardId
-        const targetId = editingId ?? hoveredCardId()
-        if (!targetId) return
-        e.preventDefault()
-        useUiStore.getState().setFullscreenCardId(targetId)
-        return
-      }
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
-        const editingId = useEditingStore.getState().editingCardId
-        const targetId = editingId ?? hoveredCardId()
-        if (!targetId) return
-        e.preventDefault()
-        const p = useCardStore.getState().placements.get(targetId)
-        if (!p) return
-        const next = !(p.collapsed === true)
-        useCardStore.getState().setCollapsed(targetId, next)
-        // 摺疊時退出編輯避免內容被遮
-        if (next && editingId === targetId) {
-          useEditingStore.getState().setEditing(null)
-        }
-        pushHistory({ kind: 'setCollapsed', id: targetId, from: !next, to: next })
-        return
-      }
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
-        const tgt = e.target as HTMLElement | null
-        if (
-          tgt?.isContentEditable ||
-          tgt?.tagName === 'INPUT' ||
-          tgt?.tagName === 'TEXTAREA'
-        ) {
-          return
-        }
-        e.preventDefault()
-        if (e.shiftKey) useHistoryStore.getState().redo()
-        else useHistoryStore.getState().undo()
-        return
-      }
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
-        const tgt = e.target as HTMLElement | null
-        if (
-          tgt?.isContentEditable ||
-          tgt?.tagName === 'INPUT' ||
-          tgt?.tagName === 'TEXTAREA'
-        ) {
-          return
-        }
-        e.preventDefault()
-        useHistoryStore.getState().redo()
-      }
-    }
-    window.addEventListener('keydown', onKey)
+    // 全域快捷鍵(Ctrl+\ / Ctrl+Z / Ctrl+Enter …),細節見 appHotkeys.ts
+    const uninstallHotkeys = installAppHotkeys()
 
     return () => {
-      mounted = false
       window.clearTimeout(preloadEditor)
-      window.removeEventListener('beforeunload', onBeforeUnload)
-      window.removeEventListener('keydown', onKey)
+      uninstallCloseGuard()
+      uninstallHotkeys()
     }
   }, [])
+
+  if (initError !== null) {
+    return (
+      <InitErrorScreen
+        message={initError}
+        onRetry={() => {
+          setInitError(null)
+          setInitAttempt((n) => n + 1)
+        }}
+      />
+    )
+  }
 
   if (!ready) {
     return (
