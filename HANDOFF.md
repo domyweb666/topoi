@@ -2,54 +2,27 @@
 
 > 每次交接覆寫這份。舊版備份在 handoff/archive/。詳細進度看 PROGRESS.md,設計決策看 DECISIONS.md。
 
-## 現在狀態(2026-07-11)
+## 現在狀態(2026-07-11,審查修復全部完成)
 
-正在執行 **docs/audit-2026-07-11.md 全面審查報告的修復**(多米指示「全執行」,63 條確認發現)。12 個批次任務,前 7 個已落地並 commit,第 7 個(Canvas 效能)實作完成但**驗證被 session 限額切斷**,要先回頭驗。
+docs/audit-2026-07-11.md 的 63 條發現已全數處理完:62 條修復落地(13 個 commit,對照表在 PROGRESS.md「2026-07-11 全面審查 + 修復執行」節),最後 1 條(L4 拆檔)是評估性質,三個拆檔提案等多米核准才動手。**未 push**,全部在本機 master。
 
-限額 15:20(Asia/Taipei)重置。接續前先丟一個「回覆 OK」的探針 subagent 確認跑得動。
+驗證基準:`npx tsc -b` 0 錯、`npm test` 72 測全綠、`npm run build` 過、web e2e 全套 50 過/1 skip/0 敗(零 retry)、desktop e2e 綠(3.1s)、`cargo check` 過。
 
-## 已完成並 commit(對照報告的發現 ID)
+## 等多米決定的事
 
-| commit | 內容 |
-|---|---|
-| ab56ac1 | 未提交批次收尾 + M17 匯出錯誤下沉 saveFile.ts |
-| 1c3c9bb | M27 vitest 裝回 + npm test script(9 檔 52 測) |
-| c290bda | 持久化五連補 H6/M7/M8/M9/M11/L5(原子寫入、lost-update、autosave toast、交易式還原、備份前 flush、殭屍卡) |
-| 142c4d2 | H5/H7 關窗可靠 flush(closeGuard)+ 啟動失敗出口(InitErrorScreen);App.tsx 快捷鍵搬到 appHotkeys.ts |
-| a33890a | H2/H4/M3/M5/M6/M18/M26/L2/L3 鍵盤防護、removeCards 複合 undo(deleteCards.ts)、批次 mutation、metadata 型別收口 |
-| e7b864b | H8/H9/M14/M15/M16/M24/L6/L7/L9 單編輯器不變量、```lang code fence、IME 退出不丟字、tag 剝除保護區、scheme allowlist;CardEditor 抽 useEditorCheckpoint |
-| 2c504cc | **(WIP)**Canvas 效能 H1/H3/M1/M2/L1/L10 — 見下 |
+1. **L4 拆檔三案**(詳見審查收尾回報,或問這個會話):AiAssistantPanel 399 行抽 useAiChat hook、MultiSelectToolbar 393 行抽 alignCards 純函式、fsAdapter 393 行可拆但不急。核准哪個做哪個。
+2. **lint 債 45 條**:master 既有的 eslint react-hooks v7 新規則告警,CI 的 lint step 暫掛 continue-on-error。有一張背景任務 chip 可以直接開工;清完把 ci.yml 的 continue-on-error 拿掉。
+3. **push 到 origin**:13 個 commit 還在本機。
+4. **桌面實測清單**:見 PROGRESS.md 對照表下方或問這個會話;最重要的是 CSP(用 tauri:build 正式包開 F12 看有無 Refused)、備份還原、embedding v2 migration(開既有資料應看到自動備份 toast + cardbox/embeddings.json 生成)、關窗 flush、問 AI 停止鈕。
+5. `%TEMP%\topoi-e2e-*` 五個 e2e 殘留資料夾可刪(裡面只有 seed 歡迎卡)。
 
-驗證基準線:`npx tsc -b` 0 錯、`npm test` **69 測全綠**、`npm run build` 過。既有(非本輪造成)eslint 錯誤:App.tsx×3、CardEditor×2、SectionEditor×1、CanvasLayer×1、SnapshotPreloader×2、DraggableBlock×14、CardRefChip×1,改檔時別新增就好。
+## 這輪的兩個意外收穫(已修,多米應知道)
 
-## 第一件事:驗 2c504cc(Canvas WIP)
+1. **checkpoint 真 bug**:useEditorCheckpoint 的 deps 寫法讓每個 keystroke 都全量 flush,5 秒 checkpoint 形同虛設、SaveIndicator 從不亮、IME 守衛被繞過。IME e2e 測試寫下去才揪出來的。
+2. **桌面 app 的資料指標被 e2e 污染**:desktop-f5 舊版把還原邏輯寫在 test 本體 finally,超時後跑不到,`localStorage.cardbox.dataDir` 從 07-05 起一直指著 %TEMP% 臨時資料夾。已還原回預設位置,真資料(17 張卡)無損。
 
-實作代理改完 6 個檔後在驗證階段被切斷。tsc/vitest/build 都綠,但:
+## 慣例(下個會話沿用)
 
-1. 沒逐條對照 docs/audit-2026-07-11.md 的 H1/H3/M1/M2/L1/L10 節(含「驗證員修正建議」)核對實作完整性——尤其 M1 的 wrap 快取要連 width 一起存、fontPx<4 門檻要用螢幕字級判斷這兩個細節
-2. perf e2e 沒跑:`npx playwright test e2e/perf-links.spec.ts`(還有 e2e/perf-10000.spec.ts)
-3. 驗完沒問題就繼續往下(commit 歷史不改);有問題修在新 commit
-
-## 剩下的批次(任務 8-12,對照報告 ID)
-
-- **任務 8 Tauri/安全**:H11(lib.rs read/write_external_file 收權限)、M10(single-instance)、M13(base64 IPC)、M23(CSP)、L13(http scope)、L14(shell allowlist 死設定)。動 src-tauri 後至少 `cargo check`(此機有 Rust)
-- **任務 9 AI/搜尋**:H10(embedding 搬出 index.json,schemaVersion+1 + migration)、M4(spawnAiCard 進 history)、M19(rag 接上或刪)、M20(刪 AskAiModal 死碼)、M21(問 AI 可取消+timeout)、M22(摘要 prompt 上限)、L11、L12
-- **任務 10 UI 打磨**:M25(confirm Esc 穿透)、L15(API key 備註)、L16(z-index,修多選工具列蓋 modal 遮罩)、L17(App.css 死選擇器)、L18(側欄拖寬 localStorage 節流)
-- **任務 11 測試/CI**:M30(IME 測試)、M31(單編輯器不變量測試)、M32(最小 CI)、L19(e2e retries)
-- **任務 12 文件 + 收尾**:M28(AGENTS.md 過期分叉)、M29(README/CLAUDE.md 失真;**CLAUDE.md 變更要列 diff 給多米看**)、L20(storageAdapter 過期註解)、L4(拆檔評估:MultiSelectToolbar 393、CardEditor 359)、PROGRESS/DECISIONS 補記、跑全套 e2e
-
-執行模式(前 7 批的作法,沿用):一批 = 一個 subagent,prompt 給發現 ID + 指去讀報告該節 + 專案規範(禁 any、400 行上限、簡潔>抽象)+ 驗收命令;回報後主會話抽查 diff、自跑 tsc+test,再 commit(格式照 git log 前幾筆)。
-
-## 給多米的累積實測清單(桌面版 tauri:dev)
-
-1. 關窗 flush:卡片打字後 5 秒內按 X → 重開字要在;連按兩次 X 不卡死
-2. 備份還原:匯出備份 → 匯入還原;還原前會自動做 pre-restore 備份(cardbox/backups/)
-3. 全螢幕編輯點 card-ref chip → 換卡不再雙編輯器
-4. 注音組字中點白板退出 → 組字前的字要在
-5. 匯出到唯讀資料夾 → 要有失敗 toast 不再沒反應
-6. 框選多卡 Delete → 一次 Ctrl+Z 整批回來;搜尋框裡按 Backspace 不再刪卡
-7. Canvas 批次驗完後:10k 卡(?seed=10000)pan/zoom 要順、minimap 拖曳要順
-
-## 工作區狀態
-
-乾淨,無 stash、無分支,全部在 master。單元測試 69 綠是基準,掉下去就是新改動弄的。
+- 大批修改 = 一批一個 subagent + 主會話抽查後 commit;commit 格式照 git log
+- session 限額撞掉 subagent 時:等重置 → 探針(「回覆 OK」)→ 從中斷點續(SendMessage 回原 agent 或重派)
+- 既有 eslint 錯誤別新增就好(45 條清單見 CI lint step 輸出)
