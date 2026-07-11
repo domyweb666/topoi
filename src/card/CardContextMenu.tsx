@@ -16,7 +16,7 @@ import { useSelectionStore } from '../store/selectionStore'
 import { askAi, isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
 import { appConfirm, appToast } from '../app/dialogStore'
-import { ColorSwatchRow } from './cardColors'
+import { ColorSwatchRow } from './ColorSwatchRow'
 import { acquireSnapMenuBusy } from '../canvas/snapshotScheduler'
 
 // M22:摘要進行中的防重入旗標。close() 後選單就 unmount,component state 活不過

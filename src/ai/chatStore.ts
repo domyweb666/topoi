@@ -26,6 +26,23 @@ export type ChatMessage = {
   error?: string
 }
 
+// 訊息工廠放這裡而不是元件內:Date.now 是 impure,擺在元件 body 會被
+// react-hooks/purity 盯上;訊息建構本來就跟 store 同一層
+export function newChatMessage(
+  role: ChatMessage['role'],
+  content: string,
+  streaming?: boolean,
+): ChatMessage {
+  return {
+    id: crypto.randomUUID(),
+    role,
+    content,
+    citedCardIds: [],
+    createdAt: Date.now(),
+    ...(streaming ? { streaming: true } : {}),
+  }
+}
+
 export type Conversation = {
   id: string
   title: string

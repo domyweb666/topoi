@@ -11,7 +11,7 @@ import { exportSelectedCardsAsSeparateFiles } from '../persistence/export'
 import { useUiStore } from '../store/uiStore'
 import { appConfirm, appToast } from './dialogStore'
 import { IconAi, IconSection, IconMore, IconPalette } from '../card/icons'
-import { ColorSwatchRow } from '../card/cardColors'
+import { ColorSwatchRow } from '../card/ColorSwatchRow'
 import { extractCardTags } from '../card/tags'
 import { useTagStore } from '../tag/tagStore'
 

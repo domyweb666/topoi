@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
@@ -42,9 +42,13 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
   const scheduleRef = useRef<(() => void) | null>(null)
   const tagFilter = useUiStore((s) => s.tagFilter)
 
-  // 把最新 props 鎖進 ref,讓 rAF callback 永遠讀到 fresh 值(不重建 callback)
+  // 把最新 props 鎖進 ref,讓 rAF callback 永遠讀到 fresh 值(不重建 callback)。
+  // useLayoutEffect 同步:rAF / store 訂閱都在 commit 之後才觸發 draw,
+  // layout effect 又比下面排程用的 useEffect 先跑,讀到的一定是本次 render 的值
   const propsRef = useRef({ allIds, domIds, size, tagFilter })
-  propsRef.current = { allIds, domIds, size, tagFilter }
+  useLayoutEffect(() => {
+    propsRef.current = { allIds, domIds, size, tagFilter }
+  })
 
   useEffect(() => {
     let rafId: number | null = null

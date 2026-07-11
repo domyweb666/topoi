@@ -1,35 +1,6 @@
 import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import type { CardboxBlockType } from './markdown'
-
-export type SlashItem = {
-  id: string
-  label: string
-  icon: string
-  type: CardboxBlockType
-}
-
-export const SLASH_ITEMS: SlashItem[] = [
-  { id: 'text', label: 'Text', icon: 'Aa', type: 'paragraph' },
-  { id: 'h1', label: 'Heading 1', icon: 'H1', type: 'heading-1' },
-  { id: 'h2', label: 'Heading 2', icon: 'H2', type: 'heading-2' },
-  { id: 'h3', label: 'Heading 3', icon: 'H3', type: 'heading-3' },
-  { id: 'bullet', label: 'Bullet list', icon: '•', type: 'list-item' },
-  { id: 'numbered', label: 'Numbered list', icon: '1.', type: 'numbered-list-item' },
-  { id: 'todo', label: 'To-do list', icon: '☐', type: 'todo-item' },
-  { id: 'toggle', label: 'Toggle list', icon: '▶', type: 'toggle' },
-  { id: 'table', label: 'Table 3×3', icon: '⊞', type: 'table' },
-  { id: 'quote', label: 'Quote', icon: '“', type: 'block-quote' },
-  { id: 'code', label: 'Code block', icon: '</>', type: 'code-block' },
-]
-
-export function filterSlashItems(filter: string): SlashItem[] {
-  if (!filter) return SLASH_ITEMS
-  const f = filter.toLowerCase()
-  return SLASH_ITEMS.filter(
-    (item) => item.label.toLowerCase().includes(f) || item.id.toLowerCase().includes(f),
-  )
-}
+import { filterSlashItems, type SlashItem } from './slashItems'
 
 interface Props {
   pos: { x: number; y: number }

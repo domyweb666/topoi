@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Editor, Transforms } from 'slate'
 import type { Descendant, Point } from 'slate'
@@ -8,11 +8,13 @@ import type { Card } from '../../store/cardStore'
 import { useEditingStore } from '../../store/editingStore'
 import { mdToSlate } from '../markdown'
 import { useImeGuard } from '../ime'
-import { SlashMenu, filterSlashItems, type SlashItem } from '../SlashMenu'
-import { CardRefMenu, searchCardRef, type CardRefHit } from '../CardRefMenu'
+import { SlashMenu } from '../SlashMenu'
+import { filterSlashItems, type SlashItem } from '../slashItems'
+import { CardRefMenu } from '../CardRefMenu'
+import { searchCardRef, type CardRefHit } from '../cardRefSearch'
 import { ElementRenderer } from './renderElement'
-import { renderLeaf } from './renderLeaf'
-import { createCardEditor, type SlashCallbacks } from './createCardEditor'
+import { RenderLeaf } from './renderLeaf'
+import { createCardEditorSetup } from './createCardEditor'
 import { applyCardRefHit as doApplyCardRefHit, applySlashItem as doApplySlashItem } from './SlashApply'
 import { computeRefFilter, computeSlashFilter } from './menuFilter'
 import { useEditorCheckpoint } from './useEditorCheckpoint'
@@ -45,38 +47,36 @@ export function CardEditor({ card }: { card: Card }) {
   const [refMenuActive, setRefMenuActive] = useState(0)
   const refAnchorRef = useRef<Point | null>(null)
 
-  // 用 ref 讓 plugin 內(useMemo 一次性建立)能呼叫到最新的 React state setter
-  const slashCallbacksRef = useRef<SlashCallbacks>({
-    onSlashTyped: () => {},
-    onWikilinkOpen: () => {},
-  })
-
-  const editor = useMemo(() => createCardEditor(slashCallbacksRef), [])
+  // editor 只建一次(useState lazy init,identity 穩定);
+  // plugin 要呼叫的 React state setter 每次 render 都新,由下面的 effect 用 setCallbacks 接上
+  const [{ editor, setCallbacks }] = useState(createCardEditorSetup)
 
   const [value, setValue] = useState<Descendant[]>(() => mdToSlate(card.md))
   const ime = useImeGuard()
 
   // 連結 plugin 與 React state(放 useEffect 內,使用最新的 setter)
   useEffect(() => {
-    slashCallbacksRef.current.onSlashTyped = (slashPoint, domRect) => {
-      slashAnchorRef.current = slashPoint
-      const x = domRect ? domRect.left : 0
-      const y = domRect ? domRect.bottom + 4 : 0
-      setMenuPos({ x, y })
-      setMenuFilter('')
-      setMenuActive(0)
-      setMenuOpen(true)
-    }
-    slashCallbacksRef.current.onWikilinkOpen = (anchor, domRect) => {
-      refAnchorRef.current = anchor
-      const x = domRect ? domRect.left : 0
-      const y = domRect ? domRect.bottom + 4 : 0
-      setRefMenuPos({ x, y })
-      setRefMenuQuery('')
-      setRefMenuActive(0)
-      setRefMenuOpen(true)
-    }
-  }, [])
+    setCallbacks({
+      onSlashTyped: (slashPoint, domRect) => {
+        slashAnchorRef.current = slashPoint
+        const x = domRect ? domRect.left : 0
+        const y = domRect ? domRect.bottom + 4 : 0
+        setMenuPos({ x, y })
+        setMenuFilter('')
+        setMenuActive(0)
+        setMenuOpen(true)
+      },
+      onWikilinkOpen: (anchor, domRect) => {
+        refAnchorRef.current = anchor
+        const x = domRect ? domRect.left : 0
+        const y = domRect ? domRect.bottom + 4 : 0
+        setRefMenuPos({ x, y })
+        setRefMenuQuery('')
+        setRefMenuActive(0)
+        setRefMenuOpen(true)
+      },
+    })
+  }, [setCallbacks])
 
   const closeMenu = useCallback(() => {
     setMenuOpen(false)
@@ -114,8 +114,12 @@ export function CardEditor({ card }: { card: Card }) {
     [editor, closeMenu],
   )
 
+  // useLayoutEffect 同步:消費者(checkpoint timer / unmount flush)都在 commit 後才讀,
+  // 而且這樣只會收到「真的 commit 過」的 value,不會存到被丟棄的 render
   const valueRef = useRef(value)
-  valueRef.current = value
+  useLayoutEffect(() => {
+    valueRef.current = value
+  }, [value])
 
   // 儲存策略(5 秒 checkpoint / unmount flush / 關窗 flush)抽在 useEditorCheckpoint
   const { markDirty, flushIfDirty } = useEditorCheckpoint(card.id, valueRef, ime)
@@ -308,7 +312,7 @@ export function CardEditor({ card }: { card: Card }) {
           autoFocus
           placeholder="開始寫…"
           renderElement={renderElement}
-          renderLeaf={renderLeaf}
+          renderLeaf={RenderLeaf}
           decorate={find.decorate}
           onCompositionStart={ime.handlers.onCompositionStart}
           onCompositionEnd={ime.handlers.onCompositionEnd}

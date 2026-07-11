@@ -11,12 +11,26 @@ export type SlashCallbacks = {
   onWikilinkOpen: (anchorBeforeBrackets: Point, domRect: DOMRect | null) => void
 }
 
+// 建立 editor + 回傳 setCallbacks:editor 只建一次,但 React state setter 每次
+// render 都是新的,CardEditor 在 effect 裡用 setCallbacks 換上最新 setter。
+// 不讓 React 元件直接摸容器:render 期間把 ref 交給外部函式、或改 useState 值,
+// 都會被 react-hooks 的 refs / immutability 規則擋下
+export function createCardEditorSetup() {
+  const callbacksRef: { current: SlashCallbacks } = {
+    current: { onSlashTyped: () => {}, onWikilinkOpen: () => {} },
+  }
+  return {
+    editor: createCardEditor(callbacksRef),
+    setCallbacks(cb: SlashCallbacks) {
+      callbacksRef.current = cb
+    },
+  }
+}
+
 // 建立並擴充 editor:
 // - table = void block;card-ref = inline void(紫色 chip)
 // - 攔截 insertText:`/` 觸發 slash menu;`[[` 觸發 wikilink menu
-// 為什麼用 callback ref:editor 在 useMemo 裡只建一次,但 React state setter 每次 render 都新的,
-// 透過 ref 讓 plugin 內呼叫到最新 setter。
-export function createCardEditor(callbacksRef: { current: SlashCallbacks }) {
+function createCardEditor(callbacksRef: { current: SlashCallbacks }) {
   const e = withMarkdownShortcuts(withHistory(withReact(createEditor())))
   const { isVoid, isInline, normalizeNode } = e
   e.isVoid = (n) => (n.type === 'table' || n.type === 'card-ref' ? true : isVoid(n))

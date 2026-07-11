@@ -86,6 +86,9 @@ export function BubbleMenu() {
   // 注意:setPos 必須 dedupe — 否則每次 render 都拋出新 {top, left} 物件,
   // React 比較 Object.is 永遠不相等 → 觸發 re-render → effect 再跑 → 無限迴圈
   // (歷史教訓:Maximum update depth exceeded 就是這條)
+  // 不能給 deps:editor.selection 是同一個 editor 物件上的 mutable 欄位,
+  // 只能每次 render 重新量;setPos 都有 dedupe,不會無限迴圈(見上方歷史教訓)
+  /* eslint-disable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- DOM selection 量測後定位,官方 Slate bubble menu 模式 */
   useLayoutEffect(() => {
     const sel = editor.selection
     if (!sel || Range.isCollapsed(sel) || !ReactEditor.isFocused(editor)) {
@@ -93,7 +96,7 @@ export function BubbleMenu() {
       setBlockMenuOpen((prev) => (prev === false ? prev : false))
       return
     }
-    let domRange: Range | null = null
+    let domRange: Range
     try {
       domRange = ReactEditor.toDOMRange(editor, sel) as unknown as Range
     } catch {
@@ -111,6 +114,7 @@ export function BubbleMenu() {
       prev && prev.top === top && prev.left === left ? prev : { top, left },
     )
   })
+  /* eslint-enable react-hooks/set-state-in-effect, react-hooks/exhaustive-deps */
 
   // selection 變更後,根據 menu 寬度校正水平居中(避免最初 setPos 時 menu 還沒 mount)
   useEffect(() => {

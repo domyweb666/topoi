@@ -18,14 +18,22 @@ import type { Bounds } from './Viewport'
 export function useVisibleIds(bounds: Bounds | null): string[] {
   const [ids, setIds] = useState<string[]>([])
 
-  useEffect(() => {
-    if (!bounds) {
-      setIds((prev) => (prev.length === 0 ? prev : []))
-      return
-    }
+  // bounds 消失(例如 size 還沒量到)→ 清空。放 render 期間調整而不是 effect,
+  // 少一次「先 render 舊 ids 再清」的中間幀
+  if (!bounds && ids.length > 0) {
+    setIds([])
+  }
 
+  // effect deps 用原始值展開,避免 bounds 物件每次 render 換 identity 觸發重訂閱
+  const hasBounds = bounds !== null
+  const { minX, minY, maxX, maxY } = bounds ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 }
+
+  useEffect(() => {
+    if (!hasBounds) return
+
+    const b: Bounds = { minX, minY, maxX, maxY }
     const recompute = () => {
-      const next = queryBounds(bounds)
+      const next = queryBounds(b)
       setIds((prev) => {
         // membership 比較(L1):穩態 pan(id 集合不變)是每幀熱路徑,先用 Set
         // 比對集合是否相同 — 相同就保留舊陣列(含舊排序),完全不付 sort 成本。
@@ -69,7 +77,7 @@ export function useVisibleIds(bounds: Bounds | null): string[] {
       if (rafId !== null) cancelAnimationFrame(rafId)
       unsub()
     }
-  }, [bounds?.minX, bounds?.minY, bounds?.maxX, bounds?.maxY])
+  }, [hasBounds, minX, minY, maxX, maxY])
 
   return ids
 }

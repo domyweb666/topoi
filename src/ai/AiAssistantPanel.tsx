@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
-import { useChatStore, type ChatMessage } from './chatStore'
+import { newChatMessage, useChatStore, type ChatMessage } from './chatStore'
 import { askAi, isAiReady, aiUnavailableHint } from './askAi'
 import { spawnAiCard } from './summarize'
 import { buildChatPrompt } from './prompt'
@@ -86,6 +86,18 @@ export function AiAssistantPanel() {
       : aiPanelOpen
         ? 'global'
         : ''
+  // scope 切換 → 重設輸入。在 render 期間調整 state(官方 adjust-state pattern),
+  // 面板關著時只更新 prevScopeKey,重開同一 scope 也算一次切換(跟舊 effect 行為一致)
+  const [prevScopeKey, setPrevScopeKey] = useState(scopeKeyDep)
+  if (prevScopeKey !== scopeKeyDep) {
+    setPrevScopeKey(scopeKeyDep)
+    if (isOpen) {
+      setQuestion('')
+      setError(null)
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
     if (!isOpen) return
     if (!conv) {
@@ -93,9 +105,6 @@ export function AiAssistantPanel() {
       else if (isCard && askAiCardId) findOrCreateConv({ kind: 'card', cardId: askAiCardId })
       else findOrCreateConv({ kind: 'global' })
     }
-    setQuestion('')
-    setError(null)
-    setLoading(false)
     setTimeout(() => taRef.current?.focus(), 0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scopeKeyDep])
@@ -144,22 +153,9 @@ export function AiAssistantPanel() {
     setQuestion('')
 
     const store = useChatStore.getState()
-    const userMsg: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: 'user',
-      content: q,
-      citedCardIds: [],
-      createdAt: Date.now(),
-    }
+    const userMsg = newChatMessage('user', q)
     store.addMessage(convId, userMsg)
-    const asstMsg: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: 'assistant',
-      content: '',
-      citedCardIds: [],
-      createdAt: Date.now(),
-      streaming: true,
-    }
+    const asstMsg = newChatMessage('assistant', '', true)
     store.addMessage(convId, asstMsg)
 
     const ctrl = new AbortController()

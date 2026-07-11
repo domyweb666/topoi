@@ -32,6 +32,8 @@ function LeafInner({ attributes, children, leaf }: RenderLeafProps) {
 
 const LeafMemo = memo(LeafInner)
 
-export function renderLeaf(props: RenderLeafProps) {
+// 大寫命名讓 react-refresh 認得這是元件(檔案只 export 元件才有 fast refresh);
+// Slate 的 renderLeaf prop 拿它當一般函式呼叫也沒問題
+export function RenderLeaf(props: RenderLeafProps) {
   return <LeafMemo {...props} />
 }

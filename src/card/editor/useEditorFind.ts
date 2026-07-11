@@ -25,14 +25,11 @@ export function useEditorFind(value: Descendant[]) {
     return findMatches(value, query)
   }, [open, query, value])
 
-  // matches 變動時把 activeIndex 校正到範圍內;空陣列維持 0
-  useEffect(() => {
-    if (matches.length === 0) {
-      if (activeIndex !== 0) setActiveIndex(0)
-      return
-    }
-    if (activeIndex >= matches.length) setActiveIndex(0)
-  }, [matches, activeIndex])
+  // matches 變動時把 activeIndex 校正到範圍內;空陣列維持 0。
+  // render 期間調整(官方 adjust-state pattern),比 effect 少一次錯值中間幀
+  if (activeIndex !== 0 && (matches.length === 0 || activeIndex >= matches.length)) {
+    setActiveIndex(0)
+  }
 
   const activeRange = useMemo(
     () => activeRangeAt(matches, activeIndex),

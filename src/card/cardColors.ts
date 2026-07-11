@@ -24,34 +24,3 @@ export function cardBgFill(accent: string | null | undefined): string {
   const mix = (hex: string) => Math.round(parseInt(hex, 16) * 0.22 + 255 * 0.78)
   return `rgb(${mix(m[1])}, ${mix(m[2])}, ${mix(m[3])})`
 }
-
-// 一排 8 顆色點。容器樣式由 className 決定(各處 popover 排版不同)
-export function ColorSwatchRow({
-  current,
-  onPick,
-  className,
-}: {
-  current?: string | null
-  onPick: (c: string | null) => void
-  className?: string
-}) {
-  return (
-    <div className={className}>
-      {CARD_COLORS.map((c, i) => (
-        <button
-          key={i}
-          type="button"
-          className={`cardbox-color-swatch${current === c ? ' is-active' : ''}`}
-          style={{
-            background: c ?? 'transparent',
-            border: c ? '1px solid rgba(0,0,0,0.05)' : '1px dashed #c8c8d0',
-          }}
-          onClick={() => onPick(c)}
-          title={c ?? '無色'}
-        >
-          {c === null && <span style={{ fontSize: 11, color: '#9b9bab' }}>×</span>}
-        </button>
-      ))}
-    </div>
-  )
-}

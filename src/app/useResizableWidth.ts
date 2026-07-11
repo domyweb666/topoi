@@ -19,17 +19,16 @@ export function useResizableWidth(opts: {
   const draggingRef = useRef(false)
   const startXRef = useRef(0)
   const startWidthRef = useRef(initial)
-  // initial 在拖曳開始時固定;之後 onChange 改值不影響 startWidth
-  const initialRef = useRef(initial)
-  initialRef.current = initial
 
+  // onPointerDown 每次 render 重建,closure 裡的 initial 永遠是最新值;
+  // 拖曳開始時固定進 startWidthRef,之後 onChange 改值不影響 startWidth
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
     draggingRef.current = true
     startXRef.current = e.clientX
-    startWidthRef.current = initialRef.current
+    startWidthRef.current = initial
     document.body.style.cursor = 'ew-resize'
     document.body.style.userSelect = 'none'
   }

@@ -1,32 +1,9 @@
 import { useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { useCardStore } from '../store/cardStore'
-import { searchFulltext } from '../search/fulltext'
-import { previewLabel } from './CardRefChip'
+import { searchCardRef, type CardRefHit } from './cardRefSearch'
 
 // `[[` typing 後跳出的卡片搜尋選單,類似 SlashMenu
 // query 是 [[ 後面打的字;空 query 時顯示最近編輯的卡
-
-export type CardRefHit = {
-  id: string
-  label: string
-}
-
-export function searchCardRef(query: string, limit = 8): CardRefHit[] {
-  const cards = useCardStore.getState().cards
-  if (!query) {
-    // 空 query:列最近 updatedAt 的卡(8 張)
-    return Array.from(cards.values())
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-      .slice(0, limit)
-      .map((c) => ({ id: c.id, label: previewLabel(c.md) }))
-  }
-  const hits = searchFulltext(query, limit)
-  return hits.map((h) => {
-    const md = cards.get(h.id)?.md
-    return { id: h.id, label: previewLabel(md) }
-  })
-}
 
 interface Props {
   pos: { x: number; y: number }

@@ -22,7 +22,10 @@ const DRAG_THRESHOLD = 4
 // 注意:它跟卡片同 transform context,直接用世界座標 left/top
 export function SectionRenderer() {
   const sections = useSectionStore((s) => s.sections)
-  const cam = useCameraStore()
+  // 只訂閱 x/y/zoom 三個原始值(不整包訂閱),useMemo deps 才對得上實際用到的東西
+  const camX = useCameraStore((s) => s.x)
+  const camY = useCameraStore((s) => s.y)
+  const camZoom = useCameraStore((s) => s.zoom)
 
   const [editingId, setEditingId] = useState<string | null>(null)
 
@@ -31,7 +34,7 @@ export function SectionRenderer() {
   const visible = useMemo(() => {
     const w = typeof window !== 'undefined' ? window.innerWidth : 1280
     const h = typeof window !== 'undefined' ? window.innerHeight : 720
-    const b = getVisibleBounds(cam, w, h, PAD)
+    const b = getVisibleBounds({ x: camX, y: camY, zoom: camZoom }, w, h, PAD)
     const out: { id: string; x: number; y: number; width: number; height: number; label: string; color: string }[] = []
     sections.forEach((s) => {
       const sx2 = s.x + s.width
@@ -40,7 +43,7 @@ export function SectionRenderer() {
       out.push({ id: s.id, x: s.x, y: s.y, width: s.width, height: s.height, label: s.label, color: s.color })
     })
     return out
-  }, [sections, cam.x, cam.y, cam.zoom])
+  }, [sections, camX, camY, camZoom])
 
   return (
     <>

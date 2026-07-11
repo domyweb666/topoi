@@ -35,7 +35,8 @@ import { useCameraStore } from '../store/cameraStore'
 import { generateFakeData, generateWelcomeData } from './fakeData'
 
 // seed 完直接寫進儲存,讓 startAutosave 的 baseline 一致
-export async function seedIntoDb(data: ReturnType<typeof generateWelcomeData>) {
+// (只有 initApp 用;不 export,App.tsx 保持只 export 元件讓 fast refresh 生效)
+async function seedIntoDb(data: ReturnType<typeof generateWelcomeData>) {
   const adapter = await getStorageAdapter()
   await adapter.saveCards(data.cards, [])
   await adapter.savePlacements(data.placements, [])
@@ -56,7 +57,7 @@ function migrateInlineTags(
   })
 }
 
-export function hydrateAll(data: {
+function hydrateAll(data: {
   cards: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[0]
   placements: Parameters<ReturnType<typeof useCardStore.getState>['hydrate']>[1]
   links: Parameters<ReturnType<typeof useLinkStore.getState>['hydrate']>[0]
@@ -90,7 +91,7 @@ function initApp(): Promise<void> {
     await loadEmbeddingCache()
     const tEmbedCache = performance.now()
 
-    let tLoad = tEmbedCache
+    let tLoad: number
     if (Number.isFinite(seedN) && seedN > 0) {
       // ?seed=N:清空後 seed N 張假卡(同步寫進 DB);?links=1 加上連線負載
       await clearAll()

@@ -58,10 +58,12 @@ function CardTagPickerInner({ cardId, onClose }: { cardId: string; onClose: () =
     return list
   }, [q, cleanNew, allTags, cardTagSet])
 
-  // query 改變 → active 歸零(避免指到不存在的列)
-  useEffect(() => {
+  // query 改變 → active 歸零(避免指到不存在的列)。render 期間調整,不走 effect
+  const [prevQuery, setPrevQuery] = useState(query)
+  if (prevQuery !== query) {
+    setPrevQuery(query)
     setActive(0)
-  }, [query])
+  }
 
   // 標籤選單開著期間暫停快照佇列:多次切 tag 都在改 md,不讓它每次立刻重拍縮圖卡住
   useEffect(() => acquireSnapMenuBusy(), [])

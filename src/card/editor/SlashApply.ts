@@ -1,6 +1,6 @@
 import { Editor, Element as SlateElement, Transforms } from 'slate'
 import type { Point } from 'slate'
-import type { SlashItem } from '../SlashMenu'
+import type { SlashItem } from '../slashItems'
 import { appToast } from '../../app/dialogStore'
 
 // 套用 slash 選的項目:刪除 /filter 字、設 block 類型
