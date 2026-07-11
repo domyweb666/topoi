@@ -21,6 +21,10 @@ jobs:
           node-version: 22
           cache: npm
 
+      # lock 是本機 npm 11 生成的;Node 22 附的 npm 10 驗 lock 較嚴
+      # (缺 @emnapi optional 間接依賴 → EUSAGE),對齊開發機用 npm 11
+      - run: npm install -g npm@11
+
       - run: npm ci
 
       # 2026-07-11:lint 債清零(45 error + 5 warning),lint 從此是硬閘門
