@@ -318,17 +318,18 @@ fn capture_card_region(
     let target = monitors
         .iter()
         .find(|m| {
-            let mx = m.x() as f64;
-            let my = m.y() as f64;
-            let mw = m.width() as f64;
-            let mh = m.height() as f64;
+            let (Ok(mx), Ok(my), Ok(mw), Ok(mh)) = (m.x(), m.y(), m.width(), m.height())
+            else {
+                return false;
+            };
+            let (mx, my, mw, mh) = (mx as f64, my as f64, mw as f64, mh as f64);
             phys_x >= mx && phys_x < mx + mw && phys_y >= my && phys_y < my + mh
         })
         .unwrap_or(&monitors[0]);
 
     let img = target.capture_image().map_err(|e| format!("capture: {e}"))?;
-    let mx = target.x();
-    let my = target.y();
+    let mx = target.x().map_err(|e| format!("monitor x: {e}"))?;
+    let my = target.y().map_err(|e| format!("monitor y: {e}"))?;
     let local_x = ((phys_x - mx as f64).max(0.0)).round() as u32;
     let local_y = ((phys_y - my as f64).max(0.0)).round() as u32;
 

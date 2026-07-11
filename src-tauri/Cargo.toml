@@ -24,7 +24,8 @@ serde_json = "1"
 # 備份/匯出 bytes 走 base64 字串過 IPC(取代 Array.from 的 JSON number array,audit M13)
 base64 = "0.22"
 # 跨平台 OS-level screenshot,用於 medium tier snap(html-to-image / modern-screenshot 都有 SVG foreignObject 渲染差異)
-xcap = "0.0.14"
+# 0.0.x 在新版 rustc 編不過(E0282,macOS 打包紅燈),0.9 起 Monitor getter 回傳 Result
+xcap = "0.9"
 image = { version = "0.25", default-features = false, features = ["png"] }
 
 # 防止開兩個 Topoi 實例互相覆寫 index.json(audit M10);plugin 只支援桌面平台
