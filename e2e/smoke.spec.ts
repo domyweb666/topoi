@@ -138,6 +138,24 @@ test('按 ? 開快捷鍵總表,Esc 關閉;編輯中打 ? 不觸發', async ({ pa
   await expect(page.locator('.cardbox-shortcuts-body')).toHaveCount(0)
 })
 
+// M31:「全域只有一個 Slate 編輯器 + 切卡時 flush 前一張」兩條資料安全不變量的直接測試。
+// CLAUDE.md §3.2:切換編輯卡片時先觸發前一張的儲存,再切換 editingCardId;
+// 多編輯器並存正是 Heptabase 卡 100 張的根因,flush 漏了則是掉字。
+test('切卡編輯:不等 checkpoint 直接點卡 B,卡 A 的字有存住且全頁只有一個編輯器', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForSelector('[data-card]')
+  await newCardViaMenu(page)
+  const marker = `單編輯器flush驗證${Date.now()}`
+  await page.keyboard.type(marker)
+  // 不按 Esc、不等 5 秒 checkpoint,直接點另一張卡(單擊即進編輯,8802dce)
+  await page.locator('[data-card]', { hasText: '歡迎' }).first().click()
+  // 卡 A 的 unmount flush 要把剛打的字寫回 store → 靜態視圖看得到
+  await expect(page.locator('[data-card]', { hasText: marker })).toBeVisible()
+  // 全頁面同時只能有一個 Slate 編輯器(含 contenteditable 實例)
+  await expect(page.locator('.cardbox-card-editor')).toHaveCount(1)
+  await expect(page.locator('[contenteditable="true"]')).toHaveCount(1)
+})
+
 test('Ctrl+K 全域聚焦搜尋框', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')

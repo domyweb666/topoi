@@ -27,6 +27,14 @@ export function useEditorCheckpoint(
   // dirty 旗標:onChange 設 true,save 後設 false;checkpoint 只在 dirty 時才寫
   const dirtyRef = useRef(false)
 
+  // M30 e2e 揪出的 bug:useImeGuard() 每次 render 回傳新「物件」(成員本身
+  // 是穩定的 useCallback),整個 ime 物件放進 useCallback deps 會讓 flushIfDirty
+  // 每 render 換新 → 底下 useEffect 每 render 重跑 cleanup(flushOnUnmount +
+  // reset)。症狀:每個 keystroke 都全量 serialize 寫 store(5 秒 checkpoint
+  // 設計全失效)、SaveIndicator 永遠不亮、IME 組字中也被未守衛的
+  // flushOnUnmount 寫進 store。改抓穩定的 isComposing 函式本身當 dep。
+  const { isComposing } = ime
+
   const markDirty = useCallback(() => {
     if (!dirtyRef.current) {
       dirtyRef.current = true
@@ -41,11 +49,11 @@ export function useEditorCheckpoint(
 
   const flushIfDirty = useCallback(() => {
     if (!dirtyRef.current) return
-    if (ime.isComposing()) return
+    if (isComposing()) return
     saveMd(slateToMd(valueRef.current))
     dirtyRef.current = false
     useSaveStateStore.getState().setSaved()
-  }, [ime, saveMd, valueRef])
+  }, [isComposing, saveMd, valueRef])
 
   // unmount(退編輯)的最終 flush。M14:這裡刻意「不」守 IME 組字狀態 ——
   // unmount 後 Slate value 就地蒸發,再也沒有下一次 flush,組字中放棄等於

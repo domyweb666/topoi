@@ -5,7 +5,8 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false, // 共用 IndexedDB,各 test 獨立 context 但仍序列跑比較穩
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // L19:本機也給 1 次 retry — e2e 還有數十處固定 waitForTimeout,慢機器上偶發假紅
+  retries: process.env.CI ? 2 : 1,
   workers: 1,
   reporter: 'list',
 

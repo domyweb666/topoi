@@ -1,0 +1,55 @@
+# M32:最小 CI — lint / tsc / vitest / build / e2e smoke。
+# e2e 只跑便宜的三支(smoke + undo + ime),全套 e2e(perf-*、batch-*)本機手跑;
+# desktop e2e(WebView2)只能在 Windows + 真桌面環境跑,不進 CI。
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # 2026-07-11:master 既有 45 個 lint error(多為 eslint-plugin-react-hooks v7
+      # 新 compiler 規則:refs-during-render / setState-in-effect),與測試批次無關。
+      # 先不擋 CI;清完 lint 債後把 continue-on-error 拿掉,讓 lint 變硬閘門。
+      - name: Lint (non-blocking, 見上方註解)
+        run: npm run lint
+        continue-on-error: true
+
+      - name: Typecheck
+        run: npx tsc -b
+
+      - name: Unit tests (vitest)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E (smoke + cheap specs)
+        run: npx playwright test e2e/smoke.spec.ts e2e/undo.spec.ts e2e/ime.spec.ts
+
+      - name: Upload Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
