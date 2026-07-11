@@ -9,8 +9,8 @@ async function newCardViaMenu(page: Page, x = 600, y = 450): Promise<void> {
   await page.waitForSelector('.cardbox-card-editor')
 }
 
-// 每個 test 是獨立 browser context = 獨立 IndexedDB,
-// 進站時會發現 DB 空 → 自動 seed 四張歡迎卡
+// 瀏覽器版走記憶體 adapter,每個 test 的獨立 context 一進站都是空資料
+// → 自動 seed 四張歡迎卡
 
 test('app 載入,顯示四張歡迎卡', async ({ page }) => {
   await page.goto('/')

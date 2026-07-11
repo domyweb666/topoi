@@ -8,7 +8,7 @@ import { GettingStartedSettings } from './GettingStartedSettings'
 
 // 統一設定 modal(2026-07-02)。分頁:
 //   ai   — AI 供應商(claude CLI / OpenAI 相容 API)
-//   data — 資料與備份(原 DataMenu:雲端資料夾 / 備份還原 / Git 同步)
+//   data — 資料與備份(原 DataMenu:雲端資料夾 / 備份還原)
 // 沿用 ImportModal 的 .cardbox-import-* 樣式,維持外觀一致。
 
 const TABS: { id: SettingsTab; label: string }[] = [

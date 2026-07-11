@@ -1,4 +1,4 @@
-# CLAUDE.md — Cardbox 專案規範
+# CLAUDE.md — Topoi 專案規範
 
 > 這份文件是 Claude Code(以及任何 AI 助手)在這個專案工作時的**第一準則**。
 > 開始任何任務前,先讀完整份文件。違反這裡的規範,優先級高於完成任務本身。
@@ -7,7 +7,7 @@
 
 ## 0. 專案是什麼
 
-**Cardbox** 是一款卡片盒筆記軟體,目標是還原盧曼 (Niklas Luhmann) 卡片盒筆記法的本質精神,而不只是取其形。
+**Topoi**(前名 Cardbox,程式碼與資料夾名仍留有 cardbox 字樣)是一款卡片盒筆記軟體,目標是還原盧曼 (Niklas Luhmann) 卡片盒筆記法的本質精神,而不只是取其形。
 
 - **不是** 又一個 Heptabase / Obsidian 複製品
 - **是** 解決現有筆記軟體三大原罪的嘗試:沒有空間記憶、沒有偶然性、沒有跨領域抽象連結
@@ -16,7 +16,7 @@
 
 1. **單一無限白板**:整個 app 只有一張白板,所有卡片都在這上面,沒有「換白板」這個概念
 2. **目標規模**:同一張白板能順暢容納 **5000-10000 張卡片**,平常編輯體驗等同 Heptabase
-3. **不需要鳥瞰星雲**:使用者不會「縮到最遠看到全部 10000 張卡片」,因此**不需要 WebGL / LOD 三層渲染**
+3. **LOD 只到 Canvas 2D 兩層**:DOM tier(近景、可編輯)+ Canvas 2D tier(遠景色塊),MIN_ZOOM 0.05 可鳥瞰(2026-05-09 推翻原「不做 LOD」決策,見 DECISIONS.md);仍然**不需要 WebGL**
 4. **資料以純文字檔為最終真相**:即使這個 app 死了,使用者的卡片必須是可讀的 markdown 檔
 
 ### 為什麼 5000-10000 張這個目標可行
@@ -40,7 +40,7 @@ Heptabase 卡在 100-150 張的原因不是物理極限,**是「所有卡片都�
 | 富文本 | Slate 0.123 | 既定,但**只在編輯中的卡片啟用** |
 | 狀態管理 | Zustand | 簡單、AI 不易寫錯、效能好(immer 裝過但從未用上,2026-07-05 移除) |
 | 空間索引 | rbush (R-tree) | 5000+ 卡片時找視口內卡片必須 O(log n) |
-| 持久化 | Dexie.js (IndexedDB) | 5000 卡片在 IndexedDB 綽綽有餘 |
+| 持久化 | Tauri plugin-fs + 自寫 fsAdapter | 純 markdown 檔 + index.json 是最終真相;瀏覽器版只剩記憶體 fallback(2026-05-11 移除 Dexie) |
 | 全文搜尋 | MiniSearch | 純前端、輕量、5K 卡片秒搜 |
 | 語意搜尋(後期) | transformers.js | 本地 embedding,不送雲端,實現「跨領域抽象連結」 |
 
@@ -79,20 +79,26 @@ src/
     useGestures.ts        # 滑鼠/觸控/滾輪手勢
   card/                   # 卡片相關元件
     CardView.tsx          # 靜態卡片視圖(視口內、未編輯)
-    CardEditor.tsx        # Slate 編輯模式(只給當前編輯卡片用)
-    CardLink.tsx          # 卡片間連線
-    markdown.ts           # md ↔ Slate 轉換 + LRU 快取
     ime.ts                # IME 守衛邏輯(中日韓輸入法)
+    editor/               # Slate 編輯模式(CardEditor.tsx 等,只給當前編輯卡片用)
+    markdown/             # md ↔ Slate 轉換 + LRU 快取(parser / serializer / cache)
   link/                   # 卡片連結
     linkStore.ts          # 連結資料(獨立於卡片)
     LinkRenderer.tsx      # SVG 連線渲染
+  section/                # 白板上的群組框
+  tag/                    # 標籤(tag 庫、tag 操作)
+  history/                # 全域 undo / redo
+  library/                # 卡片庫面板
+  import/                 # 匯入(編碼偵測、內容去重)
+  ai/                     # 問 AI / AI 助理(claude CLI 或 OpenAI 相容端點)
   persistence/            # 資料持久化
-    db.ts                 # Dexie schema 定義
+    db.ts                 # adapter 分流(桌面 fsAdapter / 瀏覽器記憶體 fallback)
+    fsAdapter.ts          # Tauri fs:純 markdown 檔 + index.json
     autosave.ts           # 防抖儲存
-    export.ts             # 純 markdown 檔匯出
+    export.ts             # 匯出(md / PNG / PDF)
   search/                 # 搜尋
     fulltext.ts           # MiniSearch 索引
-    semantic.ts           # transformers.js 語意搜尋(後期)
+    semantic.ts           # transformers.js 語意搜尋
   app/
     App.tsx
     main.tsx
@@ -192,7 +198,7 @@ type Link = {
 - 雙擊進入編輯模式(只有當前卡片掛 Slate)
 - markdown ↔ Slate 轉換 + LRU 快取
 - IME 守衛
-- Dexie 防抖儲存
+- 防抖儲存(storage adapter)
 
 ### 階段 3:連結 + 盧曼編號(3-5 天)
 - 拖線建立連結
@@ -328,3 +334,4 @@ canvas: 加上滾輪縮放,以游標位置為錨點
 
 - 2026-05-08: 初版建立(多米 + Claude)
 - 2026-07-02: 雲端 API 禁令改寫 — embedding 仍強制本地;「問 AI」開放使用者自填 API key 串 OpenAI 相容端點(多米核准,對應設定頁功能)
+- 2026-07-11: 事實對齊(audit M29),不動任何規範 — 專案名 Cardbox→Topoi;核心決策 #3 改述為「LOD 只到 Canvas 2D 兩層,仍禁 WebGL」(對齊 DECISIONS.md 2026-05-09);技術棧持久化列 Dexie→Tauri plugin-fs + fsAdapter;§2.2 目錄結構補齊 ai/ history/ import/ library/ section/ tag/ 與 card 的 editor/ markdown/ 子目錄;階段 2 清單「Dexie 防抖儲存」改「防抖儲存(storage adapter)」

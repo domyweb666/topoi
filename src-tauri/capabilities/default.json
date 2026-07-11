@@ -7,16 +7,6 @@
     "core:default",
     "shell:default",
     "shell:allow-open",
-    {
-      "identifier": "shell:allow-execute",
-      "allow": [
-        {
-          "name": "git",
-          "cmd": "git",
-          "args": true
-        }
-      ]
-    },
     "dialog:default",
     "dialog:allow-open",
     {

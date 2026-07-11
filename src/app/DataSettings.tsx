@@ -9,7 +9,7 @@ import { exportBackup, importBackup } from '../persistence/backup'
 import { isTauri } from '../persistence/tauriEnv'
 import { appConfirm } from './dialogStore'
 
-// 「資料與備份」設定分頁:資料夾位置(雲端同步)+ 備份還原 + Git 同步。
+// 「資料與備份」設定分頁:資料夾位置(雲端同步)+ 備份還原。
 // 前身是獨立的 DataMenu modal(需求 1),2026-07-02 收編進 SettingsModal 當一個分頁,
 // overlay / 標頭 / Esc 關閉都由 SettingsModal 統一處理,這裡只有內容本體。
 

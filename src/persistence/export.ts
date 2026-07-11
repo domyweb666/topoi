@@ -65,16 +65,8 @@ async function exportCardsAsSeparateFiles(
   return saveFilesToFolder(files, `cardbox-${today()}.zip`)
 }
 
-// 匯出全部卡片成 .md(每卡一檔 → 資料夾 / zip)
-export function exportAllCardsAsMarkdown(): Promise<{
-  ok: boolean
-  count: number
-  reason?: string
-}> {
-  return exportCardsAsSeparateFiles(null)
-}
-
 // 匯出選中卡片成 .md(每卡一檔 → 資料夾 / zip)
+// 若日後要做「匯出全部」,把 exportCardsAsSeparateFiles export 出來傳 null 即可
 export function exportSelectedCardsAsSeparateFiles(
   cardIds: string[],
 ): Promise<{ ok: boolean; count: number; reason?: string }> {

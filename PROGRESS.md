@@ -1,10 +1,31 @@
-# PROGRESS.md — Cardbox 開發進度
+# PROGRESS.md — Topoi 開發進度
 
 > 這個檔案記錄專案目前進度。Claude Code 在開始任務前應該讀這個檔案了解狀態。
 
 ## 目前階段
 
-**階段 5 完成,Cardbox 已對齊 Heptabase 核心使用體驗**
+**階段 5 完成,Topoi 已對齊 Heptabase 核心使用體驗**
+
+### 2026-07-11 全面審查 + 修復執行
+
+多代理審查全 repo 產出 [docs/audit-2026-07-11.md](./docs/audit-2026-07-11.md)(63 條發現:11 High / 32 Medium / 20 Low,每條經獨立代理開檔驗證),同日分批修復。對照表(commit → 發現 ID):
+
+| commit | 範圍 | 發現 |
+|---|---|---|
+| `ab56ac1` | 匯出落地統一 saveFile.ts + block DnD 改 DOM 識別 | M17(+審查前未提交批次)|
+| `1c3c9bb` | vitest 裝回 devDependencies + npm test | M27 |
+| `c290bda` | 持久化非正常路徑資料保護 | H6 M7 M8 M9 M11 L5 |
+| `142c4d2` | 關窗可靠 flush + 啟動失敗給出口 | H5 H7 |
+| `a33890a` | 批次刪卡複合 undo + 批次 mutation + metadata 型別 | H2 H4 M3 M5 M6 M18 M26 L2 L3 |
+| `e7b864b` | 單編輯器不變量 + code fence 語言 + IME 退出不丟字 | H8 H9 M14 M15 M16 M24 L6 L7 L9 |
+| `2c504cc` | canvas 效能六連改 | H1 H3 M1 M2 L1 L10 |
+| `853ea47` | 對話框搬 Rust 端 + single-instance + CSP | H11 M10 M13 M23 L13 L14 |
+| `6908ca2` | embedding 搬出 index.json + RAG 接上 + 問 AI 可取消 | H10 M4 M19 M20 M21 M22 L11 L12 |
+| `887dc83` | Esc 層級 + z-index 收斂 + App.css 清死碼 | M25 L15 L16 L17 L18 |
+| `63b6ebb` | IME e2e + 單編輯器不變量測試 + CI | M30 M31 M32 L19 |
+| (本批) | 死碼 gitSync/exportAll + AGENTS/README/CLAUDE/註解對齊 | M12 L8 M28 M29 L20(L4 拆檔提案待多米核准)|
+
+63 條成立的發現全數處理完畢;另有 2 條在驗證階段被推翻,列在報告尾,避免日後重複懷疑。
 
 ## 已完成
 
@@ -510,13 +531,6 @@ AI 整合(用 Claude Code 訂閱,需先轉 Tauri):
 - [ ] AI 對話卡(右鍵問 AI,回答存新卡)
 - [ ] AI 摘要(多卡 → 摘要新卡)
 - [ ] 轉 Tauri 桌面 app(資料改本機檔案,啟用 spawn claude CLI)
-
-## 待辦池(尚未排序)
-
-- 階段 2: 卡片 CRUD + Slate 編輯
-- 階段 3: 連結 + 盧曼編號
-- 階段 4: 搜尋 + 差異化功能(產品靈魂)
-- 階段 5: 拋光(匯出、E2E 測試等)
 
 ---
 

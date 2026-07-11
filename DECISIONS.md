@@ -175,6 +175,9 @@ init 第一步 `loadEmbeddingCache → fsAdapter.exists()` 被 Tauri 權限擋�
 小門 —— 即當初的方案 C + pattern 收窄兩招並用。桌面版已在此組態下實跑驗證
 (PROGRESS 2026-07-02 桌面實測)。安全顧慮解除,`**` 不再存在。
 
+**→ 小門已被取代(2026-07-11)**:`read_external_file` / `write_external_file` 本身仍是
+「webview 可讀寫任意路徑」的攻擊面,audit H11 後整段搬進 Rust 端,見 2026-07-11 條目。
+
 ---
 
 ## 2026-06-24 — 換電腦資料不變:雲端資料夾 + 備份檔 兩條路都做
@@ -295,6 +298,10 @@ in-degree 0 的卡當起點,順連結方向前序 DFS;分支 / 起點 / 孤立�
 
 **何時推翻**:若要「自動 commit(防抖 + 定時)」或 app 內代設 remote/認證,再加。
 
+**→ 已移除(2026-07-11 補記)**:UI 區塊在 2026-07-05 `b4b30bb` 拿掉(雲端資料夾 + 備份 zip
+已足夠),`gitSync.ts` 從頭到尾沒被任何檔案 import(audit M12),2026-07-11 連模組與
+capabilities 的 `shell:allow-execute` git 放行一併刪除。要復活從 git 歷史撈。
+
 ---
 
 ## 2026-07-02 — 編輯手感三連改:單擊進編輯 + 游標落點 + 互動時暫停快照佇列
@@ -394,6 +401,56 @@ max frame 749.7ms)。
 **代價**:build 多一步 clean(毫秒級)。
 
 **何時推翻**:Node 修好 recursive rm 的非 ASCII 路徑 crash 後(升 Node 時拿掉 clean-dist 試一次 dist 滿的連續 build 就知道),可以刪 script 恢復純 `tsc -b && vite build`。
+
+---
+
+## 2026-07-11 — 匯出/備份對話框搬進 Rust 端,關掉 webview 任意路徑小門(audit H11)
+
+**背景**:2026-06-24 fs scope 收窄後,cardbox 外的讀寫(備份 zip、匯出檔)靠 lib.rs 的
+`read_external_file` / `write_external_file` 自訂 command 放行。審查指出這等於留了一扇
+「webview 傳什麼路徑就讀寫什麼」的門,scope 收窄被小門抵銷;一旦 webview 被注入
+(http 放行 `https://**` 是已知外洩面),任意路徑讀寫直接可用。
+
+**選項評估**:
+- A. 小門加路徑驗證(擋 ../、限副檔名)→ 治標,路徑仍由 webview 決定
+- B. 對話框 + 讀寫整段搬進 Rust 端:webview 只說「我要存備份」,Rust 自己彈 dialog、
+  自己拿路徑、自己寫檔,路徑永不經過 webview
+
+**選擇:B**(commit `853ea47`,dialogs.rs 三個 command)
+
+**理由**:
+- 路徑不經 webview,注入場景下攻擊者拿不到任意路徑讀寫
+- 順手把 bytes 過 IPC 從 JSON number array 改 base64(~4x 膨脹與 stringify 卡頓一併解)
+- capabilities 同步刪 `dialog:allow-save` 與 claude/claude.cmd 死條目
+
+**代價**:
+- 存檔對話框的檔名建議、副檔名過濾邏輯搬到 Rust,前端測不到,要靠桌面實跑驗
+
+**何時推翻這決策**:不推翻;若日後要加新的「存到任意位置」功能,一律走 dialogs.rs 同款
+Rust 端模式,不要再開 webview 傳路徑的 command。
+
+---
+
+## 2026-07-11 — embeddings 拆出 index.json 成獨立檔,schema v1→v2(audit H10)
+
+**背景**:語意搜尋的 embedding 向量(每卡 384 維 float)原本序列化塞在 index.json。
+卡片多了以後 index.json 背著 ~10MB 向量資料,每次 autosave 的 50ms 節流寫入都整檔重寫,
+初次全量 embedding 期間寫入放大最嚴重;跟「index.json 只放小資料」的設計初衷相悖。
+
+**選擇**:拆到獨立 `cardbox/embeddings.json`(commit `6908ca2`)
+
+**實作**:
+- schemaVersion 1→2,走既有 `runUpgradeCheck` 自動備份 + migration;
+  舊備份 zip 還原(內含 v1 index.json)後會自動再搬一次
+- 背景 embedding 改批次落盤(20 筆/5 秒),不再每張卡重寫整檔
+- index/embeddings 寫入共用 `createScheduledWriter`(mutationGen 防丟寫);
+  關窗 flush 鏈補 `flushEmbeddingsNow`
+
+**代價**:
+- 資料夾多一個檔;備份/還原/搬資料夾要記得帶上(已在同 commit 接好)
+
+**何時推翻這決策**:若 embeddings.json 也大到單檔重寫成本顯著(如 10k 卡 ~15MB 級),
+再考慮二進位格式或分片,先量再動(§5.5)。
 
 ```
 ## YYYY-MM-DD — 一句話決策標題

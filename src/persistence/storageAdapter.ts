@@ -4,9 +4,10 @@ import type { Section } from '../section/sectionStore'
 import type { EmbeddingRow } from './db'
 
 // 共存資料層的抽象介面。
-// 設計理由:web 版繼續用 IndexedDB(Dexie),Tauri 版改寫純 markdown 檔到
-// $APPDATA/cardbox/。adapter 負責「批次 diff」儲存,呼叫端(autosave.ts)
-// 不知道底下是 Dexie 還是 fs。
+// 設計理由:Tauri 桌面版寫純 markdown 檔到 $APPDATA/cardbox/(fsAdapter);
+// 純瀏覽器只有記憶體 fallback(browserAdapter,2026-05-11 砍掉網頁版 Dexie 後
+// 資料真相只在桌面 fs)。adapter 負責「批次 diff」儲存,呼叫端(autosave.ts)
+// 不知道底下是 fs 還是記憶體。
 //
 // 為什麼是 batch + deletedIds 而不是逐筆 put/delete:
 // autosave 已用 1s debounce 累積 dirty set,一次寫整批比 5000 次 IO 高效。
@@ -33,7 +34,7 @@ export interface StorageAdapter {
   // LOD snapshot 持久化(2026-05-11):high-tier DOM 拍下來的 PNG 跨重啟保留,
   // 免去每次冷啟動都得重生 1000+ 張快照。
   // Tauri 走 fs(寫進 $APPDATA/cardbox/snapshots/<cardId>/<rest>.png);
-  // web fallback 走 Dexie Blob。
+  // web fallback 存記憶體 Map(不跨重整)。
   getSnapshot(key: string): Promise<Blob | null>
   putSnapshot(key: string, cardId: string, blob: Blob): Promise<void>
   // 同卡新版本進來時,刪掉這張卡其他 key 的 record(只動單一 cardId 範圍)
