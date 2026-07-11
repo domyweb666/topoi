@@ -4,6 +4,7 @@ import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { hasFailed, hasSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
 import type { SnapKey } from './cardSnapshotCache'
+import { SNAPSHOT_ZOOM_MAX, snapshotsWanted } from './snapshotPolicy'
 
 const PARALLEL_COUNT = 2
 const TIMEOUT_MS = 30000
@@ -103,17 +104,23 @@ export function SnapshotPreloader() {
   const cardsCount = useCardStore((s) => s.cards.size)
   const placementsCount = useCardStore((s) => s.placements.size)
   useEffect(() => {
-    const cards = useCardStore.getState().cards
-    const placements = useCardStore.getState().placements
     const need: string[] = []
-    cards.forEach((_, cardId) => {
-      const p = placements.get(cardId)
-      if (!p || p.collapsed) return
-      const key = buildSnapKey(cardId)
-      if (!key) return
-      if (hasSnapshot(key) || hasFailed(key)) return
-      need.push(cardId)
-    })
+    // 快照雙閘門之一(5ddad10):卡片數不足時 useCardSnapshot 一律拒烤,
+    // 排進 queue 只會讓每個 slot 空轉到 30 秒 timeout —— 直接讓 queue 保持空。
+    // recordCardCount 由 InfiniteCanvas 的 effect 更新,它在 App 樹裡先掛,
+    // 同一次 commit 的 effect 先跑,這裡讀到的一定是最新卡片數
+    if (snapshotsWanted()) {
+      const cards = useCardStore.getState().cards
+      const placements = useCardStore.getState().placements
+      cards.forEach((_, cardId) => {
+        const p = placements.get(cardId)
+        if (!p || p.collapsed) return
+        const key = buildSnapKey(cardId)
+        if (!key) return
+        if (hasSnapshot(key) || hasFailed(key)) return
+        need.push(cardId)
+      })
+    }
     setQueue(sortByCameraDistance(need))
     nextIdxRef.current = 0
     clearActiveSlots()
@@ -125,6 +132,10 @@ export function SnapshotPreloader() {
 
     const refillSlots = () => {
       if (cancelled || !idleRef.current) return
+      // 快照雙閘門之二(5ddad10):zoom 太高時 useCardSnapshot 拒烤,填了 slot
+      // 只會等到 timeout。暫停填充(不清 queue);zoom 變動會觸發 markBusy 清空
+      // 現有 slot,降回中景後 idle 恢復填充
+      if (useCameraStore.getState().zoom >= SNAPSHOT_ZOOM_MAX) return
       const startTimes = slotStartTimeRef.current
       const now = Date.now()
       const cur = activeSlotsRef.current

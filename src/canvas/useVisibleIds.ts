@@ -26,18 +26,24 @@ export function useVisibleIds(bounds: Bounds | null): string[] {
 
     const recompute = () => {
       const next = queryBounds(bounds)
-      next.sort()
       setIds((prev) => {
+        // membership 比較(L1):穩態 pan(id 集合不變)是每幀熱路徑,先用 Set
+        // 比對集合是否相同 — 相同就保留舊陣列(含舊排序),完全不付 sort 成本。
+        // 鳥瞰 zoom 0.05 時 10k 張全可見,之前每幀一次 O(10k log 10k) 字串排序
         if (prev.length === next.length) {
+          const nextSet = new Set(next)
           let same = true
-          for (let i = 0; i < next.length; i++) {
-            if (prev[i] !== next[i]) {
+          for (let i = 0; i < prev.length; i++) {
+            if (!nextSet.has(prev[i])) {
               same = false
               break
             }
           }
           if (same) return prev
         }
+        // 集合真的變了才 sort 一次:回傳陣列的順序要有決定性,
+        // 保住 CanvasLayer 疊放順序不因 rbush 查詢順序抖動
+        next.sort()
         return next
       })
     }

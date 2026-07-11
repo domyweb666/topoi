@@ -99,17 +99,24 @@ export function Minimap() {
     y: (my - transform.offsetY) / transform.scale + bounds.minY,
   })
 
+  // 雙層拆分(2026-07-11 H1):卡片色塊烤進 offscreen canvas,只在 tick(10Hz)/
+  // transform 變動時重畫;camera 每幀變動的 effect(下方)只 drawImage 這張 + 畫視口框。
+  // 之前 camera 一動整段全卡重畫,10k 卡 × 60Hz = 每秒上百萬次 rect 呼叫,
+  // 而 minimap 恰好在最需要 60fps 的鳥瞰 pan/zoom 時才顯示。
+  const offscreenRef = useRef<HTMLCanvasElement | null>(null)
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    const dpr = window.devicePixelRatio || 1
-    if (canvas.width !== MM_W * dpr || canvas.height !== MM_H * dpr) {
-      canvas.width = MM_W * dpr
-      canvas.height = MM_H * dpr
+    let off = offscreenRef.current
+    if (!off) {
+      off = document.createElement('canvas')
+      offscreenRef.current = off
     }
+    const dpr = window.devicePixelRatio || 1
+    if (off.width !== MM_W * dpr || off.height !== MM_H * dpr) {
+      off.width = MM_W * dpr
+      off.height = MM_H * dpr
+    }
+    const ctx = off.getContext('2d')
+    if (!ctx) return
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, MM_W, MM_H)
 
@@ -125,6 +132,26 @@ export function Minimap() {
       ctx.fillRect(tl.x, tl.y, w, h)
       if (w > 1.5 && h > 1.5) ctx.strokeRect(tl.x + 0.5, tl.y + 0.5, w - 1, h - 1)
     })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, transform])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const dpr = window.devicePixelRatio || 1
+    if (canvas.width !== MM_W * dpr || canvas.height !== MM_H * dpr) {
+      canvas.width = MM_W * dpr
+      canvas.height = MM_H * dpr
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.clearRect(0, 0, MM_W, MM_H)
+
+    // 底圖:offscreen 上已烤好的卡片色塊(上方 effect 先宣告,同一次 commit 先跑)
+    const off = offscreenRef.current
+    if (off) ctx.drawImage(off, 0, 0, MM_W, MM_H)
 
     // 視口框 — 世界座標下的視口邊界(用 window 大小近似)
     const vw = window.innerWidth
@@ -146,6 +173,25 @@ export function Minimap() {
   // 點 / 拖視口框 = 跳到該位置
   const dragRef = useRef<{ pointerId: number } | null>(null)
 
+  // 拖曳中的 pointermove 用 rAF 合併(照 useGestures.ts 的 pendingDx/rafId 模式):
+  // 120Hz 滑鼠下每個事件直接 panToWorld 會每事件觸發一次整條 camera 訂閱鏈
+  const pendingJumpRef = useRef<{ x: number; y: number } | null>(null)
+  const jumpRafRef = useRef<number | null>(null)
+
+  const flushJump = () => {
+    jumpRafRef.current = null
+    const p = pendingJumpRef.current
+    if (!p) return
+    pendingJumpRef.current = null
+    useCameraStore.getState().panToWorld(p.x, p.y)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (jumpRafRef.current !== null) cancelAnimationFrame(jumpRafRef.current)
+    }
+  }, [])
+
   const jumpFromEvent = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     const mx = e.clientX - rect.left
@@ -159,18 +205,28 @@ export function Minimap() {
     e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
     dragRef.current = { pointerId: e.pointerId }
+    // 單擊跳轉不走 rAF:點一下就要立刻到位
     jumpFromEvent(e)
   }
 
   const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (!dragRef.current || dragRef.current.pointerId !== e.pointerId) return
-    jumpFromEvent(e)
+    const rect = e.currentTarget.getBoundingClientRect()
+    // 先換算成世界座標再存 pending(m2w 依賴的 bounds/transform 最多 100ms 更新一次,
+    // 拖曳當下取值即可),rAF 只 flush 最新一筆
+    pendingJumpRef.current = m2w(e.clientX - rect.left, e.clientY - rect.top)
+    if (jumpRafRef.current === null) jumpRafRef.current = requestAnimationFrame(flushJump)
   }
 
   const onPointerUp = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (!dragRef.current) return
     e.currentTarget.releasePointerCapture(e.pointerId)
     dragRef.current = null
+    // 放開前 flush 最後累積座標(對齊 useGestures onPointerUp,避免最後一格被吃掉)
+    if (jumpRafRef.current !== null) {
+      cancelAnimationFrame(jumpRafRef.current)
+      flushJump()
+    }
   }
 
   // 顯示判斷:世界 bounds(扣掉 MARGIN 才是真正的卡片範圍)是否超過視口 ×1.5

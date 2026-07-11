@@ -13,8 +13,6 @@ import {
   IconSearch,
 } from '../card/icons'
 import { useUiStore } from '../store/uiStore'
-import { useSelectionStore } from '../store/selectionStore'
-import { useCardContextMenu } from '../card/cardContextMenuStore'
 
 // 白板空白處右鍵選單。位置用 fixed,世界座標已在 store 裡
 //
@@ -76,17 +74,8 @@ export function CanvasContextMenu() {
     }
   }, [open, close])
 
-  // 有多選(≥2)時,右鍵空白處也視為「要操作選取範圍」→ 轉交給選中卡片選單,
-  // 用任一選中卡當錨點。這樣框選完不管右鍵點在卡片或空白,都會出選中選單(對齊使用者直覺)。
-  useEffect(() => {
-    if (!open) return
-    const sel = useSelectionStore.getState().selectedIds
-    if (sel.size < 2) return
-    const repId = sel.values().next().value
-    if (!repId) return
-    close()
-    useCardContextMenu.getState().open(repId, screenX, screenY)
-  }, [open, close, screenX, screenY])
+  // 多選(≥2)右鍵的轉交在 InfiniteCanvas.onContextMenu 的 show 之前分流(L10),
+  // 這裡不再需要「先開再關」的跨元件 effect
 
   if (!open) return null
 

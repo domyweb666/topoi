@@ -12,6 +12,8 @@ import { CanvasLayer } from './CanvasLayer'
 import { getVisibleBounds, screenToWorld } from './Viewport'
 import { useGestures } from './useGestures'
 import { useCanvasContextMenu } from './canvasContextMenuStore'
+import { useSelectionStore } from '../store/selectionStore'
+import { useCardContextMenu } from '../card/cardContextMenuStore'
 import { useSectionStore } from '../section/sectionStore'
 import { useSectionContextMenu } from '../section/sectionContextMenuStore'
 import { LIBRARY_DRAG_MIME } from '../library/dragToCanvas'
@@ -134,6 +136,18 @@ export function InfiniteCanvas() {
     if (hitId) {
       useSectionContextMenu.getState().show(hitId, e.clientX, e.clientY, w.x, w.y)
       return
+    }
+    // 有多選(≥2)時,右鍵空白處也視為「要操作選取範圍」→ 直接開選中卡片選單,
+    // 用任一選中卡當錨點(對齊使用者直覺:框選完右鍵點哪都出選中選單)。
+    // 在 show 之前分流,省掉「canvas 選單先 render 再被 effect 關掉轉開」的
+    // 一次無效 render + 跨元件 effect(L10)
+    const sel = useSelectionStore.getState().selectedIds
+    if (sel.size >= 2) {
+      const repId = sel.values().next().value
+      if (repId) {
+        useCardContextMenu.getState().open(repId, e.clientX, e.clientY)
+        return
+      }
     }
     useCanvasContextMenu.getState().show(e.clientX, e.clientY, w.x, w.y)
   }
@@ -265,7 +279,9 @@ export function InfiniteCanvas() {
         />
       )}
 
-      {progressTotal > 0 && progressDone < progressTotal && (
+      {/* snapshotsWanted():卡片數不到快照門檻時預生管線不會跑,done 永遠追不上
+          total,不加這個條件進度條會永久掛在畫面上(H3) */}
+      {snapshotsWanted() && progressTotal > 0 && progressDone < progressTotal && (
         <div className="cardbox-hud-progress">
           <div>
             預覽快取 {progressDone} / {progressTotal}{' '}

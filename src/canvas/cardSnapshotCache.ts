@@ -6,7 +6,8 @@
 // collapsed 狀態 — 不然改卡背景色或摺疊狀態時 medium tier 會用舊快照。
 // tagFilter 的 dim 改成繪圖時 globalAlpha,不烤進快照。
 //
-// LRU(用 Map 順序模擬):500 張 ~ 280×320 × 4 × 2² ≈ 280MB(dpr=2 上限),可接受。
+// LRU(用 Map 順序模擬):上限以「未壓縮位元組」計(width×height×4/張,480×278@dpr1
+// ≈ 0.53MB,手動拉高到 1200 的卡 ≈ 2.2MB),預算 256MB;張數上限保留當第二道保險。
 // failedKeys 也走 LRU(上限 200),避免無限成長 + 同卡新版本失敗時別卡到舊版重試。
 //
 // 2026-05-11 持久化(多米要求):
@@ -24,8 +25,16 @@ import { useSnapshotProgressStore } from './snapshotProgressStore'
 // 記憶體 cache:HTMLCanvasElement(新拍的)或 ImageBitmap(從持久層解的),都能丟給 drawImage
 export type SnapshotImage = HTMLCanvasElement | ImageBitmap
 const cache = new Map<string, SnapshotImage>()
-// 2026-05-11 多米要求:snap 預設長存,卡多時 LRU 才淘汰。2000 張 × ~300KB ≈ 600MB 上限,可接受
+// 2026-05-11 多米要求:snap 預設長存,卡多時 LRU 才淘汰。
+// 2026-07-11 M2:上限改以位元組計 — 記憶體裡是未壓縮點陣(不是磁碟 PNG 的 ~300KB),
+// 只算張數時 1000 張實際是 0.5-2GB。MAX_SNAPSHOTS 保留當第二道保險。
+const MAX_SNAPSHOT_BYTES = 256 * 1024 * 1024
 const MAX_SNAPSHOTS = 1000
+let cacheBytes = 0
+// 未壓縮 RGBA 佔用量估算;HTMLCanvasElement / ImageBitmap 都有 width/height
+function snapshotBytes(v: SnapshotImage): number {
+  return v.width * v.height * 4
+}
 const failed = new Map<string, true>()
 const MAX_FAILED = 200
 
@@ -73,12 +82,23 @@ function disposeSnapshot(v: SnapshotImage): void {
 
 function deleteCacheKey(key: string): void {
   const old = cache.get(key)
-  if (old) disposeSnapshot(old)
+  if (old) {
+    cacheBytes -= snapshotBytes(old)
+    disposeSnapshot(old)
+  }
   cache.delete(key)
 }
 
+// 所有 cache.set 都要走這裡,位元組計數才不會漂
+function insertCacheKey(key: string, v: SnapshotImage): void {
+  deleteCacheKey(key)
+  cache.set(key, v)
+  cacheBytes += snapshotBytes(v)
+  trimCache()
+}
+
 function trimCache(): void {
-  while (cache.size > MAX_SNAPSHOTS) {
+  while (cacheBytes > MAX_SNAPSHOT_BYTES || cache.size > MAX_SNAPSHOTS) {
     const oldest = cache.keys().next().value
     if (!oldest) return
     deleteCacheKey(oldest)
@@ -136,8 +156,7 @@ async function loadFromDisk(key: string): Promise<void> {
       bitmap.close()
       return
     }
-    cache.set(key, bitmap)
-    trimCache()
+    insertCacheKey(key, bitmap)
     // key 一定有 `cardId@` 前綴
     const at = key.indexOf('@')
     if (at > 0) markProgress(key.slice(0, at))
@@ -182,9 +201,7 @@ export function setSnapshot(k: SnapKey, canvas: HTMLCanvasElement): void {
   for (const oldKey of Array.from(diskMiss)) {
     if (oldKey.startsWith(prefix)) diskMiss.delete(oldKey)
   }
-  deleteCacheKey(key)
-  cache.set(key, canvas)
-  trimCache()
+  insertCacheKey(key, canvas)
   markProgress(k.cardId)
   // 通知 CanvasLayer 排 rAF 重畫 + 通知 SnapshotPreloader 推進下一張
   notifyLoaded()
@@ -222,6 +239,7 @@ function markFailed(key: string): void {
 export function clearSnapshots(): void {
   cache.forEach(disposeSnapshot)
   cache.clear()
+  cacheBytes = 0
   failed.clear()
 }
 
