@@ -89,7 +89,7 @@ export function useEditorAutoFit(cardId: string, wrapperRef: RefObject<HTMLDivEl
     const cardEl = wrapper.closest<HTMLElement>('[data-card]')
     const fit = () => {
       // 使用者拉過上下高度的卡片:尊重手動高度,auto-fit 不再覆蓋。
-      if (useCardStore.getState().cards.get(cardId)?.metadata['manualHeight']) return
+      if (useCardStore.getState().cards.get(cardId)?.metadata.manualHeight) return
       const toolbar = cardEl?.querySelector<HTMLElement>('.cardbox-card-toolbar')
       const toolbarH = toolbar?.offsetHeight ?? 0
       const newH = Math.max(

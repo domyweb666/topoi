@@ -27,9 +27,14 @@ type LinkState = {
 
   hydrate: (links: Link[]) => void
   addLink: (link: Link) => void
+  // 批次加回 link(removeCards undo 用):一次 set、一次索引重建,
+  // 不逐條 addLink(N 條 = N 次 O(L) recomputeIndexes)
+  addLinks: (links: readonly Link[]) => void
   removeLink: (id: string) => void
   // 移除涉及某張卡的所有 link(配合卡片刪除做級聯清理)
   removeLinksForCard: (cardId: string) => void
+  // 批次版(H4):刪 N 張卡只重建一次索引,不是 N 次
+  removeLinksForCards: (cardIds: readonly string[]) => void
   // B5:diff-replace 一張卡的所有 wikilink。內部新增 / 刪除避免抖動全部重建
   replaceWikilinks: (fromId: string, toIds: readonly string[]) => void
 }
@@ -88,6 +93,14 @@ export const useLinkStore = create<LinkState>((set) => ({
       return buildStateFromLinks(next)
     }),
 
+  addLinks: (links) =>
+    set((s) => {
+      if (links.length === 0) return s
+      const next = new Map(s.links)
+      for (const l of links) next.set(l.id, l)
+      return buildStateFromLinks(next)
+    }),
+
   removeLink: (id) =>
     set((s) => {
       if (!s.links.has(id)) return s
@@ -107,6 +120,20 @@ export const useLinkStore = create<LinkState>((set) => ({
         }
       })
       if (!changed) return s
+      return buildStateFromLinks(next)
+    }),
+
+  removeLinksForCards: (cardIds) =>
+    set((s) => {
+      // 走 linkIdsByCardId 索引:O(命中 link 數),不全掃 links
+      const doomed = new Set<string>()
+      for (const cardId of cardIds) {
+        const ids = s.linkIdsByCardId.get(cardId)
+        if (ids) for (const id of ids) doomed.add(id)
+      }
+      if (doomed.size === 0) return s
+      const next = new Map(s.links)
+      for (const id of doomed) next.delete(id)
       return buildStateFromLinks(next)
     }),
 

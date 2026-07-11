@@ -1,4 +1,4 @@
-import type { Card } from '../store/cardStore'
+import type { Card, CardMetadata } from '../store/cardStore'
 
 // 卡片檔 ↔ Card 物件的純轉換,以及 embedding Float32 ↔ base64。
 // 全是無副作用的編碼函式,跟檔案 IO 解耦(fsAdapter 負責讀寫)。
@@ -12,7 +12,9 @@ const FM_DELIM = '---'
 type Frontmatter = {
   id: string
   luhmannId?: string
-  metadata?: Record<string, unknown>
+  // 磁碟來的資料實際上未驗證(JSON.parse 任意值),已知 key 的 runtime
+  // 防禦在讀取端(如 extractCardTags 的 Array.isArray)
+  metadata?: CardMetadata
   createdAt: number
   updatedAt: number
 }
@@ -72,7 +74,7 @@ export function parseCardFile(id: string, raw: string): Card | null {
     id,
     md,
     luhmannId: fm.luhmannId,
-    metadata: (fm.metadata as Record<string, unknown> | undefined) ?? {},
+    metadata: fm.metadata ?? {},
     createdAt: fm.createdAt ?? Date.now(),
     updatedAt: fm.updatedAt ?? Date.now(),
   }

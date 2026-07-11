@@ -24,6 +24,9 @@ interface ResizeState {
   startY: number
   startW: number
   startH: number
+  // pointerdown 時是否「把 manualHeight 從 false 翻成 true」(M5):
+  // 沒真的拖出高度變化就放開 → 還原,避免點一下把手就永久關掉 auto-fit
+  touchedManualHeight: boolean
 }
 
 interface Result {
@@ -46,7 +49,12 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
       useCardZOrderStore.getState().bringToFront(cardId)
       // 拉到含上下方向 = 使用者主動決定高度 → 標記手動,讓 auto-fit 讓位、卡片記住這高度。
       // 純左右(e/w)只調寬度,不影響「高度自動貼合」的預設。
-      if (dir.includes('n') || dir.includes('s')) {
+      // 必須在 pointerdown 就標(不能等 pointerup):拖曳期間 useEditorAutoFit 的
+      // ResizeObserver 會跟使用者搶高度。沒真的改到高度就放開時,onResizeUp 會還原(M5)
+      const wasManual =
+        useCardStore.getState().cards.get(cardId)?.metadata.manualHeight === true
+      const touchedManualHeight = (dir.includes('n') || dir.includes('s')) && !wasManual
+      if (touchedManualHeight) {
         useCardStore.getState().setMetadata(cardId, { manualHeight: true })
       }
       resizeRef.current = {
@@ -58,6 +66,7 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
         startY: placement.y,
         startW: placement.width,
         startH: placement.height,
+        touchedManualHeight,
       }
       setIsResizing(true)
       // resize 每幀改 width/height 會讓 useCardSnapshot 重排、狂拍新快照
@@ -91,6 +100,12 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
     // 放開:恢復背景快照佇列(閘門 false 會立刻 pump,補拍最終尺寸)
     setSnapDragBusy(false)
     const after = useCardStore.getState().placements.get(cardId)
+    const heightChanged = !!after && after.height !== r.startH
+    // 按住上下把手但沒真的改高度(點一下就放開):還原 manualHeight,
+    // 不讓一次誤觸永久關掉「高度自動貼合」(M5)
+    if (r.touchedManualHeight && !heightChanged) {
+      useCardStore.getState().setMetadata(cardId, { manualHeight: false })
+    }
     if (
       after &&
       (after.x !== r.startX ||
@@ -103,6 +118,10 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
         id: cardId,
         before: { x: r.startX, y: r.startY, width: r.startW, height: r.startH },
         after: { x: after.x, y: after.y, width: after.width, height: after.height },
+        // 這次拖曳把 manualHeight 翻成 true → 記進 history,undo 連同尺寸一起還原
+        ...(r.touchedManualHeight && heightChanged
+          ? { beforeManualHeight: false, afterManualHeight: true }
+          : {}),
       })
     }
   }

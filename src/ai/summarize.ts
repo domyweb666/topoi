@@ -2,7 +2,7 @@
 // 為什麼共用:兩個入口除了 prompt / 連線方向外幾乎一樣,
 // 集中於此避免在 modal 跟 toolbar 各寫一份 placement 計算。
 
-import type { Card, CardPlacement } from '../store/cardStore'
+import type { Card, CardMetadata, CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore, type Link } from '../link/linkStore'
 import { useEditingStore } from '../store/editingStore'
@@ -13,7 +13,7 @@ const NEW_CARD_H = 320
 
 export type SpawnAiCardArgs = {
   md: string
-  metadata: Record<string, unknown>
+  metadata: CardMetadata
   // 要連到新卡的源卡 id 們(會建 from=源 → to=新)
   sourceCardIds: readonly string[]
   // 新卡 placement(由呼叫端算好,因為 D2 用「源卡右側 +400」

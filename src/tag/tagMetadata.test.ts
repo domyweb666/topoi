@@ -38,6 +38,9 @@ describe('extractCardTags 讀 metadata', () => {
   })
   it('沒有 tags 時回空陣列', () => {
     expect(extractCardTags({ metadata: {} })).toEqual([])
-    expect(extractCardTags({ metadata: { tags: 'not-array' } })).toEqual([])
+    // 模擬磁碟 frontmatter 被手改壞(tags 不是陣列),cast 繞過 CardMetadata 型別
+    expect(
+      extractCardTags({ metadata: { tags: 'not-array' as unknown as string[] } }),
+    ).toEqual([])
   })
 })

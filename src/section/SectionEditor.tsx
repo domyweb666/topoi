@@ -85,6 +85,8 @@ export function SectionEditor({
         value={label}
         onChange={(e) => setLabel(e.target.value)}
         onKeyDown={(e) => {
+          // IME 守衛(M26):注音/拼音按 Enter 選字不是提交
+          if (e.nativeEvent.isComposing) return
           if (e.key === 'Enter') commit()
           if (e.key === 'Escape') onClose()
         }}

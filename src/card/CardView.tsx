@@ -118,7 +118,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   const dimmed = tagFilter !== null && !tags.includes(tagFilter)
 
   // metadata.color → 整張卡背景色(對齊 Heptabase 視覺)
-  const colorAccent = (card.metadata['color'] as string | undefined) ?? null
+  const colorAccent = card.metadata.color ?? null
   const cardBg = colorAccent
     ? `color-mix(in srgb, ${colorAccent} 22%, white)`
     : '#ffffff'

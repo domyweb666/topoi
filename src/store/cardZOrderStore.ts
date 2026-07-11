@@ -15,22 +15,20 @@ interface State {
   order: Map<string, number>
   counter: number
   bringToFront: (cardId: string) => void
-  getZ: (cardId: string) => number
   reset: () => void
 }
 
-export const useCardZOrderStore = create<State>((set, get) => ({
+export const useCardZOrderStore = create<State>((set) => ({
   order: new Map(),
   counter: 0,
   bringToFront: (cardId) =>
     set((s) => {
       const next = s.counter + 1
       // 為什麼 new Map:Zustand shallow 比對需要新 reference;
-      // 訂閱單一 cardId 的 component 不會因為其他卡 bringToFront 受影響(因為它讀 getZ 而非整個 Map)
+      // 訂閱單一 cardId 的 component 不受其他卡 bringToFront 影響(selector 只讀自己那格)
       const order = new Map(s.order)
       order.set(cardId, next)
       return { order, counter: next }
     }),
-  getZ: (cardId) => get().order.get(cardId) ?? 0,
   reset: () => set({ order: new Map(), counter: 0 }),
 }))

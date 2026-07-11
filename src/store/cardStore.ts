@@ -24,12 +24,29 @@ export function consumePlacementDelta(): string[] | null {
   return d
 }
 
+// 卡片 metadata 的已知欄位(L2 型別收口)。
+// index signature 保留 CLAUDE.md「預留擴充」的彈性 — 代價是打錯的「未知 key」
+// 仍過得了編譯;收口的實際收益是已知 key 的型別錯誤(tags: 'x')會被抓、
+// 讀取端不用再 as 轉型。磁碟資料仍可能是壞的,讀取端的 runtime 防禦要保留。
+export interface CardMetadata {
+  tags?: string[]
+  color?: string | null
+  manualHeight?: boolean
+  // AI 生成卡的溯源欄位(摘要來源卡 / 問答來源卡 / 對話 id / 訊息 id)
+  aiSummaryOf?: string[]
+  aiSourceCardId?: string
+  aiSourceCardIds?: string[]
+  aiConvId?: string
+  aiMsgId?: string
+  [key: string]: unknown
+}
+
 // 卡片本體 — 跟空間位置完全分離(CLAUDE.md §2.3)
 export type Card = {
   id: string
   md: string
   luhmannId?: string
-  metadata: Record<string, unknown>
+  metadata: CardMetadata
   createdAt: number
   updatedAt: number
 }
@@ -65,12 +82,6 @@ type CardState = {
   // 已存在的卡片補上 placement(從卡片庫拖到白板)
   addPlacement: (cardId: string, x: number, y: number, width?: number, height?: number) => void
 
-  // 從白板移除 placement,卡片本體留在庫裡
-  removePlacement: (cardId: string) => void
-
-  // 對所有卡片 md 套同一個轉換(tag rename / delete 用)
-  applyToAllMd: (fn: (md: string) => string) => void
-
   // 編輯卡片內容(更新 md + updatedAt)
   updateMd: (id: string, md: string) => void
 
@@ -88,14 +99,27 @@ type CardState = {
   // 一次 set 觸發一次 spatialIndex 重建 + 一次 autosave 排程,效率比逐張高
   batchMove: (ids: Iterable<string>, dx: number, dy: number) => void
 
+  // 批量絕對移動(對齊/均分、movePlacements undo/redo 用)。
+  // 跟 batchMove 同款:一次 Map 拷貝 + 一次通知,不逐張 movePlacement(M3)
+  moveManyTo: (moves: { id: string; x: number; y: number }[]) => void
+
   // 切換 collapsed(卡片摺疊只顯示標題)
   setCollapsed: (cardId: string, v: boolean) => void
 
   // 寫卡片 metadata 的某幾個欄位(color / tag manage / journal 用)
-  setMetadata: (cardId: string, partial: Record<string, unknown>) => void
+  setMetadata: (cardId: string, partial: Partial<CardMetadata>) => void
+
+  // 批量寫 metadata(批次染色/加 tag、tag 改名/刪除、setMetadataBatch undo/redo 用)
+  setMetadataMany: (entries: { id: string; partial: Partial<CardMetadata> }[]) => void
 
   // 刪除卡片(連同 placement)
   removeCard: (id: string) => void
+
+  // 批次刪卡(H4):一次 set,不逐張拷貝 Map。呼叫端走 src/card/deleteCards.ts
+  removeCards: (ids: readonly string[]) => void
+
+  // 批次還原卡片 + placement(removeCards 的 undo 用)
+  addCardsWithPlacements: (entries: { card: Card; placement: CardPlacement }[]) => void
 }
 
 export const useCardStore = create<CardState>((set) => ({
@@ -141,30 +165,6 @@ export const useCardStore = create<CardState>((set) => ({
       placements.set(cardId, { cardId, x, y, width, height })
       notePlacementDelta([cardId])
       return { placements }
-    }),
-
-  removePlacement: (cardId) =>
-    set((s) => {
-      if (!s.placements.has(cardId)) return s
-      const placements = new Map(s.placements)
-      placements.delete(cardId)
-      notePlacementDelta([cardId])
-      return { placements }
-    }),
-
-  applyToAllMd: (fn) =>
-    set((s) => {
-      const cards = new Map(s.cards)
-      const now = Date.now()
-      let changed = false
-      s.cards.forEach((c, id) => {
-        const next = fn(c.md)
-        if (next !== c.md) {
-          cards.set(id, { ...c, md: next, updatedAt: now })
-          changed = true
-        }
-      })
-      return changed ? { cards } : s
     }),
 
   updateMd: (id, md) =>
@@ -221,6 +221,21 @@ export const useCardStore = create<CardState>((set) => ({
       return { placements }
     }),
 
+  moveManyTo: (moves) =>
+    set((s) => {
+      const placements = new Map(s.placements)
+      const moved: string[] = []
+      for (const m of moves) {
+        const p = s.placements.get(m.id)
+        if (!p) continue
+        placements.set(m.id, { ...p, x: m.x, y: m.y })
+        moved.push(m.id)
+      }
+      if (moved.length === 0) return s
+      notePlacementDelta(moved)
+      return { placements }
+    }),
+
   setCollapsed: (cardId, v) =>
     set((s) => {
       const existing = s.placements.get(cardId)
@@ -246,6 +261,24 @@ export const useCardStore = create<CardState>((set) => ({
       return { cards }
     }),
 
+  setMetadataMany: (entries) =>
+    set((s) => {
+      const cards = new Map(s.cards)
+      const now = Date.now()
+      let changed = false
+      for (const e of entries) {
+        const existing = s.cards.get(e.id)
+        if (!existing) continue
+        cards.set(e.id, {
+          ...existing,
+          metadata: { ...existing.metadata, ...e.partial },
+          updatedAt: now,
+        })
+        changed = true
+      }
+      return changed ? { cards } : s
+    }),
+
   removeCard: (id) =>
     set((s) => {
       const cards = new Map(s.cards)
@@ -253,6 +286,34 @@ export const useCardStore = create<CardState>((set) => ({
       cards.delete(id)
       placements.delete(id)
       notePlacementDelta([id])
+      return { cards, placements }
+    }),
+
+  removeCards: (ids) =>
+    set((s) => {
+      if (ids.length === 0) return s
+      const cards = new Map(s.cards)
+      const placements = new Map(s.placements)
+      for (const id of ids) {
+        cards.delete(id)
+        placements.delete(id)
+      }
+      notePlacementDelta([...ids])
+      return { cards, placements }
+    }),
+
+  addCardsWithPlacements: (entries) =>
+    set((s) => {
+      if (entries.length === 0) return s
+      const cards = new Map(s.cards)
+      const placements = new Map(s.placements)
+      const ids: string[] = []
+      for (const e of entries) {
+        cards.set(e.card.id, e.card)
+        placements.set(e.placement.cardId, e.placement)
+        ids.push(e.placement.cardId)
+      }
+      notePlacementDelta(ids)
       return { cards, placements }
     }),
 }))

@@ -2,10 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useSelectionStore } from '../store/selectionStore'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
-import { useLinkStore } from '../link/linkStore'
-import type { Link } from '../link/linkStore'
 import { worldToScreen } from '../canvas/Viewport'
-import { pushHistory } from '../history/historyStore'
+import { pushHistory, applyMetadataBatch, type MetadataBatchEntry } from '../history/historyStore'
+import { deleteCards } from '../card/deleteCards'
 import { isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { copyCombinedCards, exportCombinedCards } from '../persistence/combinedExport'
 import { exportSelectedCardsAsSeparateFiles } from '../persistence/export'
@@ -93,9 +92,11 @@ export function MultiSelectToolbar() {
       if (!p) return
       if (p.x === to.x && p.y === to.y) return
       records.push({ id, fromX: p.x, fromY: p.y, toX: to.x, toY: to.y })
-      cardStore.movePlacement(id, to.x, to.y)
     })
-    if (records.length > 0) pushHistory({ kind: 'movePlacements', cards: records })
+    if (records.length === 0) return
+    // 一次 set 整批移動(M3),不逐張 movePlacement 造成 N 次 Map 拷貝 + N 次通知
+    cardStore.moveManyTo(records.map((r) => ({ id: r.id, x: r.toX, y: r.toY })))
+    pushHistory({ kind: 'movePlacements', cards: records })
   }
 
   const alignH = (mode: 'left' | 'center' | 'right') => {
@@ -170,9 +171,16 @@ export function MultiSelectToolbar() {
     applyMoves(moves)
   }
 
+  // 批次染色:一次批次 set + 一筆複合 history(M3+M6),Ctrl+Z 整批還原
   const setColor = (color: string | null) => {
     const cardStore = useCardStore.getState()
-    for (const id of ids) cardStore.setMetadata(id, { color })
+    const entries: MetadataBatchEntry[] = []
+    for (const id of ids) {
+      const card = cardStore.cards.get(id)
+      if (!card) continue
+      entries.push({ id, before: { color: card.metadata.color }, after: { color } })
+    }
+    applyMetadataBatch(entries)
     setPopover(null)
   }
 
@@ -183,17 +191,21 @@ export function MultiSelectToolbar() {
     if (!tag) return
     const cardStore = useCardStore.getState()
     useTagStore.getState().registerTag(tag)
+    const entries: MetadataBatchEntry[] = []
     for (const id of ids) {
       const card = cardStore.cards.get(id)
       if (!card) continue
       const existing = extractCardTags(card)
       if (existing.includes(tag)) continue
-      cardStore.setMetadata(id, { tags: [...existing, tag] })
+      entries.push({ id, before: { tags: existing }, after: { tags: [...existing, tag] } })
     }
+    applyMetadataBatch(entries)
     setTagInput('')
   }
 
   const onTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // IME 守衛(M26):注音/拼音按 Enter 選字不是提交
+    if (e.nativeEvent.isComposing) return
     if (e.key === 'Enter') {
       e.preventDefault()
       addTagToAll(tagInput)
@@ -234,19 +246,8 @@ export function MultiSelectToolbar() {
   const deleteAll = async () => {
     setPopover(null)
     if (!(await appConfirm(`刪除 ${ids.length} 張卡片?`, { title: '刪除卡片', danger: true }))) return
-    const cardStore = useCardStore.getState()
-    const linkStore = useLinkStore.getState()
-    for (const id of ids) {
-      const card = cardStore.cards.get(id)
-      const placement = cardStore.placements.get(id)
-      const affectedLinks: Link[] = []
-      linkStore.links.forEach((l) => {
-        if (l.fromId === id || l.toId === id) affectedLinks.push(l)
-      })
-      linkStore.removeLinksForCard(id)
-      cardStore.removeCard(id)
-      if (card && placement) pushHistory({ kind: 'removeCard', card, placement, affectedLinks })
-    }
+    // 共用 helper(H4+M18):一筆複合 history,Ctrl+Z 一次整批復原
+    deleteCards(ids)
     useSelectionStore.getState().clear()
   }
 

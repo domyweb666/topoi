@@ -22,7 +22,7 @@ function buildSnapKey(cardId: string): SnapKey | null {
   const card = useCardStore.getState().cards.get(cardId)
   const placement = useCardStore.getState().placements.get(cardId)
   if (!card || !placement) return null
-  const color = (card.metadata['color'] as string | undefined) ?? null
+  const color = card.metadata.color ?? null
   return {
     cardId,
     updatedAt: card.updatedAt,

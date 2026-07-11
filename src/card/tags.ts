@@ -5,6 +5,7 @@
 // 強行抓會讓使用者貼一段 C / Bash 進來瞬間爆出十個假 tag。
 
 import { useTagStore } from '../tag/tagStore'
+import type { CardMetadata } from '../store/cardStore'
 
 const TAG_RE = /(?:^|[^\w#-])#([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}A-Za-z0-9_-]+)/gu
 
@@ -91,9 +92,10 @@ export function extractTags(md: string): string[] {
 
 // 卡片的 tag = 存在 metadata.tags(2026-07-06 從 inline #tag 搬過來)。
 // 直接讀陣列,O(1),不需解析、不需快取;metadata 沒變時回同一個陣列 ref,memo 友善。
-export function extractCardTags(card: { metadata: Record<string, unknown> }): string[] {
+// Array.isArray 保留:磁碟 frontmatter 可能被手改壞,runtime 仍要防非陣列
+export function extractCardTags(card: { metadata: CardMetadata }): string[] {
   const t = card.metadata.tags
-  return Array.isArray(t) ? (t as string[]) : []
+  return Array.isArray(t) ? t : []
 }
 
 // extractTags 的結果會受「註冊過的數字 tag」影響(見 parseTags),

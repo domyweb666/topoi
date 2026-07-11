@@ -50,7 +50,7 @@ function migrateInlineTags(
   return cards.map((c) => {
     const { md, tags } = consumeInlineTags(c.md)
     if (tags.length === 0) return c
-    const existing = Array.isArray(c.metadata.tags) ? (c.metadata.tags as string[]) : []
+    const existing = Array.isArray(c.metadata.tags) ? c.metadata.tags : []
     const merged = Array.from(new Set([...existing, ...tags]))
     return { ...c, md, metadata: { ...c.metadata, tags: merged } }
   })

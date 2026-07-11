@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useCardStore } from '../store/cardStore'
+import { applyMetadataBatch, type MetadataBatchEntry } from '../history/historyStore'
 import { useUiStore } from '../store/uiStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
@@ -92,19 +93,23 @@ export function TagLibraryPane() {
     setDraftName('')
     if (!newTag || newTag === oldTag) return
     if (!isValidTag(newTag)) {
-      appToast('Tag 名稱不合法(只能用中英數 / _ / -,且不可全數字)', 'error')
+      appToast('Tag 名稱不合法(只能用中英數 / _ / -)', 'error')
       return
     }
-    // tag 存 metadata.tags:逐卡把 oldTag 換 newTag(去重)
+    // tag 存 metadata.tags:把 oldTag 換 newTag(去重)。
+    // 一次批次 set + 一筆複合 history(M3+M6):改到 N 張卡也可 Ctrl+Z 整批還原
     const store = useCardStore.getState()
-    Array.from(store.cards.values()).forEach((c) => {
+    const entries: MetadataBatchEntry[] = []
+    store.cards.forEach((c) => {
       const tags = extractCardTags(c)
-      if (tags.includes(oldTag)) {
-        store.setMetadata(c.id, {
-          tags: Array.from(new Set(tags.map((t) => (t === oldTag ? newTag : t)))),
-        })
-      }
+      if (!tags.includes(oldTag)) return
+      entries.push({
+        id: c.id,
+        before: { tags },
+        after: { tags: Array.from(new Set(tags.map((t) => (t === oldTag ? newTag : t)))) },
+      })
     })
+    applyMetadataBatch(entries)
     if (registered.has(oldTag)) renameTag(oldTag, newTag)
     if (tagFilter === oldTag) setTagFilter(newTag)
   }
@@ -117,10 +122,13 @@ export function TagLibraryPane() {
     if (!(await appConfirm(msg, { title: '刪除 Tag', danger: true }))) return
     if (count > 0) {
       const store = useCardStore.getState()
-      Array.from(store.cards.values()).forEach((c) => {
+      const entries: MetadataBatchEntry[] = []
+      store.cards.forEach((c) => {
         const tags = extractCardTags(c)
-        if (tags.includes(tag)) store.setMetadata(c.id, { tags: tags.filter((t) => t !== tag) })
+        if (!tags.includes(tag)) return
+        entries.push({ id: c.id, before: { tags }, after: { tags: tags.filter((t) => t !== tag) } })
       })
+      applyMetadataBatch(entries)
     }
     if (registered.has(tag)) unregisterTag(tag)
     if (tagFilter === tag) setTagFilter(null)
@@ -133,7 +141,7 @@ export function TagLibraryPane() {
     setDraftNew('')
     if (!name) return
     if (!isValidTag(name)) {
-      appToast('Tag 名稱不合法(只能用中英數 / _ / -,且不可全數字)', 'error')
+      appToast('Tag 名稱不合法(只能用中英數 / _ / -)', 'error')
       return
     }
     registerTag(name)
@@ -161,6 +169,8 @@ export function TagLibraryPane() {
             value={draftNew}
             onChange={(e) => setDraftNew(e.target.value)}
             onKeyDown={(e) => {
+              // IME 守衛(M26):注音/拼音按 Enter 選字不是提交
+              if (e.nativeEvent.isComposing) return
               if (e.key === 'Enter') handleCommitNew()
               if (e.key === 'Escape') {
                 setAdding(false)
@@ -257,6 +267,8 @@ function TagRow(p: TagRowProps) {
             value={p.draftName}
             onChange={(e) => p.onChangeDraft(e.target.value)}
             onKeyDown={(e) => {
+              // IME 守衛(M26):注音/拼音按 Enter 選字不是提交
+              if (e.nativeEvent.isComposing) return
               if (e.key === 'Enter') p.onCommitEdit()
               if (e.key === 'Escape') p.onCancelEdit()
             }}

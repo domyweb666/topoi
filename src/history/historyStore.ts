@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { useCardStore } from '../store/cardStore'
-import type { Card, CardPlacement } from '../store/cardStore'
+import type { Card, CardMetadata, CardPlacement } from '../store/cardStore'
 import { useSectionStore } from '../section/sectionStore'
 import type { Section } from '../section/sectionStore'
 import { useLinkStore } from '../link/linkStore'
@@ -17,9 +17,16 @@ import type { Link } from '../link/linkStore'
 
 export type HistoryAction =
   | { kind: 'movePlacements'; cards: { id: string; fromX: number; fromY: number; toX: number; toY: number }[] }
-  | { kind: 'resizeCard'; id: string; before: { x: number; y: number; width: number; height: number }; after: { x: number; y: number; width: number; height: number } }
+  // beforeManualHeight/afterManualHeight:resize 把手改了高度時連 metadata.manualHeight
+  // 一起記,undo 才能真的回到「自動貼合」狀態(M5)。沒動到就不帶。
+  | { kind: 'resizeCard'; id: string; before: { x: number; y: number; width: number; height: number }; after: { x: number; y: number; width: number; height: number }; beforeManualHeight?: boolean; afterManualHeight?: boolean }
   | { kind: 'addCard'; card: Card; placement: CardPlacement }
-  | { kind: 'removeCard'; card: Card; placement: CardPlacement; affectedLinks: Link[] }
+  // 批次刪卡的複合動作(H4):N 張卡 + 受影響 link 收成一筆,Ctrl+Z 一次整批復原,
+  // 也不會 N 筆灌爆 STACK_LIMIT。單卡刪除同樣走這個(entries 一筆)。
+  | { kind: 'removeCards'; entries: { card: Card; placement: CardPlacement }[]; affectedLinks: Link[] }
+  // 批次 metadata 變更(M6):批次染色 / 批次加 tag / tag 改名 / tag 刪除。
+  // before 用 merge 語意還原:key 原本不存在就寫回 undefined,讀取端都容忍
+  | { kind: 'setMetadataBatch'; entries: { id: string; before: Partial<CardMetadata>; after: Partial<CardMetadata> }[] }
   | { kind: 'shiftSection'; id: string; dx: number; dy: number; cardIds: string[] }
   | { kind: 'resizeSection'; id: string; before: { x: number; y: number; width: number; height: number }; after: { x: number; y: number; width: number; height: number } }
   | { kind: 'addSection'; section: Section }
@@ -88,26 +95,27 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
 // 反向 apply(undo)
 function applyInverse(a: HistoryAction): void {
   switch (a.kind) {
-    case 'movePlacements': {
-      const cs = useCardStore.getState()
-      // 把每張卡個別 set 回原位(用 movePlacement 的絕對座標)
-      for (const c of a.cards) cs.movePlacement(c.id, c.fromX, c.fromY)
+    case 'movePlacements':
+      // 整批一次 set 回原位(M3:不逐張 movePlacement 造成 N 次 Map 拷貝)
+      useCardStore.getState().moveManyTo(a.cards.map((c) => ({ id: c.id, x: c.fromX, y: c.fromY })))
       return
-    }
     case 'resizeCard':
       useCardStore.getState().setPlacementBox(a.id, a.before.x, a.before.y, a.before.width, a.before.height)
+      if (a.beforeManualHeight !== undefined) {
+        useCardStore.getState().setMetadata(a.id, { manualHeight: a.beforeManualHeight })
+      }
       return
     case 'addCard':
       useCardStore.getState().removeCard(a.card.id)
       useLinkStore.getState().removeLinksForCard(a.card.id)
       return
-    case 'removeCard': {
-      useCardStore.getState().addCard(a.card, a.placement)
-      // 還原 link
-      const ls = useLinkStore.getState()
-      for (const l of a.affectedLinks) ls.addLink(l)
+    case 'removeCards':
+      useCardStore.getState().addCardsWithPlacements(a.entries)
+      useLinkStore.getState().addLinks(a.affectedLinks)
       return
-    }
+    case 'setMetadataBatch':
+      useCardStore.getState().setMetadataMany(a.entries.map((e) => ({ id: e.id, partial: e.before })))
+      return
     case 'shiftSection':
       useSectionStore.getState().shiftSection(a.id, -a.dx, -a.dy)
       if (a.cardIds.length > 0) useCardStore.getState().batchMove(a.cardIds, -a.dx, -a.dy)
@@ -142,22 +150,27 @@ function applyInverse(a: HistoryAction): void {
 // 正向 apply(redo)
 function applyForward(a: HistoryAction): void {
   switch (a.kind) {
-    case 'movePlacements': {
-      const cs = useCardStore.getState()
-      for (const c of a.cards) cs.movePlacement(c.id, c.toX, c.toY)
+    case 'movePlacements':
+      useCardStore.getState().moveManyTo(a.cards.map((c) => ({ id: c.id, x: c.toX, y: c.toY })))
       return
-    }
     case 'resizeCard':
       useCardStore.getState().setPlacementBox(a.id, a.after.x, a.after.y, a.after.width, a.after.height)
+      if (a.afterManualHeight !== undefined) {
+        useCardStore.getState().setMetadata(a.id, { manualHeight: a.afterManualHeight })
+      }
       return
     case 'addCard':
       useCardStore.getState().addCard(a.card, a.placement)
       return
-    case 'removeCard': {
-      useCardStore.getState().removeCard(a.card.id)
-      useLinkStore.getState().removeLinksForCard(a.card.id)
+    case 'removeCards': {
+      const ids = a.entries.map((e) => e.card.id)
+      useLinkStore.getState().removeLinksForCards(ids)
+      useCardStore.getState().removeCards(ids)
       return
     }
+    case 'setMetadataBatch':
+      useCardStore.getState().setMetadataMany(a.entries.map((e) => ({ id: e.id, partial: e.after })))
+      return
     case 'shiftSection':
       useSectionStore.getState().shiftSection(a.id, a.dx, a.dy)
       if (a.cardIds.length > 0) useCardStore.getState().batchMove(a.cardIds, a.dx, a.dy)
@@ -170,7 +183,6 @@ function applyForward(a: HistoryAction): void {
       return
     case 'removeSection':
       useSectionStore.getState().removeSection(a.section.id)
-      useCardStore.getState() // no-op,sections 移除不連帶刪卡
       return
     case 'addLink':
       useLinkStore.getState().addLink(a.link)
@@ -193,4 +205,19 @@ function applyForward(a: HistoryAction): void {
 // 對外 helpers,呼叫端少打字
 export function pushHistory(a: HistoryAction): void {
   useHistoryStore.getState().push(a)
+}
+
+export type MetadataBatchEntry = {
+  id: string
+  before: Partial<CardMetadata>
+  after: Partial<CardMetadata>
+}
+
+// 「套用批次 metadata 變更 + 推一筆複合 history」的共用入口(M3+M6):
+// 批次染色 / 批次加 tag / tag 改名 / tag 刪除都走這裡,
+// 一次 Map 拷貝一次通知,Ctrl+Z 一次整批還原
+export function applyMetadataBatch(entries: MetadataBatchEntry[]): void {
+  if (entries.length === 0) return
+  useCardStore.getState().setMetadataMany(entries.map((e) => ({ id: e.id, partial: e.after })))
+  pushHistory({ kind: 'setMetadataBatch', entries })
 }

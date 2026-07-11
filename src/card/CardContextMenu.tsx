@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useCardStore } from '../store/cardStore'
-import { useEditingStore } from '../store/editingStore'
-import { useLinkStore } from '../link/linkStore'
-import type { Link } from '../link/linkStore'
-import { pushHistory } from '../history/historyStore'
+import { pushHistory, applyMetadataBatch, type MetadataBatchEntry } from '../history/historyStore'
+import { deleteCards } from './deleteCards'
 import {
   exportCardsAsPdf,
   exportCardsAsPng,
@@ -81,7 +79,7 @@ export function CardContextMenu() {
   const onExportPdf = () => fireExport(' PDF', () => exportCardsAsPdf([cardId]))
   const onExportMd = () => fireExport(' .md', () => exportSingleCardAsMarkdown(card))
   const aiOk = isAiReady()
-  const currentColor = (card.metadata['color'] as string | undefined) ?? null
+  const currentColor = card.metadata.color ?? null
   const onColorClick = (c: string | null) => {
     useCardStore.getState().setMetadata(cardId, { color: c })
   }
@@ -208,32 +206,25 @@ export function CardContextMenu() {
     else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
   }
 
-  // 批次染色:套到所有選中卡(多選選單專用)
+  // 批次染色:套到所有選中卡(多選選單專用)。一次批次 set + 一筆複合 history(M3+M6)
   const onBatchColor = (c: string | null) => {
     const cardStore = useCardStore.getState()
-    for (const id of selectedIds) cardStore.setMetadata(id, { color: c })
+    const entries: MetadataBatchEntry[] = []
+    for (const id of selectedIds) {
+      const target = cardStore.cards.get(id)
+      if (!target) continue
+      entries.push({ id, before: { color: target.metadata.color }, after: { color: c } })
+    }
+    applyMetadataBatch(entries)
     close()
   }
 
-  // 刪除選中 N 卡:連同各卡的連結一起刪,整批可 Ctrl+Z 復原
+  // 刪除選中 N 卡:走共用 helper(H4+M18),連同連結一筆複合 history,Ctrl+Z 一次整批復原
   const onDeleteSelection = async () => {
     const ids = Array.from(selectedIds)
     close()
     if (!(await appConfirm(`刪除 ${ids.length} 張卡片?`, { title: '刪除卡片', danger: true }))) return
-    const cardStore = useCardStore.getState()
-    const linkStore = useLinkStore.getState()
-    for (const id of ids) {
-      if (useEditingStore.getState().editingCardId === id) useEditingStore.getState().setEditing(null)
-      const c = cardStore.cards.get(id)
-      const placement = cardStore.placements.get(id)
-      const affectedLinks: Link[] = []
-      linkStore.links.forEach((l) => {
-        if (l.fromId === id || l.toId === id) affectedLinks.push(l)
-      })
-      linkStore.removeLinksForCard(id)
-      cardStore.removeCard(id)
-      if (c && placement) pushHistory({ kind: 'removeCard', card: c, placement, affectedLinks })
-    }
+    deleteCards(ids)
     useSelectionStore.getState().clear()
   }
 
@@ -242,19 +233,7 @@ export function CardContextMenu() {
     const preview = firstLine.length > 30 ? firstLine.slice(0, 30) + '…' : firstLine
     close()
     if (!(await appConfirm(`刪除這張卡片?\n${preview}`, { title: '刪除卡片', danger: true }))) return
-    if (useEditingStore.getState().editingCardId === cardId) {
-      useEditingStore.getState().setEditing(null)
-    }
-    const placement = useCardStore.getState().placements.get(cardId)
-    const affectedLinks: Link[] = []
-    useLinkStore.getState().links.forEach((l) => {
-      if (l.fromId === cardId || l.toId === cardId) affectedLinks.push(l)
-    })
-    useLinkStore.getState().removeLinksForCard(cardId)
-    useCardStore.getState().removeCard(cardId)
-    if (placement) {
-      pushHistory({ kind: 'removeCard', card, placement, affectedLinks })
-    }
+    deleteCards([cardId])
   }
 
   // 視口邊界保護:選單超出右邊或下邊時往內推

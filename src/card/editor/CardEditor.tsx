@@ -335,7 +335,7 @@ export function CardEditor({ card }: { card: Card }) {
         height: '100%',
         // 自動高度:不捲動,卡片隨內容長高(Heptabase 模式),不冒右側捲軸。
         // 手動高度(使用者拉過上下把手):尊重使用者設的高度,內容超出時卡內可捲動。
-        overflow: card.metadata['manualHeight'] ? 'auto' : 'hidden',
+        overflow: card.metadata.manualHeight ? 'auto' : 'hidden',
         position: 'relative',
       }}
       onPointerDown={onWrapperPointerDown}

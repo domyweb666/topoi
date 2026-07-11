@@ -108,7 +108,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         if (dimmed) ctx.globalAlpha = 0.18
 
         // 卡片底色跟著 metadata.color 走(對齊 DOM 卡的淡染),拉遠到 canvas 層也看得到顏色
-        ctx.fillStyle = cardBgFill(card?.metadata['color'] as string | undefined)
+        ctx.fillStyle = cardBgFill(card?.metadata.color)
         ctx.fillRect(sx, sy, sw, sh)
         if (sw > 3 && sh > 3) ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1)
 
@@ -143,7 +143,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           continue
         }
 
-        const colorAccent = (card?.metadata['color'] as string | undefined) ?? null
+        const colorAccent = card?.metadata.color ?? null
         const snap = card
           ? getSnapshot({
               cardId: card.id,
