@@ -76,3 +76,22 @@ export async function askClaude(
     signal?.removeEventListener('abort', onAbort)
   }
 }
+
+// 設定頁「測試連線」用:發一個最小 prompt,成功回 claude 的一小句回覆。
+// 自帶 30 秒 timeout,claude 沒裝 / 卡在登入時設定頁不會永遠轉圈。
+export async function testClaudeConnection(): Promise<string> {
+  if (!isAiAvailable()) throw new Error(AI_UNAVAILABLE_HINT)
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 30_000)
+  try {
+    const reply = await askClaude('請只回覆兩個字:「成功」', undefined, ctrl.signal)
+    return reply || '(連上了,但沒回內容)'
+  } catch (err) {
+    if (ctrl.signal.aborted) {
+      throw new Error('連線逾時(30 秒沒回應,可能是 claude 沒安裝或卡在登入)', { cause: err })
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAiSettings, DEFAULT_OPENAI_BASE_URL } from '../ai/aiSettingsStore'
 import { testOpenAiConnection } from '../ai/openaiBridge'
+import { testClaudeConnection } from '../ai/claudeBridge'
 import { isTauri } from '../persistence/tauriEnv'
 
 // 「AI 供應商」設定分頁(2026-07-02)。
@@ -37,6 +38,8 @@ export function AiProviderSettings() {
   const [showKey, setShowKey] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<string | null>(null)
+  const [cliTesting, setCliTesting] = useState(false)
+  const [cliTestResult, setCliTestResult] = useState<string | null>(null)
 
   const desktop = isTauri()
   const modelHint =
@@ -52,6 +55,19 @@ export function AiProviderSettings() {
       setTestResult(`❌ ${err instanceof Error ? err.message : String(err)}`)
     } finally {
       setTesting(false)
+    }
+  }
+
+  const onTestCli = async () => {
+    setCliTesting(true)
+    setCliTestResult(null)
+    try {
+      const reply = await testClaudeConnection()
+      setCliTestResult(`✅ claude 可用,回覆:「${reply.slice(0, 60)}」`)
+    } catch (err) {
+      setCliTestResult(`❌ ${err instanceof Error ? err.message : String(err)}`)
+    } finally {
+      setCliTesting(false)
     }
   }
 
@@ -74,6 +90,46 @@ export function AiProviderSettings() {
           {!desktop && <span style={{ color: '#d9534f' }}>(僅桌面版可用,目前是瀏覽器版)</span>}
         </span>
       </label>
+
+      {provider === 'claude-cli' && (
+        <div style={{ marginTop: 10, marginLeft: 26, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="cardbox-import-hint">
+            第一次用要先在這台電腦把 claude 準備好:
+            <ol style={{ margin: '4px 0 0', paddingLeft: 18, lineHeight: 1.7 }}>
+              <li>
+                裝 Node.js(<code>nodejs.org</code>)
+              </li>
+              <li>
+                開終端機,貼上 <code>npm i -g @anthropic-ai/claude-code</code>
+              </li>
+              <li>
+                打 <code>claude</code>,照指示登入你的 Anthropic 帳號(Pro / Max 訂閱或 API 額度)
+              </li>
+              <li>回來按下面「測試連線」確認</li>
+            </ol>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button type="button" disabled={cliTesting || !desktop} onClick={() => void onTestCli()}>
+              {cliTesting ? '測試中…' : '測試連線'}
+            </button>
+            {!desktop && (
+              <span className="cardbox-import-hint" style={{ color: '#d9534f' }}>
+                瀏覽器版沒有 claude 可測,請用桌面版
+              </span>
+            )}
+            {cliTestResult && (
+              <span className="cardbox-import-hint" style={{ wordBreak: 'break-all' }}>
+                {cliTestResult}
+              </span>
+            )}
+          </div>
+
+          <p className="cardbox-import-hint" style={{ margin: 0 }}>
+            用的是你自己帳號的額度,Topoi 不經手你的登入或 key。
+          </p>
+        </div>
+      )}
 
       <label className="cardbox-import-hint" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer', marginTop: 8 }}>
         <input

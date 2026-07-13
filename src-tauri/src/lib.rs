@@ -30,6 +30,25 @@ fn ask_children() -> &'static Mutex<HashMap<String, Arc<Mutex<Child>>>> {
 // Rust/Node 修補 CVE-2024-27980 後會拒絕含換行的 args → "batch file arguments are invalid"。
 // prompt 走 stdin 完全不放進命令列,跨平台通用。
 //
+// claude.cmd(-p)+ 三個 pipe 的共用建構點,ask_claude / ask_claude_stream 都走這裡。
+// Windows 上加 CREATE_NO_WINDOW:claude.cmd 靠 cmd.exe 包裝層跑,不加旗標每次問 AI
+// 都會在使用者面前彈一個黑色終端機視窗(2026-07-13 桌面回報)。跟 kill_process_tree 同一招。
+fn build_claude_command() -> Command {
+    let bin = if cfg!(windows) { "claude.cmd" } else { "claude" };
+    let mut cmd = Command::new(bin);
+    cmd.arg("-p")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+//
 // 為什麼用 sync fn(不是 async):std::process::Command::wait_with_output 是阻塞 I/O,
 // 直接放在 async fn 裡會把 Tauri 的 async executor 佔住,整個 UI 凍結(連 F5 都進不去)。
 // Tauri 對 sync command 會丟到 worker thread,UI 不受影響 —— 但注意 sync command 們
@@ -37,16 +56,9 @@ fn ask_children() -> &'static Mutex<HashMap<String, Arc<Mutex<Child>>>> {
 // 上踩到,所以那兩個改了 async + spawn_blocking;這個 fallback 沒有取消需求,維持 sync)。
 #[tauri::command]
 fn ask_claude(prompt: String) -> Result<String, String> {
-    // Windows 直接呼叫 claude.cmd(走 PATH 解析),Linux/macOS 直接呼叫 claude
-    // 不再透過 cmd.exe 包一層,避免 stdin pipe 在 cmd.exe 子層被截斷
-    let bin = if cfg!(windows) { "claude.cmd" } else { "claude" };
-    let mut child = Command::new(bin)
-        .arg("-p")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+    let mut child = build_claude_command()
         .spawn()
-        .map_err(|e| format!("spawn {bin} failed: {e}"))?;
+        .map_err(|e| format!("spawn claude failed: {e}"))?;
 
     eprintln!("[ask_claude] spawned pid={}, writing {} bytes to stdin", child.id(), prompt.len());
     {
@@ -111,14 +123,9 @@ fn ask_claude_stream_blocking(
     req_id: String,
     on_event: Channel<AskEvent>,
 ) -> Result<(), String> {
-    let bin = if cfg!(windows) { "claude.cmd" } else { "claude" };
-    let mut child = Command::new(bin)
-        .arg("-p")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+    let mut child = build_claude_command()
         .spawn()
-        .map_err(|e| format!("spawn {bin} failed: {e}"))?;
+        .map_err(|e| format!("spawn claude failed: {e}"))?;
 
     {
         let mut stdin = child.stdin.take().ok_or("no stdin handle")?;
