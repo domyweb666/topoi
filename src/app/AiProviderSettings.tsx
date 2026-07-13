@@ -4,10 +4,12 @@ import { testOpenAiConnection } from '../ai/openaiBridge'
 import { testClaudeConnection } from '../ai/claudeBridge'
 import { isTauri } from '../persistence/tauriEnv'
 
-// 「AI 供應商」設定分頁(2026-07-02)。
-// 兩個選項:claude CLI(桌面版預設,吃使用者的 Claude Code 登入)
+// 「AI 供應商」設定分頁(2026-07-02;2026-07-13 改卡片式視覺)。
+// 兩個選項:claude CLI(桌面版預設,吃 Claude Code 登入)
 // 或 OpenAI 相容 API(自填 baseUrl + key + model,涵蓋 OpenAI / DeepSeek /
 // Groq / OpenRouter / 本地 Ollama 等)。
+
+const CLAUDE_INSTALL_CMD = 'npm i -g @anthropic-ai/claude-code'
 
 // 常見端點速查,點一下自動帶入 baseUrl(model 還是要自己填,各家一直出新款)
 const PRESETS: { label: string; baseUrl: string; modelHint: string }[] = [
@@ -28,6 +30,51 @@ const fieldStyle: React.CSSProperties = {
   borderRadius: 6,
 }
 
+// 卡片式供應商選項:選中的用深色粗框凸顯(圖1形式)
+const cardBase: React.CSSProperties = {
+  flex: 1,
+  display: 'flex',
+  gap: 8,
+  alignItems: 'flex-start',
+  padding: '12px 14px',
+  border: '1.5px solid #e0ded6',
+  borderRadius: 10,
+  background: '#fbfaf7',
+  cursor: 'pointer',
+}
+const cardActive: React.CSSProperties = { borderColor: '#2a2a33', background: '#fff' }
+
+const codeBox: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  background: '#f4f2ec',
+  border: '1px solid #e6e4dd',
+  borderRadius: 8,
+  padding: '8px 10px',
+  marginTop: 6,
+}
+const codeText: React.CSSProperties = {
+  flex: 1,
+  overflowX: 'auto',
+  whiteSpace: 'nowrap',
+  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  fontSize: 12.5,
+  color: '#2a2a33',
+}
+const testBtn: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 6,
+  padding: '7px 16px',
+  border: '1px solid #d8d5cc',
+  borderRadius: 8,
+  background: '#fff',
+  cursor: 'pointer',
+  fontFamily: 'inherit',
+  fontSize: 13,
+}
+
 export function AiProviderSettings() {
   const provider = useAiSettings((s) => s.provider)
   const baseUrl = useAiSettings((s) => s.openaiBaseUrl)
@@ -40,6 +87,7 @@ export function AiProviderSettings() {
   const [testResult, setTestResult] = useState<string | null>(null)
   const [cliTesting, setCliTesting] = useState(false)
   const [cliTestResult, setCliTestResult] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const desktop = isTauri()
   const modelHint =
@@ -71,46 +119,95 @@ export function AiProviderSettings() {
     }
   }
 
+  const copyCmd = async () => {
+    try {
+      await navigator.clipboard.writeText(CLAUDE_INSTALL_CMD)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // clipboard 被禁 / 非安全情境:忽略,使用者仍可手動選取指令
+    }
+  }
+
   return (
     <>
-      <h4 style={{ margin: '4px 0 8px' }}>問 AI 用哪個供應商</h4>
+      <h4 style={{ margin: '4px 0 4px' }}>AI 引擎</h4>
 
-      <label className="cardbox-import-hint" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer' }}>
-        <input
-          type="radio"
-          name="ai-provider"
-          checked={provider === 'claude-cli'}
-          onChange={() => update({ provider: 'claude-cli' })}
-          style={{ marginTop: 2 }}
-        />
-        <span>
-          <strong>Claude CLI(預設)</strong>
-          <br />
-          呼叫這台電腦上的 claude 指令,用你 Claude Code 的登入身分,不用另外填 key。
-          {!desktop && <span style={{ color: '#d9534f' }}>(僅桌面版可用,目前是瀏覽器版)</span>}
-        </span>
-      </label>
+      <div style={{ display: 'flex', gap: 10, margin: '8px 0 4px' }}>
+        <label style={provider === 'claude-cli' ? { ...cardBase, ...cardActive } : cardBase}>
+          <input
+            type="radio"
+            name="ai-provider"
+            checked={provider === 'claude-cli'}
+            onChange={() => update({ provider: 'claude-cli' })}
+            style={{ marginTop: 2 }}
+          />
+          <span>
+            <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#2a2a33' }}>
+              Claude Code
+            </span>
+            <span style={{ display: 'block', fontSize: 12, color: 'var(--hb-text-muted)', marginTop: 2 }}>
+              本機 claude CLI(Max / Pro 訂閱)
+            </span>
+          </span>
+        </label>
+
+        <label style={provider === 'openai' ? { ...cardBase, ...cardActive } : cardBase}>
+          <input
+            type="radio"
+            name="ai-provider"
+            checked={provider === 'openai'}
+            onChange={() => update({ provider: 'openai' })}
+            style={{ marginTop: 2 }}
+          />
+          <span>
+            <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#2a2a33' }}>
+              自訂 API
+            </span>
+            <span style={{ display: 'block', fontSize: 12, color: 'var(--hb-text-muted)', marginTop: 2 }}>
+              自填端點,支援 DeepSeek 等
+            </span>
+          </span>
+        </label>
+      </div>
 
       {provider === 'claude-cli' && (
-        <div style={{ marginTop: 10, marginLeft: 26, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div className="cardbox-import-hint">
-            第一次用要先在這台電腦把 claude 準備好:
-            <ol style={{ margin: '4px 0 0', paddingLeft: 18, lineHeight: 1.7 }}>
-              <li>
-                裝 Node.js(<code>nodejs.org</code>)
-              </li>
-              <li>
-                開終端機,貼上 <code>npm i -g @anthropic-ai/claude-code</code>
-              </li>
-              <li>
-                打 <code>claude</code>,照指示登入你的 Anthropic 帳號(Pro / Max 訂閱或 API 額度)
-              </li>
-              <li>回來按下面「測試連線」確認</li>
-            </ol>
-          </div>
+        <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <p className="cardbox-import-hint" style={{ margin: 0 }}>
+            呼叫這台電腦上的 <code>claude</code> 指令,用 Claude Code 的登入身分,不用另外填 API key。
+            {!desktop && <span style={{ color: '#d9534f' }}> (僅桌面版可用,目前是瀏覽器版)</span>}
+          </p>
 
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button type="button" disabled={cliTesting || !desktop} onClick={() => void onTestCli()}>
+          <div className="cardbox-import-hint" style={{ fontWeight: 600, color: '#2a2a33' }}>
+            第一次用要先在這台電腦把 claude 準備好:
+          </div>
+          <ol className="cardbox-import-hint" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.9 }}>
+            <li>
+              裝 Node.js(<code>nodejs.org</code>)
+            </li>
+            <li>
+              開終端機,貼上這行安裝:
+              <div style={codeBox}>
+                <code style={codeText}>{CLAUDE_INSTALL_CMD}</code>
+                <button type="button" style={{ flex: 'none' }} onClick={() => void copyCmd()}>
+                  {copied ? '✓ 已複製' : '📋 複製'}
+                </button>
+              </div>
+            </li>
+            <li>
+              打 <code>claude</code>,照指示登入你的 Anthropic 帳號(Pro / Max 訂閱或 API 額度)
+            </li>
+            <li>回來按下面「測試連線」確認</li>
+          </ol>
+
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              style={cliTesting || !desktop ? { ...testBtn, opacity: 0.5, cursor: 'default' } : testBtn}
+              disabled={cliTesting || !desktop}
+              onClick={() => void onTestCli()}
+            >
+              <span aria-hidden>◎</span>
               {cliTesting ? '測試中…' : '測試連線'}
             </button>
             {!desktop && (
@@ -130,21 +227,6 @@ export function AiProviderSettings() {
           </p>
         </div>
       )}
-
-      <label className="cardbox-import-hint" style={{ display: 'flex', gap: 8, alignItems: 'flex-start', cursor: 'pointer', marginTop: 8 }}>
-        <input
-          type="radio"
-          name="ai-provider"
-          checked={provider === 'openai'}
-          onChange={() => update({ provider: 'openai' })}
-          style={{ marginTop: 2 }}
-        />
-        <span>
-          <strong>自訂 API(OpenAI 相容)</strong>
-          <br />
-          自己填 API Key,可串 OpenAI / DeepSeek / Groq / OpenRouter / 本機 Ollama 等。
-        </span>
-      </label>
 
       {provider === 'openai' && (
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -204,12 +286,18 @@ export function AiProviderSettings() {
             />
           </label>
 
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               type="button"
+              style={
+                testing || !apiKey.trim() || !model.trim()
+                  ? { ...testBtn, opacity: 0.5, cursor: 'default' }
+                  : testBtn
+              }
               disabled={testing || !apiKey.trim() || !model.trim()}
               onClick={() => void onTest()}
             >
+              <span aria-hidden>◎</span>
               {testing ? '測試中…' : '測試連線'}
             </button>
             {testResult && (
