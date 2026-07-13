@@ -3293,6 +3293,9 @@ body.cardbox-block-dragging * {
   background: #f4f2ec;
   border-color: #d8d5cc;
 }
+.cardbox-contact-card + .cardbox-contact-card {
+  margin-top: 8px;
+}
 .cardbox-contact-text {
   display: flex;
   flex-direction: column;
