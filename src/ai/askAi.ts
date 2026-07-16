@@ -1,9 +1,9 @@
-import { askClaude, isAiAvailable as isCliAvailable } from './claudeBridge'
+import { askClaude, askCodex, isAiAvailable as isCliAvailable } from './cliBridge'
 import { askOpenAi } from './openaiBridge'
 import { getAiSettings } from './aiSettingsStore'
 
-// 問 AI 的統一入口 — 依設定分派到 claude CLI 或 OpenAI 相容 API。
-// 所有 UI 呼叫端只 import 這裡,不直接碰 claudeBridge / openaiBridge,
+// 問 AI 的統一入口 — 依設定分派到 claude CLI、codex CLI 或 OpenAI 相容 API。
+// 所有 UI 呼叫端只 import 這裡,不直接碰 cliBridge / openaiBridge,
 // 之後要加新供應商只動這一層。
 
 export function isAiReady(): boolean {
@@ -19,7 +19,7 @@ export function aiUnavailableHint(): string {
   if (s.provider === 'openai') {
     return 'AI 尚未設定完成:到「設定 → AI 供應商」填 API Key 與模型名稱'
   }
-  return 'AI 功能僅在 Tauri 桌面版提供(需要 claude CLI);或到「設定 → AI 供應商」改用自訂 API'
+  return 'AI 功能僅在 Tauri 桌面版提供(需要本機 CLI);或到「設定 → AI 供應商」改用自訂 API'
 }
 
 export type AskAiOpts = {
@@ -58,11 +58,16 @@ export async function askAi(
   try {
     const s = getAiSettings()
     if (s.provider === 'openai') return await askOpenAi(prompt, wrappedChunk, ctrl.signal)
+    if (s.provider === 'codex-cli') return await askCodex(prompt, wrappedChunk, ctrl.signal)
     return await askClaude(prompt, wrappedChunk, ctrl.signal)
   } catch (err) {
     if (ctrl.signal.aborted) {
+      // 撞牆時 claude CLI 可能無聲重試(不吐任何字也不退出),最後就是死在這;
+      // 訊息把可能原因講清楚,別讓使用者以為 app 壞了
       throw new Error(
-        timedOut ? `AI 超過 ${INACTIVITY_MS / 1000} 秒沒有回應,已中止` : '已取消',
+        timedOut
+          ? `AI 超過 ${INACTIVITY_MS / 1000} 秒沒有任何回應,已中止(可能是額度用盡、CLI 卡在登入,或端點無回應)`
+          : '已取消',
         { cause: err },
       )
     }

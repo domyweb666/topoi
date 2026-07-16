@@ -13,10 +13,13 @@ import { create } from 'zustand'
 // 設定頁已對使用者揭露(AiProviderSettings.tsx)。若要真加密得引 OS 憑證庫
 // (keyring / stronghold),屬新依賴,依 CLAUDE.md §7 要先問多米,目前不做。
 
-export type AiProvider = 'claude-cli' | 'openai'
+// codex-cli:本機 codex CLI,吃 ChatGPT 訂閱額度(2026-07-16 多米核准,同 claude CLI 邏輯)
+export type AiProvider = 'claude-cli' | 'codex-cli' | 'openai'
 
 export type AiSettings = {
   provider: AiProvider
+  // codex 的模型名稱,留空用 CLI 預設(claude 用登入帳號預設,不用填)
+  codexModel: string
   // OpenAI 相容 API(OpenAI / DeepSeek / Groq / OpenRouter / 本地 Ollama 都吃這組)
   openaiBaseUrl: string
   openaiApiKey: string
@@ -29,9 +32,14 @@ export const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com/v1'
 
 const DEFAULTS: AiSettings = {
   provider: 'claude-cli',
+  codexModel: '',
   openaiBaseUrl: DEFAULT_OPENAI_BASE_URL,
   openaiApiKey: '',
   openaiModel: '',
+}
+
+function narrowProvider(v: unknown): AiProvider {
+  return v === 'openai' || v === 'codex-cli' ? v : 'claude-cli'
 }
 
 function load(): AiSettings {
@@ -41,7 +49,8 @@ function load(): AiSettings {
     if (!raw) return DEFAULTS
     const parsed = JSON.parse(raw) as Partial<AiSettings>
     return {
-      provider: parsed.provider === 'openai' ? 'openai' : 'claude-cli',
+      provider: narrowProvider(parsed.provider),
+      codexModel: typeof parsed.codexModel === 'string' ? parsed.codexModel : '',
       openaiBaseUrl:
         typeof parsed.openaiBaseUrl === 'string' && parsed.openaiBaseUrl.trim()
           ? parsed.openaiBaseUrl
@@ -71,13 +80,14 @@ export const useAiSettings = create<AiSettingsState>((set, get) => ({
   ...load(),
   update: (patch) => {
     set(patch)
-    const { provider, openaiBaseUrl, openaiApiKey, openaiModel } = get()
-    persist({ provider, openaiBaseUrl, openaiApiKey, openaiModel })
+    const { provider, codexModel, openaiBaseUrl, openaiApiKey, openaiModel } = get()
+    persist({ provider, codexModel, openaiBaseUrl, openaiApiKey, openaiModel })
   },
 }))
 
 // 非 React 環境取當前設定(askAi 分派用)
 export function getAiSettings(): AiSettings {
-  const { provider, openaiBaseUrl, openaiApiKey, openaiModel } = useAiSettings.getState()
-  return { provider, openaiBaseUrl, openaiApiKey, openaiModel }
+  const { provider, codexModel, openaiBaseUrl, openaiApiKey, openaiModel } =
+    useAiSettings.getState()
+  return { provider, codexModel, openaiBaseUrl, openaiApiKey, openaiModel }
 }

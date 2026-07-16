@@ -452,6 +452,38 @@ Rust 端模式,不要再開 webview 傳路徑的 command。
 **何時推翻這決策**:若 embeddings.json 也大到單檔重寫成本顯著(如 10k 卡 ~15MB 級),
 再考慮二進位格式或分片,先量再動(§5.5)。
 
+## 2026-07-16 — 借鑑 llm-gateway 模組:額度偵測、CLI 禁工具、codex 第三供應商
+
+**背景**:多米把 Topoi 的問 AI 程式碼抽成通用模組(`E:\模組化\cli permission`),
+抽出時混入了 AI NOTE(Python 版)踩坑後的三個機制,Topoi 自己反而沒有:
+撞訂閱額度時 CLI 無聲重試像卡死(AI NOTE 曾因此三天零產出)、`claude -p` 沒關
+agentic 工具(可能亂讀檔燒額度)、只支援 Claude 一種訂閱。
+
+**選項評估**:
+- A. 只修偵測與禁工具,不加 codex
+- B. 三項都做,codex 併入既有 CLI 橋接(泛化而非複製一份)
+- C. 引入 Agent SDK 拿結構化 RateLimitEvent(Python 版的做法)
+
+**選擇:B**(多米核准)
+
+**理由**:
+- 額度偵測:字樣比對(usage limit / rate limit / quota…)+ 解析 `|<unix ts>` 重置時間,
+  三種後端統一成 `AiUsageLimitError`;C 案要引 SDK 依賴、改整條呼叫鏈,過重
+- 禁工具:Rust 端 `claude -p --tools ""` 硬關 + prompt 前導詞軟關;
+  codex 用 `-s read-only -a never` + temp 空資料夾當工作目錄
+- codex:spawn / 串流 / 取消 / 殺行程樹跟 claude 完全共用,只差命令建構與
+  stdout 解讀(JSONL 抽 agent_message),泛化成 ask_cli.rs + cliBridge.ts 最省
+- codex 子行程清掉 `OPENAI_API_KEY` 等環境變數,確保吃訂閱額度、不會無聲切 API 計費
+
+**代價**:
+- codex 的 `--json` 事件流是「完成時整筆吐 agent_message」,UI 上文字一次出現,
+  沒有 claude 那種逐字串流
+- 額度偵測是字樣比對,CLI 改版換措辭會失效(退化成原本的 180 秒看門狗,不會更糟)
+- Rust 命令改名 `ask_cli_stream` / `cancel_ask_cli`;無呼叫端的 sync `ask_claude` 移除
+
+**何時推翻這決策**:若 claude / codex CLI 提供穩定的結構化額度事件(如 stream-json
+輸出),再把字樣比對換成結構化解析。
+
 ```
 ## YYYY-MM-DD — 一句話決策標題
 

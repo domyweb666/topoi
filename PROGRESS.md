@@ -504,6 +504,20 @@
 瀏覽器預覽一直對不上 port / 凍結,**UI 互動無法自動截圖驗**。這輪改動靠 tsc + 真實
 tauri:dev 的 HMR 無錯 + 單元測試 + 多米人工實測把關。
 
+### 問 AI 三項強化 — 借鑑 llm-gateway 模組(2026-07-16)
+
+- [x] 額度撞牆偵測:三後端統一 `AiUsageLimitError`(src/ai/errors.ts),
+  claude/codex 錯誤輸出掃 usage limit 字樣 + 解析重置時間;OpenAI 429 同轉;
+  看門狗逾時訊息補「可能是額度用盡」提示
+- [x] CLI 禁工具:Rust 端 `claude -p --tools ""` 硬關 agentic 工具 +
+  cliBridge 前導詞;問 AI 不再可能亂讀檔燒額度
+- [x] codex CLI 第三供應商(多米核准):吃 ChatGPT 訂閱,設定頁三卡片。
+  Rust 抽成 ask_cli.rs(claude/codex 共用 spawn/串流/取消),
+  claudeBridge.ts 泛化成 cliBridge.ts(codex 走 exec --json 的 JSONL 解析)
+- [x] 驗收:cargo check ✅、tsc ✅、vitest 72/72 ✅、vite build ✅、
+  `claude -p --tools ""` 與 codex 原生 exe 全參數實測回「成功」✅
+- 細節與取捨見 DECISIONS.md 2026-07-16
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:

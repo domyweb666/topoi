@@ -1,4 +1,5 @@
 import { getAiSettings } from './aiSettingsStore'
+import { buildUsageLimitError } from './errors'
 import { isTauri } from '../persistence/tauriEnv'
 
 // OpenAI 相容 API 橋接層(chat/completions + SSE 串流)。
@@ -76,6 +77,8 @@ export async function askOpenAi(
   })
 
   if (!res.ok) {
+    // 429 = 額度或速率上限,轉統一的 AiUsageLimitError(UI 顯示友善訊息)
+    if (res.status === 429) throw buildUsageLimitError()
     const text = await res.text().catch(() => '')
     throw new Error(`API 回應 ${res.status}:${text.slice(0, 300) || res.statusText}`)
   }

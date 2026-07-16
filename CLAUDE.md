@@ -52,7 +52,7 @@ Heptabase 卡在 100-150 張的原因不是物理極限,**是「所有卡片都�
 - ❌ 禁止引入 styled-components / emotion(用原生 CSS 或 CSS Modules)
 - ❌ 禁止引入 UI 元件庫(MUI / Antd / Chakra),這個產品的視覺要極簡且自製
 - ❌ 禁止 embedding / 語意搜尋走雲端 API — 必須用 transformers.js 在本地跑
-- ❌ 禁止「背景自動」把卡片資料送出。唯一例外是「問 AI」:使用者主動觸發時,依設定走本機 claude CLI,或使用者自己在設定頁填 API key 的 OpenAI 相容端點(2026-07-02 多米核准)
+- ❌ 禁止「背景自動」把卡片資料送出。唯一例外是「問 AI」:使用者主動觸發時,依設定走本機 claude CLI 或 codex CLI(各吃使用者自己的訂閱額度),或使用者自己在設定頁填 API key 的 OpenAI 相容端點(2026-07-02 多米核准;2026-07-16 加 codex CLI,多米核准)
 
 ---
 
@@ -335,3 +335,4 @@ canvas: 加上滾輪縮放,以游標位置為錨點
 - 2026-05-08: 初版建立(多米 + Claude)
 - 2026-07-02: 雲端 API 禁令改寫 — embedding 仍強制本地;「問 AI」開放使用者自填 API key 串 OpenAI 相容端點(多米核准,對應設定頁功能)
 - 2026-07-11: 事實對齊(audit M29),不動任何規範 — 專案名 Cardbox→Topoi;核心決策 #3 改述為「LOD 只到 Canvas 2D 兩層,仍禁 WebGL」(對齊 DECISIONS.md 2026-05-09);技術棧持久化列 Dexie→Tauri plugin-fs + fsAdapter;§2.2 目錄結構補齊 ai/ history/ import/ library/ section/ tag/ 與 card 的 editor/ markdown/ 子目錄;階段 2 清單「Dexie 防抖儲存」改「防抖儲存(storage adapter)」
+- 2026-07-16: 「問 AI」例外條款加 codex CLI 第三供應商(多米核准,借鑑 llm-gateway 模組,見 DECISIONS.md 同日條目)
