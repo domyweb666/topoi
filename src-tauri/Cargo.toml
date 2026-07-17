@@ -32,5 +32,10 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
 
+# mac/Linux 取消問 AI 時 killpg 整個 process group(對應 Windows taskkill /T);
+# tauri 本來就傳遞依賴 libc,這裡只是升成直接依賴
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [features]
 custom-protocol = ["tauri/custom-protocol"]

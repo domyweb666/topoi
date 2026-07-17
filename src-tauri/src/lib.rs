@@ -11,6 +11,7 @@
 // 一次性的 sync ask_claude 沒有任何呼叫端,一併移除。
 
 mod ask_cli;
+mod cli_resolve;
 mod dialogs;
 
 // Medium tier 用的 OS-level screenshot。
@@ -61,7 +62,15 @@ fn capture_card_region(
         })
         .unwrap_or(&monitors[0]);
 
-    let img = target.capture_image().map_err(|e| format!("capture: {e}"))?;
+    // mac 的螢幕擷取受 TCC 管制:未授權時這裡會失敗(或拍到黑圖),把出路寫進錯誤訊息
+    let mac_hint = if cfg!(target_os = "macos") {
+        "(macOS 需在 系統設定 → 隱私權與安全性 → 螢幕錄製 允許 Topoi,授權後要重啟 app)"
+    } else {
+        ""
+    };
+    let img = target
+        .capture_image()
+        .map_err(|e| format!("capture: {e}{mac_hint}"))?;
     let mx = target.x().map_err(|e| format!("monitor x: {e}"))?;
     let my = target.y().map_err(|e| format!("monitor y: {e}"))?;
     let local_x = ((phys_x - mx as f64).max(0.0)).round() as u32;
@@ -111,6 +120,20 @@ pub fn run() {
             dialogs::open_file_dialog_read,
             dialogs::pick_folder_write_texts
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // mac 的 Cmd+Q / Dock 退出走 app 終止路徑,不觸發 close-requested,
+            // closeGuard 的關窗 flush 會被整段跳過(未存的編輯直接丟)。攔下來改走
+            // 關窗流程:close() 觸發 closeGuard flush → destroy → 所有視窗關閉後
+            // ExitRequested 會以 code=None 再來一次,放行。找不到視窗時直接放行,
+            // 免得 app 卡成殺不掉的殭屍。
+            if let tauri::RunEvent::ExitRequested { code: Some(_), api, .. } = &event {
+                use tauri::Manager;
+                if let Some(win) = app.get_webview_window("main") {
+                    api.prevent_exit();
+                    let _ = win.close();
+                }
+            }
+        });
 }

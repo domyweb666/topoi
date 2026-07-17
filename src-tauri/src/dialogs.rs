@@ -74,9 +74,20 @@ pub fn open_file_dialog_read(
 }
 
 // 檔名只准「單純檔名」:擋 ../、絕對路徑、磁碟代號等花招,
-// 寫入範圍鎖死在使用者剛選的那個資料夾內
+// 寫入範圍鎖死在使用者剛選的那個資料夾內。
+// Windows 保留裝置名(con.md 這種)一律擋:std::fs::write 會失敗並讓整批匯出
+// 中止,前端 sanitizeFilename 已改名,這裡是第二道防禦(2026-07-17)
 fn is_plain_file_name(name: &str) -> bool {
-    !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\\', ':'])
+    if name.is_empty() || name == "." || name == ".." || name.contains(['/', '\\', ':']) {
+        return false;
+    }
+    let stem = name.split('.').next().unwrap_or(name).to_ascii_lowercase();
+    !matches!(
+        stem.as_str(),
+        "con" | "prn" | "aux" | "nul"
+            | "com1" | "com2" | "com3" | "com4" | "com5" | "com6" | "com7" | "com8" | "com9"
+            | "lpt1" | "lpt2" | "lpt3" | "lpt4" | "lpt5" | "lpt6" | "lpt7" | "lpt8" | "lpt9"
+    )
 }
 
 // 選資料夾 → 把一批文字檔寫進去(「分別匯出」:每卡一檔)。回傳 None = 使用者取消。

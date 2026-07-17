@@ -10,9 +10,9 @@
 // - ask_cli_stream:用 Tauri Channel 邊讀 stdout 邊推 chunk,UI 可逐字顯示
 // - cancel_ask_cli:用 req_id 殺掉進行中的 CLI 子行程樹
 
+use crate::cli_resolve;
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::ipc::Channel;
@@ -40,69 +40,30 @@ fn no_window(cmd: &mut Command) {
     let _ = cmd;
 }
 
+// mac/Linux:把子行程放進自己的 process group(pgid = 子行程 pid)。
+// claude 是 node CLI,自己可能再 fork;取消時 killpg 整組收,
+// 角色對應 Windows 端的 taskkill /T(那邊的坑見 kill_process_tree 註解)。
+fn own_process_group(cmd: &mut Command) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
+    #[cfg(not(unix))]
+    let _ = cmd;
+}
+
 // --tools "":整組關掉內建工具(shell / 檔案 / 網路),把 agent 壓成純文字生成器。
 // 問 AI 不該讓 claude 跑去讀 app 工作目錄的檔案或進 agentic 迴圈,又慢又燒額度
 // (借鑑 llm-gateway 模組的 allowed_tools=[],2026-07-16)。
 fn build_claude_command() -> Command {
-    let bin = if cfg!(windows) { "claude.cmd" } else { "claude" };
-    let mut cmd = Command::new(bin);
+    let mut cmd = Command::new(cli_resolve::resolve_claude());
     cmd.args(["-p", "--tools", ""])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     no_window(&mut cmd);
     cmd
-}
-
-// npm 的 codex.cmd 背後是原生 codex.exe;直接找出來 spawn,
-// 避開 cmd.exe 包裝層(少一層要殺的行程,也避開批次檔 args 限制)。
-// 已知兩種套件佈局都掃:vendor/*/codex/codex.exe(舊)與
-// node_modules/@openai/codex-win32-*/vendor/*/bin/codex.exe(新),用有界 DFS 通吃。
-#[cfg(windows)]
-fn find_codex_exe(dir: &Path, depth: u8) -> Option<PathBuf> {
-    if depth > 8 {
-        return None;
-    }
-    let entries = std::fs::read_dir(dir).ok()?;
-    let mut subdirs = Vec::new();
-    for entry in entries.flatten() {
-        let p = entry.path();
-        if p.is_dir() {
-            subdirs.push(p);
-        } else if p
-            .file_name()
-            .is_some_and(|n| n.eq_ignore_ascii_case("codex.exe"))
-        {
-            return Some(p);
-        }
-    }
-    for d in subdirs {
-        if let Some(found) = find_codex_exe(&d, depth + 1) {
-            return Some(found);
-        }
-    }
-    None
-}
-
-fn resolve_codex_program() -> PathBuf {
-    #[cfg(windows)]
-    {
-        if let Some(appdata) = std::env::var_os("APPDATA") {
-            let npm = Path::new(&appdata).join("npm");
-            let pkg = npm.join("node_modules").join("@openai").join("codex");
-            if let Some(exe) = find_codex_exe(&pkg, 0) {
-                return exe;
-            }
-            let shim = npm.join("codex.cmd");
-            if shim.exists() {
-                return shim;
-            }
-        }
-        // PATH 上碰運氣;spawn 失敗時錯誤訊息會提示安裝
-        PathBuf::from("codex.cmd")
-    }
-    #[cfg(not(windows))]
-    PathBuf::from("codex")
 }
 
 // codex exec:唯讀 sandbox、不問審批、--json 吐 JSONL 事件(前端解析)。
@@ -113,7 +74,7 @@ fn build_codex_command(model: Option<&str>) -> Result<Command, String> {
     let workdir = std::env::temp_dir().join("topoi-codex");
     std::fs::create_dir_all(&workdir).map_err(|e| format!("create codex workdir failed: {e}"))?;
 
-    let mut cmd = Command::new(resolve_codex_program());
+    let mut cmd = Command::new(cli_resolve::resolve_codex());
     cmd.args(["-a", "never", "-s", "read-only", "-C"]).arg(&workdir);
     if let Some(m) = model.map(str::trim).filter(|m| !m.is_empty()) {
         cmd.args(["-m", m]);
@@ -143,11 +104,13 @@ fn build_codex_command(model: Option<&str>) -> Result<Command, String> {
 
 // provider 白名單:字串來自 webview,絕不能拿來當任意執行檔名
 fn build_command(provider: &str, model: Option<&str>) -> Result<Command, String> {
-    match provider {
-        "claude" => Ok(build_claude_command()),
-        "codex" => build_codex_command(model),
-        other => Err(format!("unknown cli provider: {other}")),
-    }
+    let mut cmd = match provider {
+        "claude" => build_claude_command(),
+        "codex" => build_codex_command(model)?,
+        other => return Err(format!("unknown cli provider: {other}")),
+    };
+    own_process_group(&mut cmd);
+    Ok(cmd)
 }
 
 #[derive(serde::Serialize, Clone)]
@@ -302,9 +265,15 @@ fn ask_cli_stream_blocking(
 #[cfg(windows)]
 fn kill_process_tree(pid: u32) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
+    use std::path::{Path, PathBuf};
     // CREATE_NO_WINDOW:taskkill 是 console 程式,不加會在使用者面前閃一個黑視窗
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let out = Command::new("taskkill")
+    // System32 絕對路徑:公司政策 / 壞掉的 PATH 上找不到裸名 taskkill 時取消會整個失效
+    let taskkill = std::env::var_os("SystemRoot")
+        .map(|r| Path::new(&r).join("System32").join("taskkill.exe"))
+        .filter(|p| p.is_file())
+        .unwrap_or_else(|| PathBuf::from("taskkill"));
+    let out = Command::new(taskkill)
         .args(["/F", "/T", "/PID", &pid.to_string()])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
@@ -338,14 +307,27 @@ pub async fn cancel_ask_cli(req_id: String) -> Result<(), String> {
                 .lock()
                 .map_err(|e| format!("child lock poisoned: {e}"))?
                 .id();
-            kill_process_tree(pid)?;
+            if let Err(err) = kill_process_tree(pid) {
+                // taskkill 被 AppLocker / 壞 PATH 擋掉的保底:至少收掉直接子行程
+                // (cmd.exe 包裝層);node 孫行程可能殘留,錯誤照樣回報給前端
+                if let Ok(mut guard) = child.lock() {
+                    let _ = guard.kill();
+                }
+                return Err(err);
+            }
         }
-        #[cfg(not(windows))]
-        child
-            .lock()
-            .map_err(|e| format!("child lock poisoned: {e}"))?
-            .kill()
-            .map_err(|e| format!("kill failed: {e}"))?;
+        #[cfg(unix)]
+        {
+            let mut guard = child
+                .lock()
+                .map_err(|e| format!("child lock poisoned: {e}"))?;
+            // spawn 時已 process_group(0),pgid == 子行程 pid;整組 SIGKILL,
+            // 免得 claude(node)fork 出的孫行程孤兒化繼續燒 token
+            let pid = guard.id() as i32;
+            unsafe { libc::kill(-pid, libc::SIGKILL) };
+            // 保底:萬一 process group 沒建立成功,至少殺得到直接子行程
+            let _ = guard.kill();
+        }
     }
     Ok(())
 }
