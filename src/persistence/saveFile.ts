@@ -85,10 +85,12 @@ export async function saveSingleFile(
   }
 }
 
-// 同名衝突自動加 -2 / -3…(在同一批匯出內)
+// 同名衝突自動加 -2 / -3…(在同一批匯出內)。
+// 比對用 lowercase:NTFS / APFS 預設不分大小寫,Note.md 和 note.md
+// 只差大小寫時後者會無聲蓋掉前者,必須也算撞名
 function dedupe(used: Set<string>, raw: string): string {
-  if (!used.has(raw)) {
-    used.add(raw)
+  if (!used.has(raw.toLowerCase())) {
+    used.add(raw.toLowerCase())
     return raw
   }
   const dot = raw.lastIndexOf('.')
@@ -96,11 +98,11 @@ function dedupe(used: Set<string>, raw: string): string {
   const ext = dot === -1 ? '' : raw.slice(dot)
   let n = 2
   let candidate = `${stem}-${n}${ext}`
-  while (used.has(candidate)) {
+  while (used.has(candidate.toLowerCase())) {
     n++
     candidate = `${stem}-${n}${ext}`
   }
-  used.add(candidate)
+  used.add(candidate.toLowerCase())
   return candidate
 }
 

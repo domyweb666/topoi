@@ -63,6 +63,13 @@ export function fixMojibake(text: string): string {
   return text
 }
 
+// CRLF → LF。少這步,Windows 產的檔匯入後 \r 永久落盤:同一張卡的 LF / CRLF
+// 兩版內容 hash 不同 → 跨機器同步時去重失效、embedding 全量重算,
+// split('\n') 取的標題 / RAG context 也帶著看不見的 \r(2026-07-17 mac 相容掃描)。
+export function normalizeEol(text: string): string {
+  return text.replace(/\r\n?/g, '\n')
+}
+
 // 回傳 { text, lossy }。lossy = true 代表偵測不到乾淨編碼,內容可能有損,UI 該示警。
 export async function decodeFile(file: File): Promise<{ text: string; lossy: boolean }> {
   const buf = new Uint8Array(await file.arrayBuffer())
@@ -70,6 +77,11 @@ export async function decodeFile(file: File): Promise<{ text: string; lossy: boo
 }
 
 export function decodeBytes(buf: Uint8Array): { text: string; lossy: boolean } {
+  const r = decodeBytesRaw(buf)
+  return { text: normalizeEol(r.text), lossy: r.lossy }
+}
+
+function decodeBytesRaw(buf: Uint8Array): { text: string; lossy: boolean } {
   // 1) 嚴格 UTF-8:過了就是 UTF-8(BOM 由 TextDecoder 處理)
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(buf)

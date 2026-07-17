@@ -18,6 +18,12 @@ export type LoadAllResult = {
   placements: CardPlacement[]
   links: Link[]
   sections: Section[]
+  // 桌面版載入診斷(2026-07-17,瀏覽器 fallback 不提供):
+  // readFailures = 讀壞/讀不到的卡數(OneDrive placeholder 離線等);
+  // hadIndexFile = 磁碟上真有 index.json。App 靠這兩個區分「全新使用者」與
+  // 「有資料但這次讀不出來」——後者絕不能 seed 歡迎卡蓋掉現場。
+  readFailures?: number
+  hadIndexFile?: boolean
 }
 
 export interface StorageAdapter {

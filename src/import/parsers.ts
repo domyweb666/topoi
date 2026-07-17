@@ -1,5 +1,5 @@
 import type { Card } from '../store/cardStore'
-import { decodeFile, fixMojibake } from './textDecode'
+import { decodeFile, fixMojibake, normalizeEol } from './textDecode'
 
 // 解析後的卡片本體 — 不含 placement(進庫不上板)
 export type ParsedCard = Card
@@ -31,7 +31,8 @@ function makeCard(md: string): ParsedCard {
 // 沒有的話退而用「### 或更高層的 heading」當卡片邊界。
 // 都沒有就整段當一張卡。貼進來的文字也順手過一次 mojibake 修復。
 export function parsePastedMarkdown(text: string): ParseOutput {
-  const trimmed = fixMojibake(text).trim()
+  // 剪貼簿在 Windows 上常帶 CRLF,跟檔案匯入一樣先正規化
+  const trimmed = normalizeEol(fixMojibake(text)).trim()
   if (!trimmed) return { cards: [], warnings: [] }
 
   // 1) 有 --- 就用這個切

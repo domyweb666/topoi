@@ -120,8 +120,15 @@ function initApp(): Promise<void> {
     } else {
       const loaded = await loadAll()
       tLoad = performance.now()
-      if (loaded.cards.length === 0) {
-        // 第一次開:seed 三張歡迎卡並同步寫入 DB
+      // seed 歡迎卡的三重門(2026-07-17):卡片數 0 還不夠,還要磁碟上真的沒有
+      // index.json、且這次載入零讀取失敗。資料夾其實有資料但讀不出來
+      // (雲端同步未完成、localStorage 掉了剛從指標檔救回)時,seed 會把
+      // 「看起來空」固化成「真的空」,那是感知上的資料全毀。
+      const genuineFirstRun =
+        loaded.cards.length === 0 &&
+        loaded.hadIndexFile !== true &&
+        (loaded.readFailures ?? 0) === 0
+      if (genuineFirstRun) {
         const welcome = generateWelcomeData()
         await seedIntoDb(welcome)
         hydrateAll(welcome)

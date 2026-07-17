@@ -2,6 +2,10 @@ import type { Card, CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { saveSingleFile, saveFilesToFolder, type NamedFile } from './saveFile'
 
+// Windows 保留裝置名:即使帶副檔名(con.md)也會被 OS 拒寫,
+// 一張標題叫「con」的卡會讓整批資料夾匯出中止(2026-07-17 Windows 掃描)
+const WIN_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i
+
 // 移除檔名不合法字元(Windows / macOS / Linux 都安全)
 function sanitizeFilename(s: string): string {
   // 移除 < > : " / \ | ? * 與控制字元(這些是 OS 真的會拒絕的)
@@ -11,6 +15,7 @@ function sanitizeFilename(s: string): string {
   cleaned = cleaned.replace(/\s+/g, '_')
   // 頭尾的點 / 底線 / 空白會讓 OS 困擾,去掉
   cleaned = cleaned.replace(/^[._\s]+|[._\s]+$/g, '')
+  if (WIN_RESERVED.test(cleaned)) cleaned = `_${cleaned}`
   return cleaned.slice(0, 80)
 }
 
@@ -91,7 +96,7 @@ function renderCardOffscreen(card: Card, placement: CardPlacement): HTMLDivEleme
     'font-size: 14px',
     'line-height: 1.7',
     'color: #3a3a45',
-    "font-family: 'Inter','Noto Sans TC',-apple-system,BlinkMacSystemFont,sans-serif",
+    "font-family: 'Inter','Noto Sans TC',-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang TC','Microsoft JhengHei',sans-serif",
     'box-shadow: 0 1px 2px rgba(15,15,30,.04), 0 8px 24px -12px rgba(15,15,30,.08)',
     'box-sizing: border-box',
     'white-space: pre-wrap',

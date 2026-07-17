@@ -9,5 +9,18 @@ import { rename, writeTextFile } from '@tauri-apps/plugin-fs'
 export async function writeTextFileAtomic(path: string, contents: string): Promise<void> {
   const tmp = `${path}.tmp`
   await writeTextFile(tmp, contents)
-  await rename(tmp, path)
+  // rename 短退避重試:OneDrive / 防毒常在寫入後的幾十 ms 內短暫鎖住目標檔,
+  // 一鎖就 EPERM。三次退避吸收毫秒級鎖窗,吸不掉的(真的壞了)照樣 throw
+  // 給上層 autosave 的 toast + 5 秒重試(2026-07-17 Windows 掃描)
+  let lastErr: unknown
+  for (const delay of [0, 50, 150, 300]) {
+    if (delay > 0) await new Promise((r) => setTimeout(r, delay))
+    try {
+      await rename(tmp, path)
+      return
+    } catch (err) {
+      lastErr = err
+    }
+  }
+  throw lastErr
 }

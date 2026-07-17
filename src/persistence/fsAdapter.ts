@@ -10,12 +10,13 @@ import { writeTextFileAtomic } from './atomicWrite'
 import { createScheduledWriter } from './scheduledWriter'
 import {
   buildCardFile,
-  parseCardFile,
   f32ToB64,
   b64ToF32,
 } from './cardFileCodec'
 import { createFsSnapshots } from './fsSnapshots'
 import { createDataSafety, CURRENT_SCHEMA_VERSION } from './dataSafety'
+import { readCardFiles } from './cardLoader'
+import { readDataDirPointer } from './dataDirPointer'
 import { appToast } from '../app/dialogStore'
 import type { Card, CardPlacement } from '../store/cardStore'
 import type { Link } from '../link/linkStore'
@@ -63,13 +64,28 @@ async function resolveBase(): Promise<string> {
   } catch {
     override = null
   }
-  const raw = override && override.trim().length > 0 ? override : await appDataDir()
-  return raw.replace(/[\\/]+$/, '')
+  if (override && override.trim().length > 0) return override.replace(/[\\/]+$/, '')
+  // localStorage 空 → 讀預設資料夾裡的指標檔自救。磁碟清理 / 重灌 WebView2 會
+  // 清掉 localStorage,少這步會靜默退回空的預設資料夾,使用者以為筆記全毀
+  // (2026-07-17 Windows 掃描;細節見 dataDirPointer.ts)
+  const pointed = await readDataDirPointer()
+  if (pointed) {
+    try {
+      localStorage.setItem(DATA_DIR_KEY, pointed)
+    } catch {
+      // 寫不回去就下次啟動再走一次指標檔,不影響本次
+    }
+    return pointed.replace(/[\\/]+$/, '')
+  }
+  return (await appDataDir()).replace(/[\\/]+$/, '')
 }
 async function abs(rel: string): Promise<string> {
   if (appDataBase === null) {
     const base = await resolveBase()
-    pathSep = base.includes('\\') ? '\\' : '/'
+    // 用「開頭是不是 /」判平台,不能用 includes('\\'):反斜線在 APFS 是合法
+    // 檔名字元,mac 使用者選了名字帶 \ 的自訂資料夾會被誤判成 Windows,
+    // 所有路徑被接成 \ 分隔、整個資料目錄讀不到(2026-07-17 mac 相容掃描)
+    pathSep = base.startsWith('/') ? '/' : '\\'
     appDataBase = base
   }
   return appDataBase + pathSep + rel.split('/').join(pathSep)
@@ -216,11 +232,16 @@ async function runUpgradeCheck(): Promise<void> {
   }
 
   // 戳上當前版本(首次採用 / 版本前進都更新)。只有真的有變動才寫,免得每次開機都動檔。
+  // .catch:這裡是 fire-and-forget,不接的話寫失敗會變 unhandled rejection 無聲消失
   if (current && indexCache.appVersion !== current) {
     indexCache.appVersion = current
-    void scheduleIndexWrite()
+    scheduleIndexWrite().catch((err) =>
+      console.error('[fsAdapter] 版本戳記寫入失敗(下次 autosave 會再寫)', err),
+    )
   } else if (schemaOld) {
-    void scheduleIndexWrite()
+    scheduleIndexWrite().catch((err) =>
+      console.error('[fsAdapter] 版本戳記寫入失敗(下次 autosave 會再寫)', err),
+    )
   }
 }
 
@@ -252,40 +273,26 @@ export function backupDataNow(label: string): Promise<string | null> {
 export const fsAdapter: StorageAdapter = {
   async loadAll(): Promise<LoadAllResult> {
     await ensureRoot()
+    // 在 loadIndex 之前記下「磁碟上真的有 index.json」:App 靠這個區分
+    // 「全新使用者」與「資料夾有資料但這次讀不出來」,後者不准 seed 歡迎卡
+    const hadIndexFile = await exists(await abs(INDEX_PATH))
     const idx = await loadIndex()
     // 防線 C:更新 app 後第一次載入時自動備份舊資料(不阻塞太久,只 copy 純文字檔)。
     await runUpgradeCheck()
 
-    // 讀 cards/ 下所有 .md 檔。
-    // 2026-05-11 多米要求:5000 張卡時序列 Tauri IPC 一個個讀要 25-50 秒。
-    // 改成每批 BATCH 個並行(Promise.all),IPC 在 webview 端會 pipeline,
-    // 5000 張可從 ~30 秒 → ~3 秒(實測視 IPC 開銷而定)。
+    // 讀 cards/*.md(批次並行 + OneDrive placeholder / 衝突副本防護,見 cardLoader.ts)
     const entries = (await readDir(await abs(CARDS_DIR)).catch(() => [])).filter(
       (e) => e.isFile && e.name?.endsWith('.md'),
     )
-    const cards: Card[] = []
-    const BATCH = 100
-    for (let i = 0; i < entries.length; i += BATCH) {
-      const slice = entries.slice(i, i + BATCH)
-      const results = await Promise.all(
-        slice.map(async (entry) => {
-          const id = entry.name!.slice(0, -3)
-          try {
-            const raw = await readTextFile(await abs(`${CARDS_DIR}/${entry.name}`))
-            return parseCardFile(id, raw)
-          } catch (err) {
-            console.error('[fsAdapter] 讀卡失敗', entry.name, err)
-            return null
-          }
-        }),
-      )
-      for (const c of results) if (c) cards.push(c)
-    }
+    // 讀失敗 / 衝突副本的使用者警告由 cardLoader 自己發
+    const { cards, readFailures } = await readCardFiles(entries, abs, CARDS_DIR)
     return {
       cards,
       placements: idx.placements,
       links: idx.links,
       sections: idx.sections,
+      readFailures,
+      hadIndexFile,
     }
   },
 

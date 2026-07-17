@@ -1,5 +1,6 @@
 import { appDataDir } from '@tauri-apps/api/path'
 import { DATA_DIR_KEY, flushEmbeddingsNow, flushIndexNow, ROOT } from './fsAdapter'
+import { clearDataDirPointer, writeDataDirPointer } from './dataDirPointer'
 import { flushNow } from './autosave'
 import { isTauri } from './tauriEnv'
 
@@ -13,7 +14,8 @@ import { isTauri } from './tauriEnv'
 //  4. 設 localStorage + reload,讓 app 從新位置重新 hydrate
 
 function sep(p: string): string {
-  return p.includes('\\') ? '\\' : '/'
+  // 「開頭是不是 /」而非 includes('\\'):理由同 fsAdapter.abs(mac 檔名可含 \)
+  return p.startsWith('/') ? '/' : '\\'
 }
 function join(base: string, rel: string): string {
   const s = sep(base)
@@ -118,6 +120,8 @@ export async function chooseDataFolder(): Promise<{
   } catch {
     return { ok: false, changed: false, reason: '無法寫入設定' }
   }
+  // 指標檔第二保險:localStorage 被磁碟清理/重灌 WebView2 清掉時靠它救回設定
+  await writeDataDirPointer(newBase)
   return { ok: true, changed: true }
 }
 
@@ -129,5 +133,7 @@ export function resetDataFolder(): { changed: boolean } {
   } catch {
     return { changed: false }
   }
+  // 指標檔同步清掉,否則下次啟動又從指標檔把自訂資料夾撿回來
+  void clearDataDirPointer()
   return { changed: true }
 }
