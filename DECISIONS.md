@@ -484,6 +484,102 @@ agentic 工具(可能亂讀檔燒額度)、只支援 Claude 一種訂閱。
 **何時推翻這決策**:若 claude / codex CLI 提供穩定的結構化額度事件(如 stream-json
 輸出),再把字樣比對換成結構化解析。
 
+## 2026-07-17 — mac 相容性總掃修:平台分支集中 isMac、CLI 解析走安裝目錄探測、Cmd+Q 攔 ExitRequested
+
+**背景**:首位 mac 使用者回報啟動失敗,根因是 fs scope 裡的 `**\cardbox` 反斜線 glob
+在 macOS 編譯失敗(glob 引擎只在 Windows 把 `\` 當分隔符)。開發全程在 Windows,
+於是全面掃了一輪「mac 會壞、Windows 測不出來」的地雷,一次修掉。
+
+**修掉的東西**:
+- capabilities fs scope 移除反斜線 pattern(啟動阻斷的直接根因)
+- cli_resolve.rs(新檔,從 ask_cli.rs 抽出遷就 400 行上限):mac GUI app 的 PATH
+  只有 /usr/bin:/bin 等四條,spawn 裸名 claude/codex 必失敗;改成常見安裝目錄探測
+  (~/.local/bin、/opt/homebrew/bin、/usr/local/bin、npm-global、volta、bun、nvm)
+  → login shell `command -v` 兜底(快取)→ 裸名
+- 取消問 AI:unix 分支 spawn 時 process_group(0),cancel 時 killpg 整組收
+  (對應 Windows taskkill /T,否則 claude 的 node 子行程孤兒化繼續燒 token)
+- lib.rs 攔 RunEvent::ExitRequested(code=Some):mac 的 Cmd+Q 不觸發
+  close-requested,closeGuard 的 flush 會被跳過;攔下後轉 win.close() 走原本
+  關窗流程,所有視窗關閉後的 code=None 放行
+- useGestures:isMac 時雙指捲動=平移、pinch(ctrlKey wheel)/⌘+捲動=縮放
+  (觸控板沒中鍵,原本 mac 使用者完全無法平移);Windows 的滾輪=縮放與
+  0.0015 手感常數一字未動
+- useCardDrag:mac 的 Ctrl+click 是系統右鍵(會同時發 contextmenu),多選讓路
+  只認 ⌘+click
+- ShortcutsSettings / BubbleMenu tooltip 依平台顯示 ⌘ / Ctrl;CardEditor 補上
+  表上宣傳已久但沒接線的 mod+B / mod+I
+- 匯入管線 decodeBytes / 貼上路徑統一 CRLF→LF(\r 落盤會毀內容 hash 去重與
+  embedding 快取)
+- fsAdapter / dataLocation 分隔符判定 includes('\\') → startsWith('/')
+  (反斜線是 APFS 合法檔名字元)
+- tauri.conf.json 補 bundle.macOS.minimumSystemVersion;截圖失敗訊息加
+  mac 螢幕錄製授權導引
+
+**選擇:平台分支全部走 src/app/platform.ts 的 isMac,不做 runtime 設定開關**
+
+**理由**:
+- 行為差異是「平台慣例」不是「使用者偏好」,做成設定只會增加支援矩陣
+- Windows 行為(包含手感常數)零改動,風險面只在 mac 分支
+
+**代價**:
+- unix 分支(cli_resolve、killpg、程序組)在 Windows 開發機無法編譯驗證
+  (cross-check 卡在 C 工具鏈),只能靠 mac 實機建置驗證
+- pinch 縮放靈敏度 0.01 是紙上推的,要 mac 實機調手感
+- CLI 安裝目錄清單是快照,新的安裝方式出現要補(有 login shell 兜底,不會全斷)
+
+**何時推翻這決策**:若 mac 使用者夠多到值得上 CI(GitHub Actions macos runner
+做 cargo check + 打包),再把「Windows 開發、盲修 mac」的模式換掉。
+
+## 2026-07-17 — Windows 環境差異總掃修:資料安全三重門、指標檔、AltGr/IME 守衛
+
+**背景**:mac 掃完順勢掃 Windows。開發機自己就是 Windows,所以這輪找的是
+「開發機沒事、其他 Windows 使用者的機器會中」的環境差異:OneDrive、防毒、
+localStorage 被清、歐洲鍵盤、觸控螢幕、離線精簡機。
+
+**修掉的東西**:
+- 資料安全(最重的三條):
+  - 自訂資料夾設定原本只活在 localStorage,被磁碟清理/重灌 WebView2 清掉後,
+    app 靜默退回空的 %APPDATA% 還 seed 歡迎卡 → 使用者以為筆記全毀。
+    新增 dataDirPointer.ts:設定時同步寫指標檔到預設資料夾,啟動時 localStorage
+    落空就從指標檔回填
+  - seed 歡迎卡改三重門(App.tsx):卡片數 0 + 磁碟上沒有 index.json +
+    零讀取失敗,缺一不 seed —— 「看起來空」不准被固化成「真的空」
+  - loadAll 讀卡失敗(OneDrive placeholder 離線)原本無聲吞掉,現在計數 +
+    toast 警告;同步衝突副本檔(<uuid>-尾巴.md)不再被當新卡載入
+    (讀卡迴圈抽到 cardLoader.ts,遷就 fsAdapter 400 行上限)
+- 鍵盤:所有 (ctrlKey||metaKey) 快捷鍵補 !altKey(AltGr=Ctrl+Alt,德文鍵盤
+  打 \ 會誤觸 Ctrl+\);全域 Esc 補 isComposing 守衛(注音選字按 Esc 原本會
+  把整張卡關掉、組字丟失)
+- 手勢:wheel 補 deltaMode 正規化(滾輪設「按行捲動」時縮放形同失效);
+  觸控螢幕補單指平移 + 雙指 pinch(原本純觸控完全無法平移縮放),
+  pointerType 守衛保證滑鼠路徑零改動,框選讓路給觸控平移
+- CLI / 系統:cli_resolve Windows 端補候選目錄(claude native installer 的
+  .local\bin\claude.exe、pnpm、volta、bun、scoop);taskkill 走 System32
+  絕對路徑 + 失敗保底 child.kill();WebView2 installer 改 embedBootstrapper
+  (離線 LTSC 機原本裝完打開白畫面)
+- 匯出:sanitizeFilename 與 dialogs.rs 雙層擋 Windows 保留裝置名(標題叫
+  con 的卡原本會讓整批資料夾匯出中止);同批撞名比對改 lowercase;
+  匯出 HTML 字型鏈補 Microsoft JhengHei
+- atomicWrite 的 rename 加 3 次短退避(OneDrive/防毒毫秒級鎖窗)
+
+**選擇:seed 守衛用「三重門」而不是「偵測到異常就跳修復精靈」**
+
+**理由**:
+- 三重門是純防禦,不加新 UI、不改正常路徑;修復精靈是新功能,等真的有使用者
+  中招再說
+- 指標檔 + 三重門的組合已把「感知資料全毀」壓到:僅剩「指標檔也一起被刪」
+  的窄情境,而那需要使用者手動刪 %APPDATA%
+
+**代價**:
+- OneDrive placeholder / 衝突副本 / 指標檔情境在開發機上造不出來,只能靠
+  單元測試等級的信心 + 使用者回報驗證
+- 觸控手勢無實機可測(pointerType 守衛保證了最壞情況 = 觸控仍不完美,
+  但滑鼠不受影響);觸控 tap 清空選取尚未做
+- conflictCopy 判定是「UUID 開頭 + 尾巴」啟發式,同步軟體改命名格式要跟進
+
+**何時推翻這決策**:出現第一台真實中招機器後,依實際情境把三重門升級成
+修復引導畫面(顯示「找不到先前資料夾 <path>,重新指定或還原備份」)。
+
 ```
 ## YYYY-MM-DD — 一句話決策標題
 
