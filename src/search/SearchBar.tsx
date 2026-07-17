@@ -93,7 +93,8 @@ export function SearchBar() {
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      // !altKey:AltGr(=Ctrl+Alt)組出的字元不當快捷鍵
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         inputRef.current?.focus()
         inputRef.current?.select()

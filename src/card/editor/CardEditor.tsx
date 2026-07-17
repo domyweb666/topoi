@@ -18,7 +18,7 @@ import { createCardEditorSetup } from './createCardEditor'
 import { applyCardRefHit as doApplyCardRefHit, applySlashItem as doApplySlashItem } from './SlashApply'
 import { computeRefFilter, computeSlashFilter } from './menuFilter'
 import { useEditorCheckpoint } from './useEditorCheckpoint'
-import { BubbleMenu } from './BubbleMenu'
+import { BubbleMenu, toggleMark } from './BubbleMenu'
 import { DragGhostPortal } from './DragGhostPortal'
 import { BlockActionMenu } from './BlockActionMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
@@ -231,21 +231,34 @@ export function CardEditor({ card }: { card: Card }) {
         }
       }
 
-      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      // !altKey:歐洲鍵盤 AltGr = Ctrl+Alt,組合出的字元不能被當快捷鍵吞掉
+      const mod = (e.metaKey || e.ctrlKey) && !e.altKey
+      if (mod && e.key === 'Enter') {
         e.preventDefault()
         useEditingStore.getState().setEditing(null)
         return
       }
       // Cmd+S / Ctrl+S:擋掉瀏覽器存頁面,改成立即 flush 編輯內容
-      if ((e.metaKey || e.ctrlKey) && (e.key === 's' || e.key === 'S')) {
+      if (mod && (e.key === 's' || e.key === 'S')) {
         e.preventDefault()
         flushIfDirty()
         return
       }
       // Cmd+F / Ctrl+F:卡內搜尋
-      if ((e.metaKey || e.ctrlKey) && (e.key === 'f' || e.key === 'F')) {
+      if (mod && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault()
         find.openFind()
+        return
+      }
+      // Cmd/Ctrl+B、I:粗體 / 斜體(快捷鍵表宣傳了卻一直沒接線,2026-07-17 補)
+      if (mod && (e.key === 'b' || e.key === 'B')) {
+        e.preventDefault()
+        toggleMark(editor, 'bold')
+        return
+      }
+      if (mod && (e.key === 'i' || e.key === 'I')) {
+        e.preventDefault()
+        toggleMark(editor, 'italic')
         return
       }
       if (e.key === 'Backspace') {
@@ -303,6 +316,9 @@ export function CardEditor({ card }: { card: Card }) {
         // 手動高度(使用者拉過上下把手):尊重使用者設的高度,內容超出時卡內可捲動。
         overflow: card.metadata.manualHeight ? 'auto' : 'hidden',
         position: 'relative',
+        // 畫布容器是 touch-action:none(自寫手勢),編輯器內要放行單指直向捲動,
+        // 不然觸控螢幕使用者在長卡片裡無法用手指捲(2026-07-17)
+        touchAction: 'pan-y',
       }}
       onPointerDown={onWrapperPointerDown}
       onKeyDown={onKeyDown}

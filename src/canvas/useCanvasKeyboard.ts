@@ -19,11 +19,16 @@ export function useCanvasKeyboard() {
       // Backspace 不能冒泡成「刪掉選取中的卡」。
       // contentEditable(Slate)另計:Delete 交給編輯器,但 Esc 要放行 —
       // 「Esc 退出卡片編輯」(CLAUDE.md §3.2)就是靠這裡的 setEditing(null)
+      // IME 守衛:注音/倉頡選字期間按 Esc 是「取消候選字」,不是「退出編輯」。
+      // 少這行,組字到一半按 Esc 整張卡被關掉、打到一半的字直接丟(2026-07-17)
+      if (e.isComposing) return
+
       const tgt = e.target as HTMLElement | null
       const inTextInput = !!tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA')
       const inEditable = inTextInput || !!tgt?.isContentEditable
 
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'g') {
+      // !altKey:AltGr(=Ctrl+Alt)組出的字元不當快捷鍵
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'g') {
         if (inEditable) return
         e.preventDefault()
         createSectionFromSelectionOrCenter()

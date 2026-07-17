@@ -3,20 +3,29 @@
 // 為什麼要有這張表:Ctrl+G / Ctrl+\ / Ctrl+F 這類快捷鍵在畫面上沒有任何入口,
 // 不知道的人永遠不會知道。這裡是唯一一份「全部列出來」的地方,新增快捷鍵時記得同步加進 GROUPS。
 
+import { isMac } from './platform'
+
 type Row = { keys: string[]; desc: string }
 type Group = { title: string; rows: Row[] }
+
+// mac 上 Ctrl 快捷鍵實際吃的是 ⌘(handler 都收 metaKey),表要顯示使用者真正按的鍵
+const MOD = isMac ? '⌘' : 'Ctrl'
 
 const GROUPS: Group[] = [
   {
     title: '白板',
     rows: [
       { keys: ['右鍵空白'], desc: '新卡片 / Section 選單' },
-      { keys: ['中鍵拖曳'], desc: '平移畫布' },
-      { keys: ['滾輪'], desc: '縮放(以游標為錨)' },
+      isMac
+        ? { keys: ['雙指捲動'], desc: '平移畫布(中鍵拖曳也可以)' }
+        : { keys: ['中鍵拖曳'], desc: '平移畫布' },
+      isMac
+        ? { keys: ['Pinch'], desc: '縮放(以游標為錨,⌘+捲動也可以)' }
+        : { keys: ['滾輪'], desc: '縮放(以游標為錨)' },
       { keys: ['左鍵拖空白'], desc: '框選多張卡' },
-      { keys: ['Ctrl', 'G'], desc: '建 Section(有選取時包住選取的卡)' },
-      { keys: ['Ctrl', 'Z'], desc: '復原白板操作' },
-      { keys: ['Ctrl', 'Shift', 'Z'], desc: '重做(或 Ctrl+Y)' },
+      { keys: [MOD, 'G'], desc: '建 Section(有選取時包住選取的卡)' },
+      { keys: [MOD, 'Z'], desc: '復原白板操作' },
+      { keys: [MOD, 'Shift', 'Z'], desc: `重做(或 ${MOD}+Y)` },
       { keys: ['Delete'], desc: '刪除選取的卡片或連線' },
       { keys: ['Esc'], desc: '退出編輯 / 清空選取' },
     ],
@@ -25,9 +34,9 @@ const GROUPS: Group[] = [
     title: '卡片',
     rows: [
       { keys: ['點一下'], desc: '進入編輯(游標落在點擊處)' },
-      { keys: ['Ctrl', '點卡片'], desc: '加入 / 移出多選' },
-      { keys: ['Ctrl', 'Enter'], desc: '全螢幕開卡 / 退出' },
-      { keys: ['Ctrl', 'Shift', 'Enter'], desc: '摺疊 / 展開卡片' },
+      { keys: [MOD, '點卡片'], desc: '加入 / 移出多選' },
+      { keys: [MOD, 'Enter'], desc: '全螢幕開卡 / 退出' },
+      { keys: [MOD, 'Shift', 'Enter'], desc: '摺疊 / 展開卡片' },
       { keys: ['拖連結鈕'], desc: '拖卡片工具列的連結鈕到另一張卡 = 建連結' },
     ],
   },
@@ -37,19 +46,19 @@ const GROUPS: Group[] = [
       { keys: ['/'], desc: '區塊選單(標題 / 清單 / 表格…)' },
       { keys: ['[['], desc: '引用其他卡片' },
       { keys: ['#標籤'], desc: '自動變 tag' },
-      { keys: ['Ctrl', 'B'], desc: '粗體' },
-      { keys: ['Ctrl', 'I'], desc: '斜體' },
+      { keys: [MOD, 'B'], desc: '粗體' },
+      { keys: [MOD, 'I'], desc: '斜體' },
       { keys: ['Tab'], desc: '清單縮排(Shift+Tab 退回)' },
-      { keys: ['Ctrl', 'F'], desc: '卡內搜尋' },
-      { keys: ['Ctrl', 'S'], desc: '立即儲存' },
+      { keys: [MOD, 'F'], desc: '卡內搜尋' },
+      { keys: [MOD, 'S'], desc: '立即儲存' },
     ],
   },
   {
     title: '面板',
     rows: [
-      { keys: ['Ctrl', 'K'], desc: '搜尋(全文 / 語意)' },
-      { keys: ['Ctrl', '\\'], desc: '右側資訊面板(Backlinks / Tags)' },
-      { keys: ['Ctrl', 'Shift', 'L'], desc: 'AI 助理面板' },
+      { keys: [MOD, 'K'], desc: '搜尋(全文 / 語意)' },
+      { keys: [MOD, '\\'], desc: '右側資訊面板(Backlinks / Tags)' },
+      { keys: [MOD, 'Shift', 'L'], desc: 'AI 助理面板' },
       { keys: ['?'], desc: '這張表' },
     ],
   },

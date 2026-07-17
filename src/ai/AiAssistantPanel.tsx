@@ -199,7 +199,7 @@ export function AiAssistantPanel() {
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === 'Enter') {
       e.preventDefault()
       void submit()
     }

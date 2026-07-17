@@ -3,6 +3,7 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Editor, Element as SlateElement, Range, Transforms } from 'slate'
 import { ReactEditor, useSlate } from 'slate-react'
+import { isMac } from '../../app/platform'
 import type { CardboxBlockType, HighlightColor } from '../markdown'
 import { HIGHLIGHT_BG } from '../markdown'
 import { IconGrip } from '../icons'
@@ -40,7 +41,8 @@ function isMarkActive(editor: Editor, mark: Mark): boolean {
   return marks ? Boolean(marks[mark]) : false
 }
 
-function toggleMark(editor: Editor, mark: Mark): void {
+// export 給 CardEditor 的 Ctrl/⌘+B、I 快捷鍵共用同一套 toggle(2026-07-17)
+export function toggleMark(editor: Editor, mark: Mark): void {
   if (isMarkActive(editor, mark)) Editor.removeMark(editor, mark)
   else Editor.addMark(editor, mark, true)
 }
@@ -351,8 +353,8 @@ const MARK_LABEL: Record<Mark, string> = {
 }
 
 const MARK_TITLE: Record<Mark, string> = {
-  bold: '粗體 (Ctrl+B)',
-  italic: '斜體 (Ctrl+I)',
+  bold: `粗體 (${isMac ? '⌘' : 'Ctrl'}+B)`,
+  italic: `斜體 (${isMac ? '⌘' : 'Ctrl'}+I)`,
   underline: '底線(僅編輯期,序列化會丟失)',
   strikethrough: '刪除線 ~~xxx~~',
   code: '行內程式碼',

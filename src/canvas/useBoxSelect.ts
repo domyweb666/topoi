@@ -18,6 +18,9 @@ export function useBoxSelect() {
 
   const onPointerDownEmpty = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
+    // 觸控讓路給 useGestures 的單指平移(觸控筆電沒有中鍵可平移;
+    // 框選留給滑鼠 / 觸控板,2026-07-17)
+    if (e.pointerType === 'touch') return
     const t = e.target as HTMLElement | null
     // section label / 邊框 hit bar 也要排除,否則拖 section 時框選會搶走 pointer capture
     if (

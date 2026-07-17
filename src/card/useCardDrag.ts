@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
+import { isMac } from '../app/platform'
 import type { CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
@@ -68,6 +69,10 @@ export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): 
     // 任何 pointer-down 落在這張卡上 → 把它抬到最上層,即使只是點一下沒拖
     // 多選 toggle 也算互動,所以放在 metaKey 分支之前
     useCardZOrderStore.getState().bringToFront(cardId)
+
+    // mac 的 Ctrl+click 是系統右鍵(同時會發 contextmenu),讓給右鍵選單,
+    // 多選只認 ⌘+click;不讓路會「toggle 多選 + 彈選單」兩件事疊發(2026-07-17)
+    if (isMac && e.ctrlKey && !e.metaKey) return
 
     if (e.metaKey || e.ctrlKey) {
       useSelectionStore.getState().toggle(cardId)

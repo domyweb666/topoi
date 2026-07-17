@@ -44,7 +44,7 @@ export function TableVoid({
             onBlur={commit}
             onKeyDown={(e) => {
               // Ctrl/Cmd+Enter 收工;Tab 直接讓 textarea 接管(輸入 \t)
-              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+              if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key === 'Enter') {
                 e.preventDefault()
                 commit()
               }

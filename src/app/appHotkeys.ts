@@ -18,13 +18,16 @@ function hoveredCardId(): string | null {
 // Ctrl+Z / Ctrl+Shift+Z 全域 undo/redo;在編輯器內(contenteditable / input / textarea)讓 Slate 自己處理
 // Ctrl+Shift+Enter 摺疊 / 展開「當前編輯卡」(對齊 Heptabase Fold 快捷鍵)
 function onKey(e: KeyboardEvent): void {
-  if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
+  // !altKey:歐洲鍵盤 AltGr = Ctrl+Alt,打 \ @ { 這類字元時 ctrlKey 也是 true,
+  // 不排除的話「德文鍵盤打反斜線」會被當 Ctrl+\ 吞掉(2026-07-17 Windows 掃描)
+  const mod = (e.ctrlKey || e.metaKey) && !e.altKey
+  if (mod && e.key === '\\') {
     e.preventDefault()
     useUiStore.getState().toggleSidebar()
     return
   }
   // Ctrl+Shift+L:切換右側 AI 助理面板
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'l' || e.key === 'L')) {
+  if (mod && e.shiftKey && (e.key === 'l' || e.key === 'L')) {
     e.preventDefault()
     useUiStore.getState().toggleAiPanel()
     return
@@ -46,7 +49,7 @@ function onKey(e: KeyboardEvent): void {
     return
   }
   // Ctrl+Enter:全螢幕 / 退出全螢幕(對齊 Heptabase「Open in new tab」)
-  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === 'Enter') {
+  if (mod && !e.shiftKey && e.key === 'Enter') {
     const fs = useUiStore.getState().fullscreenCardId
     if (fs) {
       e.preventDefault()
@@ -60,7 +63,7 @@ function onKey(e: KeyboardEvent): void {
     useUiStore.getState().setFullscreenCardId(targetId)
     return
   }
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'Enter') {
+  if (mod && e.shiftKey && e.key === 'Enter') {
     const editingId = useEditingStore.getState().editingCardId
     const targetId = editingId ?? hoveredCardId()
     if (!targetId) return
@@ -76,7 +79,7 @@ function onKey(e: KeyboardEvent): void {
     pushHistory({ kind: 'setCollapsed', id: targetId, from: !next, to: next })
     return
   }
-  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+  if (mod && (e.key === 'z' || e.key === 'Z')) {
     const tgt = e.target as HTMLElement | null
     if (
       tgt?.isContentEditable ||
@@ -90,7 +93,7 @@ function onKey(e: KeyboardEvent): void {
     else useHistoryStore.getState().undo()
     return
   }
-  if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+  if (mod && (e.key === 'y' || e.key === 'Y')) {
     const tgt = e.target as HTMLElement | null
     if (
       tgt?.isContentEditable ||

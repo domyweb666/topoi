@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import { isMac } from '../app/platform'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
 // editingStore 在 wheel 處理裡用 .getState() 拿即時值,不訂閱(避免 wheel 期間 re-render)
 
 // 滾輪 = 縮放(以游標為錨);左鍵在空白處拖曳 = 平移
+// mac 例外:觸控板沒有中鍵,雙指捲動 = 平移、pinch / ⌘+滾輪 = 縮放
+// (Figma / Heptabase 同慣例;Windows 行為與手感完全不動,2026-07-17)
 // 卡片上的左鍵之後階段 2 會接編輯,這裡用 data-card 屬性過濾掉
 // 回傳 isPanning 給 InfiniteCanvas 切游標(只在實際 pan 中才顯示 grabbing)
 export function useGestures(target: HTMLElement | null) {
@@ -29,39 +32,10 @@ export function useGestures(target: HTMLElement | null) {
       useCameraStore.getState().zoomAt(ax, ay, f)
     }
 
-    const onWheel = (e: WheelEvent) => {
-      // 滾輪語意:
-      // - 編輯中卡片內 = 卡片內容捲動(吃掉,不縮放畫布)
-      // - 預覽卡 / 白板 / Canvas tier = 縮放(以游標為錨)
-      e.preventDefault()
-      const t = e.target as HTMLElement | null
-      const cardDiv = t?.closest('[data-card]') as HTMLElement | null
-      if (cardDiv) {
-        const editingId = useEditingStore.getState().editingCardId
-        const cardId = cardDiv.getAttribute('data-card')
-        if (cardId === editingId) {
-          const editorEl = cardDiv.querySelector('[data-card-editor]') as HTMLElement | null
-          if (editorEl) editorEl.scrollTop += e.deltaY
-          return
-        }
-        // 非編輯卡:穿透,fall through 到下面的縮放
-      }
-      // 縮放(rAF 合併)
-      const rect = target.getBoundingClientRect()
-      pendingAnchorX = e.clientX - rect.left
-      pendingAnchorY = e.clientY - rect.top
-      // 0.0015 是手感調出來的,不要動
-      pendingFactor *= Math.exp(-e.deltaY * 0.0015)
-      if (zoomRafId === null) zoomRafId = requestAnimationFrame(flushZoom)
-    }
-
-    let dragging = false
-    let lastX = 0
-    let lastY = 0
     // 累積本幀的位移,rAF 才真正套用到 cameraStore。
     // 之前每個 pointermove(120Hz)直接 panBy → cameraStore 訂閱鏈整片炸開
     // (InfiniteCanvas / CanvasLayer / Minimap / SectionRenderer 全部 re-render),
-    // 1000+ 卡時可感頓挫。
+    // 1000+ 卡時可感頓挫。mac 的 wheel 平移也共用這條 rAF 通道。
     let pendingDx = 0
     let pendingDy = 0
     let rafId: number | null = null
@@ -75,7 +49,67 @@ export function useGestures(target: HTMLElement | null) {
       useCameraStore.getState().panBy(dx, dy)
     }
 
+    const onWheel = (e: WheelEvent) => {
+      // 滾輪語意:
+      // - 編輯中卡片內 = 卡片內容捲動(吃掉,不縮放畫布)
+      // - 預覽卡 / 白板 / Canvas tier = 縮放(以游標為錨)
+      e.preventDefault()
+      // 單位正規化:Windows 滾輪可設成「按行 / 按頁」捲動,此時 deltaY 是
+      // 行數 / 頁數(個位數),不換算成像素的話縮放形同失效(2026-07-17)。
+      // 像素模式(deltaMode=0,開發機預設)unit=1,行為與手感完全不變。
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1
+      const dx = e.deltaX * unit
+      const dy = e.deltaY * unit
+      const t = e.target as HTMLElement | null
+      const cardDiv = t?.closest('[data-card]') as HTMLElement | null
+      if (cardDiv) {
+        const editingId = useEditingStore.getState().editingCardId
+        const cardId = cardDiv.getAttribute('data-card')
+        if (cardId === editingId) {
+          const editorEl = cardDiv.querySelector('[data-card-editor]') as HTMLElement | null
+          if (editorEl) editorEl.scrollTop += dy
+          return
+        }
+        // 非編輯卡:穿透,fall through 到下面的縮放/平移
+      }
+      // mac 觸控板:無修飾鍵的雙指捲動 = 平移(觸控板沒中鍵,沒這條就無法移動畫布)。
+      // pinch 縮放瀏覽器會合成 ctrlKey=true 的 wheel 事件,會走下面縮放分支。
+      if (isMac && !e.ctrlKey && !e.metaKey) {
+        pendingDx += -dx
+        pendingDy += -dy
+        if (rafId === null) rafId = requestAnimationFrame(flushPan)
+        return
+      }
+      // 縮放(rAF 合併)
+      const rect = target.getBoundingClientRect()
+      pendingAnchorX = e.clientX - rect.left
+      pendingAnchorY = e.clientY - rect.top
+      // 0.0015 是手感調出來的,不要動(Windows 滾輪)。
+      // mac pinch 的 delta 小一個量級,獨立常數,手感要 mac 實機再調。
+      const k = isMac && e.ctrlKey ? 0.01 : 0.0015
+      pendingFactor *= Math.exp(-dy * k)
+      if (zoomRafId === null) zoomRafId = requestAnimationFrame(flushZoom)
+    }
+
+    let dragging = false
+    let lastX = 0
+    let lastY = 0
+
+    // 觸控螢幕(2026-07-17):平移原本只綁中鍵、縮放只綁 wheel,而容器又是
+    // touch-action:none(自寫手勢),純觸控筆電對白板完全無計可施。
+    // 空白處單指 = 平移、雙指 = pinch 縮放;卡片上的 touch 被 CardView 的
+    // stopPropagation 擋住不會進來,滑鼠 / 筆路徑靠 pointerType 守衛零改動。
+    const touches = new Map<number, { x: number; y: number }>()
+    let pinchDist: number | null = null
+
     const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        pinchDist = null // 指頭數變了,pinch 距離重新起算
+        target.setPointerCapture(e.pointerId)
+        setIsPanning(true)
+        return
+      }
       // Heptabase 風:中鍵 = 平移;左鍵不平移(空白左鍵 = 框選由 InfiniteCanvas 接)
       const isMiddle = e.button === 1
       if (!isMiddle) return
@@ -89,6 +123,28 @@ export function useGestures(target: HTMLElement | null) {
     }
 
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        const prev = touches.get(e.pointerId)
+        if (!prev) return
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        if (touches.size === 1) {
+          pendingDx += e.clientX - prev.x
+          pendingDy += e.clientY - prev.y
+          if (rafId === null) rafId = requestAnimationFrame(flushPan)
+        } else if (touches.size === 2) {
+          const [a, b] = Array.from(touches.values())
+          const dist = Math.hypot(a.x - b.x, a.y - b.y)
+          if (pinchDist !== null && pinchDist > 0 && dist > 0) {
+            const rect = target.getBoundingClientRect()
+            pendingAnchorX = (a.x + b.x) / 2 - rect.left
+            pendingAnchorY = (a.y + b.y) / 2 - rect.top
+            pendingFactor *= dist / pinchDist
+            if (zoomRafId === null) zoomRafId = requestAnimationFrame(flushZoom)
+          }
+          pinchDist = dist
+        }
+        return
+      }
       if (!dragging) return
       pendingDx += e.clientX - lastX
       pendingDy += e.clientY - lastY
@@ -98,6 +154,25 @@ export function useGestures(target: HTMLElement | null) {
     }
 
     const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        if (touches.delete(e.pointerId)) {
+          try {
+            target.releasePointerCapture(e.pointerId)
+          } catch {
+            // pointercancel 後 capture 可能已被瀏覽器釋放
+          }
+        }
+        pinchDist = null
+        if (touches.size === 0) {
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId)
+            rafId = null
+            flushPan()
+          }
+          setIsPanning(false)
+        }
+        return
+      }
       if (!dragging) return
       dragging = false
       target.releasePointerCapture(e.pointerId)
