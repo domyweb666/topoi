@@ -5,7 +5,9 @@
 #   APPLE_CERTIFICATE_PASSWORD(.p12 密碼)
 #   APPLE_SIGNING_IDENTITY(如 "Developer ID Application: Domi Chen (TEAMID)")
 #   APPLE_ID / APPLE_PASSWORD(Apple ID email + app 專用密碼)/ APPLE_TEAM_ID(公證用)
-# Windows 走 Microsoft Store 上架,簽章由 Store 處理,CI 不簽。
+# Windows 走 Microsoft Store 上架,簽章由 Store 處理,CI 不簽;
+# 另出一顆 MSIX artifact(topoi-msix)供 Partner Center 上傳,
+# src-tauri/msix/identity.json 沒填 Partner Center 三值前會自動略過。
 name: Release
 
 on:
@@ -67,6 +69,18 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: 打 MSIX(Store 上架用,identity.json 沒填時自動略過)
+        if: matrix.platform == 'windows-latest'
+        run: pwsh scripts/build-msix.ps1
+
+      - name: 上傳 MSIX artifact
+        if: matrix.platform == 'windows-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: topoi-msix
+          path: src-tauri/target/msix/*.msix
+          if-no-files-found: ignore
 
       - name: 手動觸發時改上傳 artifacts
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
