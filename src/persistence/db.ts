@@ -1,7 +1,3 @@
-import type { Card, CardPlacement } from '../store/cardStore'
-import type { Link } from '../link/linkStore'
-import type { Section } from '../section/sectionStore'
-
 // 這個 app 的真相是 Tauri 桌面版,儲存走 fsAdapter(寫純 markdown / index.json /
 // snapshot PNG 到 $APPDATA/cardbox/)。
 //
@@ -17,7 +13,7 @@ export type EmbeddingRow = {
   generatedAt: number
 }
 
-import type { StorageAdapter } from './storageAdapter'
+import type { StorageAdapter, LoadAllResult } from './storageAdapter'
 import { fsAdapter } from './fsAdapter'
 import { browserAdapter } from './browserAdapter'
 import { isTauri } from './tauriEnv'
@@ -32,12 +28,9 @@ export function getStorageAdapter(): Promise<StorageAdapter> {
   return Promise.resolve(pickAdapter())
 }
 
-export async function loadAll(): Promise<{
-  cards: Card[]
-  placements: CardPlacement[]
-  links: Link[]
-  sections: Section[]
-}> {
+// 回傳型別直接沿用 adapter 的 LoadAllResult,避免再發生「adapter 加了欄位、
+// 這裡的手寫型別沒跟上」的 build 失敗(2026-07-18 踩到 readFailures/hadIndexFile)
+export async function loadAll(): Promise<LoadAllResult> {
   return pickAdapter().loadAll()
 }
 
