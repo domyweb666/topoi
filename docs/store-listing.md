@@ -32,6 +32,35 @@ Topoi 是一張無限大的白板,你所有的卡片筆記都攤在同一面上�
 
 卡片盒筆記、Zettelkasten、無限白板、markdown 筆記、知識管理、盧曼、筆記軟體
 
+## English listing(套件宣告了 en-US,英文清單填這份)
+
+### Description
+
+Topoi is one infinite whiteboard where all your note cards live.
+
+Luhmann wrote 70 books out of a single cabinet of paper slips. Paper did three things that note apps lost along the way: every card has a fixed spot, so your hand remembers where it is; flipping through cards means running into old ones you forgot; and ideas that share a meaning can sit connected even when they share no keywords. Topoi brings those three things back.
+
+Your cards are plain markdown text files stored on your own machine. If you ever stop using Topoi, your notes still open.
+
+Search works on two levels: full-text search matches words, semantic search matches meaning — search "first principles" and you'll find the card that says "what sits at the bottom of the cost". The semantic model runs locally on your computer; your notes are never uploaded.
+
+The time machine resurfaces random cards you haven't seen in 30 days, so forgotten ideas get a second chance.
+
+Built for people who keep notes for years: reading notes, writing material, research cards, course prep. Stays smooth at 5,000 cards.
+
+### Product features
+
+- One infinite whiteboard; zoom all the way out for a bird's-eye view
+- Cards are plain markdown files, all data stays on your machine
+- Full-text plus on-device semantic search; notes are never uploaded
+- Card links and Luhmann numbering
+- Time machine: resurfaces cards you haven't seen in 30 days
+- Smooth at 5,000 cards
+
+### Search terms
+
+zettelkasten, note taking, infinite canvas, markdown notes, knowledge management, whiteboard, luhmann
+
 ## 其他欄位
 
 | 欄位 | 填法 |
