@@ -1,7 +1,7 @@
 {
-  "_說明": "三個 FILL 值抄自 Partner Center → 你的 app → Product management → Product Identity 頁,displayName 用你在 Store 保留的 app 名稱。填好後 scripts/build-msix.ps1 才會真的打包。",
-  "identityName": "FILL_Package/Identity/Name",
-  "publisher": "FILL_Package/Identity/Publisher",
-  "publisherDisplayName": "FILL_PublisherDisplayName",
-  "displayName": "Topoi"
+  "_說明": "三值抄自 Partner Center → Topoi 卡片盒 → 產品管理 → 產品識別頁;displayName 必須一字不差等於 Store 保留名稱。",
+  "identityName": "domyweb.Topoi",
+  "publisher": "CN=89459E23-7FEA-4265-A466-356E509731EC",
+  "publisherDisplayName": "多米domyweb",
+  "displayName": "Topoi 卡片盒"
 }
