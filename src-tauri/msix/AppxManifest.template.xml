@@ -27,9 +27,9 @@
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
 
+  <!-- 只宣告 zh-tw:套件宣告幾種語言,Partner Center 就逼你填幾份 Store 清單 -->
   <Resources>
     <Resource Language="zh-tw" />
-    <Resource Language="en-us" />
   </Resources>
 
   <Applications>
