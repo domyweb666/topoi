@@ -1,7 +1,11 @@
 # 桌面打包:推 v* tag → 打 Windows(exe/msi) + macOS(universal dmg/app) → 建 GitHub Release 草稿。
 # 也可在 Actions 頁面手動觸發(workflow_dispatch),此時只產 artifacts 不建 release。
-# 注意:目前沒有程式碼簽章 —— Windows 會跳 SmartScreen 警告、macOS 要右鍵開啟,
-# 之後要買憑證再回來加 signing 設定即可,不影響現在能用。
+# macOS 簽章+公證:填好下列 repo secrets 後自動生效,沒填就是無簽章 build(要右鍵開啟):
+#   APPLE_CERTIFICATE(Developer ID Application .p12 的 base64)
+#   APPLE_CERTIFICATE_PASSWORD(.p12 密碼)
+#   APPLE_SIGNING_IDENTITY(如 "Developer ID Application: Domi Chen (TEAMID)")
+#   APPLE_ID / APPLE_PASSWORD(Apple ID email + app 專用密碼)/ APPLE_TEAM_ID(公證用)
+# Windows 走 Microsoft Store 上架,簽章由 Store 處理,CI 不簽。
 name: Release
 
 on:
@@ -49,6 +53,13 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # macOS 簽章+公證(secrets 沒填時為空字串,tauri-action 會直接跳過簽章)
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           # 手動觸發沒有 tag,不給 tagName 就只 build 不發 release
           tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
