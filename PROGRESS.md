@@ -518,6 +518,56 @@ tauri:dev 的 HMR 無錯 + 單元測試 + 多米人工實測把關。
   `claude -p --tools ""` 與 codex 原生 exe 全參數實測回「成功」✅
 - 細節與取捨見 DECISIONS.md 2026-07-16
 
+### Section 連線(對齊 Heptabase,2026-07-21)
+
+連結端點從「只認卡片」擴成「卡片或 section 皆可」,卡↔section、section↔section
+全支援。動的是 `Link` 資料模型(架構級,多米核准後動手):
+
+- [x] `Link` 加 optional `fromKind`/`toKind`('card'|'section',省略=card)。
+  既有資料與 wikilink 全不帶 kind → 自然向後相容;index.json 自動帶新欄位
+- [x] linkStore 索引 `linkIdsByCardId` → `linkIdsByNodeId`(卡片 / section 的
+  UUID 不撞,共用一張表);新增 `removeLinksForSection` + `linksForNode` helper
+- [x] LinkRenderer:端點依 kind 查 placements 或 sections,`rectBoundary` 抽成吃
+  通用 box;種子集合 = 視口內卡片 ∪ 全部 section;rAF tick 加訂 sectionStore
+  (空框拖曳只動 sectionStore 也要重畫線)
+- [x] 拖線:`linkDraft` 端點帶 kind;`useLinkDraftGlobal.findDropTarget` 判定順序
+  卡片 DOM → section 邊框 → 容差卡 → 落在 section 框內;建 link 寫回 kind
+- [x] SectionFrame 右上角拉線 handle + hover「放開就連到我」綠框高亮
+- [x] 刪 section 級聯清線:`removeSection` history 帶 `affectedLinks`,undo 整組回來
+- [x] §2.1 拆檔(多米核准):SectionRenderer 加 handle 後 422 行超標,
+  抽 `SectionFrame.tsx`(SectionFrame + DragStrips + ResizeHandles + hexWithAlpha),
+  SectionRenderer 只留容器,兩檔都 < 400。純搬移零行為變更
+- [x] 驗收:tsc ✅、vitest 76/76 ✅(新增 `src/link/sectionLinks.test.ts` 4 條:
+  kind 向後相容 / section 進反向索引 / removeLinksForSection 精準清 /
+  刪 section 複合 undo-redo)、lint ✅
+- ⚠ 瀏覽器預覽在此環境仍連不上 dev server(URL non-http,同 07-05 起紀錄),
+  白板實際拖線互動留給多米 tauri:dev 目視
+
+### 遠景(Canvas tier)層 z-order + 互動(2026-07-21,承 Section 連線後多米實測回饋)
+
+多米在 tauri:dev 目視 Section 連線後回報四個遠景層問題,歸成兩組修:
+
+- [x] **z-order 修正(問題 2 section 蓋色 + 問題 4 線蓋卡)**:根因是遠景卡片畫在
+  最底層 CanvasLayer,section 半透明填色與連線都在其上 → 卡片被染綠、被線壓過。
+  把 `<CanvasLayer>` 從 world 之前移到 world 之後(最上層):遠景色塊蓋過 section
+  填色(填色只在卡片空隙露出 = 正確的背景效果)與連線(線收到卡下)。CanvasLayer
+  對有 DOM 的近景卡本來就跳過不畫 → 近景零影響;pointerEvents:none 互動照樣穿透。
+  只動 [InfiniteCanvas.tsx](src/canvas/InfiniteCanvas.tsx) 渲染順序(多米核准動保護區)
+- [x] **遠景互動層(問題 1 遠景拖卡 + 問題 3 低 zoom 不能連線)**:根因是拖曳 / 拉線
+  handle 都綁 DOM CardView,而 `zoom < 0.4` 時卡片全降級成 canvas 色塊、沒有 DOM
+  ([useFoveaIds.ts:19](src/canvas/useFoveaIds.ts:19)),正好對上「41% 能連、35% 不能」。
+  新增 [useCanvasTierPointer.ts](src/canvas/useCanvasTierPointer.ts):container 掛
+  capture 階段 pointerdown,搶在 useBoxSelect 前判定——
+  - 壓在 DOM 卡 / section / link → 放行(近景照舊)
+  - rbush 命中遠景卡 → **平移拖曳 = 移動卡片**(整合選取多卡一起移 + movePlacements
+    undo);**Alt + 拖 = 從遠景卡拉線**(直接複用 linkDraft,drop 已能靠 rbush 命中
+    遠景卡);沒拖 = 選取該卡
+  - 沒命中卡 → 放行給框選
+  用 capture + stopPropagation 精準攔截,不動 useBoxSelect / useGestures。
+  遠景手勢補進快捷鍵表([ShortcutsSettings.tsx](src/app/ShortcutsSettings.tsx))
+- [x] 驗收:tsc ✅、vitest 76/76 ✅、lint ✅
+- ⚠ 遠景拖卡 / Alt 拉線的實際手感一樣留多米 tauri:dev 目視(瀏覽器預覽此環境連不上)
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:

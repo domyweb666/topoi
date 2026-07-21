@@ -8,7 +8,7 @@ import { pushHistory } from '../history/historyStore'
 // 「收集 affectedLinks → 逐張 removeLinksForCard → 逐張 removeCard → 逐張 push history」,
 // 三份行為不一致(只有一份清 editing 狀態)且逐張推 history 會撞 STACK_LIMIT=50 —
 // 框選 200 張刪除,undo stack 只剩最後 50 張。這裡收成:
-// - affectedLinks 走 linkIdsByCardId 索引:O(命中 link 數),不 O(N×L) 全掃
+// - affectedLinks 走 linkIdsByNodeId 索引:O(命中 link 數),不 O(N×L) 全掃
 // - 卡片與 link 各一次批次 set(一次 Map 拷貝、一次索引重建、一次通知)
 // - history 只推一筆複合 removeCards,Ctrl+Z 一次整批復原
 // confirm 對話框與 selection 清理留在呼叫端(各入口的 UX 不同)。
@@ -32,7 +32,7 @@ export function deleteCards(ids: readonly string[]): void {
     }
     const placement = cardStore.placements.get(id)
     if (placement) entries.push({ card, placement })
-    const linkIds = linkStore.linkIdsByCardId.get(id)
+    const linkIds = linkStore.linkIdsByNodeId.get(id)
     if (linkIds) {
       for (const linkId of linkIds) {
         if (seenLinkIds.has(linkId)) continue

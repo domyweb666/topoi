@@ -19,6 +19,7 @@ import { useSectionContextMenu } from '../section/sectionContextMenuStore'
 import { LIBRARY_DRAG_MIME } from '../library/dragToCanvas'
 import { useCanvasKeyboard } from './useCanvasKeyboard'
 import { useLinkDraftGlobal } from './useLinkDraftGlobal'
+import { useCanvasTierPointer } from './useCanvasTierPointer'
 import { useBoxSelect } from './useBoxSelect'
 import { useFoveaIds } from './useFoveaIds'
 import { useVisibleIds } from './useVisibleIds'
@@ -72,6 +73,8 @@ export function InfiniteCanvas() {
   const isPanning = useGestures(container)
   useCanvasKeyboard()
   useLinkDraftGlobal(container)
+  // 遠景(Canvas tier)拖卡 / 拉線:capture 階段搶在 box-select 前接管命中遠景卡的手勢
+  useCanvasTierPointer(container)
   const { boxRect, onPointerDownEmpty, onContainerPointerMove, onContainerPointerUp } =
     useBoxSelect()
 
@@ -233,16 +236,6 @@ export function InfiniteCanvas() {
       onDragOver={onCanvasDragOver}
       onDrop={onCanvasDrop}
     >
-      {/* LOD 底層:Canvas 永遠把可見卡片畫成色塊。DOM tier 是疊加。
-          domIds 讓 CanvasLayer 知道哪些卡有 DOM 蓋上去,只畫白底不畫內容,
-          避免 pan 時 DOM/snapshot 兩層不同步看起來像殘影 */}
-      <CanvasLayer
-        allIds={visibleIds}
-        domIds={domIdsSet}
-        size={size}
-        focusMode={focusMode}
-      />
-
       <div
         className={'cardbox-world' + (focusMode ? ' is-focus-mode' : '')}
         style={{
@@ -268,6 +261,17 @@ export function InfiniteCanvas() {
         {/* 拖曳對齊紅色參考線(僅單卡拖曳時顯示) */}
         <SnapGuides />
       </div>
+
+      {/* LOD:Canvas 把可見卡片畫成色塊。疊在 world 之上(section 填色 / 連線之上),
+          遠景卡片色塊才不會被 section 半透明填色染色、也不被連線壓過(多米 2026-07-21)。
+          domIds 讓 CanvasLayer 對有 DOM 蓋上去的近景卡完全不畫(透明) → 近景 DOM 卡照常顯示,
+          連線收在它下面;pointerEvents:none 所以互動照樣穿透到底下的 world */}
+      <CanvasLayer
+        allIds={visibleIds}
+        domIds={domIdsSet}
+        size={size}
+        focusMode={focusMode}
+      />
 
       {/* 框選矩形 — 只在 shift+drag 期間顯示 */}
       {boxRect && (

@@ -1,29 +1,46 @@
 import { create } from 'zustand'
 
-// 卡片之間的雙向連結。階段 3 只用 type='manual';
+// 連結的端點可以是卡片,也可以是 section(白板群組框)。
+// 省略 kind 一律當 'card' — 既有資料與 wikilink 全部不帶 kind,自然向後相容。
+export type LinkEndKind = 'card' | 'section'
+
+// 節點(卡片或 section)之間的雙向連結。階段 3 只用 type='manual';
 // 'sequence' 留給盧曼編號自動串接,'semantic' 留給階段 4 語意搜尋
 // 'wikilink' 是 B5 的 [[id]] 內嵌引用(單向:from 包含 [[id]],to 是被引用)
 export type Link = {
   id: string
   fromId: string
   toId: string
+  // 端點型別。省略 = 'card'(向後相容既有資料與 wikilink,它們都是卡片端點)
+  fromKind?: LinkEndKind
+  toKind?: LinkEndKind
   type: 'manual' | 'sequence' | 'semantic' | 'wikilink'
   createdAt: number
+}
+
+// 端點 kind 讀取器:欄位省略時視為卡片
+export function fromKindOf(l: Link): LinkEndKind {
+  return l.fromKind ?? 'card'
+}
+export function toKindOf(l: Link): LinkEndKind {
+  return l.toKind ?? 'card'
 }
 
 type LinkState = {
   links: Map<string, Link>
   // 衍生快取:每張卡的「連線總數」(進+出)。在每次 mutation 時 O(L) 重算。
-  // CardView 讀「自己這張卡的 count」決定重要度視覺
+  // CardView 讀「自己這張卡的 count」決定重要度視覺。
+  // (section 端點的 id 也會被累加進來,但沒人讀 section 的 count,無害)
   countByCardId: Map<string, number>
-  // 衍生快取:每張卡的「被連入次數」(其它卡 → 自己),用來顯示 backlink 徽章。
+  // 衍生快取:每張卡的「被連入次數」(其它節點 → 自己),用來顯示 backlink 徽章。
   // 不可在 CardView 裡 forEach 全掃 links — 視口內 200 張卡 × 每次打字
   // 都會把整個 links Map 掃一次,卡到爆。改用 O(1) 查表。
   inboundCountByCardId: Map<string, number>
-  // 衍生快取:每張卡關聯的所有 link id(進+出 union)。
+  // 衍生快取:每個節點(卡片或 section)關聯的所有 link id(進+出 union)。
+  // 卡片與 section 的 id 都是 UUID 不會撞,共用同一張表。
   // LinkRenderer 拿 visibleSet 走這張表就能 union 出視口內的 link,避免 forEach
   // 全 links。5000 條 link 時 forEach 約 3-5ms/frame,改成查表 < 0.3ms。
-  linkIdsByCardId: Map<string, Set<string>>
+  linkIdsByNodeId: Map<string, Set<string>>
 
   hydrate: (links: Link[]) => void
   addLink: (link: Link) => void
@@ -35,6 +52,8 @@ type LinkState = {
   removeLinksForCard: (cardId: string) => void
   // 批次版(H4):刪 N 張卡只重建一次索引,不是 N 次
   removeLinksForCards: (cardIds: readonly string[]) => void
+  // 移除涉及某個 section 的所有 link(配合 section 刪除做級聯清理)
+  removeLinksForSection: (sectionId: string) => void
   // B5:diff-replace 一張卡的所有 wikilink。內部新增 / 刪除避免抖動全部重建
   replaceWikilinks: (fromId: string, toIds: readonly string[]) => void
 }
@@ -42,16 +61,16 @@ type LinkState = {
 function recomputeIndexes(links: Map<string, Link>): {
   total: Map<string, number>
   inbound: Map<string, number>
-  linkIdsByCardId: Map<string, Set<string>>
+  linkIdsByNodeId: Map<string, Set<string>>
 } {
   const total = new Map<string, number>()
   const inbound = new Map<string, number>()
-  const linkIdsByCardId = new Map<string, Set<string>>()
-  const push = (cardId: string, linkId: string) => {
-    let set = linkIdsByCardId.get(cardId)
+  const linkIdsByNodeId = new Map<string, Set<string>>()
+  const push = (nodeId: string, linkId: string) => {
+    let set = linkIdsByNodeId.get(nodeId)
     if (!set) {
       set = new Set()
-      linkIdsByCardId.set(cardId, set)
+      linkIdsByNodeId.set(nodeId, set)
     }
     set.add(linkId)
   }
@@ -62,7 +81,7 @@ function recomputeIndexes(links: Map<string, Link>): {
     push(l.fromId, l.id)
     push(l.toId, l.id)
   })
-  return { total, inbound, linkIdsByCardId }
+  return { total, inbound, linkIdsByNodeId }
 }
 
 function buildStateFromLinks(next: Map<string, Link>) {
@@ -71,7 +90,7 @@ function buildStateFromLinks(next: Map<string, Link>) {
     links: next,
     countByCardId: idx.total,
     inboundCountByCardId: idx.inbound,
-    linkIdsByCardId: idx.linkIdsByCardId,
+    linkIdsByNodeId: idx.linkIdsByNodeId,
   }
 }
 
@@ -79,7 +98,7 @@ export const useLinkStore = create<LinkState>((set) => ({
   links: new Map(),
   countByCardId: new Map(),
   inboundCountByCardId: new Map(),
-  linkIdsByCardId: new Map(),
+  linkIdsByNodeId: new Map(),
 
   hydrate: (links) => {
     const map = new Map(links.map((l) => [l.id, l] as const))
@@ -125,15 +144,25 @@ export const useLinkStore = create<LinkState>((set) => ({
 
   removeLinksForCards: (cardIds) =>
     set((s) => {
-      // 走 linkIdsByCardId 索引:O(命中 link 數),不全掃 links
+      // 走 linkIdsByNodeId 索引:O(命中 link 數),不全掃 links
       const doomed = new Set<string>()
       for (const cardId of cardIds) {
-        const ids = s.linkIdsByCardId.get(cardId)
+        const ids = s.linkIdsByNodeId.get(cardId)
         if (ids) for (const id of ids) doomed.add(id)
       }
       if (doomed.size === 0) return s
       const next = new Map(s.links)
       for (const id of doomed) next.delete(id)
+      return buildStateFromLinks(next)
+    }),
+
+  removeLinksForSection: (sectionId) =>
+    set((s) => {
+      // section 端點與卡片端點共用同一張 linkIdsByNodeId 索引
+      const ids = s.linkIdsByNodeId.get(sectionId)
+      if (!ids || ids.size === 0) return s
+      const next = new Map(s.links)
+      for (const id of ids) next.delete(id)
       return buildStateFromLinks(next)
     }),
 
@@ -177,4 +206,18 @@ export const useLinkStore = create<LinkState>((set) => ({
 // 對外 helper(避免 caller 寫 useLinkStore.getState().replaceWikilinks)
 export function replaceWikilinks(fromId: string, toIds: readonly string[]): void {
   useLinkStore.getState().replaceWikilinks(fromId, toIds)
+}
+
+// 撈出涉及某節點(卡片或 section)的所有 link 快照。
+// section 刪除前先撈,連同 affectedLinks 推進 history,undo 才能整組恢復
+export function linksForNode(nodeId: string): Link[] {
+  const s = useLinkStore.getState()
+  const ids = s.linkIdsByNodeId.get(nodeId)
+  if (!ids) return []
+  const out: Link[] = []
+  for (const id of ids) {
+    const l = s.links.get(id)
+    if (l) out.push(l)
+  }
+  return out
 }

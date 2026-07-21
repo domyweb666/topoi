@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSectionStore } from './sectionStore'
+import { useLinkStore, linksForNode } from '../link/linkStore'
 import { pushHistory } from '../history/historyStore'
 import { appConfirm } from '../app/dialogStore'
 import { SECTION_COLORS } from './sectionColors'
@@ -48,8 +49,11 @@ export function SectionEditor({
   const remove = async () => {
     if (!(await appConfirm('刪除這個 Section?(框內卡片不會被刪)', { title: '刪除 Section', danger: true }))) return
     const section = useSectionStore.getState().sections.get(sectionId)
+    // 先收 section 的連線快照,再級聯清線 + 刪框,一起推 history 供整組 undo
+    const affectedLinks = linksForNode(sectionId)
+    useLinkStore.getState().removeLinksForSection(sectionId)
     useSectionStore.getState().removeSection(sectionId)
-    if (section) pushHistory({ kind: 'removeSection', section })
+    if (section) pushHistory({ kind: 'removeSection', section, affectedLinks })
     onClose()
   }
 

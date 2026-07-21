@@ -31,7 +31,8 @@ export type HistoryAction =
   | { kind: 'shiftSection'; id: string; dx: number; dy: number; cardIds: string[] }
   | { kind: 'resizeSection'; id: string; before: { x: number; y: number; width: number; height: number }; after: { x: number; y: number; width: number; height: number } }
   | { kind: 'addSection'; section: Section }
-  | { kind: 'removeSection'; section: Section }
+  // 刪 section 連帶清掉它的連線;affectedLinks 一起收,undo 才能整組恢復
+  | { kind: 'removeSection'; section: Section; affectedLinks: Link[] }
   | { kind: 'addLink'; link: Link }
   | { kind: 'removeLink'; link: Link }
   | { kind: 'setCollapsed'; id: string; from: boolean; to: boolean }
@@ -132,6 +133,7 @@ function applyInverse(a: HistoryAction): void {
       return
     case 'removeSection':
       useSectionStore.getState().addSection(a.section)
+      useLinkStore.getState().addLinks(a.affectedLinks)
       return
     case 'addLink':
       useLinkStore.getState().removeLink(a.link.id)
@@ -194,6 +196,7 @@ function applyForward(a: HistoryAction): void {
       useSectionStore.getState().addSection(a.section)
       return
     case 'removeSection':
+      useLinkStore.getState().removeLinksForSection(a.section.id)
       useSectionStore.getState().removeSection(a.section.id)
       return
     case 'addLink':

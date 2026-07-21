@@ -54,7 +54,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
     e.preventDefault()
     const cx = placement.x + placement.width / 2
     const cy = placement.y + placement.height / 2
-    useLinkDraft.getState().start(cardId, cx, cy)
+    useLinkDraft.getState().start(cardId, 'card', cx, cy)
   }
 
   const aiOk = isAiReady()

@@ -2,42 +2,61 @@ import { memo, useEffect, useMemo, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import type { CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
+import { useSectionStore } from '../section/sectionStore'
 import { useEditingStore } from '../store/editingStore'
 import { useLinkDraft } from './linkDraft'
 import { useLinkSelection } from './linkSelection'
 import { useLinkStore } from './linkStore'
+import { fromKindOf, toKindOf } from './linkStore'
+import type { LinkEndKind } from './linkStore'
 
 // 摺疊時實際 DOM 高度(對齊 CardView 的 COLLAPSED_HEIGHT)
 // 連線端點要追視覺方塊,不是 placement.height(展開時的全高)
 const COLLAPSED_VISIBLE_H = 42
 
 // refX=10 → 箭頭三角形整段在端點之前,端點本身就是箭尖
-// 所以線可以直接收到卡片邊上,不需要再外推
+// 所以線可以直接收到邊上,不需要再外推
 const ARROW_INSET = 0
+
+// 節點(卡片或 section)在白板上的視覺矩形。height 已折算摺疊高度。
+type NodeBox = { x: number; y: number; width: number; height: number }
 
 function visibleH(p: CardPlacement) {
   return p.collapsed ? COLLAPSED_VISIBLE_H : p.height
 }
 
-// 端點固定鎖在卡片的 N/S/E/W 四個正中點,看 from→to 相對位置決定挑哪一面
+// 依端點 kind 解析出視覺矩形。找不到(節點已刪 / 尚未載入)回傳 null
+function resolveNodeBox(
+  id: string,
+  kind: LinkEndKind,
+  placements: Map<string, CardPlacement>,
+  sections: Map<string, { x: number; y: number; width: number; height: number }>,
+): NodeBox | null {
+  if (kind === 'section') {
+    const s = sections.get(id)
+    return s ? { x: s.x, y: s.y, width: s.width, height: s.height } : null
+  }
+  const p = placements.get(id)
+  return p ? { x: p.x, y: p.y, width: p.width, height: visibleH(p) } : null
+}
+
+// 端點固定鎖在矩形的 N/S/E/W 四個正中點,看 from→to 相對位置決定挑哪一面
 // |dx| > |dy| → 走左右(E/W);否則走上下(N/S)
-// 再沿該方向外推 ARROW_INSET,讓箭頭三角形整個浮在卡外
-function rectBoundary(p: CardPlacement, towardX: number, towardY: number) {
-  const h = visibleH(p)
-  const cx = p.x + p.width / 2
-  const cy = p.y + h / 2
+function rectBoundary(box: NodeBox, towardX: number, towardY: number) {
+  const cx = box.x + box.width / 2
+  const cy = box.y + box.height / 2
   const dx = towardX - cx
   const dy = towardY - cy
   if (dx === 0 && dy === 0) return { x: cx, y: cy }
 
   if (Math.abs(dx) >= Math.abs(dy)) {
     // 左右
-    if (dx >= 0) return { x: p.x + p.width + ARROW_INSET, y: cy } // E
-    return { x: p.x - ARROW_INSET, y: cy } // W
+    if (dx >= 0) return { x: box.x + box.width + ARROW_INSET, y: cy } // E
+    return { x: box.x - ARROW_INSET, y: cy } // W
   }
   // 上下
-  if (dy >= 0) return { x: cx, y: p.y + h + ARROW_INSET } // S
-  return { x: cx, y: p.y - ARROW_INSET } // N
+  if (dy >= 0) return { x: cx, y: box.y + box.height + ARROW_INSET } // S
+  return { x: cx, y: box.y - ARROW_INSET } // N
 }
 
 interface Props {
@@ -59,20 +78,22 @@ function bezierPath(x1: number, y1: number, x2: number, y2: number): string {
 
 function LinkRendererImpl({ visibleCardIds }: Props) {
   const links = useLinkStore((s) => s.links)
-  const linkIdsByCardId = useLinkStore((s) => s.linkIdsByCardId)
+  const linkIdsByNodeId = useLinkStore((s) => s.linkIdsByNodeId)
   const selectedLinkId = useLinkSelection((s) => s.selectedLinkId)
   // 聚焦模式:有卡片正在編輯時,跟它相連的線加亮、其餘變暗
   const editingId = useEditingStore((s) => s.editingCardId)
-  const focusLinkIds = editingId ? linkIdsByCardId.get(editingId) ?? null : null
+  const focusLinkIds = editingId ? linkIdsByNodeId.get(editingId) ?? null : null
 
-  // 拆三個 selector 避免每次回傳新 object 觸發無窮 re-render
+  // 拆四個 selector 避免每次回傳新 object 觸發無窮 re-render
   const draftFromId = useLinkDraft((s) => s.fromId)
+  const draftFromKind = useLinkDraft((s) => s.fromKind)
   const draftToX = useLinkDraft((s) => s.toX)
   const draftToY = useLinkDraft((s) => s.toY)
 
-  // 不訂閱 placements:cardStore 變動只透過 rAF 排程一次 tick++,把更新頻率
-  // 鎖在 60Hz 並且讓 useMemo 重算一次,而不是每次 movePlacement 都跑一次
-  // 完整的 React reconciliation
+  // 不訂閱 placements/sections:兩個 store 變動都只透過 rAF 排程一次 tick++,把
+  // 更新頻率鎖在 60Hz 並且讓 useMemo 重算一次,而不是每次 mutation 都跑一次
+  // 完整的 React reconciliation。section 拖曳(尤其空框)只動 sectionStore,
+  // 所以兩個 store 都要訂
   const [tick, setTick] = useState(0)
   useEffect(() => {
     let rafId: number | null = null
@@ -83,10 +104,12 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
         setTick((t) => t + 1)
       })
     }
-    const unsub = useCardStore.subscribe(schedule)
+    const unsubCards = useCardStore.subscribe(schedule)
+    const unsubSections = useSectionStore.subscribe(schedule)
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId)
-      unsub()
+      unsubCards()
+      unsubSections()
     }
   }, [])
 
@@ -94,45 +117,50 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
 
   const lines = useMemo(() => {
     const placements = useCardStore.getState().placements
+    const sections = useSectionStore.getState().sections
     const out: { id: string; d: string }[] = []
-    // 走「按卡的反向索引」union 視口內所有 link id,避免 forEach 全 links。
-    // 用 Set 去重(同一條 link 兩端都可能在視口內,會被加兩次)
+    // 走「按節點的反向索引」union 視口內所有 link id,避免 forEach 全 links。
+    // 種子集合 = 視口內卡片 ∪ 全部 section(section 數量少,全掃成本可忽略,
+    // 且 section 可能很大、任一端可見都該畫線)。用 Set 去重
     const seenLinks = new Set<string>()
-    visibleSet.forEach((cardId) => {
-      const ids = linkIdsByCardId.get(cardId)
+    const visit = (nodeId: string) => {
+      const ids = linkIdsByNodeId.get(nodeId)
       if (!ids) return
       ids.forEach((linkId) => {
         if (seenLinks.has(linkId)) return
         seenLinks.add(linkId)
         const link = links.get(linkId)
         if (!link) return
-        const from = placements.get(link.fromId)
-        const to = placements.get(link.toId)
+        const from = resolveNodeBox(link.fromId, fromKindOf(link), placements, sections)
+        const to = resolveNodeBox(link.toId, toKindOf(link), placements, sections)
         if (!from || !to) return
         const fromCx = from.x + from.width / 2
-        const fromCy = from.y + visibleH(from) / 2
+        const fromCy = from.y + from.height / 2
         const toCx = to.x + to.width / 2
-        const toCy = to.y + visibleH(to) / 2
-        // 從來源卡邊緣朝目標中心,從目標卡邊緣朝來源中心
+        const toCy = to.y + to.height / 2
+        // 從來源邊緣朝目標中心,從目標邊緣朝來源中心
         const s = rectBoundary(from, toCx, toCy)
         const e = rectBoundary(to, fromCx, fromCy)
         out.push({ id: link.id, d: bezierPath(s.x, s.y, e.x, e.y) })
       })
-    })
+    }
+    visibleSet.forEach(visit)
+    sections.forEach((s) => visit(s.id))
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [links, linkIdsByCardId, visibleSet, tick])
+  }, [links, linkIdsByNodeId, visibleSet, tick])
 
   const draftPath = useMemo(() => {
     if (!draftFromId) return null
     const placements = useCardStore.getState().placements
-    const from = placements.get(draftFromId)
+    const sections = useSectionStore.getState().sections
+    const from = resolveNodeBox(draftFromId, draftFromKind, placements, sections)
     if (!from) return null
-    // 拖線時從來源卡邊緣朝游標位置出發
+    // 拖線時從來源邊緣朝游標位置出發
     const s = rectBoundary(from, draftToX, draftToY)
     return bezierPath(s.x, s.y, draftToX, draftToY)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftFromId, draftToX, draftToY, tick])
+  }, [draftFromId, draftFromKind, draftToX, draftToY, tick])
 
   const onLinkClick = (id: string) => (e: ReactMouseEvent<SVGElement>) => {
     e.stopPropagation()

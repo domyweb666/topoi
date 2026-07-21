@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSectionContextMenu } from './sectionContextMenuStore'
 import { useSectionStore } from './sectionStore'
+import { useLinkStore, linksForNode } from '../link/linkStore'
 import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { SectionEditor } from './SectionEditor'
@@ -93,8 +94,11 @@ export function SectionContextMenu() {
     close()
     if (!(await appConfirm('刪除這個 Section?(框內卡片不會被刪)', { title: '刪除 Section', danger: true }))) return
     const sec = useSectionStore.getState().sections.get(sectionId)
+    // 先收 section 的連線快照,再級聯清線 + 刪框,一起推 history 供整組 undo
+    const affectedLinks = linksForNode(sectionId)
+    useLinkStore.getState().removeLinksForSection(sectionId)
     useSectionStore.getState().removeSection(sectionId)
-    if (sec) pushHistory({ kind: 'removeSection', section: sec })
+    if (sec) pushHistory({ kind: 'removeSection', section: sec, affectedLinks })
   }
 
   // 視口邊界保護:超出右/下邊就往內推

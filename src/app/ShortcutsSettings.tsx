@@ -23,6 +23,8 @@ const GROUPS: Group[] = [
         ? { keys: ['Pinch'], desc: '縮放(以游標為錨,⌘+捲動也可以)' }
         : { keys: ['滾輪'], desc: '縮放(以游標為錨)' },
       { keys: ['左鍵拖空白'], desc: '框選多張卡' },
+      { keys: ['拖遠景卡'], desc: '縮小成色塊後仍可拖曳移動卡片' },
+      { keys: ['Alt', '拖遠景卡'], desc: '縮小後從卡片拉線(近景用工具列連結鈕)' },
       { keys: [MOD, 'G'], desc: '建 Section(有選取時包住選取的卡)' },
       { keys: [MOD, 'Z'], desc: '復原白板操作' },
       { keys: [MOD, 'Shift', 'Z'], desc: `重做(或 ${MOD}+Y)` },
