@@ -1,22 +1,11 @@
 import { getAiSettings } from './aiSettingsStore'
 import { buildUsageLimitError } from './errors'
-import { isTauri } from '../persistence/tauriEnv'
+import { pickFetch } from './httpFetch'
 
 // OpenAI 相容 API 橋接層(chat/completions + SSE 串流)。
 // 一組實作同時吃 OpenAI / DeepSeek / Groq / OpenRouter / 本地 Ollama —
 // 只要 baseUrl + apiKey + model 三個欄位(見 aiSettingsStore)。
-//
-// 為什麼 Tauri 下要用 plugin-http 的 fetch:webview origin 是 tauri://localhost,
-// 對 api.openai.com 之類的端點做瀏覽器 fetch 會被 CORS 擋(對方不回 ACAO header)。
-// plugin-http 走 Rust reqwest 發請求,完全繞開 CORS;瀏覽器版才退回 window.fetch。
-
-async function pickFetch(): Promise<typeof fetch> {
-  if (isTauri()) {
-    const { fetch: tauriFetch } = await import('@tauri-apps/plugin-http')
-    return tauriFetch
-  }
-  return window.fetch.bind(window)
-}
+// 模型清單偵測(GET /models)在 modelList.ts,兩邊共用 httpFetch 的 pickFetch。
 
 function chatUrl(baseUrl: string): string {
   return baseUrl.replace(/\/+$/, '') + '/chat/completions'
