@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useCardZOrderStore } from '../store/cardZOrderStore'
@@ -57,7 +57,10 @@ function hitCardAtPoint(wx: number, wy: number): string | null {
   return best
 }
 
-export function useCanvasTierPointer(container: HTMLDivElement | null) {
+// 回傳「游標是否懸在遠景(無 DOM)卡片上」— InfiniteCanvas 據此把游標換成 grab,
+// 提示這裡可拖、可 Alt 拉線(遠景卡沒有 DOM,沒這個提示使用者不知道能操作)
+export function useCanvasTierPointer(container: HTMLDivElement | null): boolean {
+  const [isOverFarCard, setIsOverFarCard] = useState(false)
   useEffect(() => {
     if (!container) return
     let drag: DragState | null = null
@@ -196,12 +199,58 @@ export function useCanvasTierPointer(container: HTMLDivElement | null) {
       window.addEventListener('pointercancel', onUp)
     }
 
+    // hover 提示:rAF 節流的命中查詢(rbush 點查詢 µs 級),只在跨越邊界時 setState
+    let hoverRafId: number | null = null
+    let hoverEvent: PointerEvent | null = null
+    let lastOver = false
+    const flushHover = () => {
+      hoverRafId = null
+      const e = hoverEvent
+      if (!e) return
+      let over = false
+      // 拖曳中 / 拉線中不改游標(各自有 cursor 處理);壓在 DOM 元素上交給 DOM
+      if (!drag && useLinkDraft.getState().fromId === null) {
+        const t = e.target as HTMLElement | null
+        const onDomThing =
+          t?.closest('[data-card]') ||
+          t?.closest('[data-link]') ||
+          t?.closest('[data-section]') ||
+          t?.closest('[data-section-label]')
+        if (!onDomThing) {
+          const rect = container.getBoundingClientRect()
+          const cam = useCameraStore.getState()
+          const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top, cam)
+          over = hitCardAtPoint(w.x, w.y) !== null
+        }
+      }
+      if (over !== lastOver) {
+        lastOver = over
+        setIsOverFarCard(over)
+      }
+    }
+    const onHoverMove = (e: PointerEvent) => {
+      hoverEvent = e
+      if (hoverRafId === null) hoverRafId = requestAnimationFrame(flushHover)
+    }
+    const onLeave = () => {
+      if (lastOver) {
+        lastOver = false
+        setIsOverFarCard(false)
+      }
+    }
+
     container.addEventListener('pointerdown', onDownCapture, true)
+    container.addEventListener('pointermove', onHoverMove)
+    container.addEventListener('pointerleave', onLeave)
     return () => {
       container.removeEventListener('pointerdown', onDownCapture, true)
+      container.removeEventListener('pointermove', onHoverMove)
+      container.removeEventListener('pointerleave', onLeave)
+      if (hoverRafId !== null) cancelAnimationFrame(hoverRafId)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
     }
   }, [container])
+  return isOverFarCard
 }

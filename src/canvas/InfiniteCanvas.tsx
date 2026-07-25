@@ -73,8 +73,9 @@ export function InfiniteCanvas() {
   const isPanning = useGestures(container)
   useCanvasKeyboard()
   useLinkDraftGlobal(container)
-  // 遠景(Canvas tier)拖卡 / 拉線:capture 階段搶在 box-select 前接管命中遠景卡的手勢
-  useCanvasTierPointer(container)
+  // 遠景(Canvas tier)拖卡 / 拉線:capture 階段搶在 box-select 前接管命中遠景卡的手勢;
+  // 回傳的 hover 狀態把游標換成 grab,提示遠景色塊卡「可拖、可 Alt 拉線」
+  const isOverFarCard = useCanvasTierPointer(container)
   const { boxRect, onPointerDownEmpty, onContainerPointerMove, onContainerPointerUp } =
     useBoxSelect()
 
@@ -225,7 +226,7 @@ export function InfiniteCanvas() {
         position: 'absolute',
         inset: 0,
         overflow: 'hidden',
-        cursor: isPanning ? 'grabbing' : 'default',
+        cursor: isPanning ? 'grabbing' : isOverFarCard ? 'grab' : 'default',
         touchAction: 'none',
       }}
       onContextMenu={onContextMenu}

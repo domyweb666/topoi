@@ -568,6 +568,29 @@ tauri:dev 的 HMR 無錯 + 單元測試 + 多米人工實測把關。
 - [x] 驗收:tsc ✅、vitest 76/76 ✅、lint ✅
 - ⚠ 遠景拖卡 / Alt 拉線的實際手感一樣留多米 tauri:dev 目視(瀏覽器預覽此環境連不上)
 
+### Section 連線第二輪:規則 + 匯出章節 + UI 盤點落地(2026-07-22,多米三項回饋)
+
+- [x] **卡片不可連自己所在的 section**(多米指出圖1不對):新增
+  [linkRules.ts](src/link/linkRules.ts) `isLinkPairAllowed` —— 卡片(中心在框內)↔
+  該 section 雙向禁止、巢狀 section 互含禁止;同 section 內卡↔卡照常。
+  findDropTarget 四條命中路徑全過此規則(hover 高亮與建線同步被擋);
+  巢狀時內層被擋自動退外層。只擋新建,既有線不動(不悄悄刪使用者資料)
+- [x] **合併匯出 section 當章節**(多米選定):排序核心抽成通用 `orderByEdges`,
+  卡片層 `orderCardIdsByLinks` 委派(零行為變化,舊 8 測試鎖定)。新
+  `orderCardIdsAsChapters`:選中卡按最內層 section 分組成單位(散卡各自一單位),
+  卡→section / section→section / 跨單位卡→卡升格成單位邊,同套演算法排單位,
+  章節內再排成員。`buildCombinedUnits`:md 章節 label 當 `#`、卡片降級 `##`,
+  txt 用【label】,流水號跨章節連續;無 section 時退化成舊輸出一字不差
+- [x] **Section label + 拉線 handle 遠景定尺寸**:zoom < 1 時 `scale(1/zoom)` 反向
+  縮放,縮再遠 section 名都可讀、handle 都可點(空間記憶 anchor);zoom ≥ 1 不縮
+- [x] **遠景 hover 游標提示**:useCanvasTierPointer 加 rAF 節流 pointermove 命中
+  查詢,懸在遠景色塊卡上游標變 grab(此前無任何提示,沒人知道遠景能拖 / Alt 拉線)
+- [x] **連線命中區改螢幕定寬 12px**(`vector-effect: non-scaling-stroke`):
+  盤點時誤判「20px 螢幕命中區會攔截」——實際是世界座標,遠景縮到 3.8px 點不到線
+  才是真問題。螢幕定寬讓遠景點得到、近景比舊 20 更不擋空白,零 re-render 成本
+- [x] 驗收:tsc ✅、vitest 82/82 ✅(linkRules 3 條 + 章節匯出 3 條)、lint ✅
+- 未做(多米未選):section 級連線改虛線區分
+
 ## 下一步(可選 — 朝 Heptabase 進一步對齊)
 
 編輯器 / 卡片 UI:

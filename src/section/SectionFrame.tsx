@@ -58,6 +58,12 @@ export function SectionFrame({
   const [isDragging, setIsDragging] = useState(false)
   // 拖線中且游標貼近本框 → 高亮「放開就連到我」(對齊 CardView 的行為)
   const isLinkDropTarget = useLinkDraft((s) => s.hoverTargetId === section.id)
+  // label / 拉線 handle 反向縮放:zoom < 1 時放大回螢幕原尺寸,縮得再遠
+  // section 名都讀得到、handle 都點得到(空間記憶的 anchor,多米 2026-07-21)。
+  // zoom ≥ 1 不縮(跟框一起放大即可)。父層每次相機變動都會重建 visible 陣列
+  // 重繪本元件,這裡訂 zoom 不會增加 re-render 次數
+  const zoom = useCameraStore((s) => s.zoom)
+  const labelScale = zoom < 1 ? 1 / zoom : 1
   const MIN_W = 120
   const MIN_H = 80
   const MAX_WH = 5000
@@ -247,6 +253,8 @@ export function SectionFrame({
           cursor: 'crosshair',
           pointerEvents: 'auto',
           zIndex: 4,
+          transform: labelScale !== 1 ? `scale(${labelScale})` : undefined,
+          transformOrigin: 'top right',
         }}
       >
         <IconConnection width={14} height={14} />
@@ -270,7 +278,8 @@ export function SectionFrame({
           borderRadius: 6,
           fontSize: 12,
           fontWeight: 500,
-          maxWidth: section.width - 16,
+          // maxWidth 在縮放前的座標系,除回去讓「視覺寬」仍收在框寬內
+          maxWidth: Math.max(48, (section.width - 16) / labelScale),
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
@@ -278,6 +287,8 @@ export function SectionFrame({
           pointerEvents: 'auto',
           userSelect: 'none',
           zIndex: 2,
+          transform: labelScale !== 1 ? `scale(${labelScale})` : undefined,
+          transformOrigin: 'top left',
         }}
       >
         {section.label || '未命名 Section'}

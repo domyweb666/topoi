@@ -230,12 +230,14 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
             style={{ opacity: dimLink ? 0.12 : 1, transition: 'opacity 0.18s ease' }}
           >
             {/* 隱形粗線給點擊用,變大命中區避免細線難按。
-                加寬要小心:這條會攔截「點空白處」,fakeData ?links=1 的註解
-                有記這件事,別加到誇張 */}
+                non-scaling-stroke = 螢幕定寬 12px:舊的 20 是世界座標,遠景縮到
+                幾 px 點不到線、近景又偏寬會攔截「點空白處」(fakeData ?links=1 的
+                註解記過這件事)。螢幕定寬兩頭都解,且不用訂閱 zoom 重繪 */}
             <path
               d={l.d}
               stroke="transparent"
-              strokeWidth={20}
+              strokeWidth={12}
+              vectorEffect="non-scaling-stroke"
               fill="none"
               style={{ cursor: 'pointer', pointerEvents: 'stroke' }}
             />

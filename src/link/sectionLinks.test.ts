@@ -6,6 +6,8 @@ import {
   toKindOf,
   type Link,
 } from './linkStore'
+import { isLinkPairAllowed } from './linkRules'
+import { useCardStore } from '../store/cardStore'
 import { useSectionStore, type Section } from '../section/sectionStore'
 import { useHistoryStore, pushHistory } from '../history/historyStore'
 
@@ -86,5 +88,46 @@ describe('section 連線 — linkStore', () => {
     useHistoryStore.getState().redo()
     expect(useSectionStore.getState().sections.has('s1')).toBe(false)
     expect(useLinkStore.getState().links.size).toBe(0)
+  })
+})
+
+describe('section 連線 — isLinkPairAllowed(卡片不可連自己所在的 section)', () => {
+  beforeEach(() => {
+    // s1 = (0,0)-(400,300);inside 卡中心 (100,100) 在框內、outside 卡中心 (1000,100) 在框外
+    useSectionStore.getState().hydrate([
+      section('s1'),
+      { ...section('s2'), x: 1000, y: 0 }, // 不重疊的第二個框
+      { ...section('s3'), x: 50, y: 50, width: 200, height: 150 }, // 巢狀在 s1 內
+    ])
+    useCardStore.getState().hydrate(
+      [
+        { id: 'inside', md: '', metadata: {}, createdAt: now, updatedAt: now },
+        { id: 'outside', md: '', metadata: {}, createdAt: now, updatedAt: now },
+      ],
+      [
+        { cardId: 'inside', x: 50, y: 50, width: 100, height: 100 },
+        { cardId: 'outside', x: 950, y: 50, width: 100, height: 100 },
+      ],
+    )
+  })
+
+  it('框內卡 ↔ 該 section 兩個方向都禁止', () => {
+    expect(isLinkPairAllowed({ id: 'inside', kind: 'card' }, { id: 's1', kind: 'section' })).toBe(false)
+    expect(isLinkPairAllowed({ id: 's1', kind: 'section' }, { id: 'inside', kind: 'card' })).toBe(false)
+  })
+
+  it('框外卡 ↔ section 允許', () => {
+    expect(isLinkPairAllowed({ id: 'outside', kind: 'card' }, { id: 's1', kind: 'section' })).toBe(true)
+    expect(isLinkPairAllowed({ id: 's1', kind: 'section' }, { id: 'outside', kind: 'card' })).toBe(true)
+  })
+
+  it('巢狀 section 互含禁止;不重疊的 section 允許;卡↔卡永遠允許', () => {
+    expect(isLinkPairAllowed({ id: 's1', kind: 'section' }, { id: 's3', kind: 'section' })).toBe(false)
+    expect(isLinkPairAllowed({ id: 's3', kind: 'section' }, { id: 's1', kind: 'section' })).toBe(false)
+    expect(isLinkPairAllowed({ id: 's1', kind: 'section' }, { id: 's2', kind: 'section' })).toBe(true)
+    // 同 section 內的兩張卡照樣可以連(內部敘事順序正是要用線排的)
+    expect(isLinkPairAllowed({ id: 'inside', kind: 'card' }, { id: 'outside', kind: 'card' })).toBe(true)
+    // 自己連自己不行
+    expect(isLinkPairAllowed({ id: 'inside', kind: 'card' }, { id: 'inside', kind: 'card' })).toBe(false)
   })
 })

@@ -1,7 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
 import { useLinkStore, type Link } from '../link/linkStore'
-import { orderCardIdsByLinks, buildCombined } from './combinedExport'
+import { useSectionStore, type Section } from '../section/sectionStore'
+import {
+  orderCardIdsByLinks,
+  buildCombined,
+  orderCardIdsAsChapters,
+  buildCombinedUnits,
+} from './combinedExport'
 
 function card(id: string, md: string): Card {
   return { id, md, metadata: {}, createdAt: 0, updatedAt: 0 }
@@ -152,5 +158,62 @@ describe('buildCombined', () => {
   it('txt 格式:標題用純文字行(含流水號),不加 #', () => {
     setup([card('A', '# 第一章\n\n內文一')], [place('A', 0, 0)], [])
     expect(buildCombined(['A'], 'txt')).toBe('1. 第一章\n\n內文一')
+  })
+})
+
+describe('orderCardIdsAsChapters(section 當章節)', () => {
+  function sec(id: string, label: string, x: number, y: number, w = 400, h = 300): Section {
+    return { id, label, x, y, width: w, height: h, color: '#7c5cff', createdAt: 0 }
+  }
+
+  beforeEach(() => {
+    setup([], [], [])
+    useSectionStore.getState().hydrate([])
+  })
+
+  it('沒有 section 時退化成平面排序,md 輸出跟舊版一字不差', () => {
+    setup(
+      [card('A', 'A卡'), card('B', 'B卡')],
+      [place('A', 0, 0), place('B', 0, 200)],
+      [link('A', 'B')],
+    )
+    const units = orderCardIdsAsChapters(['B', 'A'])
+    expect(units).toEqual([{ sectionId: null, label: null, cardIds: ['A', 'B'] }])
+    expect(buildCombinedUnits(units, 'md')).toBe(buildCombined(['A', 'B'], 'md'))
+  })
+
+  it('卡→section 連線升格成章節間的邊;章節內照卡片連線排;散卡單位排最後', () => {
+    // S1{A→B}、S2{C};A→S2(章節邊);C→L(S2 單位 → 散卡 L)
+    useSectionStore.getState().hydrate([sec('S1', '第一章', 0, 0), sec('S2', '第二章', 1000, 0)])
+    setup(
+      [card('A', '甲'), card('B', '乙'), card('C', '丙'), card('L', '丁')],
+      [place('A', 50, 50), place('B', 50, 180), place('C', 1050, 50), place('L', 2000, 50)],
+      [
+        link('A', 'B'),
+        { id: 'A-S2', fromId: 'A', toId: 'S2', toKind: 'section', type: 'manual', createdAt: 0 },
+        link('C', 'L'),
+      ],
+    )
+    const units = orderCardIdsAsChapters(['L', 'C', 'B', 'A'])
+    expect(units).toEqual([
+      { sectionId: 'S1', label: '第一章', cardIds: ['A', 'B'] },
+      { sectionId: 'S2', label: '第二章', cardIds: ['C'] },
+      { sectionId: null, label: null, cardIds: ['L'] },
+    ])
+  })
+
+  it('章節輸出:label 當 # 標題、卡片降級 ##、流水號跨章節連續;txt 用【label】', () => {
+    useSectionStore.getState().hydrate([sec('S1', '避免錯誤', 0, 0)])
+    setup(
+      [card('A', '甲\n\n內文'), card('X', '外卡')],
+      [place('A', 50, 50), place('X', 900, 50)],
+      [{ id: 'S1-X', fromId: 'S1', toId: 'X', fromKind: 'section', type: 'manual', createdAt: 0 }],
+    )
+    const units = orderCardIdsAsChapters(['X', 'A'])
+    expect(units.map((u) => u.label)).toEqual(['避免錯誤', null])
+    expect(buildCombinedUnits(units, 'md')).toBe(
+      '# 避免錯誤\n\n## 1. 甲\n\n內文\n\n## 2. 外卡',
+    )
+    expect(buildCombinedUnits(units, 'txt')).toBe('【避免錯誤】\n\n1. 甲\n\n內文\n\n2. 外卡')
   })
 })

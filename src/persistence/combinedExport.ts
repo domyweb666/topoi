@@ -1,94 +1,213 @@
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
+import { fromKindOf, toKindOf } from '../link/linkStore'
+import { useSectionStore } from '../section/sectionStore'
 import { saveSingleFile } from './saveFile'
 
 // 需求 2:把多選的卡片合併成「一個」檔案,順序照連結結構排。
 // 使用情境:把一本書拆成卡片、寫完筆記後,一次匯出成 .md / .txt 貼進 Word 繼續編輯,
 // 不用一張一張複製貼上。
+//
+// 2026-07-21 加章節層(多米核准):section 當章節 ——
+// 選中卡先按「所在 section」分組成單位(散卡各自一個單位),單位之間用
+// 「升格連線」排序(卡→section、section→section、跨單位的卡→卡都算單位間的邊),
+// 章節內部再用同一套演算法排。section label 輸出成章節標題。
 
-// 依連結結構排序選中的卡片:
-//  - 只看「兩端都在選取集合內」的連結,當作排序用的有向邊(from → to)
-//  - 起點 = 選取集合裡沒有被其它選中卡連入的卡(in-degree 0)
-//  - 從起點順著連結方向做前序 DFS(像章節一路展開);多個起點 / 分支用畫布位置 y→x 排序
-//  - 環上的卡(每張都有被連入,找不到 in-degree 0 起點):挑「出線−入線」最大的當起點
-//    —— 出線多入線少的卡最像中心 / 源頭;同分照畫布位置。起點定了之後照樣順著連線走,
-//    不直接按位置攤平,環狀結構也保留使用者排的敘事順序
-//  - 孤立卡(選取範圍內完全沒連線)一律排最後 —— 使用者排的敘事是連線鏈,
+// ---- 通用排序核心 ----------------------------------------------------------
+// 依有向邊排序任意節點(卡片層與單位層共用同一套規則):
+//  - 起點 = 沒有被連入的節點(in-degree 0),照位置 y→x 排
+//  - 從起點順著邊做前序 DFS(像章節一路展開);分支照位置
+//  - 環(找不到 in-degree 0):挑「出線−入線」最大的當起點,同分照位置
+//  - 孤立節點(完全沒邊)一律排最後 —— 使用者排的敘事是連線鏈,
 //    散卡就算位置比鏈的起點高,也不該搶到前面的編號
-export function orderCardIdsByLinks(ids: string[]): string[] {
-  const sel = new Set(ids)
-  const placements = useCardStore.getState().placements
-  const links = useLinkStore.getState().links
-
+function orderByEdges(
+  keys: string[],
+  edges: { from: string; to: string }[],
+  posOf: (k: string) => { x: number; y: number },
+): string[] {
   const byPos = (a: string, b: string): number => {
-    const pa = placements.get(a)
-    const pb = placements.get(b)
-    const ay = pa?.y ?? 0
-    const by = pb?.y ?? 0
-    if (ay !== by) return ay - by
-    return (pa?.x ?? 0) - (pb?.x ?? 0)
+    const pa = posOf(a)
+    const pb = posOf(b)
+    if (pa.y !== pb.y) return pa.y - pb.y
+    return pa.x - pb.x
   }
 
-  // 子圖鄰接表 + in-degree(只算選取集合內的邊)
+  const inSet = new Set(keys)
   const out = new Map<string, string[]>()
   const indeg = new Map<string, number>()
-  for (const id of ids) {
-    out.set(id, [])
-    indeg.set(id, 0)
+  for (const k of keys) {
+    out.set(k, [])
+    indeg.set(k, 0)
   }
-  links.forEach((l) => {
-    if (l.fromId === l.toId) return
-    if (!sel.has(l.fromId) || !sel.has(l.toId)) return
-    const arr = out.get(l.fromId)!
-    if (!arr.includes(l.toId)) {
-      arr.push(l.toId)
-      indeg.set(l.toId, (indeg.get(l.toId) ?? 0) + 1)
+  for (const e of edges) {
+    if (e.from === e.to) continue
+    if (!inSet.has(e.from) || !inSet.has(e.to)) continue
+    const arr = out.get(e.from)!
+    if (!arr.includes(e.to)) {
+      arr.push(e.to)
+      indeg.set(e.to, (indeg.get(e.to) ?? 0) + 1)
     }
-  })
+  }
 
-  const outdeg = (id: string): number => out.get(id)?.length ?? 0
-  const hasLinks = (id: string): boolean => outdeg(id) + (indeg.get(id) ?? 0) > 0
+  const outdeg = (k: string): number => out.get(k)?.length ?? 0
+  const hasLinks = (k: string): boolean => outdeg(k) + (indeg.get(k) ?? 0) > 0
 
-  // 起點只挑「有連線」的卡,孤立卡不參與結構走訪(最後統一補在尾巴)
-  const roots = ids
-    .filter((id) => (indeg.get(id) ?? 0) === 0 && hasLinks(id))
-    .sort(byPos)
+  const roots = keys.filter((k) => (indeg.get(k) ?? 0) === 0 && hasLinks(k)).sort(byPos)
   const visited = new Set<string>()
   const order: string[] = []
 
-  // 前序 DFS(顯式 stack):children 依 byPos,push 反序讓走訪順序維持 byPos
   const dfs = (start: string): void => {
     const stack = [start]
     while (stack.length > 0) {
-      const id = stack.pop()!
-      if (visited.has(id)) continue
-      visited.add(id)
-      order.push(id)
-      const children = (out.get(id) ?? []).filter((c) => !visited.has(c)).sort(byPos)
+      const k = stack.pop()!
+      if (visited.has(k)) continue
+      visited.add(k)
+      order.push(k)
+      const children = (out.get(k) ?? []).filter((c) => !visited.has(c)).sort(byPos)
       for (let i = children.length - 1; i >= 0; i--) stack.push(children[i])
     }
   }
   for (const r of roots) dfs(r)
 
-  // 還沒走到、但有連線的卡 = 環上的卡:挑分數最高的當起點繼續順連線走
-  const score = (id: string): number => outdeg(id) - (indeg.get(id) ?? 0)
+  // 環上的節點:挑分數最高的當起點繼續順連線走
+  const score = (k: string): number => outdeg(k) - (indeg.get(k) ?? 0)
   for (;;) {
     let best: string | null = null
-    for (const id of ids) {
-      if (visited.has(id) || !hasLinks(id)) continue
-      if (best === null || score(id) > score(best)) best = id
-      else if (score(id) === score(best) && byPos(id, best) < 0) best = id
+    for (const k of keys) {
+      if (visited.has(k) || !hasLinks(k)) continue
+      if (best === null || score(k) > score(best)) best = k
+      else if (score(k) === score(best) && byPos(k, best) < 0) best = k
     }
     if (best === null) break
     dfs(best)
   }
 
-  // 孤立卡按畫布位置補在最後
-  const isolated = ids.filter((id) => !visited.has(id)).sort(byPos)
-  for (const id of isolated) order.push(id)
+  const isolated = keys.filter((k) => !visited.has(k)).sort(byPos)
+  for (const k of isolated) order.push(k)
 
   return order
 }
+
+// ---- 卡片層排序(原始行為,單元測試鎖定) -----------------------------------
+export function orderCardIdsByLinks(ids: string[]): string[] {
+  const sel = new Set(ids)
+  const placements = useCardStore.getState().placements
+  const links = useLinkStore.getState().links
+
+  const edges: { from: string; to: string }[] = []
+  links.forEach((l) => {
+    // 只看卡片↔卡片、兩端都被選中的邊(section 端點在單位層處理)
+    if (fromKindOf(l) !== 'card' || toKindOf(l) !== 'card') return
+    if (!sel.has(l.fromId) || !sel.has(l.toId)) return
+    edges.push({ from: l.fromId, to: l.toId })
+  })
+
+  const posOf = (id: string): { x: number; y: number } => {
+    const p = placements.get(id)
+    return { x: p?.x ?? 0, y: p?.y ?? 0 }
+  }
+  return orderByEdges(ids, edges, posOf)
+}
+
+// ---- 章節層(section 當章節) ----------------------------------------------
+
+export type ExportUnit = {
+  // section 單位帶 sectionId + label;散卡單位 sectionId 為 null
+  sectionId: string | null
+  label: string | null
+  cardIds: string[]
+}
+
+// 卡片(中心)落在哪個 section:多個含它時挑面積最小的(最內層),對齊
+// sectionGeometry.cardsInSection 的中心點語意
+function smallestSectionOf(cardId: string): string | null {
+  const p = useCardStore.getState().placements.get(cardId)
+  if (!p) return null
+  const cx = p.x + p.width / 2
+  const cy = p.y + p.height / 2
+  let best: string | null = null
+  let bestArea = Infinity
+  useSectionStore.getState().sections.forEach((s) => {
+    if (cx < s.x || cx > s.x + s.width || cy < s.y || cy > s.y + s.height) return
+    const area = s.width * s.height
+    if (area < bestArea) {
+      bestArea = area
+      best = s.id
+    }
+  })
+  return best
+}
+
+// 兩層排序:選中卡 → 章節單位序列(每個單位內的卡也排好)
+export function orderCardIdsAsChapters(ids: string[]): ExportUnit[] {
+  const sel = new Set(ids)
+  const placements = useCardStore.getState().placements
+  const sections = useSectionStore.getState().sections
+  const links = useLinkStore.getState().links
+
+  // 分組:section 單位 key = 's:<id>';散卡單位 key = 'c:<id>'(每張散卡自成單位,
+  // 讓散卡之間的排序行為跟原始演算法一致)
+  const unitOfCard = new Map<string, string>()
+  const memberIds = new Map<string, string[]>() // unit key -> card ids
+  for (const id of ids) {
+    const secId = smallestSectionOf(id)
+    const key = secId ? `s:${secId}` : `c:${id}`
+    unitOfCard.set(id, key)
+    const arr = memberIds.get(key)
+    if (arr) arr.push(id)
+    else memberIds.set(key, [id])
+  }
+  const unitKeys = Array.from(memberIds.keys())
+
+  // 沒有任何卡落在 section 內 → 退化成原始平面排序(零行為差異)
+  if (unitKeys.every((k) => k.startsWith('c:'))) {
+    return [{ sectionId: null, label: null, cardIds: orderCardIdsByLinks(ids) }]
+  }
+
+  // 端點 → 單位 key。section 端點只認「有選中卡在裡面」的 section(空章節不參與);
+  // 卡片端點只認被選中的卡
+  const unitOfEnd = (id: string, kind: 'card' | 'section'): string | null => {
+    if (kind === 'card') return sel.has(id) ? (unitOfCard.get(id) ?? null) : null
+    return memberIds.has(`s:${id}`) ? `s:${id}` : null
+  }
+
+  // 升格連線成單位間的邊(同單位內的邊在這層自然變 self-edge 被丟掉)
+  const edges: { from: string; to: string }[] = []
+  links.forEach((l) => {
+    const from = unitOfEnd(l.fromId, fromKindOf(l))
+    const to = unitOfEnd(l.toId, toKindOf(l))
+    if (!from || !to || from === to) return
+    edges.push({ from, to })
+  })
+
+  // 單位位置:section 用框的左上角;散卡單位用卡的位置
+  const posOf = (key: string): { x: number; y: number } => {
+    if (key.startsWith('s:')) {
+      const s = sections.get(key.slice(2))
+      return { x: s?.x ?? 0, y: s?.y ?? 0 }
+    }
+    const p = placements.get(key.slice(2))
+    return { x: p?.x ?? 0, y: p?.y ?? 0 }
+  }
+
+  const orderedKeys = orderByEdges(unitKeys, edges, posOf)
+
+  // 章節內部:同一套演算法排成員(卡↔卡連線 → 位置)
+  return orderedKeys.map((key) => {
+    const members = memberIds.get(key) ?? []
+    if (key.startsWith('s:')) {
+      const sec = sections.get(key.slice(2))
+      return {
+        sectionId: key.slice(2),
+        label: sec?.label || '未命名 Section',
+        cardIds: orderCardIdsByLinks(members),
+      }
+    }
+    return { sectionId: null, label: null, cardIds: members }
+  })
+}
+
+// ---- 內容組裝 --------------------------------------------------------------
 
 // 從卡片 md 抓「標題」=第一行非空白文字(去掉開頭的 markdown #),其餘當正文。
 // 為什麼把第一行抽出來當標題:使用者選「各加一個標題」,讓合併檔回頭對照得出是哪張卡;
@@ -104,25 +223,39 @@ function titleAndBody(md: string): { title: string; body: string } {
 }
 
 export function buildCombined(orderedIds: string[], format: 'md' | 'txt'): string {
+  return buildCombinedUnits([{ sectionId: null, label: null, cardIds: orderedIds }], format)
+}
+
+// 章節版組裝:section label 當章節標題(md 用 #,卡片標題降一級用 ##;
+// txt 用【label】),流水號跨章節連續(維持「第幾張卡」的語意)
+export function buildCombinedUnits(units: ExportUnit[], format: 'md' | 'txt'): string {
   const cards = useCardStore.getState().cards
+  const hasChapters = units.some((u) => u.sectionId !== null)
   const parts: string[] = []
-  // 標題前加流水號(1. 2. 3. …),讓合併檔一眼看出筆記斷點在哪、是第幾張卡。
-  // 序號只算「真的有輸出」的卡(跳過找不到的 id),所以用 n 自己遞增而非 index。
   let n = 0
-  for (const id of orderedIds) {
-    const c = cards.get(id)
-    if (!c) continue
-    n++
-    const { title, body } = titleAndBody(c.md)
-    const numbered = `${n}. ${title}`
-    if (format === 'md') {
-      parts.push(body ? `# ${numbered}\n\n${body}` : `# ${numbered}`)
-    } else {
-      parts.push(body ? `${numbered}\n\n${body}` : numbered)
+  for (const u of units) {
+    if (u.label !== null) {
+      parts.push(format === 'md' ? `# ${u.label}` : `【${u.label}】`)
+    }
+    for (const id of u.cardIds) {
+      const c = cards.get(id)
+      if (!c) continue
+      n++
+      const { title, body } = titleAndBody(c.md)
+      const numbered = `${n}. ${title}`
+      if (format === 'md') {
+        // 有章節時卡片標題降一級(## );沒章節維持原本的 #(舊行為,測試鎖定)
+        const h = hasChapters ? '##' : '#'
+        parts.push(body ? `${h} ${numbered}\n\n${body}` : `${h} ${numbered}`)
+      } else {
+        parts.push(body ? `${numbered}\n\n${body}` : numbered)
+      }
     }
   }
   return parts.join('\n\n')
 }
+
+// ---- 對外入口 --------------------------------------------------------------
 
 // 複製選中卡片合併內容到剪貼簿(貼進 Word 的主流程)。
 // 固定用 txt 格式:Word 不認 # 標記,貼 md 反而多出井字號要手動清。
@@ -130,11 +263,12 @@ export async function copyCombinedCards(
   ids: string[],
 ): Promise<{ ok: boolean; count: number; reason?: string }> {
   if (ids.length === 0) return { ok: false, count: 0, reason: '沒有選取卡片' }
-  const ordered = orderCardIdsByLinks(ids)
-  const content = buildCombined(ordered, 'txt')
+  const units = orderCardIdsAsChapters(ids)
+  const content = buildCombinedUnits(units, 'txt')
+  const count = units.reduce((acc, u) => acc + u.cardIds.length, 0)
   try {
     await navigator.clipboard.writeText(content)
-    return { ok: true, count: ordered.length }
+    return { ok: true, count }
   } catch (err) {
     return {
       ok: false,
@@ -152,14 +286,13 @@ export async function exportCombinedCards(
   format: 'md' | 'txt',
 ): Promise<{ ok: boolean; count: number; reason?: string }> {
   if (ids.length === 0) return { ok: false, count: 0, reason: '沒有選取卡片' }
-  const ordered = orderCardIdsByLinks(ids)
-  const content = buildCombined(ordered, format)
+  const units = orderCardIdsAsChapters(ids)
+  const content = buildCombinedUnits(units, format)
+  const count = units.reduce((acc, u) => acc + u.cardIds.length, 0)
   const defaultName = `卡片合併-${new Date().toISOString().slice(0, 10)}.${format}`
   const mime = format === 'md' ? 'text/markdown' : 'text/plain'
   const filterName = format === 'md' ? 'Markdown' : '純文字'
 
   const r = await saveSingleFile(content, defaultName, [{ name: filterName, extensions: [format] }], mime)
-  return r.ok
-    ? { ok: true, count: ordered.length }
-    : { ok: false, count: 0, reason: r.reason }
+  return r.ok ? { ok: true, count } : { ok: false, count: 0, reason: r.reason }
 }
