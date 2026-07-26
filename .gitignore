@@ -48,3 +48,11 @@ coverage/
 test-results/
 playwright-report/
 playwright-report-shots/
+
+# 截圖與介紹頁:圖是 shoot-*.mjs 產的、單張 1.5MB,進了 git 歷史就刪不掉,
+# 所以只版控產圖的腳本,產物本身留在本機(要發佈就掛 Release assets)
+docs/screenshots/
+docs/topoi-intro.html
+
+# Claude Code 排程鎖檔,執行期產物
+.claude/scheduled_tasks.lock
