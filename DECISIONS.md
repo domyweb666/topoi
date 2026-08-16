@@ -620,6 +620,42 @@ Topoi 的三條取用管道。
 (例如摘要用便宜的、問答用貴的),就得回頭在設定裡明確指定型號;
 那時 CLI 端改填別名(`haiku` / `sonnet` / `opus`)而不是寫死完整 ID。
 
+## 2026-08-16 — CLI 子行程自己組 PATH:node shim 起不來的 exit 127
+
+**背景**:mac 使用者回報設定頁「測試連線」失敗:
+`codex exit Some(127); stderr=env: node: No such file or directory`。
+2026-07-17 那輪修的是「找不找得到 codex」(cli_resolve 的安裝目錄探測),
+漏掉「找到了跑不跑得起來」:npm 裝的 codex / claude 是 `#!/usr/bin/env node`
+的 shim,子行程繼承的是 GUI app 那條只有 `/usr/bin:/bin:/usr/sbin:/sbin` 的 PATH,
+shebang 的 env 找不到 node 就 127。路徑解析修得再準也沒用。
+
+**選項評估**:
+- A. 學 Windows 那招,往 npm 套件裡挖原生 codex binary 直接 spawn(繞過 node)
+- B. spawn 前替子行程組一條含 node 的 PATH
+- C. 一律透過 login shell 跑 `zsh -lc "codex ..."`
+
+**選擇:B**
+
+**理由**:
+- A 只救得了 codex(有原生 binary),claude 是純 node CLI 照樣死;而且 npm
+  套件的 vendor 佈局已經改過一次(見 find_codex_exe 的兩種佈局),再賭一次不划算
+- C 等於把 prompt 與參數交給 shell 解析,踩回 quoting 地獄,也違背「prompt 走
+  stdin 不進命令列」這條既有決策
+- B 一次修好兩個 provider,而且跟已經在跑的解析邏輯共用同一批目錄知識
+- 沒有實機可測(見代價),所以 B 做到底:組完 PATH 還找不到 node,就反過來
+  用 `resolve_unix("node")`(同一套探測 + login shell 兜底)找 node 本身,
+  把它的目錄插到最前面 —— 寧可多掃幾個目錄,不要讓使用者再回報一次
+
+**代價**:
+- login shell 兜底多跑一次 `$SHELL -lc`(已快取,整個 app 生命週期一次)
+- 目錄清單一樣是快照,新的 node 安裝方式出現要補
+- 跟 2026-07-17 同樣的老問題:unix 分支在 Windows 開發機無法編譯驗證,
+  只能靠 mac 實機建置驗證
+- 真的沒裝 Node.js 的使用者還是會 127,所以錯誤訊息加了一句白話提示
+
+**何時推翻這決策**:若哪天 claude / codex 兩邊都改發原生 binary(不再需要
+node),這整套 PATH 補丁就可以拆掉,退回裸 spawn。
+
 ```
 ## YYYY-MM-DD — 一句話決策標題
 

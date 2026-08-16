@@ -53,11 +53,26 @@ fn own_process_group(cmd: &mut Command) {
     let _ = cmd;
 }
 
+// 所有 CLI spawn 的統一入口。non-windows 一定要補 PATH:npm 裝的 claude / codex
+// 是 #!/usr/bin/env node 的 shim,mac 從 Finder 啟動的 app 只繼承四條系統 PATH,
+// shebang 找不到 node → exit 127「env: node: No such file or directory」
+// (2026-08-16 回報)。Windows 端解析到的是原生 exe / .cmd,不吃這條。
+fn cli_command(program: std::path::PathBuf) -> Command {
+    let mut cmd = Command::new(&program);
+    #[cfg(not(windows))]
+    {
+        if let Some(path) = cli_resolve::child_path(&program) {
+            cmd.env("PATH", path);
+        }
+    }
+    cmd
+}
+
 // --tools "":整組關掉內建工具(shell / 檔案 / 網路),把 agent 壓成純文字生成器。
 // 問 AI 不該讓 claude 跑去讀 app 工作目錄的檔案或進 agentic 迴圈,又慢又燒額度
 // (借鑑 llm-gateway 模組的 allowed_tools=[],2026-07-16)。
 fn build_claude_command() -> Command {
-    let mut cmd = Command::new(cli_resolve::resolve_claude());
+    let mut cmd = cli_command(cli_resolve::resolve_claude());
     cmd.args(["-p", "--tools", ""])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -74,7 +89,7 @@ fn build_codex_command(model: Option<&str>) -> Result<Command, String> {
     let workdir = std::env::temp_dir().join("topoi-codex");
     std::fs::create_dir_all(&workdir).map_err(|e| format!("create codex workdir failed: {e}"))?;
 
-    let mut cmd = Command::new(cli_resolve::resolve_codex());
+    let mut cmd = cli_command(cli_resolve::resolve_codex());
     cmd.args(["-a", "never", "-s", "read-only", "-C"]).arg(&workdir);
     if let Some(m) = model.map(str::trim).filter(|m| !m.is_empty()) {
         cmd.args(["-m", m]);
@@ -138,6 +153,17 @@ pub async fn ask_cli_stream(
     })
     .await
     .map_err(|e| format!("stream task join failed: {e}"))?
+}
+
+// exit 127 且訊息提到 node:CLI 的 node shim 起不來。PATH 已由 cli_command 補過,
+// 還走到這裡多半是真的沒裝 Node.js —— 直接講白,免得使用者對著
+// 「env: node: No such file or directory」猜半天。
+fn missing_node_hint(code: Option<i32>, stderr: &str) -> &'static str {
+    if code == Some(127) && stderr.contains("node") {
+        "\n提示:這支 CLI 是 Node 程式,但系統找不到 node。請安裝 Node.js(nodejs.org)後重開 Topoi 再試。"
+    } else {
+        ""
+    }
 }
 
 fn ask_cli_stream_blocking(
@@ -247,9 +273,10 @@ fn ask_cli_stream_blocking(
         let trimmed = stderr_text.trim();
         let _ = on_event.send(AskEvent::Error {
             message: format!(
-                "{provider} exit {:?}; stderr={}",
+                "{provider} exit {:?}; stderr={}{}",
                 status.code(),
                 if trimmed.is_empty() { "<empty>" } else { trimmed },
+                missing_node_hint(status.code(), trimmed),
             ),
         });
     } else {

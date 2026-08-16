@@ -10,10 +10,7 @@
 // → nvm 版本資料夾掃描 → login shell `command -v` 兜底(有快取,只跑一次)
 // → 裸名(讓 spawn 的錯誤訊息去提示安裝)。
 
-use std::path::PathBuf;
-
-#[cfg(windows)]
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 // Windows 也要探測:開發機 npm 齊全 + PATH 完整所以裸名找得到,但
 // claude 官方 native installer 裝到 %USERPROFILE%\.local\bin\claude.exe
@@ -205,4 +202,102 @@ fn is_executable(p: &PathBuf) -> bool {
     std::fs::metadata(p)
         .map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
         .unwrap_or(false)
+}
+
+// 子行程的 PATH(2026-08-16 mac 使用者回報「測試連線 → codex exit 127;
+// env: node: No such file or directory」)。上面的 resolve_* 解決的是
+// 「找不找得到 codex」,這裡解決「codex 跑不跑得起來」:npm 裝的 codex /
+// claude 是 #!/usr/bin/env node 的 shim,子行程繼承 GUI app 那條只有四個
+// 目錄的 PATH,shebang 的 env 找不到 node 就 127 —— 路徑解析修好了也沒用。
+//
+// 順序:CLI 自己的 bin(npm / nvm / volta / brew 的 node 就在隔壁,命中率最高)
+// → login shell 的真實 PATH → 常見 node 安裝目錄 → 原本繼承到的 PATH
+// → 都沒有的話,直接反過來找 node 本身(見函式尾端的兜底)。
+#[cfg(not(windows))]
+pub fn child_path(program: &Path) -> Option<std::ffi::OsString> {
+    use std::collections::HashSet;
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    if let Some(parent) = program.parent().filter(|p| !p.as_os_str().is_empty()) {
+        dirs.push(parent.to_path_buf());
+    }
+    if let Some(p) = login_shell_path() {
+        dirs.extend(std::env::split_paths(&p));
+    }
+    if let Some(h) = std::env::var_os("HOME").map(PathBuf::from) {
+        dirs.push(h.join(".volta/bin"));
+        dirs.push(h.join(".bun/bin"));
+        dirs.push(h.join(".npm-global/bin"));
+        // 版本管理器的 shim 目錄:這些人的 node 只在 .zshrc 裡初始化,
+        // login shell(-l 只讀 .zprofile)問不到,只能直接掃固定路徑
+        dirs.push(h.join(".asdf/shims"));
+        dirs.push(h.join(".local/share/mise/shims"));
+        dirs.push(h.join(".local/share/fnm/aliases/default/bin"));
+        dirs.push(h.join("Library/Application Support/fnm/aliases/default/bin"));
+        if let Some(bin) = newest_nvm_node_bin(&h.join(".nvm/versions/node")) {
+            dirs.push(bin);
+        }
+    }
+    dirs.push(PathBuf::from("/opt/homebrew/bin"));
+    dirs.push(PathBuf::from("/usr/local/bin"));
+    if let Some(p) = std::env::var_os("PATH") {
+        dirs.extend(std::env::split_paths(&p));
+    }
+
+    // 最後保險:上面全組完仍然沒有一個目錄裝著 node,就用「找 CLI 的同一套探測」
+    // 去找 node 本身(它自帶 login shell `command -v` 兜底),把它的目錄插到最前面。
+    // 沒有 node,shim 就是 127 —— 這一步是這個修補的兜底,不是錦上添花。
+    if !dirs.iter().any(|d| is_executable(&d.join("node"))) {
+        let node = resolve_unix("node");
+        if is_executable(&node) {
+            if let Some(parent) = node.parent().filter(|p| !p.as_os_str().is_empty()) {
+                dirs.insert(0, parent.to_path_buf());
+            }
+        }
+    }
+
+    // 保序去重:命中率高的排前面,重複的目錄不必再掃一次
+    let mut seen = HashSet::new();
+    dirs.retain(|d| !d.as_os_str().is_empty() && seen.insert(d.clone()));
+    std::env::join_paths(dirs).ok()
+}
+
+// login shell 的真實 PATH,整個 app 生命週期只取一次(-l 要載 .zprofile /
+// .profile,可能上百 ms)。profile 自己印 banner 的情況不少,PATH 用 printf
+// 印在最後且不帶換行 → 取最後一段非空內容,再用「含 /」擋掉雜訊行。
+#[cfg(not(windows))]
+fn login_shell_path() -> Option<String> {
+    use std::sync::OnceLock;
+    static CACHE: OnceLock<Option<String>> = OnceLock::new();
+    CACHE
+        .get_or_init(|| -> Option<String> {
+            let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".into());
+            let out = std::process::Command::new(shell)
+                .args(["-lc", "printf %s \"$PATH\""])
+                .output()
+                .ok()?;
+            if !out.status.success() {
+                return None;
+            }
+            let text = String::from_utf8_lossy(&out.stdout);
+            let path = text.rsplit('\n').find(|s| !s.trim().is_empty())?.trim().to_string();
+            path.contains('/').then_some(path)
+        })
+        .clone()
+}
+
+// node 本身裝在 nvm、CLI 卻裝在別處(brew / volta)時,program 隔壁沒有 node,
+// 靠這裡把 nvm 最新版本的 bin 補進 PATH。挑的是「真的有 node 的」那個版本目錄。
+#[cfg(not(windows))]
+fn newest_nvm_node_bin(versions_dir: &Path) -> Option<PathBuf> {
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(versions_dir)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .collect();
+    dirs.sort();
+    dirs.reverse();
+    dirs.into_iter()
+        .map(|d| d.join("bin"))
+        .find(|b| is_executable(&b.join("node")))
 }
