@@ -1,6 +1,10 @@
 # M32:最小 CI — lint / tsc / vitest / build / e2e smoke。
 # e2e 只跑便宜的三支(smoke + undo + ime),全套 e2e(perf-*、batch-*)本機手跑;
 # desktop e2e(WebView2)只能在 Windows + 真桌面環境跑,不進 CI。
+#
+# 2026-08-16 加 rust job:在此之前 CI 完全不碰 Rust,src-tauri 的
+# #[cfg(not(windows))] 分支在 Windows 開發機編不到,等於推出去才知道編不編得過
+# (mac 的 codex exit 127 那次就是這樣盲修的)。現在兩個平台各編一次擋在前面。
 name: CI
 
 on:
@@ -50,3 +54,49 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # Rust 只 check 不 build:抓的是「編不編得過」,不需要產出安裝檔(那是 release.yml 的事)。
+  # 兩個平台的分工:
+  # - ubuntu 編 #[cfg(not(windows))] 分支(cli_resolve 的 PATH/nvm、killpg、process_group)
+  #   —— 這條線在 Windows 開發機永遠編不到,是唯一真正的盲區。mac 專屬的條件編譯目前
+  #   一個都沒有(lib.rs 用的是 runtime 的 cfg!,兩邊都會編),所以不必開貴 10 倍的 mac runner
+  # - windows 編 #[cfg(windows)] 分支(find_codex_exe、taskkill、CREATE_NO_WINDOW)
+  # 要省 Actions 額度的話,砍掉 windows-latest 那行即可(開發機自己就是 Windows)
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # Tauri 在 Linux 要 webkit2gtk 等系統套件才編得起來(Windows runner 內建 WebView2)
+      - name: Linux 系統依賴
+        if: matrix.platform == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf libxdo-dev libssl-dev build-essential file
+
+      - run: npm ci
+
+      # generate_context! 會在編譯期讀 frontendDist(../dist),沒有 dist 就編不過
+      - name: Build frontend(cargo check 的前置)
+        run: npm run build
+
+      - name: cargo check
+        working-directory: src-tauri
+        run: cargo check --all-targets
