@@ -354,16 +354,16 @@ export function MultiSelectToolbar() {
             className="cardbox-mst-add-btn"
             style={{ width: '100%' }}
             onClick={copyCombined}
-            title="把選中卡片照連結順序合併(自動加編號),複製到剪貼簿,直接貼進 Word"
+            title="把選中卡片照版面/連結順序合併(自動加編號),只取筆記、不含原文區,複製到剪貼簿直接貼進 Word"
           >
-            📋 複製合併內容到剪貼簿
+            📋 複製合併內容(不含原文區)
           </button>
           <button
             type="button"
             className="cardbox-mst-add-btn"
             style={{ width: '100%', marginTop: 6 }}
             onClick={exportCombined}
-            title="把選中卡片照連結順序合成一個 .md / .txt 檔,標題自動加流水號(1. 2. 3.…)"
+            title="把選中卡片照版面/連結順序合成一個 .md / .txt 檔(含原文區),標題自動加流水號(1. 2. 3.…)"
           >
             📄 匯出合併檔(.md / .txt)
           </button>

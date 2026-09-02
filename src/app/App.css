@@ -1529,6 +1529,42 @@ body.cardbox-block-dragging * {
   margin-left: 28px;
 }
 
+/* 原文區獨立捲動(2026-08-26 多米需求:下面滑原文、上面同時寫筆記)
+   toggle 的 body 超過上限就自己長捲軸,不再把整張卡一路撐高。
+   summary 用 sticky 釘在頂端,捲到深處還看得出這是哪一區(例如「原文」)。
+   滾輪要能捲到這裡,靠 data-scroll-region 讓 useGestures 的 wheel 先讓給它。 */
+.cardbox-toggle:not(.is-collapsed) .cardbox-toggle-body {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cardbox-toggle:not(.is-collapsed) .cardbox-toggle-summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card-bg, #ffffff);
+}
+.cardbox-toggle-view[open] {
+  max-height: 392px; /* summary 一行(約 26px)+ body 360px + 內距 */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cardbox-toggle-view[open] > summary {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card-bg, #ffffff);
+}
+
+/* 分隔線(divider):筆記區與原文區的界線。虛線,不搶視覺 */
+.cardbox-divider-block {
+  margin: 10px 0;
+}
+.cardbox-divider-line {
+  border-top: 1px dashed var(--hb-border-strong);
+  height: 0;
+}
+
 /* Block 拖曳重排(A2):wrapper 是普通 relative div,不建 BFC,
    block 縱向 margin 照樣穿透摺疊 → 不影響「進出編輯零跳動」 */
 .cardbox-block-wrap {

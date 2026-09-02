@@ -28,3 +28,14 @@ export const HIGHLIGHT_FROM_CODE: Record<string, HighlightColor> = {
 }
 
 export const DEFAULT_HIGHLIGHT_COLOR: HighlightColor = 'green'
+
+// <mark> 的排版樣式(編輯器 renderLeaf 與預覽 MarkdownView 共用一份)。
+// 左右各 2px 內距讓底色不緊貼字,再用等量負 margin 抵銷回去 —— 佔位寬度 0 差異。
+// 為什麼要抵銷:中文可以在任意字之間斷行,每畫一段螢光就多吃 4px 寬,
+// 畫個幾段整段就重排多出一行;useEditorAutoFit 又會把新高度寫回 placement,
+// 於是「畫個重點卡片就變高一點」而且高度存下來了。
+export const HIGHLIGHT_MARK_STYLE = {
+  padding: '0 2px',
+  margin: '0 -2px',
+  borderRadius: 2,
+} as const

@@ -3,7 +3,8 @@
 
 import type { Card } from '../store/cardStore'
 
-export type LineKind = 'h1' | 'h2' | 'h3' | 'p' | 'list' | 'numbered' | 'todo' | 'quote'
+export type LineKind =
+  | 'h1' | 'h2' | 'h3' | 'p' | 'list' | 'numbered' | 'todo' | 'quote' | 'divider'
 export interface InlineSpan {
   text: string
   bold?: boolean
@@ -19,28 +20,46 @@ export interface ParsedLine {
   numberedIndex?: number
 }
 
-// 行內 marks:**bold**, `code`, *italic*, ==highlight==, [[wikilink|alias]]
-const INLINE_RE =
-  /(\*\*([^*\n]+?)\*\*|`([^`\n]+?)`|\*([^*\n]+?)\*|==(?:\[[gybpo]\])?([^=\n]+?)==|\[\[([a-zA-Z0-9_-]+)(?:\|([^\]]+))?\]\])/g
+// 行內 marks:***both***, **bold**, `code`, *italic*, ==highlight==, [[wikilink|alias]]
+// 跟 card/markdown/parser.ts 同一套規則(遞迴 + *** 特判),兩邊要一起改,
+// 不然近景 DOM 跟遠景 canvas 會長得不一樣
+const MAX_MARK_DEPTH = 6
 
-function parseInline(text: string): InlineSpan[] {
-  const spans: InlineSpan[] = []
+// 帶 g 旗標的 RegExp 有 lastIndex 狀態,遞迴不能共用同一個實例
+function inlineRe(): RegExp {
+  return /(\*\*\*([^\n]+?)\*\*\*|\*\*([^\n]+?)\*\*|`([^`\n]+?)`|\*([^*\n]+?)\*|==(?:\[[gybpo]\])?([^=\n]+?)==|\[\[([a-zA-Z0-9_-]+)(?:\|([^\]]+))?\]\])/g
+}
+
+type SpanMarks = Omit<InlineSpan, 'text'>
+
+function parseInlineInto(out: InlineSpan[], text: string, marks: SpanMarks, depth: number): void {
+  if (text.length === 0) return
+  if (depth >= MAX_MARK_DEPTH) {
+    out.push({ ...marks, text })
+    return
+  }
+  const re = inlineRe()
   let last = 0
   let m: RegExpExecArray | null
-  INLINE_RE.lastIndex = 0
-  while ((m = INLINE_RE.exec(text)) !== null) {
-    if (m.index > last) spans.push({ text: stripMisc(text.slice(last, m.index)) })
-    if (m[2] !== undefined) spans.push({ text: m[2], bold: true })
-    else if (m[3] !== undefined) spans.push({ text: m[3], code: true })
-    else if (m[4] !== undefined) spans.push({ text: m[4], italic: true })
-    else if (m[5] !== undefined) spans.push({ text: m[5], highlight: true })
-    else if (m[6] !== undefined) spans.push({ text: m[7] || m[6] }) // wikilink alias 或 id
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) out.push({ ...marks, text: stripMisc(text.slice(last, m.index)) })
+    if (m[2] !== undefined) parseInlineInto(out, m[2], { ...marks, bold: true, italic: true }, depth + 1)
+    else if (m[3] !== undefined) parseInlineInto(out, m[3], { ...marks, bold: true }, depth + 1)
+    else if (m[4] !== undefined) out.push({ ...marks, text: m[4], code: true })
+    else if (m[5] !== undefined) parseInlineInto(out, m[5], { ...marks, italic: true }, depth + 1)
+    else if (m[6] !== undefined) parseInlineInto(out, m[6], { ...marks, highlight: true }, depth + 1)
+    else if (m[7] !== undefined) out.push({ ...marks, text: m[8] || m[7] }) // wikilink alias 或 id
     last = m.index + m[0].length
   }
   if (last < text.length) {
     const tail = stripMisc(text.slice(last))
-    if (tail) spans.push({ text: tail })
+    if (tail) out.push({ ...marks, text: tail })
   }
+}
+
+function parseInline(text: string): InlineSpan[] {
+  const spans: InlineSpan[] = []
+  parseInlineInto(spans, text, {}, 0)
   return spans.filter((s) => s.text.length > 0)
 }
 
@@ -52,10 +71,37 @@ function stripMisc(s: string): string {
     .replace(/<\/?summary>/gi, '')
 }
 
+const DETAILS_OPEN_RE = /^\s*<details(\s+open)?\s*>\s*$/i
+const DETAILS_CLOSE_RE = /^\s*<\/details>\s*$/i
+const SUMMARY_LINE_RE = /^\s*<summary>(.*)<\/summary>\s*$/i
+// 分隔線:整行只有三個以上的 -
+const DIVIDER_RE = /^-{3,}$/
+
 function parseLines(md: string): ParsedLine[] {
   const out: ParsedLine[] = []
   let numbered = 0
+  // 收合中的 toggle:body 在近景 DOM 是看不見的,遠景也要跟著藏,
+  // 不然「原文收起來、卡片只剩子彈」的卡在遠景會整片都是原文
+  let skipDepth = 0
   for (const raw of md.split('\n')) {
+    if (skipDepth > 0) {
+      if (DETAILS_OPEN_RE.test(raw)) skipDepth++
+      else if (DETAILS_CLOSE_RE.test(raw)) skipDepth--
+      continue
+    }
+    const detailsOpen = DETAILS_OPEN_RE.exec(raw)
+    if (detailsOpen) {
+      if (!detailsOpen[1]) skipDepth = 1 // 沒有 ` open` = 收合
+      continue
+    }
+    if (DETAILS_CLOSE_RE.test(raw)) continue
+    const summary = SUMMARY_LINE_RE.exec(raw)
+    if (summary) {
+      // summary 那行照畫(它就是收合後看得到的標題,例如「原文」)
+      out.push({ kind: 'p', indent: 0, spans: parseInline(summary[1].trim()) })
+      numbered = 0
+      continue
+    }
     const indentMatch = /^( *)/.exec(raw)
     const leadingSpaces = indentMatch?.[1].length ?? 0
     const indent = Math.min(4, Math.floor(leadingSpaces / 2))
@@ -66,6 +112,11 @@ function parseLines(md: string): ParsedLine[] {
     let checked: boolean | undefined
     let numberedIndex: number | undefined
 
+    if (DIVIDER_RE.test(stripped.trim())) {
+      out.push({ kind: 'divider', indent: 0, spans: [] })
+      numbered = 0
+      continue
+    }
     if (stripped.startsWith('### ')) {
       kind = 'h3'
       body = stripped.slice(4)

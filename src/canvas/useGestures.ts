@@ -49,6 +49,26 @@ export function useGestures(target: HTMLElement | null) {
       useCameraStore.getState().panBy(dx, dy)
     }
 
+    // 找滑鼠底下「還捲得動」的卡內捲動區(目前是 toggle 的 body,也就是收原文的那區)。
+    // 為什麼用座標命中而不是從 e.target 往上找:預覽狀態的卡片內容是 pointer-events:none
+    // (滑鼠事件要穿透給畫布手勢),e.target 永遠是畫布本身,closest() 一輩子找不到卡。
+    // 用 rect 比對不吃 pointer-events,編輯中與預覽兩種狀態共用同一條路。
+    // querySelectorAll 的範圍只有掛在 DOM 上的卡(視口內那幾十張),量很小。
+    const scrollRegionAtPoint = (x: number, y: number, dy: number): HTMLElement | null => {
+      const regions = document.querySelectorAll<HTMLElement>('[data-scroll-region]')
+      // 由後往前找:DOM 後面的卡通常疊在上面
+      for (let i = regions.length - 1; i >= 0; i--) {
+        const el = regions[i]
+        const r = el.getBoundingClientRect()
+        if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue
+        // 已經捲到底/頂就交棒出去(回到卡片捲動 / 畫布縮放),不要卡住手感
+        const room =
+          dy > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop > 1 : el.scrollTop > 1
+        return room ? el : null
+      }
+      return null
+    }
+
     const onWheel = (e: WheelEvent) => {
       // 滾輪語意:
       // - 編輯中卡片內 = 卡片內容捲動(吃掉,不縮放畫布)
@@ -62,6 +82,13 @@ export function useGestures(target: HTMLElement | null) {
       const dy = e.deltaY * unit
       const t = e.target as HTMLElement | null
       const cardDiv = t?.closest('[data-card]') as HTMLElement | null
+      // 卡片內部的獨立捲動區:滑鼠停在原文區就捲它,不動卡片本體、也不縮放畫布 ——
+      // 「下面滑原文、上面寫筆記」可以各滑各的(2026-08-26 多米需求)
+      const region = scrollRegionAtPoint(e.clientX, e.clientY, dy)
+      if (region) {
+        region.scrollTop += dy
+        return
+      }
       if (cardDiv) {
         const editingId = useEditingStore.getState().editingCardId
         const cardId = cardDiv.getAttribute('data-card')

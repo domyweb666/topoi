@@ -200,7 +200,12 @@ function ElementRendererInner({
           >
             {collapsed ? '▶' : '▼'}
           </span>
-          <div className="cardbox-toggle-body">{children}</div>
+          <div
+            className="cardbox-toggle-body"
+            data-scroll-region={collapsed ? undefined : ''}
+          >
+            {children}
+          </div>
         </div>
       )
     }
@@ -220,6 +225,14 @@ function ElementRendererInner({
         </div>
       )
     }
+    case 'divider':
+      // void block:內容不可編輯,children 仍要渲染(Slate 對 void 的要求)
+      return (
+        <div className="cardbox-divider-block" {...attributes}>
+          <div contentEditable={false} className="cardbox-divider-line" />
+          {children}
+        </div>
+      )
     case 'block-quote':
       return <blockquote {...attributes}>{children}</blockquote>
     case 'code-block':

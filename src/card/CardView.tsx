@@ -1,5 +1,5 @@
 import { Suspense, lazy, memo } from 'react'
-import type { MouseEvent as ReactMouseEvent } from 'react'
+import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react'
 import type { Card, CardPlacement } from '../store/cardStore'
 import { MarkdownView } from './MarkdownView'
 import { getCardScroll } from './cardScrollMemory'
@@ -209,7 +209,10 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         borderColor: importance.borderColor,
         borderWidth: importance.borderWidth,
         background: cardBg,
-      }}
+        // 給 CSS 讀:toggle(原文區)自己捲動時,sticky 的 summary 要有跟卡片同色的底,
+        // 不然底下滾過去的字會透出來
+        ['--card-bg' as string]: cardBg,
+      } as CSSProperties}
       className={'cardbox-card' + (dimmed ? ' is-tag-dimmed' : '')}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

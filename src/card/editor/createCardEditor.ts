@@ -33,7 +33,8 @@ export function createCardEditorSetup() {
 function createCardEditor(callbacksRef: { current: SlashCallbacks }) {
   const e = withMarkdownShortcuts(withHistory(withReact(createEditor())))
   const { isVoid, isInline, normalizeNode } = e
-  e.isVoid = (n) => (n.type === 'table' || n.type === 'card-ref' ? true : isVoid(n))
+  e.isVoid = (n) =>
+    n.type === 'table' || n.type === 'card-ref' || n.type === 'divider' ? true : isVoid(n)
   e.isInline = (n) =>
     n.type === 'card-ref' || n.type === 'link' ? true : isInline(n)
   // Toggle 結構保護:

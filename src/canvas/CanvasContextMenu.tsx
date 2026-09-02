@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ComponentType, SVGProps } from 'react'
 import { useCanvasContextMenu } from './canvasContextMenuStore'
+import { newCardMd } from '../card/cardTemplate'
 import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useSectionStore } from '../section/sectionStore'
@@ -83,7 +84,7 @@ export function CanvasContextMenu() {
     close()
     const id = crypto.randomUUID()
     const now = Date.now()
-    const card: Card = { id, md: '# ', metadata: {}, createdAt: now, updatedAt: now }
+    const card: Card = { id, md: newCardMd(), metadata: {}, createdAt: now, updatedAt: now }
     const placement: CardPlacement = {
       cardId: id,
       x: worldX - NEW_CARD_W / 2,
@@ -93,7 +94,7 @@ export function CanvasContextMenu() {
     }
     useCardStore.getState().addCard(card, placement)
     pushHistory({ kind: 'addCard', card, placement })
-    useEditingStore.getState().setEditing(id)
+    useEditingStore.getState().setEditingNewCard(id)
   }
 
   const newSectionHere = () => {

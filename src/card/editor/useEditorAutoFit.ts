@@ -65,6 +65,11 @@ export function useEditorAutoFocus(editor: FullEditor) {
             }
           }
         }
+        // 剛開的新卡:游標落在標題行末(文件最末在模板的原文區裡面,不該掉進去)
+        if (useEditingStore.getState().consumeCaretAtTitle()) {
+          Transforms.select(editor, Editor.end(editor, [0]))
+          return
+        }
         if (!editor.selection) {
           Transforms.select(editor, Editor.end(editor, []))
         }

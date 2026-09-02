@@ -12,7 +12,7 @@ import type {
   ToggleElement,
   ToggleSummaryElement,
 } from './markdown'
-import { computeNumberedIndex, mdToSlateReadonly, HIGHLIGHT_BG } from './markdown'
+import { computeNumberedIndex, mdToSlateReadonly, HIGHLIGHT_BG, HIGHLIGHT_MARK_STYLE } from './markdown'
 import { TableView } from './TableView'
 import { CardRefChip } from './CardRefChip'
 import { isSafeUrl, openExternal } from './openExternal'
@@ -74,7 +74,7 @@ function renderText(child: CustomText, key: number): ReactNode {
     out = (
       <mark
         key={`h${key}`}
-        style={{ background: HIGHLIGHT_BG[color], padding: '0 2px', borderRadius: 2 }}
+        style={{ ...HIGHLIGHT_MARK_STYLE, background: HIGHLIGHT_BG[color] }}
       >
         {out}
       </mark>
@@ -109,7 +109,12 @@ function renderBlock(
     const summaryNode = toggle.children[0]
     const bodyNodes = toggle.children.slice(1) as readonly CardboxElement[]
     return (
-      <details key={key} className="cardbox-toggle-view" open={!toggle.collapsed}>
+      <details
+        key={key}
+        className="cardbox-toggle-view"
+        open={!toggle.collapsed}
+        data-scroll-region={toggle.collapsed ? undefined : ''}
+      >
         <summary>
           {summaryNode && summaryNode.type === 'toggle-summary'
             ? renderToggleSummary(summaryNode)
@@ -120,6 +125,13 @@ function renderBlock(
     )
   }
   if (node.type === 'toggle-summary') return null
+  if (node.type === 'divider') {
+    return (
+      <div key={key} className="cardbox-divider-block">
+        <div className="cardbox-divider-line" />
+      </div>
+    )
+  }
   // 空 block 用 <br> 撐起一個行高,跟 Slate 編輯器空段落視覺一致
   const inlineChildren = node.children as readonly InlineChild[]
   const children = isEmptyBlock(node)

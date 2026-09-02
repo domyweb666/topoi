@@ -3,58 +3,85 @@ import { HIGHLIGHT_FROM_CODE } from './highlightColors'
 
 type InlineChild = CustomText | CardRefElement | LinkElement
 
-// 行內 markdown 解析
-// 順序:**bold** → ==highlight== → ~~strike~~ → *italic* → `code` → [[wikilink]] → [text](url) → <autolink>
+// 行內 markdown 解析(遞迴)
+// 順序:***bold+italic*** → **bold** → ==highlight== → ~~strike~~ → *italic* → `code`
+//       → [[wikilink]] → [text](url) → <autolink>
 // highlight 支援可選色彩前綴 `[c]`,c ∈ g/y/b/p/o,預設 green
 // link 順序在 wikilink 後:`[[id]]` 先試,失敗才試 `[text](url)`(避免吞掉 wikilink 的雙 `[`)
-// 不處理 nested(*** 或 *_ 等)和跨行
-const INLINE_RE =
-  /(\*\*([^*\n]+?)\*\*|==(?:\[([gybpo])\])?([^=\n]+?)==|~~([^~\n]+?)~~|\*([^*\n]+?)\*|`([^`\n]+?)`|\[\[([a-zA-Z0-9_-]{6,})\]\]|\[([^\]\n]+?)\]\(([^)\s]+)\)|<(https?:\/\/[^>\s]+)>)/g
+//
+// 為什麼要遞迴:序列化是「內到外」層層包起來的(code → italic → strike → highlight → bold),
+// 所以「粗體 + 螢光」會寫成 `**==字==**`。舊版是平的一層 regex,只會比到最外層的 **,
+// 內層的 ==…== 原封不動變成字面文字 —— 畫面上就是螢光消失、`==` 直接顯示出來。
+// 現在比到一個 mark 就把它的內文再丟回同一支解析,marks 疊上去,任意組合都能還原。
+//
+// `***x***` 為什麼要獨立一條:bold(**)和 italic(*)共用星號,`***x***` 同時是
+// 「粗體包斜體」和「斜體包粗體」,靠一般 delimiter 比對無解(CommonMark 得跑
+// delimiter-run 演算法)。序列化端只會產生這一種形狀,所以直接特判掉最省事。
+// bold 的內文放寬成「非貪婪、不跨行」才吃得下巢狀的 `*` / `` ` ``,例如 `**==*字*==**`。
+const MAX_MARK_DEPTH = 6
 
-export function parseInlineText(text: string): InlineChild[] {
-  const tokens: InlineChild[] = []
+// 每次呼叫都拿新的 regex:帶 g 旗標的 RegExp 有 lastIndex 狀態,
+// 遞迴共用同一個實例會互相踩到對方的掃描位置
+function inlineRe(): RegExp {
+  return /(\*\*\*([^\n]+?)\*\*\*|\*\*([^\n]+?)\*\*|==(?:\[([gybpo])\])?([^=\n]+?)==|~~([^~\n]+?)~~|\*([^*\n]+?)\*|`([^`\n]+?)`|\[\[([a-zA-Z0-9_-]{6,})\]\]|\[([^\]\n]+?)\]\(([^)\s]+)\)|<(https?:\/\/[^>\s]+)>)/g
+}
+
+// 已經累積在外層的 marks(不含 text 本身)
+type MarkSet = Omit<CustomText, 'text'>
+
+function parseInlineInto(
+  out: InlineChild[],
+  text: string,
+  marks: MarkSet,
+  depth: number,
+): void {
+  if (text.length === 0) return
+  // 深度上限:防禦性的,正常內容疊不到 6 層(每層至少吃掉前後各 1 個標記符)
+  if (depth >= MAX_MARK_DEPTH) {
+    out.push({ ...marks, text })
+    return
+  }
+  const re = inlineRe()
   let lastEnd = 0
   let m: RegExpExecArray | null
-  INLINE_RE.lastIndex = 0
-  while ((m = INLINE_RE.exec(text)) !== null) {
-    if (m.index > lastEnd) tokens.push({ text: text.slice(lastEnd, m.index) })
-    if (m[2] !== undefined) tokens.push({ text: m[2], bold: true })
-    else if (m[4] !== undefined) {
-      // highlight:m[3] 是可選色彩前綴(g/y/b/p/o),m[4] 是內文。預設 green
-      const colorChar = m[3]
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > lastEnd) out.push({ ...marks, text: text.slice(lastEnd, m.index) })
+    if (m[2] !== undefined) {
+      parseInlineInto(out, m[2], { ...marks, bold: true, italic: true }, depth + 1)
+    } else if (m[3] !== undefined) {
+      parseInlineInto(out, m[3], { ...marks, bold: true }, depth + 1)
+    } else if (m[5] !== undefined) {
+      // highlight:m[4] 是可選色彩前綴(g/y/b/p/o),m[5] 是內文。預設 green
+      const colorChar = m[4]
       const color = colorChar ? HIGHLIGHT_FROM_CODE[colorChar] : 'green'
-      tokens.push({ text: m[4], highlight: true, highlightColor: color })
-    }
-    else if (m[5] !== undefined) tokens.push({ text: m[5], strikethrough: true })
-    else if (m[6] !== undefined) tokens.push({ text: m[6], italic: true })
-    else if (m[7] !== undefined) tokens.push({ text: m[7], code: true })
-    else if (m[8] !== undefined) {
+      parseInlineInto(out, m[5], { ...marks, highlight: true, highlightColor: color }, depth + 1)
+    } else if (m[6] !== undefined) {
+      parseInlineInto(out, m[6], { ...marks, strikethrough: true }, depth + 1)
+    } else if (m[7] !== undefined) {
+      parseInlineInto(out, m[7], { ...marks, italic: true }, depth + 1)
+    } else if (m[8] !== undefined) {
+      // code 內文是字面值,不再往下解析(裡面的 * 和 = 是程式碼不是標記)
+      out.push({ ...marks, text: m[8], code: true })
+    } else if (m[9] !== undefined) {
       // wikilink:inline void Slate node(text 必須有空字串 children)
-      tokens.push({
-        type: 'card-ref',
-        targetId: m[8],
-        children: [{ text: '' }],
-      })
-    }
-    else if (m[9] !== undefined && m[10] !== undefined) {
-      // [text](url):inline 非 void;text 直接當 children,允許後續編輯
-      tokens.push({
-        type: 'link',
-        url: m[10],
-        children: [{ text: m[9] }],
-      })
-    }
-    else if (m[11] !== undefined) {
+      out.push({ type: 'card-ref', targetId: m[9], children: [{ text: '' }] })
+    } else if (m[10] !== undefined && m[11] !== undefined) {
+      // [text](url):inline 非 void;text 直接當 children,允許後續編輯。
+      // 不把外層 marks 套進 link children —— 序列化端 link 分支不寫 marks,
+      // 套了會變成「畫面看得到、存檔就掉」的假象
+      out.push({ type: 'link', url: m[11], children: [{ text: m[10] }] })
+    } else if (m[12] !== undefined) {
       // <url> autolink:text === url
-      tokens.push({
-        type: 'link',
-        url: m[11],
-        children: [{ text: m[11] }],
-      })
+      out.push({ type: 'link', url: m[12], children: [{ text: m[12] }] })
     }
     lastEnd = m.index + m[0].length
   }
-  if (lastEnd < text.length) tokens.push({ text: text.slice(lastEnd) })
+  if (lastEnd < text.length) out.push({ ...marks, text: text.slice(lastEnd) })
+}
+
+export function parseInlineText(text: string): InlineChild[] {
+  const tokens: InlineChild[] = []
+  parseInlineInto(tokens, text, {}, 0)
   // Slate 規則:inline 元素(void 或非 void)前後必須各有一個 text node(不然 selection 會壞)
   // 若整段就一個 inline,前後補空 text;若 token 流不是「text-開頭/結尾」也補
   if (tokens.length === 0) tokens.push({ text: '' })
@@ -84,6 +111,11 @@ export function parseLine(line: string): CardboxElement {
     return { type: 'heading-1', children: parseInlineText(stripped.slice(2)) }
   if (stripped.startsWith('> '))
     return { type: 'block-quote', children: parseInlineText(stripped.slice(2)) }
+  // 分隔線:整行只有 3 個以上的 -(CommonMark thematic break)。
+  // 要在 list-item 之前測 —— `- ` 開頭的判斷吃不到 `---`,但擺前面語意比較清楚
+  if (/^-{3,}$/.test(stripped.trim())) {
+    return { type: 'divider', children: [{ text: '' }] }
+  }
   // todo-item 必須在 list-item 之前測,因為 `- [ ] ` 也會 match `- `
   const todo = /^- \[( |x|X)\] (.*)$/.exec(stripped)
   if (todo) {

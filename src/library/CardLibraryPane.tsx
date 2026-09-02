@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { newCardMd } from '../card/cardTemplate'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
@@ -99,7 +100,7 @@ export function CardLibraryPane() {
     const now = Date.now()
     useCardStore.getState().addCardOnly({
       id,
-      md: '# ',
+      md: newCardMd(),
       metadata: {},
       createdAt: now,
       updatedAt: now,

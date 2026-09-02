@@ -29,6 +29,8 @@ const STYLES: Record<LineKind, { fontPx: number; weight: number; lineHeight: num
   numbered: { fontPx: 16, weight: 400, lineHeight: 28, color: '#2a2d33' },
   todo: { fontPx: 16, weight: 400, lineHeight: 28, color: '#2a2d33' },
   quote: { fontPx: 16, weight: 400, lineHeight: 28, color: '#5b5b6b' },
+  // divider 沒有文字,fontPx 只用來過「縮太遠就不畫」的門檻
+  divider: { fontPx: 16, weight: 400, lineHeight: 24, color: '#c9cdd4' },
 }
 
 const FONT_FAMILY = '-apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif'
@@ -224,6 +226,23 @@ export function drawCardContent(
     const style = STYLES[line.kind]
     // 跳畫門檻仍以「螢幕字級」判斷:縮太遠字太小不畫,但仍佔行高位置(避免後面行錯位)
     if (style.fontPx * zoom < 4) {
+      cy += style.lineHeight
+      if (cy > yLimit) break
+      continue
+    }
+
+    // 分隔線:沒有文字,直接畫一條虛線佔一行(對齊 DOM 的 .cardbox-divider)
+    if (line.kind === 'divider') {
+      const dy = Math.round(cy + style.lineHeight / 2) + 0.5
+      ctx.save()
+      ctx.strokeStyle = style.color
+      ctx.lineWidth = 1
+      ctx.setLineDash([4, 4])
+      ctx.beginPath()
+      ctx.moveTo(PADDING_LEFT, dy)
+      ctx.lineTo(designW - PADDING_RIGHT, dy)
+      ctx.stroke()
+      ctx.restore()
       cy += style.lineHeight
       if (cy > yLimit) break
       continue

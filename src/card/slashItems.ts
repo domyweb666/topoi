@@ -20,6 +20,7 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: 'todo', label: 'To-do list', icon: '☐', type: 'todo-item' },
   { id: 'toggle', label: 'Toggle list', icon: '▶', type: 'toggle' },
   { id: 'table', label: 'Table 3×3', icon: '⊞', type: 'table' },
+  { id: 'divider', label: 'Divider 分隔線', icon: '—', type: 'divider' },
   { id: 'quote', label: 'Quote', icon: '“', type: 'block-quote' },
   { id: 'code', label: 'Code block', icon: '</>', type: 'code-block' },
 ]

@@ -85,6 +85,9 @@ export function serializeBlock(node: CardboxElement): string {
     case 'link':
       // link 是 inline,理論不會走 serializeBlock。同上做個 safety
       return `[${node.children.map((t) => t.text).join('')}](${node.url})`
+    case 'divider':
+      // 三個減號:CommonMark 的 thematic break,外部 markdown 工具都認得
+      return '---'
     case 'toggle': {
       // <details open> = 展開, <details> = 折疊
       // summary 是第一個 child(toggle-summary),其他都是 block

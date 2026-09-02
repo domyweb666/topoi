@@ -11,19 +11,37 @@ type EnterPoint = { x: number; y: number }
 type EditingState = {
   editingCardId: string | null
   enterPoint: EnterPoint | null
+  // 剛開的新卡:游標要落在「標題行末」而不是文件最末。
+  // 新卡套模板之後,文件最末是原文 toggle 裡面那個空段落,游標掉進去
+  // 會變成「開了新卡打字打進原文區」。同樣 consume-once。
+  caretAtTitle: boolean
   setEditing: (id: string | null, point?: EnterPoint) => void
+  setEditingNewCard: (id: string) => void
   consumeEnterPoint: () => EnterPoint | null
+  consumeCaretAtTitle: () => boolean
 }
 
 export const useEditingStore = create<EditingState>((set, get) => ({
   editingCardId: null,
   enterPoint: null,
+  caretAtTitle: false,
   setEditing: (id, point) =>
-    set({ editingCardId: id, enterPoint: id !== null ? (point ?? null) : null }),
+    set({
+      editingCardId: id,
+      enterPoint: id !== null ? (point ?? null) : null,
+      caretAtTitle: false,
+    }),
+  setEditingNewCard: (id) =>
+    set({ editingCardId: id, enterPoint: null, caretAtTitle: true }),
   consumeEnterPoint: () => {
     const p = get().enterPoint
     if (p !== null) set({ enterPoint: null })
     return p
+  },
+  consumeCaretAtTitle: () => {
+    const v = get().caretAtTitle
+    if (v) set({ caretAtTitle: false })
+    return v
   },
 }))
 

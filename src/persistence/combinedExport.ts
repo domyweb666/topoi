@@ -3,6 +3,8 @@ import { useLinkStore } from '../link/linkStore'
 import { fromKindOf, toKindOf } from '../link/linkStore'
 import { useSectionStore } from '../section/sectionStore'
 import { saveSingleFile } from './saveFile'
+import { readingRank, type OrderBox } from './readingOrder'
+import { stripSourceSections } from '../card/markdown/stripSource'
 
 // 需求 2:把多選的卡片合併成「一個」檔案,順序照連結結構排。
 // 使用情境:把一本書拆成卡片、寫完筆記後,一次匯出成 .md / .txt 貼進 Word 繼續編輯,
@@ -15,22 +17,23 @@ import { saveSingleFile } from './saveFile'
 
 // ---- 通用排序核心 ----------------------------------------------------------
 // 依有向邊排序任意節點(卡片層與單位層共用同一套規則):
-//  - 起點 = 沒有被連入的節點(in-degree 0),照位置 y→x 排
-//  - 從起點順著邊做前序 DFS(像章節一路展開);分支照位置
-//  - 環(找不到 in-degree 0):挑「出線−入線」最大的當起點,同分照位置
+//  - 起點 = 沒有被連入的節點(in-degree 0),照版面閱讀順序排
+//  - 從起點順著邊做前序 DFS(像章節一路展開);分支照版面閱讀順序
+//  - 環(找不到 in-degree 0):挑「出線−入線」最大的當起點,同分照版面閱讀順序
 //  - 孤立節點(完全沒邊)一律排最後 —— 使用者排的敘事是連線鏈,
 //    散卡就算位置比鏈的起點高,也不該搶到前面的編號
+//
+// 「照位置」原本是全域 y→x 排,白板排成多直行時會左右跳(2026-08-26 多米回報)。
+// 現在換成 readingOrder 的 XY-cut:先切行、行內再由上往下,跟眼睛看的順序一致。
+// 單行排列時 XY-cut 的結果就等於 y→x,所以舊行為完全沒變。
 function orderByEdges(
   keys: string[],
   edges: { from: string; to: string }[],
-  posOf: (k: string) => { x: number; y: number },
+  boxOf: (k: string) => OrderBox,
 ): string[] {
-  const byPos = (a: string, b: string): number => {
-    const pa = posOf(a)
-    const pb = posOf(b)
-    if (pa.y !== pb.y) return pa.y - pb.y
-    return pa.x - pb.x
-  }
+  const rank = readingRank(keys.map(boxOf))
+  const byPos = (a: string, b: string): number =>
+    (rank.get(a) ?? 0) - (rank.get(b) ?? 0)
 
   const inSet = new Set(keys)
   const out = new Map<string, string[]>()
@@ -102,11 +105,11 @@ export function orderCardIdsByLinks(ids: string[]): string[] {
     edges.push({ from: l.fromId, to: l.toId })
   })
 
-  const posOf = (id: string): { x: number; y: number } => {
+  const boxOf = (id: string): OrderBox => {
     const p = placements.get(id)
-    return { x: p?.x ?? 0, y: p?.y ?? 0 }
+    return { id, x: p?.x ?? 0, y: p?.y ?? 0, width: p?.width ?? 0, height: p?.height ?? 0 }
   }
-  return orderByEdges(ids, edges, posOf)
+  return orderByEdges(ids, edges, boxOf)
 }
 
 // ---- 章節層(section 當章節) ----------------------------------------------
@@ -180,17 +183,25 @@ export function orderCardIdsAsChapters(ids: string[]): ExportUnit[] {
     edges.push({ from, to })
   })
 
-  // 單位位置:section 用框的左上角;散卡單位用卡的位置
-  const posOf = (key: string): { x: number; y: number } => {
+  // 單位位置:section 用整個框;散卡單位用卡的框
+  const boxOf = (key: string): OrderBox => {
     if (key.startsWith('s:')) {
-      const s = sections.get(key.slice(2))
-      return { x: s?.x ?? 0, y: s?.y ?? 0 }
+      const sec = sections.get(key.slice(2))
+      return {
+        id: key,
+        x: sec?.x ?? 0, y: sec?.y ?? 0,
+        width: sec?.width ?? 0, height: sec?.height ?? 0,
+      }
     }
     const p = placements.get(key.slice(2))
-    return { x: p?.x ?? 0, y: p?.y ?? 0 }
+    return {
+      id: key,
+      x: p?.x ?? 0, y: p?.y ?? 0,
+      width: p?.width ?? 0, height: p?.height ?? 0,
+    }
   }
 
-  const orderedKeys = orderByEdges(unitKeys, edges, posOf)
+  const orderedKeys = orderByEdges(unitKeys, edges, boxOf)
 
   // 章節內部:同一套演算法排成員(卡↔卡連線 → 位置)
   return orderedKeys.map((key) => {
@@ -222,13 +233,26 @@ function titleAndBody(md: string): { title: string; body: string } {
   return { title, body }
 }
 
-export function buildCombined(orderedIds: string[], format: 'md' | 'txt'): string {
-  return buildCombinedUnits([{ sectionId: null, label: null, cardIds: orderedIds }], format)
+export type CombineOptions = {
+  // true = 剝掉每張卡的原文區(收在 toggle 裡的那半)+ 分隔線,只留自己寫的筆記
+  stripSource?: boolean
+}
+
+export function buildCombined(
+  orderedIds: string[],
+  format: 'md' | 'txt',
+  opts: CombineOptions = {},
+): string {
+  return buildCombinedUnits([{ sectionId: null, label: null, cardIds: orderedIds }], format, opts)
 }
 
 // 章節版組裝:section label 當章節標題(md 用 #,卡片標題降一級用 ##;
 // txt 用【label】),流水號跨章節連續(維持「第幾張卡」的語意)
-export function buildCombinedUnits(units: ExportUnit[], format: 'md' | 'txt'): string {
+export function buildCombinedUnits(
+  units: ExportUnit[],
+  format: 'md' | 'txt',
+  opts: CombineOptions = {},
+): string {
   const cards = useCardStore.getState().cards
   const hasChapters = units.some((u) => u.sectionId !== null)
   const parts: string[] = []
@@ -241,7 +265,8 @@ export function buildCombinedUnits(units: ExportUnit[], format: 'md' | 'txt'): s
       const c = cards.get(id)
       if (!c) continue
       n++
-      const { title, body } = titleAndBody(c.md)
+      const md = opts.stripSource ? stripSourceSections(c.md) : c.md
+      const { title, body } = titleAndBody(md)
       const numbered = `${n}. ${title}`
       if (format === 'md') {
         // 有章節時卡片標題降一級(## );沒章節維持原本的 #(舊行為,測試鎖定)
@@ -259,12 +284,14 @@ export function buildCombinedUnits(units: ExportUnit[], format: 'md' | 'txt'): s
 
 // 複製選中卡片合併內容到剪貼簿(貼進 Word 的主流程)。
 // 固定用 txt 格式:Word 不認 # 標記,貼 md 反而多出井字號要手動清。
+// 固定剝掉原文區(2026-08-26 多米需求):貼進 Word 的是成稿素材,原文是查證用的,
+// 要連原文一起帶走請改用「匯出合併檔」。
 export async function copyCombinedCards(
   ids: string[],
 ): Promise<{ ok: boolean; count: number; reason?: string }> {
   if (ids.length === 0) return { ok: false, count: 0, reason: '沒有選取卡片' }
   const units = orderCardIdsAsChapters(ids)
-  const content = buildCombinedUnits(units, 'txt')
+  const content = buildCombinedUnits(units, 'txt', { stripSource: true })
   const count = units.reduce((acc, u) => acc + u.cardIds.length, 0)
   try {
     await navigator.clipboard.writeText(content)

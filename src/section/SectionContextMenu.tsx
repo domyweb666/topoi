@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSectionContextMenu } from './sectionContextMenuStore'
 import { useSectionStore } from './sectionStore'
 import { useLinkStore, linksForNode } from '../link/linkStore'
+import { newCardMd } from '../card/cardTemplate'
 import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { SectionEditor } from './SectionEditor'
@@ -72,7 +73,7 @@ export function SectionContextMenu() {
     close()
     const id = crypto.randomUUID()
     const now = Date.now()
-    const card: Card = { id, md: '', metadata: {}, createdAt: now, updatedAt: now }
+    const card: Card = { id, md: newCardMd(), metadata: {}, createdAt: now, updatedAt: now }
     const placement: CardPlacement = {
       cardId: id,
       x: worldX - NEW_CARD_W / 2,
@@ -82,7 +83,7 @@ export function SectionContextMenu() {
     }
     useCardStore.getState().addCard(card, placement)
     pushHistory({ kind: 'addCard', card, placement })
-    useEditingStore.getState().setEditing(id)
+    useEditingStore.getState().setEditingNewCard(id)
   }
 
   const setColor = (c: string) => {

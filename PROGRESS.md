@@ -27,6 +27,22 @@
 
 63 條成立的發現全數處理完畢;另有 2 條在驗證階段被推翻,列在報告尾,避免日後重複懷疑。
 
+### 2026-08-26 卡片分成筆記區 / 原文區(多米需求批次)
+
+四件事一批做完,決策細節見 [DECISIONS.md](./DECISIONS.md) 同日三條:
+
+| 需求 | 做了什麼 |
+|---|---|
+| 固定筆記模板 | 新卡 = 標題 + 子彈 + 虛線 + 展開中的「原文」toggle(`src/card/cardTemplate.ts`);新增 divider block(md 寫 `---`);新卡游標落在標題行 |
+| 粗體字上不了螢光 | 行內解析改遞迴 + `***x***` 特判,任意 mark 組合都能 round-trip;近景與遠景兩支解析器同步改 |
+| 畫重點卡片變高 | `<mark>` 的左右 padding 補等量負 margin,佔位寬度 0 差異,不再因重排多出行 |
+| 原文與筆記各滑各的 | toggle body 加 `max-height + overflow`(summary sticky),wheel 用座標命中先讓給它 |
+| 合併複製 | 「複製合併內容」固定剝掉原文區;位置順序改 XY-cut 版面閱讀順序(直行不再左右跳) |
+
+驗證:單元測試 116 過(新增 inlineNest / stripSource / readingOrder 三支)、
+e2e 53 過(新增 `e2e/note-template.spec.ts` 四條)。`ime.spec.ts:69` 仍紅 —— 這條在
+本批次之前就紅,已對照 master 確認不是這批造成的。
+
 ## 已完成
 
 ### 階段 0 — 環境 + 骨架

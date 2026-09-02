@@ -33,6 +33,10 @@ export function applySlashItem(
       raw: template,
       children: [{ text: '' }],
     })
+  } else if (item.type === 'divider') {
+    // void block:插入節點,再補一個空 paragraph 讓游標有地方落
+    Transforms.insertNodes(editor, { type: 'divider', children: [{ text: '' }] })
+    Transforms.insertNodes(editor, { type: 'paragraph', children: [{ text: '' }] })
   } else if (item.type === 'toggle') {
     // 巢狀防護:游標若已在 toggle 內,拒絕再插一個
     if (isInsideToggle(editor)) {

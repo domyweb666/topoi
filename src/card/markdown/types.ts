@@ -81,6 +81,15 @@ export type TableElement = {
 // lang:code fence 的 info string(```js 的 "js"),只為 round-trip 保留,不做語法高亮
 export type CodeBlockElement = { type: 'code-block'; lang?: string; children: CustomText[] }
 
+// divider:分隔線。void block(沒有可編輯內容),markdown 寫成 `---`。
+// 為什麼要獨立 block 而不是「內容是 --- 的 paragraph」:分隔線是結構,
+// 上下兩區(筆記 / 原文)的界線要能被排版、匯出、遠景渲染各自認得。
+// children 必須有一個空 text 滿足 Slate void node 要求。
+export type DividerElement = {
+  type: 'divider'
+  children: [CustomText]
+}
+
 // toggle-summary:toggle 的標題行,inline children(可含 bold/italic/card-ref 等)
 // 抽成獨立 element 是因為 Slate 限制:同一個 element 的 children 必須全 inline 或全 block
 export type ToggleSummaryElement = {
@@ -108,6 +117,7 @@ export type CardboxElement =
   | LinkElement
   | BlockQuoteElement
   | CodeBlockElement
+  | DividerElement
   | ToggleElement
   | ToggleSummaryElement
 

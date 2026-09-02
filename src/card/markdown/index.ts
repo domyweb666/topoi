@@ -22,6 +22,7 @@ export type {
   LinkElement,
   BlockQuoteElement,
   CodeBlockElement,
+  DividerElement,
   ToggleElement,
   ToggleSummaryElement,
   CardboxElement,
@@ -29,7 +30,7 @@ export type {
   CardboxBlockType,
 } from './types'
 
-export { HIGHLIGHT_BG } from './highlightColors'
+export { HIGHLIGHT_BG, HIGHLIGHT_MARK_STYLE } from './highlightColors'
 
 export { computeNumberedIndex } from './numbered'
 export { parseTable } from './table'
