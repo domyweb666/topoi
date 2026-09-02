@@ -8,12 +8,12 @@ import type { CardboxBlockType, HighlightColor } from '../markdown'
 import { HIGHLIGHT_BG } from '../markdown'
 import { IconGrip } from '../icons'
 import { useSelectionDragOut } from './useSelectionDragOut'
+import { isMarkActive, toggleMark, type Mark } from './marks'
 
 // Slate 浮動格式工具列(對齊 Heptabase bubble menu 規格)
 // 觸發:selection 不為 null 且 !Range.isCollapsed → 浮在選區上方
 // 取消:selection 為 null / collapsed / 點 ESC
 
-type Mark = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'code' | 'highlight'
 
 // highlight 走自己的 popover(可選顏色),其他 5 個 mark 才用 onMark 直接 toggle
 const TOGGLE_MARKS: Mark[] = ['bold', 'italic', 'underline', 'strikethrough', 'code']
@@ -35,17 +35,6 @@ const BLOCK_OPTIONS: BlockOption[] = [
   { type: 'todo-item', label: 'Todo list' },
   { type: 'block-quote', label: 'Quote' },
 ]
-
-function isMarkActive(editor: Editor, mark: Mark): boolean {
-  const marks = Editor.marks(editor)
-  return marks ? Boolean(marks[mark]) : false
-}
-
-// export 給 CardEditor 的 Ctrl/⌘+B、I 快捷鍵共用同一套 toggle(2026-07-17)
-export function toggleMark(editor: Editor, mark: Mark): void {
-  if (isMarkActive(editor, mark)) Editor.removeMark(editor, mark)
-  else Editor.addMark(editor, mark, true)
-}
 
 // 取目前選區所在的最近 block 類型(用第一個 block 為準)
 function currentBlockType(editor: Editor): CardboxBlockType | null {
