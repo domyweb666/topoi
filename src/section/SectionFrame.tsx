@@ -66,7 +66,10 @@ export function SectionFrame({
   const labelScale = zoom < 1 ? 1 / zoom : 1
   const MIN_W = 120
   const MIN_H = 80
-  const MAX_WH = 5000
+  // 上限只是防呆(避免一次亂拖拖出天文數字座標),不是設計限制。
+  // 原本 5000 太小:一個章節框住幾十張卡就會撞到,橫向拉不開(多米 2026-09-04 回報)。
+  // 白板本身無限大,section 也該跟得上;20 萬 px 約等於 400 張卡片並排的寬度。
+  const MAX_WH = 200000
 
   // 從 section 拉線:pointerdown 啟動 link draft(kind=section),
   // 後續由 InfiniteCanvas 的 window listener 接。stopPropagation 避免同時啟動框拖曳
