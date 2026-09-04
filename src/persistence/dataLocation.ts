@@ -1,6 +1,6 @@
-import { appDataDir } from '@tauri-apps/api/path'
 import { DATA_DIR_KEY, flushEmbeddingsNow, flushIndexNow, ROOT } from './fsAdapter'
 import { clearDataDirPointer, writeDataDirPointer } from './dataDirPointer'
+import { defaultDataBase } from './dataDirBases'
 import { flushNow } from './autosave'
 import { isTauri } from './tauriEnv'
 
@@ -34,7 +34,7 @@ export function getDataDirOverride(): string | null {
 // 顯示用:目前生效的資料根目錄(含 cardbox 子層)
 export async function getEffectiveDataDir(): Promise<string> {
   const override = getDataDirOverride()
-  const base = override ?? (await appDataDir())
+  const base = override ?? (await defaultDataBase())
   return join(base.replace(/[\\/]+$/, ''), ROOT)
 }
 
@@ -87,7 +87,7 @@ export async function chooseDataFolder(): Promise<{
   }
   const newBase = picked.replace(/[\\/]+$/, '')
 
-  const currentBase = (getDataDirOverride() ?? (await appDataDir())).replace(/[\\/]+$/, '')
+  const currentBase = (getDataDirOverride() ?? (await defaultDataBase())).replace(/[\\/]+$/, '')
   if (newBase === currentBase) {
     return { ok: true, changed: false, reason: '已經是這個資料夾' }
   }

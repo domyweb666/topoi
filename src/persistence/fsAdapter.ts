@@ -5,7 +5,7 @@ import {
   readTextFile,
   remove,
 } from '@tauri-apps/plugin-fs'
-import { appDataDir } from '@tauri-apps/api/path'
+import { resolveDataBase } from './defaultDataDir'
 import { writeTextFileAtomic } from './atomicWrite'
 import { createScheduledWriter } from './scheduledWriter'
 import {
@@ -16,7 +16,6 @@ import {
 import { createFsSnapshots } from './fsSnapshots'
 import { createDataSafety, CURRENT_SCHEMA_VERSION } from './dataSafety'
 import { readCardFiles } from './cardLoader'
-import { readDataDirPointer } from './dataDirPointer'
 import { appToast } from '../app/dialogStore'
 import type { Card, CardPlacement } from '../store/cardStore'
 import type { Link } from '../link/linkStore'
@@ -46,42 +45,20 @@ const EMB_PATH = `${ROOT}/embeddings.json`
 // key 是 `cardId@updatedAt@color@collapsed@WxH`,suffix = encodeURIComponent(@ 之後的部分)
 const SNAPSHOTS_DIR = `${ROOT}/snapshots`
 
-// Win 上 BaseDirectory.AppData + 相對路徑會接出混合分隔符。改用 appDataDir() 取絕對路徑,
-// 並把 rel 的 / 換成原生分隔符,組出乾淨的 `C:\...\tw.domi.cardbox\cardbox\index.json`。
+// Win 上 BaseDirectory.AppData + 相對路徑會接出混合分隔符。改用絕對路徑,
+// 並把 rel 的 / 換成原生分隔符,組出乾淨的 `C:\Users\<你>\Topoi\cardbox\index.json`。
 // 注意:Tauri fs scope 的 $APPDATA 變數在 Windows 比不到 canonicalize 後的路徑,
-// 真正放行靠 capabilities 的 `**`(細節見 memory/project_tauri_win_fsscope.md)。
+// 真正放行靠 capabilities 的 `**/cardbox`(細節見 memory/project_tauri_win_fsscope.md)。
 //
-// 資料夾位置覆寫(2026-06-24 需求 1):若 localStorage 有 DATA_DIR_KEY,base 改用該路徑,
-// 讓使用者把資料指到 Google Drive 等同步資料夾(換電腦資料不變)。沒設就用 $APPDATA。
-// 用 localStorage 而非檔案存這個設定,是為了避開「設定要存哪」的雞生蛋問題。
-export const DATA_DIR_KEY = 'cardbox.dataDir'
+// 「資料夾在哪」的整套解析(自訂夾 → 指標檔 → 預設 $HOME/Topoi + 舊資料搬遷)
+// 2026-09-04 從這裡搬到 defaultDataDir.ts —— 原因見那支檔頭的事故說明,
+// 順便讓本檔回到 §2.1 的 400 行內。DATA_DIR_KEY re-export 讓既有 importer 不用改。
+export { DATA_DIR_KEY } from './defaultDataDir'
 let appDataBase: string | null = null
 let pathSep = '/'
-async function resolveBase(): Promise<string> {
-  let override: string | null
-  try {
-    override = localStorage.getItem(DATA_DIR_KEY)
-  } catch {
-    override = null
-  }
-  if (override && override.trim().length > 0) return override.replace(/[\\/]+$/, '')
-  // localStorage 空 → 讀預設資料夾裡的指標檔自救。磁碟清理 / 重灌 WebView2 會
-  // 清掉 localStorage,少這步會靜默退回空的預設資料夾,使用者以為筆記全毀
-  // (2026-07-17 Windows 掃描;細節見 dataDirPointer.ts)
-  const pointed = await readDataDirPointer()
-  if (pointed) {
-    try {
-      localStorage.setItem(DATA_DIR_KEY, pointed)
-    } catch {
-      // 寫不回去就下次啟動再走一次指標檔,不影響本次
-    }
-    return pointed.replace(/[\\/]+$/, '')
-  }
-  return (await appDataDir()).replace(/[\\/]+$/, '')
-}
 async function abs(rel: string): Promise<string> {
   if (appDataBase === null) {
-    const base = await resolveBase()
+    const base = await resolveDataBase()
     // 用「開頭是不是 /」判平台,不能用 includes('\\'):反斜線在 APFS 是合法
     // 檔名字元,mac 使用者選了名字帶 \ 的自訂資料夾會被誤判成 Windows,
     // 所有路徑被接成 \ 分隔、整個資料目錄讀不到(2026-07-17 mac 相容掃描)

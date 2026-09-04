@@ -84,13 +84,18 @@ vi.mock('@tauri-apps/plugin-fs', () => {
     stat: async () => ({ mtime: new Date() }),
   }
 })
-vi.mock('@tauri-apps/api/path', () => ({ appDataDir: async () => '/appdata' }))
+vi.mock('@tauri-apps/api/path', () => ({
+  appDataDir: async () => '/appdata',
+  homeDir: async () => '/home',
+}))
 vi.mock('@tauri-apps/api/app', () => ({ getVersion: async () => '9.9.9-test' }))
 // appToast 內部用 window.setTimeout,node 測試環境沒有 window;升級備份的 toast 不在驗證範圍
 vi.mock('../app/dialogStore', () => ({ appToast: vi.fn() }))
 
-const IDX = '/appdata/cardbox/index.json'
-const EMB = '/appdata/cardbox/embeddings.json'
+// 2026-09-04 起預設資料夾是 $HOME/Topoi(mock 的 homeDir = /home)。
+// 舊家 /appdata 在記憶體 fs 裡是空的,所以不會觸發搬遷,這組測試只驗 schema 升級。
+const IDX = '/home/Topoi/cardbox/index.json'
+const EMB = '/home/Topoi/cardbox/embeddings.json'
 
 // fsAdapter 有模組級快取(indexCache / embCache / appDataBase),
 // 每個測試都要 resetModules 拿全新實例
