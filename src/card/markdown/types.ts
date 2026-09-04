@@ -90,6 +90,19 @@ export type DividerElement = {
   children: [CustomText]
 }
 
+// source:原文區。卡片模板的下半部,固定結構(2026-09-04 多米需求)。
+// 跟 toggle 的差別:
+//  - 標題固定是「原文」,由渲染端當 chrome 畫出來,不是可編輯的 child
+//    → 使用者不會不小心把標題改掉或刪掉,結構永遠認得出來
+//  - 有自己的捲軸(上半部筆記不動,下半部原文自己滑)
+// markdown 落地仍是 <details>(外部工具/Obsidian 都認得),
+// 靠 data-topoi="source" 屬性跟一般 toggle 區分。
+export type SourceElement = {
+  type: 'source'
+  collapsed?: boolean
+  children: CardboxElement[]
+}
+
 // toggle-summary:toggle 的標題行,inline children(可含 bold/italic/card-ref 等)
 // 抽成獨立 element 是因為 Slate 限制:同一個 element 的 children 必須全 inline 或全 block
 export type ToggleSummaryElement = {
@@ -118,6 +131,7 @@ export type CardboxElement =
   | BlockQuoteElement
   | CodeBlockElement
   | DividerElement
+  | SourceElement
   | ToggleElement
   | ToggleSummaryElement
 

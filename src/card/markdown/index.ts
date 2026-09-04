@@ -23,6 +23,7 @@ export type {
   BlockQuoteElement,
   CodeBlockElement,
   DividerElement,
+  SourceElement,
   ToggleElement,
   ToggleSummaryElement,
   CardboxElement,

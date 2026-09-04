@@ -73,6 +73,25 @@ function createCardEditor(callbacksRef: { current: SlashCallbacks }) {
         }
       }
     }
+    // 原文區:body 至少要 1 個 block(不然 Slate normalize 會出問題),
+    // 且內部不准再放 toggle / 原文區(巢狀降級成 paragraph)
+    if (SlateElement.isElement(node) && node.type === 'source') {
+      if (node.children.length === 0) {
+        Transforms.insertNodes(
+          e,
+          { type: 'paragraph', children: [{ text: '' }] },
+          { at: [...path, 0] },
+        )
+        return
+      }
+      for (let i = 0; i < node.children.length; i++) {
+        const c = node.children[i]
+        if (SlateElement.isElement(c) && (c.type === 'toggle' || c.type === 'source')) {
+          Transforms.setNodes(e, { type: 'paragraph' }, { at: [...path, i] })
+          return
+        }
+      }
+    }
     // toggle-summary 不應出現在頂層或非 toggle 內 → 改成 paragraph
     if (
       SlateElement.isElement(node) &&

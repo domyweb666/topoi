@@ -148,16 +148,28 @@ export function parseLine(line: string): CardboxElement {
   return { type: 'paragraph', children: parseInlineText(line) }
 }
 
-// toggle list:HTML <details> 容器
-//   <details open>     ← collapsed=false(展開)
-//   <details>          ← collapsed=true(折疊)
+// toggle list / 原文區:兩者落地都是 HTML <details> 容器
+//   <details open>                      ← 一般 toggle,展開
+//   <details>                           ← 一般 toggle,折疊
+//   <details open data-topoi="source">  ← 原文區(卡片模板的下半部)
 //   <summary>標題</summary>
 //   ...任意 block...
 //   </details>
 // 不允許巢狀:遇到內層 <details> 視為純文字 paragraph
-const DETAILS_OPEN_RE = /^\s*<details(\s+open)?\s*>\s*$/i
+const DETAILS_OPEN_RE = /^\s*<details\b([^>]*)>\s*$/i
 const DETAILS_CLOSE_RE = /^\s*<\/details>\s*$/i
 const SUMMARY_LINE_RE = /^\s*<summary>(.*)<\/summary>\s*$/i
+
+function detailsIsOpen(attrs: string): boolean {
+  return /\bopen\b/i.test(attrs)
+}
+// 認原文區的兩條規則:
+//  1. 有 data-topoi="source" 屬性(本 app 寫出來的)
+//  2. summary 剛好是「原文」—— 讓多米在這個功能之前手動做的 toggle 自動升級,
+//     不用回頭一張張改。誤判的代價只是那個 toggle 變成固定原文區,可接受
+function detailsIsSource(attrs: string, summary: string): boolean {
+  return /data-topoi\s*=\s*["']?source/i.test(attrs) || summary.trim() === '原文'
+}
 
 // GFM table 對齊行:|---|---|... 或 | :---: | :---|
 const TABLE_ALIGN_RE = /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/
@@ -204,7 +216,8 @@ export function parse(md: string): CardboxElement[] {
     // toggle list:吃 <details>...</details> 整段(不允許巢狀)
     const detailsOpen = DETAILS_OPEN_RE.exec(line)
     if (detailsOpen) {
-      const collapsed = !detailsOpen[1] // 沒 ` open` → 折疊
+      const attrs = detailsOpen[1] ?? ''
+      const collapsed = !detailsIsOpen(attrs) // 沒 ` open` → 折疊
       // 找下一個非空行當 summary,失敗則用空 summary
       let j = i + 1
       let summaryText = ''
@@ -233,24 +246,29 @@ export function parse(md: string): CardboxElement[] {
       while (innerLines.length && innerLines[0].trim() === '') innerLines.shift()
       while (innerLines.length && innerLines[innerLines.length - 1].trim() === '') innerLines.pop()
       const innerBlocks = innerLines.length > 0 ? parse(innerLines.join('\n')) : []
-      // 過濾掉內層的 toggle(防呆;不允許巢狀,塞進去就降級為 paragraph)
+      // 過濾掉內層的 toggle / 原文區(防呆;不允許巢狀,塞進去就降級為 paragraph)
       const safeChildren: CardboxElement[] = innerBlocks.map((b) =>
-        b.type === 'toggle'
+        b.type === 'toggle' || b.type === 'source'
           ? { type: 'paragraph', children: parseInlineText('（toggle 不支援巢狀,內容已展平）') }
           : b,
       )
-      // toggle 要至少一個 block child,不然 Slate 會 normalize 出問題
+      // 要至少一個 block child,不然 Slate 會 normalize 出問題
       if (safeChildren.length === 0) {
         safeChildren.push({ type: 'paragraph', children: [{ text: '' }] })
       }
-      result.push({
-        type: 'toggle',
-        collapsed,
-        children: [
-          { type: 'toggle-summary', children: parseInlineText(summaryText) },
-          ...safeChildren,
-        ] as [import('./types').ToggleSummaryElement, ...CardboxElement[]],
-      })
+      if (detailsIsSource(attrs, summaryText)) {
+        // 原文區:標題固定由渲染端畫,不吃 summary 內容
+        result.push({ type: 'source', collapsed, children: safeChildren })
+      } else {
+        result.push({
+          type: 'toggle',
+          collapsed,
+          children: [
+            { type: 'toggle-summary', children: parseInlineText(summaryText) },
+            ...safeChildren,
+          ] as [import('./types').ToggleSummaryElement, ...CardboxElement[]],
+        })
+      }
       // 跳過 </details> 那行
       i = j
       continue

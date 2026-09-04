@@ -10,7 +10,8 @@
 // 已知取捨:code fence 內的內容原樣保留(裡面的 --- 不會被當分隔線),
 // 但 fence 外落單的 --- 一律當分隔線剝掉。
 
-const DETAILS_OPEN_RE = /^\s*<details(\s+open)?\s*>\s*$/i
+// 屬性一律吃進來:原文區是 `<details open data-topoi="source">`
+const DETAILS_OPEN_RE = /^\s*<details\b([^>]*)>\s*$/i
 const DETAILS_CLOSE_RE = /^\s*<\/details>\s*$/i
 const DIVIDER_RE = /^\s*-{3,}\s*$/
 const FENCE_RE = /^\s*```/

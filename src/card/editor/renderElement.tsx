@@ -13,6 +13,7 @@ import type {
   NumberedListItemElement,
   TableElement,
   TodoItemElement,
+  SourceElement,
   ToggleElement,
 } from '../markdown'
 import { CardRefChip } from '../CardRefChip'
@@ -37,8 +38,18 @@ function ElementRendererInner({
   element,
 }: ElementRendererProps) {
   switch (element.type) {
-    case 'heading-1':
-      return <h1 {...attributes}>{children}</h1>
+    case 'heading-1': {
+      // 空標題給提示字(模板卡一開就是空 H1,不給提示會看起來像壞掉的空白卡)
+      const emptyTitle =
+        element.children.length === 1 &&
+        'text' in element.children[0] &&
+        element.children[0].text === ''
+      return (
+        <h1 data-empty={emptyTitle ? 'true' : undefined} {...attributes}>
+          {children}
+        </h1>
+      )
+    }
     case 'heading-2':
       return <h2 {...attributes}>{children}</h2>
     case 'heading-3':
@@ -161,6 +172,50 @@ function ElementRendererInner({
         >
           {children}
         </a>
+      )
+    }
+    case 'source': {
+      // 原文區(卡片模板下半部):標題列是固定 chrome,不是可編輯內容 ——
+      // 使用者改不掉也刪不掉,結構永遠認得出來。body 自己捲動,
+      // 標題留在捲動框外面,所以捲原文時標題不會跑掉、上半部筆記也不動。
+      const src = element as SourceElement
+      const collapsed = src.collapsed === true
+      const isBodyEmpty =
+        src.children.length === 1 &&
+        src.children[0].type === 'paragraph' &&
+        src.children[0].children.length === 1 &&
+        'text' in src.children[0].children[0] &&
+        src.children[0].children[0].text === ''
+      const onChevron = (e: React.MouseEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+        try {
+          const path = ReactEditor.findPath(editor, element)
+          Transforms.setNodes(editor, { collapsed: !collapsed }, { at: path })
+        } catch {
+          // 元素可能在這一幀被卸載,忽略
+        }
+      }
+      return (
+        <div
+          className={'cardbox-source' + (collapsed ? ' is-collapsed' : '')}
+          data-empty-body={isBodyEmpty && !collapsed ? 'true' : undefined}
+          {...attributes}
+        >
+          <div
+            contentEditable={false}
+            className="cardbox-source-head"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onChevron}
+            title={collapsed ? '展開原文' : '收合原文'}
+          >
+            <span className="cardbox-source-chevron">{collapsed ? '▶' : '▼'}</span>
+            <span className="cardbox-source-title">原文</span>
+          </div>
+          <div className="cardbox-source-body" data-scroll-region={collapsed ? undefined : ''}>
+            {children}
+          </div>
+        </div>
       )
     }
     case 'toggle': {

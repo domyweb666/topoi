@@ -2,10 +2,10 @@ import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 // 2026-08-26 多米需求驗收:
-//  1. 新卡套用「筆記區 / 虛線 / 原文 toggle」預設模板
+//  1. 新卡套用「筆記區 / 虛線 / 原文區」預設模板
 //  2. 粗體 + 螢光 round-trip 後仍是螢光,不會吐出字面的 ==
 //  3. 螢光不改變排版寬度(畫重點不會把卡片撐高)
-//  4. 原文區(toggle body)自己捲動,滑它不會縮放畫布、也不會動到上半部筆記
+//  4. 原文區(source body)自己捲動,滑它不會縮放畫布、也不會動到上半部筆記
 
 const NL = String.fromCharCode(10)
 
@@ -76,11 +76,11 @@ test('新卡套用預設模板:標題 + 子彈 + 虛線 + 原文 toggle', async 
   await expect(card).toHaveCount(1)
   // 虛線分隔存在
   await expect(card.locator('.cardbox-divider-line')).toHaveCount(1)
-  // 原文 toggle 存在且是展開的(收合會加 is-collapsed)
-  const toggle = card.locator('.cardbox-toggle')
-  await expect(toggle).toHaveCount(1)
-  await expect(toggle).not.toHaveClass(/is-collapsed/)
-  await expect(card.locator('.cardbox-toggle-summary')).toHaveText('原文')
+  // 原文區存在且是展開的(收合會加 is-collapsed)
+  const source = card.locator('.cardbox-source')
+  await expect(source).toHaveCount(1)
+  await expect(source).not.toHaveClass(/is-collapsed/)
+  await expect(card.locator('.cardbox-source-title')).toHaveText('原文')
   // 原文區被標成獨立捲動區
   await expect(card.locator('[data-scroll-region]')).toHaveCount(1)
 })
@@ -137,7 +137,7 @@ test('原文區自己捲動:滑它不縮放畫布、不動到上半部筆記', a
         '',
         '---',
         '',
-        '<details open>',
+        '<details open data-topoi="source">',
         '<summary>原文</summary>',
         '',
         body,

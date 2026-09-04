@@ -13,12 +13,12 @@ async function newCard(page: Page) {
   await page.waitForSelector('.cardbox-canvas-menu')
   await page.locator('.cardbox-canvas-menu-item', { hasText: '新卡片' }).click()
   await page.waitForSelector('.cardbox-card-editor')
-  // 新卡會套用預設模板(標題 / 子彈 / 虛線 / 原文 toggle,2026-08-26)。
+  // 新卡會套用預設模板(標題 / 子彈 / 虛線 / 原文區,2026-08-26)。
   // 這幾個測試要的是「空白卡」的行為,先清空再重建一個空標題,
   // 讓起始狀態跟模板出現前一致。
   // 等 toggle 出現(模板整棵掛好)再動手。Ctrl+A 仍可能早於編輯器拿到焦點,
   // 所以重試幾次直到真的清空 —— 見 batch-a-dnd 早年就踩過的同一個賽跑。
-  await page.locator('[data-editing="true"] .cardbox-toggle').waitFor()
+  await page.locator('[data-editing="true"] .cardbox-source').waitFor()
   const blocks = page.locator('[data-editing="true"] .cardbox-block-wrap')
   for (let i = 0; i < 5; i++) {
     await page.keyboard.press('Control+a')

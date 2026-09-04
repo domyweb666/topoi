@@ -37,6 +37,27 @@ export function applySlashItem(
     // void block:插入節點,再補一個空 paragraph 讓游標有地方落
     Transforms.insertNodes(editor, { type: 'divider', children: [{ text: '' }] })
     Transforms.insertNodes(editor, { type: 'paragraph', children: [{ text: '' }] })
+  } else if (item.type === 'source') {
+    // 原文區是 block 容器,跟 toggle 一樣不能 setNodes 硬轉,要換掉整個節點
+    if (isInsideToggle(editor)) {
+      appToast('原文區不支援巢狀,請先把游標移到外面', 'error')
+      return
+    }
+    const ancestor = Editor.above(editor, { match: blockMatch })
+    if (ancestor) {
+      const [, path] = ancestor
+      Transforms.removeNodes(editor, { at: path })
+      Transforms.insertNodes(
+        editor,
+        {
+          type: 'source',
+          collapsed: false,
+          children: [{ type: 'paragraph', children: [{ text: '' }] }],
+        },
+        { at: path },
+      )
+      Transforms.select(editor, Editor.start(editor, [...path, 0]))
+    }
   } else if (item.type === 'toggle') {
     // 巢狀防護:游標若已在 toggle 內,拒絕再插一個
     if (isInsideToggle(editor)) {
@@ -71,12 +92,14 @@ export function applySlashItem(
   }
 }
 
-// 檢查當前 selection 是否落在某個 toggle 容器內(用於阻擋巢狀)
+// 檢查當前 selection 是否落在某個 toggle / 原文區容器內(用於阻擋巢狀)
 function isInsideToggle(editor: Editor): boolean {
   const sel = editor.selection
   if (!sel) return false
   for (const [node] of Editor.levels(editor, { at: sel.anchor.path })) {
-    if (SlateElement.isElement(node) && node.type === 'toggle') return true
+    if (SlateElement.isElement(node) && (node.type === 'toggle' || node.type === 'source')) {
+      return true
+    }
   }
   return false
 }

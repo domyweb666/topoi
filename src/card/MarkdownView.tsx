@@ -7,6 +7,7 @@ import type {
   LinkElement,
   ListItemElement,
   NumberedListItemElement,
+  SourceElement,
   TableElement,
   TodoItemElement,
   ToggleElement,
@@ -121,6 +122,22 @@ function renderBlock(
             : null}
         </summary>
         {bodyNodes.map((b, i) => renderBlock(b, i, bodyNodes))}
+      </details>
+    )
+  }
+  // 原文區:預覽用原生 <details>(不進編輯也能開合),但捲動框是 body,
+  // 標題列留在框外 —— 跟編輯狀態同一組 class,兩邊視覺零誤差
+  if (node.type === 'source') {
+    const src = node as SourceElement
+    const body = src.children as readonly CardboxElement[]
+    return (
+      <details key={key} className="cardbox-source cardbox-source-view" open={!src.collapsed}>
+        <summary className="cardbox-source-head">
+          <span className="cardbox-source-title">原文</span>
+        </summary>
+        <div className="cardbox-source-body" data-scroll-region="">
+          {body.map((b, i) => renderBlock(b, i, body))}
+        </div>
       </details>
     )
   }

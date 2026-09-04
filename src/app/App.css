@@ -1556,6 +1556,82 @@ body.cardbox-block-dragging * {
   background: var(--card-bg, #ffffff);
 }
 
+/* 空標題的提示字。只掛編輯狀態:預覽的空標題本來就該是空的,
+   在那裡假裝有字會讓遠景 canvas 跟 DOM 對不上 */
+.cardbox-card-editor h1[data-empty='true'] {
+  position: relative;
+}
+.cardbox-card-editor h1[data-empty='true']::before {
+  content: '標題';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--hb-text-muted);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* 原文區(source):卡片模板的下半部,固定結構。
+   標題列「原文」是 chrome,留在捲動框外面 —— 所以捲原文時標題不動、
+   上半部的筆記註釋區也完全不動(多米 2026-09-04:要對照著寫,滾輪必須分開)。 */
+.cardbox-source {
+  margin: 10px 0 0;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.022);
+}
+.cardbox-source-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px 5px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--hb-text-muted);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+.cardbox-source-head::-webkit-details-marker {
+  display: none;
+}
+.cardbox-source-chevron {
+  font-size: 9px;
+  line-height: 1;
+}
+.cardbox-source-body {
+  /* 上限只是「一個視窗高」的手感值;原文再長也不會把整張卡撐成幾千 px */
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 10px 10px;
+}
+.cardbox-source.is-collapsed .cardbox-source-body {
+  display: none;
+}
+/* 預覽走原生 <details>:chevron 用 CSS 生,跟編輯狀態同一個位置 */
+.cardbox-source-view > .cardbox-source-head::before {
+  content: '▶';
+  font-size: 9px;
+  line-height: 1;
+}
+.cardbox-source-view[open] > .cardbox-source-head::before {
+  content: '▼';
+}
+/* 空的原文區給中文提示,不要露出英文 placeholder */
+.cardbox-source[data-empty-body='true'] .cardbox-source-body > p {
+  position: relative;
+}
+.cardbox-source[data-empty-body='true'] .cardbox-source-body > p::before {
+  content: '把原文貼在這裡';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--hb-text-muted);
+  pointer-events: none;
+  font-size: 14px;
+}
+
 /* 分隔線(divider):筆記區與原文區的界線。虛線,不搶視覺 */
 .cardbox-divider-block {
   margin: 10px 0;

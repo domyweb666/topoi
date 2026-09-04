@@ -88,6 +88,26 @@ export function serializeBlock(node: CardboxElement): string {
     case 'divider':
       // 三個減號:CommonMark 的 thematic break,外部 markdown 工具都認得
       return '---'
+    case 'source': {
+      // 原文區:落地成帶 data-topoi 標記的 <details>,外部 markdown 工具照樣認得,
+      // 讀回來時靠這個屬性(或 summary 就是「原文」)還原成固定區塊
+      const tag = node.collapsed
+        ? '<details data-topoi="source">'
+        : '<details open data-topoi="source">'
+      const bodyMd = node.children
+        .map((b) =>
+          b.type === 'toggle' || b.type === 'source'
+            ? `（原文區不支援巢狀,內容已展平）`
+            : serializeBlock(b),
+        )
+        .join('\n')
+      return `${tag}
+<summary>原文</summary>
+
+${bodyMd}
+
+</details>`
+    }
     case 'toggle': {
       // <details open> = 展開, <details> = 折疊
       // summary 是第一個 child(toggle-summary),其他都是 block

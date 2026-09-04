@@ -62,9 +62,53 @@ describe('divider block', () => {
   it('預設模板 round-trip 不變形', () => {
     const blocks = parse(DEFAULT_CARD_TEMPLATE)
     expect(blocks.map((b) => b.type)).toEqual([
-      'heading-1', 'paragraph', 'list-item', 'paragraph', 'divider', 'paragraph', 'toggle',
+      'heading-1', 'paragraph', 'list-item', 'paragraph', 'divider', 'paragraph', 'source',
     ])
-    const toggle = blocks[6]
-    expect(toggle.type === 'toggle' && toggle.collapsed).toBe(false)
+    const source = blocks[6]
+    expect(source.type === 'source' && source.collapsed).toBe(false)
+  })
+})
+
+describe('原文區(source)', () => {
+  it('帶 data-topoi 標記的 details → source block,round-trip 保形', () => {
+    const md = [
+      '- 我的筆記',
+      '<details open data-topoi="source">',
+      '<summary>原文</summary>',
+      '',
+      '原文內容',
+      '',
+      '</details>',
+    ].join('\n')
+    const blocks = parse(md)
+    expect(blocks.map((b) => b.type)).toEqual(['list-item', 'source'])
+    expect(serialize(blocks)).toContain('data-topoi="source"')
+    expect(parse(serialize(blocks)).map((b) => b.type)).toEqual(['list-item', 'source'])
+  })
+
+  it('舊卡片手做的 <summary>原文</summary> toggle 自動升級成原文區', () => {
+    const md = ['<details>', '<summary>原文</summary>', '', '舊的原文', '', '</details>'].join('\n')
+    const blocks = parse(md)
+    expect(blocks[0].type).toBe('source')
+    expect(blocks[0].type === 'source' && blocks[0].collapsed).toBe(true)
+  })
+
+  it('其他名字的 toggle 仍是一般 toggle,不被搶走', () => {
+    const md = ['<details open>', '<summary>延伸想法</summary>', '', '內容', '', '</details>'].join('\n')
+    expect(parse(md)[0].type).toBe('toggle')
+  })
+
+  it('合併複製時原文區照樣被剝掉', () => {
+    const md = [
+      '# 標題',
+      '- 筆記',
+      '<details open data-topoi="source">',
+      '<summary>原文</summary>',
+      '',
+      '一整段原文',
+      '',
+      '</details>',
+    ].join('\n')
+    expect(stripSourceSections(md)).toBe(['# 標題', '- 筆記'].join('\n'))
   })
 })

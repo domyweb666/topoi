@@ -71,7 +71,8 @@ function stripMisc(s: string): string {
     .replace(/<\/?summary>/gi, '')
 }
 
-const DETAILS_OPEN_RE = /^\s*<details(\s+open)?\s*>\s*$/i
+// 屬性一律吃進來:原文區是 `<details open data-topoi="source">`
+const DETAILS_OPEN_RE = /^\s*<details\b([^>]*)>\s*$/i
 const DETAILS_CLOSE_RE = /^\s*<\/details>\s*$/i
 const SUMMARY_LINE_RE = /^\s*<summary>(.*)<\/summary>\s*$/i
 // 分隔線:整行只有三個以上的 -
@@ -91,7 +92,7 @@ function parseLines(md: string): ParsedLine[] {
     }
     const detailsOpen = DETAILS_OPEN_RE.exec(raw)
     if (detailsOpen) {
-      if (!detailsOpen[1]) skipDepth = 1 // 沒有 ` open` = 收合
+      if (!/\bopen\b/i.test(detailsOpen[1] ?? '')) skipDepth = 1 // 沒有 open 屬性 = 收合
       continue
     }
     if (DETAILS_CLOSE_RE.test(raw)) continue
