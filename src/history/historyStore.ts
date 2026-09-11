@@ -6,6 +6,7 @@ import type { Section } from '../section/sectionStore'
 import { useLinkStore } from '../link/linkStore'
 import type { Link } from '../link/linkStore'
 import { useEditingStore } from '../store/editingStore'
+import { extractWikilinkTargets } from '../card/markdown'
 
 // 全域 undo/redo。命令模式 — 每次「使用者層級的動作」推一筆 Action 進 stack,
 // Ctrl+Z 反向 apply,Ctrl+Shift+Z 重做。
@@ -39,6 +40,8 @@ export type HistoryAction =
   // AI 生成卡(M4):建卡 + 對源卡的連線收成一筆,Ctrl+Z 一次撤掉整組
   // (摘要卡 / 對話存卡都走 spawnAiCard,以前完全不進 history)
   | { kind: 'spawnAiCard'; card: Card; placement: CardPlacement; links: Link[] }
+  // 整張卡的 md 被程式改寫(AI 分析連結把 @ 引用寫進筆記):undo 回到改寫前
+  | { kind: 'setMd'; id: string; beforeMd: string; afterMd: string }
   // 框選拖出生卡(剪下版):一次動作同時改來源 md + 建新卡 + 連線,
   // 一個 Ctrl+Z 就整組復原(來源文字回來、新卡消失、連線消失)
   | {
@@ -152,6 +155,9 @@ function applyInverse(a: HistoryAction): void {
       useLinkStore.getState().removeLinksForCard(a.card.id)
       useCardStore.getState().removeCard(a.card.id)
       return
+    case 'setMd':
+      setMdAndSyncLinks(a.id, a.beforeMd)
+      return
     case 'dragOutCut':
       // 還原:來源 md 回到剪下前、移除新卡與其連線
       useCardStore.getState().updateMd(a.sourceId, a.beforeMd)
@@ -212,6 +218,9 @@ function applyForward(a: HistoryAction): void {
       useCardStore.getState().addCard(a.card, a.placement)
       useLinkStore.getState().addLinks(a.links)
       return
+    case 'setMd':
+      setMdAndSyncLinks(a.id, a.afterMd)
+      return
     case 'dragOutCut':
       // 重做:來源 md 設回剪下後、重建新卡與連線
       useCardStore.getState().updateMd(a.sourceId, a.afterMd)
@@ -219,6 +228,14 @@ function applyForward(a: HistoryAction): void {
       useLinkStore.getState().addLink(a.link)
       return
   }
+}
+
+// setMd 的兩個方向都要把 [[id]] 同步進 linkStore,不然 undo 完連線還掛在那
+function setMdAndSyncLinks(cardId: string, md: string): void {
+  const cards = useCardStore.getState().cards
+  useCardStore.getState().updateMd(cardId, md)
+  const targets = extractWikilinkTargets(md).filter((t) => t !== cardId && cards.has(t))
+  useLinkStore.getState().replaceWikilinks(cardId, targets)
 }
 
 // 對外 helpers,呼叫端少打字

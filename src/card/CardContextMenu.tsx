@@ -15,6 +15,7 @@ import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { askAi, isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
+import { suggestLinks } from '../ai/linkSuggest'
 import { appConfirm, appToast } from '../app/dialogStore'
 import { ColorSwatchRow } from './ColorSwatchRow'
 import { acquireSnapMenuBusy } from '../canvas/snapshotScheduler'
@@ -140,6 +141,11 @@ export function CardContextMenu() {
     if (!aiOk) return
     close()
     useUiStore.getState().setAskAiCardId(cardId)
+  }
+  const onSuggestLinks = () => {
+    if (!aiOk) return
+    close()
+    void suggestLinks(cardId)
   }
 
   // 多選聚合動作:右鍵的卡也在 selection 內 + selection ≥2 才顯示
@@ -348,6 +354,16 @@ export function CardContextMenu() {
           >
             <span className="icon">✨</span>
             <span className="label">問 AI…</span>
+          </button>
+          <button
+            type="button"
+            onClick={onSuggestLinks}
+            disabled={!aiOk}
+            title={aiOk ? '請 AI 從卡片盒裡找出跟這張卡有關的卡,挑好後以 @ 引用寫進筆記' : aiUnavailableHint()}
+            data-ai-button="links"
+          >
+            <span className="icon">⤷</span>
+            <span className="label">分析連結…</span>
           </button>
           <div className="cardbox-context-menu-divider" />
           <button type="button" onClick={onExportMd}>

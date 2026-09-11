@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AiAssistantPanel } from '../ai/AiAssistantPanel'
+import { LinkSuggestPanel } from '../ai/LinkSuggestPanel'
+import { useLinkSuggest } from '../ai/linkSuggest'
 import { CardContextMenu } from '../card/CardContextMenu'
 import { CardInfoPanel } from '../card/CardInfoPanel'
 import { CardTagPicker } from '../card/CardTagPicker'
@@ -142,6 +144,8 @@ function initApp(): Promise<void> {
           cardStore: useCardStore,
           sectionStore: useSectionStore,
           pushHistory,
+          // 分析連結面板:瀏覽器版沒有 AI,測試直接灌結果驗面板與寫入
+          linkSuggest: useLinkSuggest,
         }
       }
     }
@@ -312,6 +316,7 @@ export default function App() {
       <FullscreenCard />
       <RightSidebar />
       <AiAssistantPanel />
+      <LinkSuggestPanel />
       <AppDialogs />
       <VersionBadge />
 {/* 背景預生 snapshot:跑在看不見的角落,跑完所有卡就自動停止 */}
