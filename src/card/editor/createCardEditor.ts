@@ -3,6 +3,7 @@ import type { Descendant, Point } from 'slate'
 import { withReact } from 'slate-react'
 import { withHistory } from 'slate-history'
 import { withMarkdownShortcuts } from '../markdownShortcuts'
+import { withAutoPair } from './autoPair'
 import { mdToSlate } from '../markdown'
 import { htmlToMd } from './htmlToMd'
 
@@ -31,7 +32,7 @@ export function createCardEditorSetup() {
 // - table = void block;card-ref = inline void(紫色 chip)
 // - 攔截 insertText:`/` 觸發 slash menu;`[[` 觸發 wikilink menu
 function createCardEditor(callbacksRef: { current: SlashCallbacks }) {
-  const e = withMarkdownShortcuts(withHistory(withReact(createEditor())))
+  const e = withMarkdownShortcuts(withAutoPair(withHistory(withReact(createEditor()))))
   const { isVoid, isInline, normalizeNode } = e
   e.isVoid = (n) =>
     n.type === 'table' || n.type === 'card-ref' || n.type === 'divider' ? true : isVoid(n)
