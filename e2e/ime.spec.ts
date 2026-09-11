@@ -7,7 +7,9 @@ import { test, expect, type Page } from '@playwright/test'
 //   1. 組字中間態(注音鍵序)不寫進卡片;commit 後的字才會存
 //   2. 組字中 Ctrl+S 的 flushIfDirty 被守衛擋下(SaveIndicator 維持未存),
 //      compositionend 後恢復可存
-//   3. 組字中按 Esc 退編輯:unmount flush(M14 刻意不守 IME)不丟已輸入的字
+//   3. 組字中點空白退編輯:unmount flush(M14 刻意不守 IME)不丟已輸入的字
+//      (不是按 Esc —— 組字中的 Esc 是「取消候選字」,useCanvasKeyboard 刻意放過,
+//      2026-07-17 起就是這樣;舊版測試按 Esc 等的是舊行為,連紅四版才改)
 
 async function newCardViaMenu(page: Page, x = 600, y = 450): Promise<void> {
   await page.locator('#cardbox-canvas-root').click({ button: 'right', position: { x, y } })
@@ -66,14 +68,34 @@ test('IME:組字中 Ctrl+S 被守衛擋下,compositionend 後才存得進去', a
   await expect(page.locator('.cardbox-save-indicator.is-saved')).toBeVisible()
 })
 
-test('IME:組字中按 Esc 退編輯,已輸入的字不遺失(M14 unmount flush)', async ({ page }) => {
+// 找一個沒有卡片蓋住的螢幕座標(點下去會被當「點空白」→ 退出編輯)
+async function blankSpot(page: Page): Promise<{ x: number; y: number }> {
+  return page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('[data-card]')].map((el) => el.getBoundingClientRect())
+    for (let y = innerHeight - 60; y > 100; y -= 20) {
+      for (let x = innerWidth - 400; x > 100; x -= 40) {
+        const hit = boxes.some((b) => x >= b.left - 8 && x <= b.right + 8 && y >= b.top - 8 && y <= b.bottom + 8)
+        if (!hit) return { x, y }
+      }
+    }
+    return { x: 200, y: innerHeight - 40 }
+  })
+}
+
+test('IME:組字中退編輯,已輸入的字不遺失(M14 unmount flush)', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   await newCardViaMenu(page)
   await page.keyboard.type('不丟字')
 
   await setComposition(page, 'ㄕ')
+  // 組字中按 Esc 是取消候選字,不會退編輯(useCanvasKeyboard 的 isComposing 守衛);
+  // 先確認這件事,再用點空白讓編輯器 unmount
   await page.keyboard.press('Escape')
+  await expect(page.locator('.cardbox-card-editor')).toHaveCount(1)
+
+  const spot = await blankSpot(page)
+  await page.mouse.click(spot.x, spot.y)
 
   await expect(page.locator('.cardbox-card-editor')).toHaveCount(0)
   // M14:unmount flush 刻意不守 IME(不 flush 等於整段遺失),已 commit 的字必須還在
