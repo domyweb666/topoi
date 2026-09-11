@@ -4,25 +4,23 @@ import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
 import { worldToScreen } from '../canvas/Viewport'
 import { pushHistory, applyMetadataBatch, type MetadataBatchEntry } from '../history/historyStore'
-import { deleteCards } from '../card/deleteCards'
 import { isAiReady, aiUnavailableHint } from '../ai/askAi'
-import { copyCombinedCards, exportCombinedCards } from '../persistence/combinedExport'
-import { exportSelectedCardsAsSeparateFiles } from '../persistence/export'
+import { copyCombinedCards } from '../persistence/combinedExport'
 import { useUiStore } from '../store/uiStore'
-import { appConfirm, appToast } from './dialogStore'
+import { appToast } from './dialogStore'
 import { IconAi, IconSection, IconMore, IconPalette } from '../card/icons'
 import { ColorSwatchRow } from '../card/ColorSwatchRow'
-import { extractCardTags } from '../card/tags'
-import { useTagStore } from '../tag/tagStore'
+import { SelectionMenu } from './SelectionMenu'
 
 // 多選浮動小工具列。當 selection ≥ 2 才顯示。
 // 位置:選取範圍世界 bbox 上邊界中央 → 螢幕座標往上 12px
 //
-// 四組功能:
-//  ✨ 問 AI:把選中卡當參考,丟給 Claude
-//  🗂 排版:Align(6 向)+ Distribute(水平/垂直均分)
-//  🎨 染色:直接一排色點(原本埋在「更多」裡,拉出來少一層)
-//  ⋯ 更多:批次 tag / 合併匯出 / 批次刪除
+// 五顆鈕:
+//  ✨ 問 AI:把選中卡當參考,丟給 AI 面板
+//  🗂 排版:Align(6 向)+ Distribute(水平/垂直均分)—— 只在這裡,看著版面才會做的事
+//  🎨 染色:直接一排色點,少一層
+//  📋 複製:最常按的動作,拉到第一層一鍵完成
+//  ⋯ 更多:開 SelectionMenu,跟右鍵選中卡是同一份(2026-09-12 兩個入口合併)
 
 type Popover = null | 'layout' | 'color' | 'more'
 
@@ -33,7 +31,6 @@ export function MultiSelectToolbar() {
   const camY = useCameraStore((s) => s.y)
   const camZoom = useCameraStore((s) => s.zoom)
   const [popover, setPopover] = useState<Popover>(null)
-  const [tagInput, setTagInput] = useState('')
   const ref = useRef<HTMLDivElement>(null)
 
   // 點外面收掉 popover
@@ -184,71 +181,12 @@ export function MultiSelectToolbar() {
     setPopover(null)
   }
 
-  // 批次加 tag:寫進每張卡的 metadata.tags(已有同 tag 跳過)
-  // 2026-07-06:tag 改存 metadata,不再接到內文
-  const addTagToAll = (raw: string) => {
-    const tag = raw.trim().replace(/^#+/, '').trim()
-    if (!tag) return
-    const cardStore = useCardStore.getState()
-    useTagStore.getState().registerTag(tag)
-    const entries: MetadataBatchEntry[] = []
-    for (const id of ids) {
-      const card = cardStore.cards.get(id)
-      if (!card) continue
-      const existing = extractCardTags(card)
-      if (existing.includes(tag)) continue
-      entries.push({ id, before: { tags: existing }, after: { tags: [...existing, tag] } })
-    }
-    applyMetadataBatch(entries)
-    setTagInput('')
-  }
-
-  const onTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    // IME 守衛(M26):注音/拼音按 Enter 選字不是提交
-    if (e.nativeEvent.isComposing) return
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      addTagToAll(tagInput)
-    }
-  }
-
-  // 依連結複製:同一套排序 + 編號,直接進剪貼簿,切到 Word 貼上就好
-  const copyCombined = async () => {
+  // 複製筆記:照版面 / 連結順序合併加編號,只取筆記、不含原文區,貼進 Word 就好
+  const copyNotes = async () => {
     setPopover(null)
     const r = await copyCombinedCards(ids)
-    if (r.ok) appToast(`已複製 ${r.count} 張卡,到 Word 直接貼上`, 'success')
+    if (r.ok) appToast(`已複製 ${r.count} 張卡的筆記,到 Word 直接貼上`, 'success')
     else if (r.reason) appToast(`複製失敗:${r.reason}`, 'error')
-  }
-
-  // 合併匯出:把選中卡片照連結結構排序,合成一個 .md / .txt 檔。
-  // 格式每次問(使用者選「每次讓我選」):確定 = .md,取消 = .txt
-  const exportCombined = async () => {
-    setPopover(null)
-    const md = await appConfirm('要匯出成哪種格式?', {
-      title: '匯出格式',
-      confirmLabel: 'Markdown (.md)',
-      cancelLabel: '純文字 (.txt)',
-    })
-    const r = await exportCombinedCards(ids, md ? 'md' : 'txt')
-    if (r.ok) appToast(`已匯出合併檔(${r.count} 卡)`, 'success')
-    else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
-  }
-
-  // 分別匯出:每張選中卡各存一個 .md,落在使用者選的資料夾(桌面版寫完自動打開)。
-  // 跟「合併匯出」的差別:合併 = 一個檔;分別 = 一個資料夾 N 檔。
-  const exportSeparate = async () => {
-    setPopover(null)
-    const r = await exportSelectedCardsAsSeparateFiles(ids)
-    if (r.ok) appToast(`已匯出 ${r.count} 個 .md 檔`, 'success')
-    else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
-  }
-
-  const deleteAll = async () => {
-    setPopover(null)
-    if (!(await appConfirm(`刪除 ${ids.length} 張卡片?`, { title: '刪除卡片', danger: true }))) return
-    // 共用 helper(H4+M18):一筆複合 history,Ctrl+Z 一次整批復原
-    deleteCards(ids)
-    useSelectionStore.getState().clear()
   }
 
   // 浮動位置:bbox 頂端中央往上 56px
@@ -290,8 +228,16 @@ export function MultiSelectToolbar() {
       <button
         type="button"
         className="cardbox-mst-btn"
+        onClick={() => void copyNotes()}
+        title={`複製 ${ids.length} 張卡的筆記(不含原文區),貼進 Word 直接用`}
+      >
+        <span className="cardbox-mst-glyph">📋</span>
+      </button>
+      <button
+        type="button"
+        className="cardbox-mst-btn"
         onClick={() => setPopover((p) => (p === 'more' ? null : 'more'))}
-        title="更多(批次 tag / 匯出 / 刪除)"
+        title="更多(摘要 / 匯出 / tag / 刪除)"
       >
         <IconMore width={18} height={18} />
       </button>
@@ -326,66 +272,8 @@ export function MultiSelectToolbar() {
       )}
 
       {popover === 'more' && (
-        <div className="cardbox-mst-popover">
-          <div className="cardbox-mst-pop-label">批次加 tag</div>
-          <div className="cardbox-mst-row">
-            <input
-              type="text"
-              className="cardbox-mst-input"
-              placeholder="輸入 tag 名稱(不用 #),Enter"
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyDown={onTagKeyDown}
-            />
-            <button
-              type="button"
-              className="cardbox-mst-add-btn"
-              onClick={() => addTagToAll(tagInput)}
-              disabled={tagInput.trim().length === 0}
-              title="加到所有選中卡"
-            >
-              ＋
-            </button>
-          </div>
-          <div className="cardbox-mst-divider" />
-          <div className="cardbox-mst-pop-label">合併匯出(併成一個檔)</div>
-          <button
-            type="button"
-            className="cardbox-mst-add-btn"
-            style={{ width: '100%' }}
-            onClick={copyCombined}
-            title="把選中卡片照版面/連結順序合併(自動加編號),只取筆記、不含原文區,複製到剪貼簿直接貼進 Word"
-          >
-            📋 複製合併內容(不含原文區)
-          </button>
-          <button
-            type="button"
-            className="cardbox-mst-add-btn"
-            style={{ width: '100%', marginTop: 6 }}
-            onClick={exportCombined}
-            title="把選中卡片照版面/連結順序合成一個 .md / .txt 檔(含原文區),標題自動加流水號(1. 2. 3.…)"
-          >
-            📄 匯出合併檔(.md / .txt)
-          </button>
-          <div className="cardbox-mst-divider" />
-          <div className="cardbox-mst-pop-label">分別匯出(每卡一個檔)</div>
-          <button
-            type="button"
-            className="cardbox-mst-add-btn"
-            style={{ width: '100%' }}
-            onClick={exportSeparate}
-            title="每張選中卡各存一個 .md 檔,放進你選的資料夾(桌面版寫完會自動打開資料夾)"
-          >
-            🗂 匯出成資料夾({ids.length} 個 .md)
-          </button>
-          <div className="cardbox-mst-divider" />
-          <button
-            type="button"
-            className="cardbox-mst-danger"
-            onClick={() => void deleteAll()}
-          >
-            🗑 刪除選中 {ids.length} 卡
-          </button>
+        <div className="cardbox-context-menu cardbox-mst-menu">
+          <SelectionMenu ids={ids} onClose={() => setPopover(null)} />
         </div>
       )}
     </div>

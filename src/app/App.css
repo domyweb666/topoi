@@ -2175,40 +2175,28 @@ body.cardbox-block-dragging * {
   border-color: var(--cb-accent);
 }
 
-.cardbox-mst-add-btn {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: var(--cb-accent);
-  color: #ffffff;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+/* 工具列上的文字 / emoji 圖示鈕(📋 複製),跟 SVG 圖示鈕同尺寸同色 */
+.cardbox-mst-glyph {
+  font-size: 15px;
+  line-height: 1;
+  filter: grayscale(1) brightness(1.6);
+}
+.cardbox-mst-btn:hover .cardbox-mst-glyph {
+  filter: none;
 }
 
-.cardbox-mst-add-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+/* 工具列「⋯」開的多選選單:內容跟右鍵同一份(SelectionMenu),外殼借 .cardbox-context-menu,
+   只是定位改成掛在工具列底下、不用 fixed */
+.cardbox-mst-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 250px;
 }
-
-.cardbox-mst-danger {
-  background: transparent;
-  border: 0.5px solid #fdc6c0;
-  color: #c0392b;
-  border-radius: 6px;
-  padding: 7px 10px;
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  text-align: left;
-}
-
-.cardbox-mst-danger:hover {
-  background: #fdecea;
+.cardbox-selmenu-tagrow {
+  display: flex;
+  padding: 2px 8px 8px;
 }
 
 /* 白板右鍵選單(空白處) */

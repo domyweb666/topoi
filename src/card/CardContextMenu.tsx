@@ -1,28 +1,22 @@
 import { useEffect, useRef } from 'react'
 import { useCardStore } from '../store/cardStore'
-import { pushHistory, applyMetadataBatch, type MetadataBatchEntry } from '../history/historyStore'
+import { pushHistory } from '../history/historyStore'
 import { deleteCards } from './deleteCards'
 import {
   exportCardsAsPdf,
   exportCardsAsPng,
   exportSingleCardAsMarkdown,
-  exportSelectedCardsAsSeparateFiles,
 } from '../persistence/export'
-import { exportCombinedCards } from '../persistence/combinedExport'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { useCardInfoStore } from './cardInfoStore'
 import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
-import { askAi, isAiReady, aiUnavailableHint } from '../ai/askAi'
-import { buildSummaryPrompt, spawnAiCard } from '../ai/summarize'
+import { isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { suggestLinks } from '../ai/linkSuggest'
 import { appConfirm, appToast } from '../app/dialogStore'
 import { ColorSwatchRow } from './ColorSwatchRow'
+import { SelectionMenu } from '../app/SelectionMenu'
 import { acquireSnapMenuBusy } from '../canvas/snapshotScheduler'
-
-// M22:摘要進行中的防重入旗標。close() 後選單就 unmount,component state 活不過
-// askAi 往返,用模組級旗標才擋得住「以為沒反應再點一次」長出兩張重複摘要卡
-let summarizeInFlight = false
 
 // 單一全域選單(放在 App 裡 mount 一次)
 // 點空白 / Esc / 點選項都會關
@@ -148,110 +142,10 @@ export function CardContextMenu() {
     void suggestLinks(cardId)
   }
 
-  // 多選聚合動作:右鍵的卡也在 selection 內 + selection ≥2 才顯示
+  // 多選聚合動作:右鍵的卡也在 selection 內 + selection ≥2 → 整份選單換成 SelectionMenu
+  // (跟浮動工具列的「⋯」同一份;右鍵空白處也會轉來這裡,不混單卡動作免得誤刪代表卡)
   const selectedIds = useSelectionStore.getState().selectedIds
   const isMultiSelect = selectedIds.size >= 2 && selectedIds.has(cardId)
-  const selCount = selectedIds.size
-
-  // 摘要選中卡(把 Toolbar 那段邏輯搬過來)
-  const onSummarizeSelection = async () => {
-    if (!isMultiSelect || !aiOk) return
-    close()
-    if (summarizeInFlight) {
-      appToast('已有一個 AI 摘要正在進行中', 'info')
-      return
-    }
-    summarizeInFlight = true
-    try {
-      const placements = useCardStore.getState().placements
-      const cardsMap = useCardStore.getState().cards
-      const ids = Array.from(selectedIds)
-      const sourceCards = ids
-        .map((id) => cardsMap.get(id))
-        .filter((c): c is NonNullable<typeof c> => !!c)
-      if (sourceCards.length < 2) return
-
-      // 算 selection bbox(只用 placement,新卡放在上方 80px)
-      let minX = Infinity, minY = Infinity, maxX = -Infinity
-      for (const id of ids) {
-        const p = placements.get(id)
-        if (!p) continue
-        if (p.x < minX) minX = p.x
-        if (p.y < minY) minY = p.y
-        if (p.x + p.width > maxX) maxX = p.x + p.width
-      }
-      const NEW_W = 320
-      const placeX = (minX + maxX) / 2 - NEW_W / 2
-      const placeY = minY - 80 - 220
-
-      const { prompt, truncated } = buildSummaryPrompt(sourceCards)
-      // M22:執行中給回饋 — 以前 close() 後毫無動靜,使用者以為沒反應就再點一次
-      appToast(
-        truncated > 0
-          ? `AI 摘要 ${sourceCards.length} 張卡中…(${truncated} 張內容過長已截斷)`
-          : `AI 摘要 ${sourceCards.length} 張卡中…`,
-        'info',
-      )
-      const reply = await askAi(prompt)
-      spawnAiCard({
-        md: reply,
-        metadata: { aiSummaryOf: ids },
-        sourceCardIds: ids,
-        placement: { x: placeX, y: placeY, width: NEW_W, height: 220 },
-      })
-      appToast('已生成摘要卡', 'success')
-    } catch (err) {
-      console.error('[ai summary]', err)
-      appToast(`摘要失敗:${err instanceof Error ? err.message : String(err)}`, 'error')
-    } finally {
-      summarizeInFlight = false
-    }
-  }
-
-  // 匯出選中卡:分「合併(併成一個檔)」與「分別(每卡一個檔)」兩組,對齊多選浮動工具列。
-  // PDF = 一個檔 N 頁 → 合併組;PNG = N 張圖打包 → 分別組。
-  const onExportSelectionPdf = () =>
-    fireExport(` ${selectedIds.size} 張 PDF`, () => exportCardsAsPdf(Array.from(selectedIds)))
-  const onExportSelectionPng = () =>
-    fireExport(` ${selectedIds.size} 張 PNG`, () => exportCardsAsPng(Array.from(selectedIds)))
-  const onExportSelectionSeparate = () =>
-    fireExport(
-      ` ${selectedIds.size} 個 .md`,
-      () => exportSelectedCardsAsSeparateFiles(Array.from(selectedIds)),
-    )
-  const onExportSelectionMerged = async () => {
-    close()
-    const md = await appConfirm('要匯出成哪種格式?', {
-      title: '匯出格式',
-      confirmLabel: 'Markdown (.md)',
-      cancelLabel: '純文字 (.txt)',
-    })
-    const r = await exportCombinedCards(Array.from(selectedIds), md ? 'md' : 'txt')
-    if (r.ok) appToast(`已匯出合併檔(${r.count} 卡)`, 'success')
-    else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
-  }
-
-  // 批次染色:套到所有選中卡(多選選單專用)。一次批次 set + 一筆複合 history(M3+M6)
-  const onBatchColor = (c: string | null) => {
-    const cardStore = useCardStore.getState()
-    const entries: MetadataBatchEntry[] = []
-    for (const id of selectedIds) {
-      const target = cardStore.cards.get(id)
-      if (!target) continue
-      entries.push({ id, before: { color: target.metadata.color }, after: { color: c } })
-    }
-    applyMetadataBatch(entries)
-    close()
-  }
-
-  // 刪除選中 N 卡:走共用 helper(H4+M18),連同連結一筆複合 history,Ctrl+Z 一次整批復原
-  const onDeleteSelection = async () => {
-    const ids = Array.from(selectedIds)
-    close()
-    if (!(await appConfirm(`刪除 ${ids.length} 張卡片?`, { title: '刪除卡片', danger: true }))) return
-    deleteCards(ids)
-    useSelectionStore.getState().clear()
-  }
 
   const onDelete = async () => {
     const firstLine = card.md.split('\n')[0]?.trim() || '(空白卡)'
@@ -276,50 +170,7 @@ export function CardContextMenu() {
     >
       {/* 多選聚合操作:選中 ≥2 張卡時優先顯示 */}
       {isMultiSelect ? (
-        // === 多選:整份選單只做「選取範圍」操作,不混單卡動作 ===
-        // (右鍵空白處也會轉來這裡,若混單卡刪除會誤刪代表卡)
-        <>
-          <div className="cardbox-context-menu-section-label">
-            選中 {selCount} 張卡
-          </div>
-          <button
-            type="button"
-            onClick={() => void onSummarizeSelection()}
-            disabled={!aiOk}
-            title={aiOk ? `用 AI 摘要這 ${selCount} 張卡的共同主題` : aiUnavailableHint()}
-            data-ai-button="summarize"
-          >
-            <span className="icon">✨</span>
-            <span className="label">摘要 {selCount} 卡</span>
-          </button>
-          <div className="cardbox-context-menu-divider" />
-          <div className="cardbox-context-menu-section-label">合併匯出(併成一個檔)</div>
-          <button type="button" onClick={() => void onExportSelectionMerged()}>
-            <span className="icon">📄</span>
-            <span className="label">合併檔(.md / .txt)</span>
-          </button>
-          <button type="button" onClick={onExportSelectionPdf}>
-            <span className="icon">📕</span>
-            <span className="label">PDF({selCount} 頁)</span>
-          </button>
-          <div className="cardbox-context-menu-section-label">分別匯出(每卡一個檔)</div>
-          <button type="button" onClick={onExportSelectionSeparate}>
-            <span className="icon">🗂</span>
-            <span className="label">.md 資料夾({selCount} 個)</span>
-          </button>
-          <button type="button" onClick={onExportSelectionPng}>
-            <span className="icon">🖼</span>
-            <span className="label">PNG({selCount} 張)</span>
-          </button>
-          <div className="cardbox-context-menu-divider" />
-          <div className="cardbox-context-menu-section-label">批次染色</div>
-          <ColorSwatchRow className="cardbox-context-menu-colors" onPick={onBatchColor} />
-          <div className="cardbox-context-menu-divider" />
-          <button type="button" className="danger" onClick={() => void onDeleteSelection()}>
-            <span className="icon">🗑</span>
-            <span className="label">刪除選中 {selCount} 卡</span>
-          </button>
-        </>
+        <SelectionMenu ids={Array.from(selectedIds)} onClose={close} />
       ) : (
         // === 單卡:完整選單 ===
         <>
