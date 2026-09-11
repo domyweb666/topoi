@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appendLinkBullets, parseSuggestions, type LinkSuggestion } from './linkSuggest'
+import { appendLinkBullets, parseSuggestions, sourceText, type LinkSuggestion } from './linkSuggest'
 
 const pick = (id: string, reason: string): LinkSuggestion => ({
   cardId: id,
@@ -41,5 +41,16 @@ describe('parseSuggestions(AI 回覆解析)', () => {
   it('壞 JSON 或非陣列回空', () => {
     expect(parseSuggestions('沒有相關卡片')).toEqual([])
     expect(parseSuggestions('[{"id": 1}]')).toEqual([])
+  })
+})
+
+describe('sourceText(抽原文區文字給檢索用)', () => {
+  it('只取原文區內容,外殼與筆記不算', () => {
+    const md = ['# 標題', '- 筆記', '<details open data-topoi="source">', '<summary>原文</summary>', '', '第一段', '', '第二段', '</details>'].join('\n')
+    expect(sourceText(md)).toBe('第一段\n第二段')
+  })
+  it('一般 toggle 不算原文', () => {
+    const md = ['<details open>', '<summary>補充</summary>', '內容', '</details>'].join('\n')
+    expect(sourceText(md)).toBe('')
   })
 })

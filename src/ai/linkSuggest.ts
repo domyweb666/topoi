@@ -5,7 +5,7 @@ import { useLinkStore } from '../link/linkStore'
 import { pushHistory } from '../history/historyStore'
 import { writeAndSyncWikilinks } from '../card/editor/wikilinkSync'
 import { stripSourceSections } from '../card/markdown/stripSource'
-import { DETAILS_OPEN_RE, SUMMARY_LINE_RE, detailsIsSource } from '../card/markdown/parser'
+import { DETAILS_CLOSE_RE, DETAILS_OPEN_RE, SUMMARY_LINE_RE, detailsIsSource } from '../card/markdown/parser'
 import { askAi } from './askAi'
 import { retrieveContext } from './rag'
 
@@ -58,6 +58,33 @@ function alreadyLinked(cardId: string): string[] {
     if (l.toId === cardId) out.add(l.fromId)
   })
   return Array.from(out)
+}
+
+// 原文區裡的文字(去掉 <details> / <summary> 外殼),給檢索 query 用
+export function sourceText(md: string): string {
+  const lines = md.split('\n')
+  const out: string[] = []
+  let depth = 0
+  let isSource = false
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const open = DETAILS_OPEN_RE.exec(line)
+    if (open && depth === 0) {
+      let j = i + 1
+      while (j < lines.length && lines[j].trim() === '') j++
+      const sm = j < lines.length ? SUMMARY_LINE_RE.exec(lines[j]) : null
+      isSource = detailsIsSource(open[1] ?? '', sm?.[1] ?? '')
+      depth = 1
+      if (sm) i = j
+      continue
+    }
+    if (depth > 0) {
+      if (DETAILS_OPEN_RE.test(line)) depth++
+      else if (DETAILS_CLOSE_RE.test(line)) depth--
+      else if (isSource && line.trim()) out.push(line.trim())
+    }
+  }
+  return out.join('\n')
 }
 
 function buildPrompt(noteMd: string, candidates: string): string {
@@ -116,23 +143,23 @@ export async function suggestLinks(cardId: string): Promise<void> {
     return
   }
   try {
-    // 檢索用自己寫的筆記當 query(原文區剝掉,不然原文的用詞會把候選帶偏);
-    // 給 AI 看的則保留原文前段,它才知道這張卡在講什麼
+    // 檢索與交給 AI 的,筆記和原文區都算(多米 2026-09-12:原文也要參考進去)。
+    // 筆記擺前面:embedding 模型只吃前幾百個 token,自己寫的話先進去、原文接在後面補脈絡
     const notes = stripSourceSections(card.md).trim()
-    const query = (notes || card.md).slice(0, 1200)
+    const query = `${notes}\n${sourceText(card.md)}`.trim().slice(0, 1600)
     const rag = await retrieveContext(query, {
       topKSemantic: 15,
       topKFulltext: 6,
       minSemanticScore: 0.35,
-      perCardChars: 500,
-      charBudget: 9000,
+      perCardChars: 700,
+      charBudget: 12000,
       excludeIds: [cardId, ...alreadyLinked(cardId)],
     })
     if (rag.citations.length === 0) {
       useLinkSuggest.setState({ status: 'done', items: [] })
       return
     }
-    const raw = await askAi(buildPrompt(card.md.slice(0, 2400), rag.contextText))
+    const raw = await askAi(buildPrompt(card.md.slice(0, 4000), rag.contextText))
     // 回填:AI 回的是 6 碼代號,對回 citations 的完整 id
     const byShort = new Map(rag.citations.map((c) => [c.cardId.replace(/-/g, '').slice(0, 6), c]))
     const items: LinkSuggestion[] = []
