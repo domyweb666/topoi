@@ -14,7 +14,7 @@
 // - <pre><code> → 三反引號 fence
 // - <a href> → `[text](url)`(text 預設 textContent)
 // - <img> 暫不支援,塞 alt 當文字
-// - <table> 嘗試走 GFM table;失敗就純文字
+// - <table> → GFM table(第一列當表頭;cell 內換行壓成空格、| 換成全形 ｜ 免得斷欄)
 // - 巢狀 list 用 2 空白縮排(我們的 indent 規則)
 //
 // 不做的:RGB color、font、margin 之類視覺屬性,通通丟掉。
@@ -98,6 +98,24 @@ function blockToMd(el: Element, listIndent = 0, listType: 'ul' | 'ol' | null = n
     const codeEl = el.querySelector('code')
     const text = codeEl ? (codeEl.textContent ?? '') : (el.textContent ?? '')
     return '```\n' + text.replace(/\n$/, '') + '\n```'
+  }
+  if (tag === 'table') {
+    // 2026-09-12 多米:從 ChatGPT / 網頁貼表格進原文區,cell 全被攤成一段字。
+    // 這裡的註解一直寫著「嘗試走 GFM table」,實際上從來沒有這段
+    const rows: string[][] = []
+    el.querySelectorAll('tr').forEach((tr) => {
+      const cells: string[] = []
+      tr.querySelectorAll('th, td').forEach((cell) => {
+        // cell 用純文字:表格渲染端不解 inline mark,寫 **粗體** 進去只會露出星號
+        cells.push((cell.textContent ?? '').replace(/\s+/g, ' ').trim().replace(/\|/g, '｜'))
+      })
+      if (cells.length > 0) rows.push(cells)
+    })
+    if (rows.length === 0) return ''
+    const cols = Math.max(...rows.map((r) => r.length))
+    const pad = (r: string[]) => [...r, ...Array<string>(cols - r.length).fill('')]
+    const line = (r: string[]) => `| ${pad(r).join(' | ')} |`
+    return [line(rows[0]), `|${' --- |'.repeat(cols)}`, ...rows.slice(1).map(line)].join('\n')
   }
   if (tag === 'ul' || tag === 'ol') {
     const items: string[] = []

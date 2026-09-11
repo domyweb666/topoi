@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Editor, Transforms } from 'slate'
+import { Editor, Node as SlateNode, Transforms } from 'slate'
 import { ReactEditor, useComposing, type RenderElementProps } from 'slate-react'
 import {
   computeNumberedIndex,
@@ -107,14 +107,16 @@ function ElementRendererInner({
       let n = 1
       try {
         const path = ReactEditor.findPath(editor, element)
-        if (path.length === 1) {
-          // editor.children 引用沒變就走 WeakMap 快取,避免每次 render 重算
-          n = getNumberedIndex(
-            editor.children as readonly CardboxElement[],
-            path[0],
-            computeNumberedIndex,
-          )
-        }
+        // 序號是「同一層前面連續幾個 numbered」,所以看的是父節點的 children:
+        // 頂層是 editor.children,原文區 / toggle 裡是那個容器的 children
+        // (之前只算頂層,原文區裡貼進來的編號清單全部顯示 1. —— 多米 2026-09-12)。
+        // 父節點的 children 引用沒變就走 WeakMap 快取,避免每次 render 重算
+        const parent = SlateNode.parent(editor, path)
+        n = getNumberedIndex(
+          parent.children as readonly CardboxElement[],
+          path[path.length - 1],
+          computeNumberedIndex,
+        )
       } catch {
         // findPath 在 element unmount 期間偶爾會丟,fallback 到 1
       }
