@@ -89,7 +89,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
-            librsvg2-dev patchelf libxdo-dev libssl-dev build-essential file
+            librsvg2-dev patchelf libxdo-dev libssl-dev build-essential file \
+            libpipewire-0.3-dev libdbus-1-dev libclang-dev libdrm-dev libgbm-dev \
+            libxcb1-dev libxrandr-dev
+          # 後兩行是 xcap(螢幕擷取)在 Linux 的依賴鏈:pipewire-sys / libspa-sys 走 pkg-config
+          # 找 libpipewire-0.3,libdbus-sys 找 dbus-1;少了它們 cargo check 在 build script 就死。
+          # 這個 job 從 2026-08-16 加進來起就一直紅在這裡(2026-09-11 補)
 
       - run: npm ci
 
