@@ -1631,27 +1631,18 @@ body.cardbox-block-dragging * {
   overscroll-behavior: contain;
   padding: 4px 14px 10px;
 }
-/* 原文段落比筆記小半號,段落之間一條細線(對照 mockup)。
-   空段落(貼進來的原文常帶空行)不畫線,不然一個空行就多一條 —— 預覽的空段落是
-   <p><br></p>,編輯狀態是 Slate 的 zero-width span */
+/* 原文段落比筆記小半號。段落之間不畫線(多米 2026-09-11:不需要),靠段距分開 */
 .cardbox-source-body p {
   font-size: 15px;
   line-height: 1.75;
   margin: 0.55em 0;
 }
-.cardbox-source-body > p + p:not(:has(> br:only-child)):not(:has([data-slate-zero-width])) {
-  padding-top: 0.55em;
-  border-top: 1px solid #ebecea;
-}
-/* 空段落壓矮:有了細線,空行不需要再撐一整行的高度(游標落進去仍看得到) */
+/* 空段落壓矮:貼進來的原文常帶空行,不要每個空行都撐一整行(游標落進去仍看得到)。
+   預覽的空段落是 <p><br></p>,編輯狀態是 Slate 的 zero-width span */
 .cardbox-source-body > p:has(> br:only-child),
 .cardbox-source-body > p:has([data-slate-zero-width]) {
   margin: 0;
   line-height: 0.8;
-}
-.cardbox-source-body > p:has(> br:only-child) + p,
-.cardbox-source-body > p:has([data-slate-zero-width]) + p {
-  margin-top: 0;
 }
 .cardbox-source.is-collapsed .cardbox-source-body {
   display: none;
@@ -1905,8 +1896,13 @@ body.cardbox-block-dragging * {
   border-radius: 50%;
 }
 
-/* 第二層以上(inline margin-left 控制縮排):跟第一層同款同色。
-   之前是空心圓 + 灰字,多米 2026-09-11:不喜歡灰的,子符號要跟主符號一樣 */
+/* 第二層以上(inline margin-left 控制縮排):同一個綠、空心圓,跟第一層的實心圓區隔;
+   字色跟第一層一樣(多米 2026-09-11:不要灰字) */
+.cardbox-edit-li[style*='margin-left']::before {
+  background: transparent;
+  border: 2px solid var(--cb-accent);
+  box-sizing: border-box;
+}
 
 /* numbered list:用 .cardbox-edit-numbered 蓋掉 ::before bullet,改用內嵌 marker span */
 .cardbox-edit-numbered::before {

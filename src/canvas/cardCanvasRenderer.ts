@@ -290,13 +290,20 @@ function drawLinePrefix(
 ): number {
   switch (line.kind) {
     case 'list': {
-      // 對齊 .cardbox-edit-li::before:5×5px 實心圓,left 8px
-      ctx.fillStyle = '#2a2d33'
+      // 對齊 .cardbox-edit-li::before:9×9px 品牌綠圓點;第一層實心、子層空心(多米 2026-09-11)
       ctx.beginPath()
-      ctx.arc(x + 4, y + lineHeight / 2, 2.5, 0, Math.PI * 2)
-      ctx.fill()
+      if (line.indent > 0) {
+        ctx.strokeStyle = '#1f8a5b'
+        ctx.lineWidth = 2
+        ctx.arc(x + 4.5, y + lineHeight / 2, 3.5, 0, Math.PI * 2)
+        ctx.stroke()
+      } else {
+        ctx.fillStyle = '#1f8a5b'
+        ctx.arc(x + 4.5, y + lineHeight / 2, 4.5, 0, Math.PI * 2)
+        ctx.fill()
+      }
       ctx.fillStyle = textColor
-      return 14
+      return 18
     }
     case 'numbered': {
       const marker = `${line.numberedIndex ?? 1}.`
