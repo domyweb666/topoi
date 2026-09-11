@@ -8,7 +8,7 @@
   --hb-text-muted: #6b7280;
   --hb-bg-hover: #f3f4f6;
   --hb-bg-active: #e5e7eb;
-  --hb-radius-card: 8px;
+  --hb-radius-card: 12px;
   --hb-radius-pill: 10px;
   --hb-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
   --hb-shadow-toolbar:
@@ -1295,12 +1295,9 @@ body.cardbox-block-dragging * {
   line-height: 1.3;
 }
 .cardbox-card-body h1 {
-  font-size: 28px;
-  margin: 0 0 12px;
-  /* 標題區的底線:卡片三區(標題 / 子彈筆記 / 原文)的第一條分隔。
-     畫在 CSS 而不是 markdown 的 `---`,所以刪不掉、也不多佔一行(2026-09-11) */
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--hb-border-strong);
+  font-size: 32px;
+  margin: 0 0 16px;
+  letter-spacing: -0.02em;
 }
 .cardbox-card-body h2 {
   font-size: 22px;
@@ -1579,34 +1576,45 @@ body.cardbox-block-dragging * {
    標題列「原文」是 chrome,留在捲動框外面 —— 所以捲原文時標題不動、
    上半部的筆記註釋區也完全不動(多米 2026-09-04:要對照著寫,滾輪必須分開)。 */
 .cardbox-source {
-  /* 第三區:有邊框的面板,自己就是跟子彈筆記區的實體分隔,不靠 `---` */
-  margin: 18px 0 0;
-  border: 1px solid var(--hb-border-strong);
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.022);
+  /* 第三區:有邊框的面板。上方一條虛線(::before)是跟子彈筆記區的界線,
+     畫在 CSS 而不是 markdown 的 `---`,刪不掉、也不多佔一行(多米 2026-09-11 對照 mockup) */
+  position: relative;
+  margin: 30px 0 0;
+  border: 1px solid #e2e4e2;
+  border-radius: 10px;
+  background: #fbfbfa;
+}
+.cardbox-source::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -16px;
+  border-top: 1px dashed var(--hb-border-strong);
+  pointer-events: none;
 }
 .cardbox-source-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  font-size: 12px;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--hb-text-muted);
+  color: var(--cb-accent-deep);
   cursor: pointer;
   user-select: none;
   list-style: none;
-  /* 標題列自己是一條深一點的帶子,底下一條實線跟原文內容分開 */
-  background: rgba(15, 23, 42, 0.03);
-  border-bottom: 1px solid var(--hb-border);
-  border-radius: 7px 7px 0 0;
+  /* 標題列是一條淡綠帶子,底下一條細線跟原文內容分開 */
+  background: rgba(31, 138, 91, 0.08);
+  border-bottom: 1px solid #e2e4e2;
+  border-radius: 9px 9px 0 0;
 }
 /* 收合時標題列就是整個面板,底線與直角都收掉 */
 .cardbox-source.is-collapsed .cardbox-source-head,
 .cardbox-source-view:not([open]) > .cardbox-source-head {
   border-bottom: none;
-  border-radius: 7px;
+  border-radius: 9px;
 }
 .cardbox-source-head::-webkit-details-marker {
   display: none;
@@ -1614,13 +1622,36 @@ body.cardbox-block-dragging * {
 .cardbox-source-chevron {
   font-size: 9px;
   line-height: 1;
+  color: var(--cb-accent);
 }
 .cardbox-source-body {
   /* 上限只是「一個視窗高」的手感值;原文再長也不會把整張卡撐成幾千 px */
   max-height: 360px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 2px 12px 10px;
+  padding: 4px 14px 10px;
+}
+/* 原文段落比筆記小半號,段落之間一條細線(對照 mockup)。
+   空段落(貼進來的原文常帶空行)不畫線,不然一個空行就多一條 —— 預覽的空段落是
+   <p><br></p>,編輯狀態是 Slate 的 zero-width span */
+.cardbox-source-body p {
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 0.55em 0;
+}
+.cardbox-source-body > p + p:not(:has(> br:only-child)):not(:has([data-slate-zero-width])) {
+  padding-top: 0.55em;
+  border-top: 1px solid #ebecea;
+}
+/* 空段落壓矮:有了細線,空行不需要再撐一整行的高度(游標落進去仍看得到) */
+.cardbox-source-body > p:has(> br:only-child),
+.cardbox-source-body > p:has([data-slate-zero-width]) {
+  margin: 0;
+  line-height: 0.8;
+}
+.cardbox-source-body > p:has(> br:only-child) + p,
+.cardbox-source-body > p:has([data-slate-zero-width]) + p {
+  margin-top: 0;
 }
 .cardbox-source.is-collapsed .cardbox-source-body {
   display: none;
@@ -1630,6 +1661,7 @@ body.cardbox-block-dragging * {
   content: '▶';
   font-size: 9px;
   line-height: 1;
+  color: var(--cb-accent);
 }
 .cardbox-source-view[open] > .cardbox-source-head::before {
   content: '▼';
@@ -1855,35 +1887,26 @@ body.cardbox-block-dragging * {
 /* 第一層:實心圓 / 第二層以上(inline margin-left):空心圓 */
 .cardbox-edit-li {
   position: relative;
-  padding-left: 22px;
-  margin: 6px 0;
-  font-size: 15px;
+  padding-left: 26px;
+  margin: 9px 0;
+  font-size: 16px;
   line-height: 1.7;
   color: var(--hb-text-body);
 }
+/* 品牌綠實心圓點(多米 2026-09-11 對照 mockup 定的樣子) */
 .cardbox-edit-li::before {
   content: '';
   position: absolute;
-  left: 8px;
-  top: 12px;
-  width: 5px;
-  height: 5px;
-  background: var(--hb-text-body);
+  left: 6px;
+  top: 9px;
+  width: 9px;
+  height: 9px;
+  background: var(--cb-accent);
   border-radius: 50%;
 }
 
-/* 第二層以上(inline margin-left 控制縮排):空心圓 + 字色更淡 */
-.cardbox-edit-li[style*='margin-left'] {
-  font-size: 14.5px;
-  color: var(--hb-text-muted);
-}
-.cardbox-edit-li[style*='margin-left']::before {
-  background: transparent;
-  border: 1.2px solid var(--hb-text-muted);
-  width: 5px;
-  height: 5px;
-  box-sizing: border-box;
-}
+/* 第二層以上(inline margin-left 控制縮排):跟第一層同款同色。
+   之前是空心圓 + 灰字,多米 2026-09-11:不喜歡灰的,子符號要跟主符號一樣 */
 
 /* numbered list:用 .cardbox-edit-numbered 蓋掉 ::before bullet,改用內嵌 marker span */
 .cardbox-edit-numbered::before {
