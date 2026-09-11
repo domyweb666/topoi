@@ -2,6 +2,9 @@ import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useHistoryStore, pushHistory } from '../history/historyStore'
 import { useEditingStore } from '../store/editingStore'
+import { useSelectionStore } from '../store/selectionStore'
+import { copyCombinedCards } from '../persistence/combinedExport'
+import { appToast } from './dialogStore'
 
 // App 層全域快捷鍵。原本整段住在 App.tsx 的 mount effect 裡,
 // 2026-07-11 因 App.tsx 撞 400 行上限原樣搬出來(邏輯零變動)。
@@ -91,6 +94,30 @@ function onKey(e: KeyboardEvent): void {
     e.preventDefault()
     if (e.shiftKey) useHistoryStore.getState().redo()
     else useHistoryStore.getState().undo()
+    return
+  }
+  // Ctrl+C:有選取卡片(不在編輯、也沒圈到文字)時,複製合併內容到剪貼簿。
+  // 跟多選工具列的「複製合併內容」同一條路:只取標題 + 子彈筆記,原文區剝掉
+  // (多米 2026-09-11:框選複製只要自己的筆記,不要原文)。
+  // 圈到文字時讓瀏覽器走原生複製,不然預覽卡裡選字 Ctrl+C 會變成複製整張卡。
+  if (mod && !e.shiftKey && (e.key === 'c' || e.key === 'C')) {
+    const tgt = e.target as HTMLElement | null
+    if (
+      tgt?.isContentEditable ||
+      tgt?.tagName === 'INPUT' ||
+      tgt?.tagName === 'TEXTAREA'
+    ) {
+      return
+    }
+    if (useEditingStore.getState().editingCardId !== null) return
+    if ((window.getSelection()?.toString() ?? '') !== '') return
+    const ids = Array.from(useSelectionStore.getState().selectedIds)
+    if (ids.length === 0) return
+    e.preventDefault()
+    void copyCombinedCards(ids).then((r) => {
+      if (r.ok) appToast(`已複製 ${r.count} 張卡的筆記(不含原文區)`, 'success')
+      else if (r.reason) appToast(`複製失敗:${r.reason}`, 'error')
+    })
     return
   }
   if (mod && (e.key === 'y' || e.key === 'Y')) {

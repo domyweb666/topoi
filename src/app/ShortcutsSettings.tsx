@@ -28,6 +28,7 @@ const GROUPS: Group[] = [
       { keys: [MOD, 'G'], desc: '建 Section(有選取時包住選取的卡)' },
       { keys: [MOD, 'Z'], desc: '復原白板操作' },
       { keys: [MOD, 'Shift', 'Z'], desc: `重做(或 ${MOD}+Y)` },
+      { keys: [MOD, 'C'], desc: '複製選取卡片的筆記(標題 + 子彈,不含原文區)' },
       { keys: ['Delete'], desc: '刪除選取的卡片或連線' },
       { keys: ['Esc'], desc: '退出編輯 / 清空選取' },
     ],
