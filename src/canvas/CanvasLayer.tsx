@@ -5,7 +5,8 @@ import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
-import { cardBgFill } from '../card/cardColors'
+import { DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '../card/cardColors'
+import { noteStatus } from '../card/noteStatus'
 import { drawCardContent, CARD_HEADER_H } from './cardCanvasRenderer'
 import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
 import { noteCanvasDrawMs } from './snapshotPolicy'
@@ -87,6 +88,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       const sizeW = size.w
       const sizeH = size.h
       const tierIsContent = camZoom >= 0.2 && camZoom < 0.5  // 唯一畫 markdown/snapshot 的區間
+      // 草稿卡的螢幕矩形(x, y, w, h 攤平),迴圈結束後統一補虛線框
+      const draftRects: number[] = []
 
       const n = allIds.length
       for (let i = 0; i < n; i++) {
@@ -111,10 +114,17 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           tagFilter !== null && card !== undefined && !extractCardTags(card).includes(tagFilter)
         if (dimmed) ctx.globalAlpha = 0.18
 
-        // 卡片底色跟著 metadata.color 走(對齊 DOM 卡的淡染),拉遠到 canvas 層也看得到顏色
-        ctx.fillStyle = cardBgFill(card?.metadata.color)
+        // 卡片底色跟著 metadata.color 走(對齊 DOM 卡的淡染),拉遠到 canvas 層也看得到顏色。
+        // 草稿卡(筆記三區沒填滿)紙色灰一點,虛線框留到迴圈後補畫 —— 快照會蓋掉邊線,
+        // 現在畫等於白畫;鳥瞰時草稿是空心框、完成的是實心塊,一眼看出哪裡做完了
+        const isDraft = card !== undefined && noteStatus(card.md) === 'draft'
+        ctx.fillStyle =
+          isDraft && !card.metadata.color ? DRAFT_PAPER : cardBgFill(card?.metadata.color)
         ctx.fillRect(sx, sy, sw, sh)
-        if (sw > 3 && sh > 3) ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1)
+        if (sw > 3 && sh > 3) {
+          if (isDraft) draftRects.push(sx, sy, sw, sh)
+          else ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1)
+        }
 
         // 三段 tier 策略:
         // 1. zoom < 0.2 → 純白塊(LOW),省 CPU 不畫文字
@@ -170,6 +180,23 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         }
 
         if (dimmed) ctx.globalAlpha = 1
+      }
+
+      // 草稿卡的虛線框(在內容之後畫,才不會被快照蓋掉;對齊 DOM 卡的 dashed border)
+      if (draftRects.length > 0) {
+        ctx.globalAlpha = 1
+        ctx.strokeStyle = DRAFT_BORDER
+        ctx.setLineDash([4, 3])
+        for (let k = 0; k < draftRects.length; k += 4) {
+          ctx.strokeRect(
+            draftRects[k] + 0.5,
+            draftRects[k + 1] + 0.5,
+            draftRects[k + 2] - 1,
+            draftRects[k + 3] - 1,
+          )
+        }
+        ctx.setLineDash([])
+        ctx.strokeStyle = '#e8e8ed'
       }
 
       // 第二輪:替 Canvas tier 的選取卡片畫綠色邊框(DOM tier 由 CardView CSS 處理)

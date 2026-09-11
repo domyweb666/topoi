@@ -156,9 +156,10 @@ export function parseLine(line: string): CardboxElement {
 //   ...任意 block...
 //   </details>
 // 不允許巢狀:遇到內層 <details> 視為純文字 paragraph
-const DETAILS_OPEN_RE = /^\s*<details\b([^>]*)>\s*$/i
-const DETAILS_CLOSE_RE = /^\s*<\/details>\s*$/i
-const SUMMARY_LINE_RE = /^\s*<summary>(.*)<\/summary>\s*$/i
+// 匯出給 noteStatus.ts 共用:「哪一段算原文區」只能有一套判準
+export const DETAILS_OPEN_RE = /^\s*<details\b([^>]*)>\s*$/i
+export const DETAILS_CLOSE_RE = /^\s*<\/details>\s*$/i
+export const SUMMARY_LINE_RE = /^\s*<summary>(.*)<\/summary>\s*$/i
 
 function detailsIsOpen(attrs: string): boolean {
   return /\bopen\b/i.test(attrs)
@@ -167,7 +168,7 @@ function detailsIsOpen(attrs: string): boolean {
 //  1. 有 data-topoi="source" 屬性(本 app 寫出來的)
 //  2. summary 剛好是「原文」—— 讓多米在這個功能之前手動做的 toggle 自動升級,
 //     不用回頭一張張改。誤判的代價只是那個 toggle 變成固定原文區,可接受
-function detailsIsSource(attrs: string, summary: string): boolean {
+export function detailsIsSource(attrs: string, summary: string): boolean {
   return /data-topoi\s*=\s*["']?source/i.test(attrs) || summary.trim() === '原文'
 }
 

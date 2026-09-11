@@ -2269,6 +2269,30 @@ body.cardbox-block-dragging * {
   pointer-events: none;
 }
 
+/* 草稿卡(筆記模板三區沒填滿):虛線框 + 右上角「草稿」小字;紙色由 CardView inline 給。
+   完成的卡什麼都不加 —— 要區隔的是「哪些還沒做完」,標記未完成比標記完成直接 */
+.cardbox-card[data-note-status='draft'] {
+  border-style: dashed;
+  border-color: #c4c7cd;
+}
+.cardbox-draft-badge {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  color: var(--hb-text-muted);
+  pointer-events: none;
+  user-select: none;
+  z-index: 4;
+  transition: opacity 120ms;
+}
+/* hover 時工具列出現在同一個角落,小字先讓開 */
+.cardbox-card:hover .cardbox-draft-badge {
+  opacity: 0;
+}
+
 /* snapshot 進度條:疊在 .cardbox-hud 上方(bottom 比 hud 多一行高度) */
 .cardbox-hud-progress {
   position: absolute;

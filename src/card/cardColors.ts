@@ -24,3 +24,8 @@ export function cardBgFill(accent: string | null | undefined): string {
   const mix = (hex: string) => Math.round(parseInt(hex, 16) * 0.22 + 255 * 0.78)
   return `rgb(${mix(m[1])}, ${mix(m[2])}, ${mix(m[3])})`
 }
+
+// 草稿卡的紙色:比白紙灰一點、比畫布底(#f5f5f7)亮一點點,靠虛線框跟「草稿」小字認,
+// 不靠底色硬區分(底色差太多會搶掉卡片內容)。DOM 與 canvas 兩邊共用
+export const DRAFT_PAPER = '#f8f8f6'
+export const DRAFT_BORDER = '#c4c7cd'
