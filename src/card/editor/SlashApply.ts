@@ -15,6 +15,15 @@ export function applySlashItem(
   // 從 / 到目前游標的範圍 = / 加上 filter 字
   Transforms.select(editor, { anchor: slash, focus: sel.anchor })
   Transforms.delete(editor)
+  // 符號項目:插字就好,不動 block 類型。走 Transforms(低階 op)不走 editor.insertText,
+  // 才不會被 autoPair 再補一次右括號
+  if (item.insert !== undefined) {
+    Transforms.insertText(editor, item.insert)
+    if (item.caretBack) {
+      Transforms.move(editor, { distance: item.caretBack, unit: 'offset', reverse: true })
+    }
+    return
+  }
   const blockMatch = (n: unknown) =>
     SlateElement.isElement(n) && Editor.isBlock(editor, n)
   if (item.type === 'todo-item') {
@@ -85,7 +94,7 @@ export function applySlashItem(
       // 游標移到 summary 開頭(toggle 的第 0 個 child = toggle-summary)
       Transforms.select(editor, Editor.start(editor, [...path, 0]))
     }
-  } else {
+  } else if (item.type !== undefined) {
     Transforms.setNodes(editor, { type: item.type }, { match: blockMatch })
     // 從 todo-item 切到別種時,清掉殘留的 checked 欄位避免型別污染
     Transforms.unsetNodes(editor, 'checked', { match: blockMatch })

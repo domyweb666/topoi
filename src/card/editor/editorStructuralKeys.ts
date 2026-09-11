@@ -1,4 +1,5 @@
 import { Editor, Element as SlateElement, Transforms } from 'slate'
+import { ReactEditor } from 'slate-react'
 import type {
   ListItemElement,
   NumberedListItemElement,
@@ -95,5 +96,29 @@ export function handleListTab(editor: Editor, shiftKey: boolean): boolean {
   if (next !== current) {
     Transforms.setNodes(editor, { indent: next }, { match: (n) => n === block })
   }
+  return true
+}
+
+// Ctrl+; 叫出符號選單(多米 2026-09-12)。做法是替使用者打 `/符`:
+// `/` 走既有的 slash 觸發開選單,`符` 進 filter 讓選單只列符號,選完 `/符` 一起刪掉。
+// 不另開一套選單狀態 —— CardEditor 已經貼著 400 行上限
+export function handleSymbolHotkey(editor: Editor, e: React.KeyboardEvent): boolean {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key !== ';') return false
+  e.preventDefault()
+  // Slate 的 selectionchange 是 throttle 100ms 才同步進模型;剛按完 End / 點完位置就按
+  // 快捷鍵,editor.selection 可能還是舊的。先從 DOM 把游標位置拿回來再插字
+  try {
+    const domSel = window.getSelection()
+    const range = domSel
+      ? ReactEditor.toSlateRange(editor, domSel, { exactMatch: false, suppressThrow: true })
+      : null
+    if (range) Transforms.select(editor, range)
+  } catch {
+    // DOM selection 不在編輯器裡就用模型現有的
+  }
+  editor.insertText('/')
+  // `符` 要等 React 把「選單已開」commit 之後再進來,onChange 才會把它算進 filter;
+  // 同一個事件裡連打兩個字,第二個字進來時 menuOpen 還是舊值 false,filter 不會更新
+  window.setTimeout(() => editor.insertText('符'), 0)
   return true
 }

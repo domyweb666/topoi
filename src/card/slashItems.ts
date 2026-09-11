@@ -7,7 +7,11 @@ export type SlashItem = {
   id: string
   label: string
   icon: string
-  type: CardboxBlockType
+  // 二選一:type = 把當前 block 換成這種類型;insert = 在游標處插入這段文字
+  type?: CardboxBlockType
+  insert?: string
+  // insert 之後游標往回退幾個字(成對符號要停在中間)
+  caretBack?: number
 }
 
 export const SLASH_ITEMS: SlashItem[] = [
@@ -26,10 +30,35 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: 'code', label: 'Code block', icon: '</>', type: 'code-block' },
 ]
 
+// 常用符號(多米 2026-09-12):`/符` 或 Ctrl+; 叫出來挑。
+// 成對的插入後游標停中間;label 帶名字讓 `/符書` 這種也篩得到
+export const SYMBOL_ITEMS: SlashItem[] = [
+  { id: 'sym-book', label: '書名號 《》', icon: '《》', insert: '《》', caretBack: 1 },
+  { id: 'sym-title', label: '篇名號 〈〉', icon: '〈〉', insert: '〈〉', caretBack: 1 },
+  { id: 'sym-quote', label: '引號 「」', icon: '「」', insert: '「」', caretBack: 1 },
+  { id: 'sym-dquote', label: '雙引號 “”', icon: '“”', insert: '“”', caretBack: 1 },
+  { id: 'sym-dash', label: '破折號 ——', icon: '——', insert: '——' },
+  { id: 'sym-arrow', label: '箭頭 →', icon: '→', insert: '→' },
+  { id: 'sym-turn', label: '轉折箭頭 ⤷', icon: '⤷', insert: '⤷' },
+  { id: 'sym-bar', label: '色塊 ▌', icon: '▌', insert: '▌' },
+  { id: 'sym-dot', label: '圓點 •', icon: '•', insert: '•' },
+  { id: 'sym-disc', label: '實心圓 ●', icon: '●', insert: '●' },
+  { id: 'sym-dots', label: '分隔 • • •', icon: '•••', insert: '• • •' },
+]
+
+// 篩選規則:
+// - filter 以「符」開頭 → 只列符號,剩下的字再篩符號名(`/符箭` → 箭頭)
+// - 否則列 block 項目 + 名字對得上的符號(`/書名` 也找得到書名號)
 export function filterSlashItems(filter: string): SlashItem[] {
   if (!filter) return SLASH_ITEMS
+  if (filter.startsWith('符')) {
+    const rest = filter.slice(1)
+    return rest ? SYMBOL_ITEMS.filter((s) => s.label.includes(rest)) : SYMBOL_ITEMS
+  }
   const f = filter.toLowerCase()
-  return SLASH_ITEMS.filter(
+  const blocks = SLASH_ITEMS.filter(
     (item) => item.label.toLowerCase().includes(f) || item.id.toLowerCase().includes(f),
   )
+  const symbols = SYMBOL_ITEMS.filter((s) => s.label.includes(filter))
+  return [...blocks, ...symbols]
 }
