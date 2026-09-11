@@ -1296,7 +1296,11 @@ body.cardbox-block-dragging * {
 }
 .cardbox-card-body h1 {
   font-size: 28px;
-  margin: 0 0 14px;
+  margin: 0 0 12px;
+  /* 標題區的底線:卡片三區(標題 / 子彈筆記 / 原文)的第一條分隔。
+     畫在 CSS 而不是 markdown 的 `---`,所以刪不掉、也不多佔一行(2026-09-11) */
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hb-border-strong);
 }
 .cardbox-card-body h2 {
   font-size: 22px;
@@ -1575,15 +1579,17 @@ body.cardbox-block-dragging * {
    標題列「原文」是 chrome,留在捲動框外面 —— 所以捲原文時標題不動、
    上半部的筆記註釋區也完全不動(多米 2026-09-04:要對照著寫,滾輪必須分開)。 */
 .cardbox-source {
-  margin: 10px 0 0;
-  border-radius: 6px;
+  /* 第三區:有邊框的面板,自己就是跟子彈筆記區的實體分隔,不靠 `---` */
+  margin: 18px 0 0;
+  border: 1px solid var(--hb-border-strong);
+  border-radius: 8px;
   background: rgba(15, 23, 42, 0.022);
 }
 .cardbox-source-head {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 10px 5px;
+  padding: 8px 12px;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -1591,6 +1597,16 @@ body.cardbox-block-dragging * {
   cursor: pointer;
   user-select: none;
   list-style: none;
+  /* 標題列自己是一條深一點的帶子,底下一條實線跟原文內容分開 */
+  background: rgba(15, 23, 42, 0.03);
+  border-bottom: 1px solid var(--hb-border);
+  border-radius: 7px 7px 0 0;
+}
+/* 收合時標題列就是整個面板,底線與直角都收掉 */
+.cardbox-source.is-collapsed .cardbox-source-head,
+.cardbox-source-view:not([open]) > .cardbox-source-head {
+  border-bottom: none;
+  border-radius: 7px;
 }
 .cardbox-source-head::-webkit-details-marker {
   display: none;
@@ -1604,7 +1620,7 @@ body.cardbox-block-dragging * {
   max-height: 360px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 10px 10px;
+  padding: 2px 12px 10px;
 }
 .cardbox-source.is-collapsed .cardbox-source-body {
   display: none;
@@ -1632,12 +1648,13 @@ body.cardbox-block-dragging * {
   font-size: 14px;
 }
 
-/* 分隔線(divider):筆記區與原文區的界線。虛線,不搶視覺 */
+/* 分隔線(divider):使用者自己打的 `---`。實線,跟標題底線同一種筆觸
+   (舊模板卡片還帶著一條 `---`,多米 2026-09-11:要實體分隔,不要虛線) */
 .cardbox-divider-block {
   margin: 10px 0;
 }
 .cardbox-divider-line {
-  border-top: 1px dashed var(--hb-border-strong);
+  border-top: 1px solid var(--hb-border-strong);
   height: 0;
 }
 

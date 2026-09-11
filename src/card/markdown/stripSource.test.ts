@@ -43,7 +43,7 @@ describe('stripSourceSections(剝掉原文區)', () => {
 
   it('預設模板剝完只剩標題與子彈', () => {
     // 模板的空標題保留原樣(`# `),尾端的空子彈由整體 trim 收掉
-    expect(stripSourceSections(DEFAULT_CARD_TEMPLATE)).toBe(['# ', '', '-'].join('\n'))
+    expect(stripSourceSections(DEFAULT_CARD_TEMPLATE)).toBe(['# ', '-'].join('\n'))
   })
 })
 
@@ -61,10 +61,8 @@ describe('divider block', () => {
 
   it('預設模板 round-trip 不變形', () => {
     const blocks = parse(DEFAULT_CARD_TEMPLATE)
-    expect(blocks.map((b) => b.type)).toEqual([
-      'heading-1', 'paragraph', 'list-item', 'paragraph', 'divider', 'paragraph', 'source',
-    ])
-    const source = blocks[6]
+    expect(blocks.map((b) => b.type)).toEqual(['heading-1', 'list-item', 'source'])
+    const source = blocks[2]
     expect(source.type === 'source' && source.collapsed).toBe(false)
   })
 })

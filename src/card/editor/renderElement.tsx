@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { Editor, Transforms } from 'slate'
-import { ReactEditor, type RenderElementProps } from 'slate-react'
+import { ReactEditor, useComposing, type RenderElementProps } from 'slate-react'
 import {
   computeNumberedIndex,
 } from '../markdown'
@@ -37,10 +37,16 @@ function ElementRendererInner({
   children,
   element,
 }: ElementRendererProps) {
+  // IME 組字中,Slate 的資料模型還是空的(字要到 compositionend 才寫進去),
+  // 但瀏覽器已經把組字中的字畫在 DOM 上 —— 這時候「空區塊提示字」得先讓開,
+  // 不然「標題」兩個字會疊在正在打的字上面(多米 2026-09-11 回報)。
+  // 這是 context,memo 攔不住,組字開始 / 結束都會重 render 一次。
+  const composing = useComposing()
   switch (element.type) {
     case 'heading-1': {
       // 空標題給提示字(模板卡一開就是空 H1,不給提示會看起來像壞掉的空白卡)
       const emptyTitle =
+        !composing &&
         element.children.length === 1 &&
         'text' in element.children[0] &&
         element.children[0].text === ''
@@ -181,6 +187,7 @@ function ElementRendererInner({
       const src = element as SourceElement
       const collapsed = src.collapsed === true
       const isBodyEmpty =
+        !composing &&
         src.children.length === 1 &&
         src.children[0].type === 'paragraph' &&
         src.children[0].children.length === 1 &&
@@ -224,6 +231,7 @@ function ElementRendererInner({
       // body 是否「實質為空」(只剩一個空 paragraph)→ 顯示 placeholder
       const bodyChildren = toggle.children.slice(1)
       const isBodyEmpty =
+        !composing &&
         bodyChildren.length === 1 &&
         bodyChildren[0].type === 'paragraph' &&
         bodyChildren[0].children.length === 1 &&
@@ -267,6 +275,7 @@ function ElementRendererInner({
     case 'toggle-summary': {
       // summary 內容為空時顯示提示字(用 CSS ::before + data-empty 屬性,Slate 仍管 children DOM)
       const isEmpty =
+        !composing &&
         element.children.length === 1 &&
         'text' in element.children[0] &&
         element.children[0].text === ''

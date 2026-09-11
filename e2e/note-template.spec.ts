@@ -60,7 +60,7 @@ async function blankSpot(page: Page): Promise<{ x: number; y: number }> {
   })
 }
 
-test('新卡套用預設模板:標題 + 子彈 + 虛線 + 原文 toggle', async ({ page }) => {
+test('新卡套用預設模板:標題 + 子彈 + 原文區', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   const before = await page.locator('[data-card]').count()
@@ -74,8 +74,9 @@ test('新卡套用預設模板:標題 + 子彈 + 虛線 + 原文 toggle', async 
   await expect(page.locator('[data-card]')).toHaveCount(before + 1)
   const card = page.locator('[data-card][data-editing="true"]')
   await expect(card).toHaveCount(1)
-  // 虛線分隔存在
-  await expect(card.locator('.cardbox-divider-line')).toHaveCount(1)
+  // 三區之間沒有可刪的分隔線 block,分隔全靠 CSS 畫
+  await expect(card.locator('.cardbox-divider-line')).toHaveCount(0)
+  await expect(card.locator('.cardbox-edit-li')).toHaveCount(1)
   // 原文區存在且是展開的(收合會加 is-collapsed)
   const source = card.locator('.cardbox-source')
   await expect(source).toHaveCount(1)
