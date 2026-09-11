@@ -30,8 +30,8 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: 'code', label: 'Code block', icon: '</>', type: 'code-block' },
 ]
 
-// 常用符號(多米 2026-09-12):`/符` 或 Ctrl+; 叫出來挑。
-// 成對的插入後游標停中間;label 帶名字讓 `/符書` 這種也篩得到
+// 常用符號(多米 2026-09-12):`/=` 叫出來挑。
+// 成對的插入後游標停中間;label 帶名字讓 `/=書` 這種也篩得到
 export const SYMBOL_ITEMS: SlashItem[] = [
   { id: 'sym-book', label: '書名號 《》', icon: '《》', insert: '《》', caretBack: 1 },
   { id: 'sym-title', label: '篇名號 〈〉', icon: '〈〉', insert: '〈〉', caretBack: 1 },
@@ -47,11 +47,11 @@ export const SYMBOL_ITEMS: SlashItem[] = [
 ]
 
 // 篩選規則:
-// - filter 以「符」開頭 → 只列符號,剩下的字再篩符號名(`/符箭` → 箭頭)
+// - filter 以「=」開頭 → 只列符號,剩下的字再篩符號名(`/=箭` → 箭頭)
 // - 否則列 block 項目 + 名字對得上的符號(`/書名` 也找得到書名號)
 export function filterSlashItems(filter: string): SlashItem[] {
   if (!filter) return SLASH_ITEMS
-  if (filter.startsWith('符')) {
+  if (filter.startsWith('=')) {
     const rest = filter.slice(1)
     return rest ? SYMBOL_ITEMS.filter((s) => s.label.includes(rest)) : SYMBOL_ITEMS
   }

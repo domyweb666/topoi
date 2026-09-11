@@ -28,7 +28,6 @@ import { useEditorFind } from './useEditorFind'
 import { EditorFindBar } from './EditorFindBar'
 import {
   handleListTab,
-  handleSymbolHotkey,
   handleToggleBackspace,
   handleToggleSummaryEnter,
 } from './editorStructuralKeys'
@@ -246,8 +245,6 @@ export function CardEditor({ card }: { card: Card }) {
         flushIfDirty()
         return
       }
-      // Ctrl+;:符號選單
-      if (handleSymbolHotkey(editor, e)) return
       // Cmd+F / Ctrl+F:卡內搜尋
       if (mod && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault()
