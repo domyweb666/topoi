@@ -2278,6 +2278,10 @@ body.cardbox-block-dragging * {
 
 /* 草稿卡(筆記模板三區沒填滿):虛線框 + 右上角「草稿」小字;紙色由 CardView inline 給。
    完成的卡什麼都不加 —— 要區隔的是「哪些還沒做完」,標記未完成比標記完成直接 */
+/* 完成卡:左側 3px 深色條(inset shadow 會跟著圓角裁,border-left 會把圓角拉歪) */
+.cardbox-card[data-note-status='done'] {
+  box-shadow: inset 3px 0 0 #2a2d33, var(--hb-shadow-card);
+}
 .cardbox-card[data-note-status='draft'] {
   border-style: dashed;
   border-color: #c4c7cd;

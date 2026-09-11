@@ -5,7 +5,7 @@ import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
-import { DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '../card/cardColors'
+import { DONE_EDGE, DONE_EDGE_W, DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '../card/cardColors'
 import { noteStatus } from '../card/noteStatus'
 import { drawCardContent, CARD_HEADER_H } from './cardCanvasRenderer'
 import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
@@ -90,6 +90,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       const tierIsContent = camZoom >= 0.2 && camZoom < 0.5  // 唯一畫 markdown/snapshot 的區間
       // 草稿卡的螢幕矩形(x, y, w, h 攤平),迴圈結束後統一補虛線框
       const draftRects: number[] = []
+      // 完成卡的螢幕矩形,迴圈後補左側色條(同樣要畫在內容之上,不然被快照蓋掉)
+      const doneRects: number[] = []
 
       const n = allIds.length
       for (let i = 0; i < n; i++) {
@@ -117,9 +119,11 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         // 卡片底色跟著 metadata.color 走(對齊 DOM 卡的淡染),拉遠到 canvas 層也看得到顏色。
         // 草稿卡(筆記三區沒填滿)紙色灰一點,虛線框留到迴圈後補畫 —— 快照會蓋掉邊線,
         // 現在畫等於白畫;鳥瞰時草稿是空心框、完成的是實心塊,一眼看出哪裡做完了
-        const isDraft = card !== undefined && noteStatus(card.md) === 'draft'
+        const status = card !== undefined ? noteStatus(card.md) : null
+        const isDraft = status === 'draft'
+        if (status === 'done') doneRects.push(sx, sy, sw, sh)
         ctx.fillStyle =
-          isDraft && !card.metadata.color ? DRAFT_PAPER : cardBgFill(card?.metadata.color)
+          isDraft && !card?.metadata.color ? DRAFT_PAPER : cardBgFill(card?.metadata.color)
         ctx.fillRect(sx, sy, sw, sh)
         if (sw > 3 && sh > 3) {
           if (isDraft) draftRects.push(sx, sy, sw, sh)
@@ -183,6 +187,14 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       }
 
       // 草稿卡的虛線框(在內容之後畫,才不會被快照蓋掉;對齊 DOM 卡的 dashed border)
+      if (doneRects.length > 0) {
+        ctx.globalAlpha = 1
+        ctx.fillStyle = DONE_EDGE
+        const w = Math.max(1, DONE_EDGE_W * camZoom)
+        for (let k = 0; k < doneRects.length; k += 4) {
+          ctx.fillRect(doneRects[k], doneRects[k + 1], w, doneRects[k + 3])
+        }
+      }
       if (draftRects.length > 0) {
         ctx.globalAlpha = 1
         ctx.strokeStyle = DRAFT_BORDER
