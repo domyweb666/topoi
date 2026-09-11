@@ -77,6 +77,11 @@ e2e 53 過(新增 `e2e/note-template.spec.ts` 四條)。`ime.spec.ts:69` 仍紅 
 驗證:單元測試 134 過(新增 `noteStatus.test.ts` 7 條)、`note-template.spec.ts` / `card-manual-height.spec.ts` e2e 過,
 每一項都在瀏覽器對照過預覽與編輯兩個狀態。
 
+**master CI 回綠(同日,發版後)**:連紅四版的兩顆雷一起拆掉 —— `ime.spec.ts` 第三條等的是
+「組字中 Esc 退編輯」的舊行為(2026-07-17 起 Esc 在組字中是取消候選字),改成點空白讓編輯器
+unmount 來驗 M14 flush;`rust (ubuntu-latest)` 從 8/16 加進來起就缺 xcap 依賴鏈的系統套件
+(libpipewire-0.3 等),apt 清單補齊。三個 job 全綠。
+
 ## 已完成
 
 ### 階段 0 — 環境 + 骨架
