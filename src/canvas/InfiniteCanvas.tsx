@@ -225,7 +225,11 @@ export function InfiniteCanvas() {
       style={{
         position: 'absolute',
         inset: 0,
-        overflow: 'hidden',
+        // clip 不是 hidden:hidden 的容器使用者捲不動,但瀏覽器「把游標捲進視野」
+        // 捲得動它 —— 編輯一張半截在螢幕外的卡,Slate 一 scrollIntoView 整個容器
+        // 就被捲走,左下 HUD、進度條全部位移(多米 2026-09-11 回報)。
+        // clip 連程式都捲不動;平移縮放走 transform,不受影響。
+        overflow: 'clip',
         cursor: isPanning ? 'grabbing' : isOverFarCard ? 'grab' : 'default',
         touchAction: 'none',
       }}
