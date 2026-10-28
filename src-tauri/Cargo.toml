@@ -1,6 +1,6 @@
 [package]
 name = "topoi"
-version = "0.1.7"
+version = "0.1.8"
 description = "Topoi — 一體化卡片盒"
 edition = "2021"
 rust-version = "1.77"
