@@ -93,8 +93,8 @@ test('B5:打 "[[" 跳搜尋,選一張歡迎卡 → 綠 chip,點 chip 跳轉', as
   await page.mouse.move(0, 0)
   await page.waitForTimeout(50)
   const bg = await chip.evaluate((el) => getComputedStyle(el).backgroundColor)
-  // 綠 chip:預設 var(--cb-accent-bg)=rgba(31,138,91,0.12),hover=#c8ecdb(200,236,219)
-  expect(bg).toMatch(/(?:31,\s*138,\s*91)|(?:200,\s*236,\s*219)/)
+  // 主色 chip(2026-10-29 綠改藕荷):預設與 hover 都是 rgba(139,90,113,…) 的半透明底
+  expect(bg).toMatch(/139,\s*90,\s*113/)
   await page.screenshot({ path: path.join(SHOTS, 'b5-cardref-chip.png') })
   // 退出當前編輯,點 chip 應跳到目標卡
   // (chip 是 inline void 在 wrapper 內,直接 click)

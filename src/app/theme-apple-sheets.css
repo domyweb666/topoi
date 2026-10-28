@@ -1,0 +1,275 @@
+/* ===== 藕記・蘋果風樣式層(四):放大編輯與設定 =====
+   兩個大型 sheet:卡片放大編輯(左編輯、右資訊欄)與設定(左分類、右內容)。
+   拆檔是為了守 400 行上限;token(--ap-*)在 theme-apple.css。 */
+
+/* ---------- 卡片放大編輯 ---------- */
+.cardbox-fullscreen-overlay {
+  background: rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.cardbox-fullscreen {
+  width: min(1120px, 100%);
+  flex-direction: row;
+  flex-wrap: wrap;
+  border-radius: 18px;
+  box-shadow: 0 0 0 0.5px var(--ap-sep), 0 30px 80px rgba(0, 0, 0, 0.24);
+  animation: ap-sheet 280ms var(--ap-spring);
+}
+.cardbox-fullscreen-main {
+  flex: 999 1 520px;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.cardbox-fullscreen-topbar {
+  height: 52px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 0.5px solid var(--ap-sep-soft);
+}
+.cardbox-fullscreen-close {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--ap-fill);
+  color: var(--ap-text-body);
+}
+.cardbox-fullscreen-close:hover {
+  background: var(--ap-fill-hover);
+  color: var(--ap-text);
+}
+.cardbox-fullscreen-crumb {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ap-text-2);
+}
+
+/* 右側資訊欄:iOS 分組清單 */
+.cardbox-inspector {
+  flex: 1 1 280px;
+  max-width: 320px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px 16px;
+  background: #f2f2f7;
+  border-left: 0.5px solid var(--ap-sep-soft);
+}
+.cardbox-inspector-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ap-text-2);
+  letter-spacing: 0.04em;
+}
+.cardbox-inspector-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ap-fill);
+  font-weight: 500;
+}
+.cardbox-inspector-group {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 0 0 0.5px var(--ap-sep-soft);
+  overflow: hidden;
+}
+.cardbox-inspector-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 0.5px solid var(--ap-sep-soft);
+  background: transparent;
+  color: var(--ap-text-3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cardbox-inspector-row:last-child {
+  border-bottom: 0;
+}
+.cardbox-inspector-row:hover {
+  background: var(--ap-fill);
+}
+.cardbox-inspector-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ap-text);
+}
+.cardbox-inspector-empty {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ap-text-2);
+}
+.cardbox-inspector-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 4px;
+}
+.cardbox-inspector-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent-deep);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ---------- 設定:macOS 系統設定版型 ---------- */
+.cardbox-settings {
+  width: min(900px, 94vw);
+  height: min(620px, 88vh);
+  display: flex;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 0 0 0.5px var(--ap-sep), 0 24px 64px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--ap-text);
+  animation: ap-sheet 260ms var(--ap-spring);
+}
+.cardbox-settings-nav {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 18px 10px;
+  box-sizing: border-box;
+  background: var(--ap-material-side);
+  border-right: 0.5px solid var(--ap-sep-soft);
+}
+.cardbox-settings-nav-title {
+  margin: 0;
+  padding: 0 10px 12px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cardbox-settings-nav-item {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ap-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.cardbox-settings-nav-item:hover {
+  background: var(--ap-fill);
+}
+.cardbox-settings-nav-item.is-active {
+  background: var(--cb-accent);
+  color: #ffffff;
+  font-weight: 500;
+}
+.cardbox-settings-nav-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #ffffff;
+}
+.cardbox-settings-nav-item.is-active .cardbox-settings-nav-icon {
+  /* 選中列的底已經是主色,圖示方塊改半透明白,避免主色疊主色 */
+  background: rgba(255, 255, 255, 0.22) !important;
+}
+.cardbox-settings-pane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ap-bg);
+}
+.cardbox-settings-pane-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 28px 10px;
+}
+.cardbox-settings-pane-header h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cardbox-settings-close {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ap-fill);
+  color: var(--ap-text-body);
+  cursor: pointer;
+}
+.cardbox-settings-close:hover {
+  background: var(--ap-fill-hover);
+}
+.cardbox-settings-content {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 28px 28px;
+}
+
+/* 窄視窗:分類清單收到上方橫排 */
+@media (max-width: 640px) {
+  .cardbox-settings {
+    flex-direction: column;
+  }
+  .cardbox-settings-nav {
+    width: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 10px;
+    border-right: 0;
+    border-bottom: 0.5px solid var(--ap-sep-soft);
+  }
+  .cardbox-settings-nav-title {
+    display: none;
+  }
+}

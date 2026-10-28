@@ -1,0 +1,30 @@
+import { newCardMd } from './cardTemplate'
+import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
+import { useEditingStore } from '../store/editingStore'
+import { pushHistory } from '../history/historyStore'
+
+// 建卡的唯一入口:白板右鍵「新卡片」與頂部工具列「新卡片」共用,
+// 兩邊行為(模板、可 undo、建完直接進編輯)必須一致,所以抽到這裡。
+
+// 對齊 Heptabase 寬度(240 太窄,中文一行只塞 ~12 字)。建卡後進編輯,
+// 高度由 CardEditor 的 auto-fit 立即貼合內容,所以 H 只是初始值。
+export const NEW_CARD_W = 480
+export const NEW_CARD_H = 320
+
+// 以世界座標 (worldX, worldY) 為中心建一張新卡,回傳卡 id
+export function createCardAt(worldX: number, worldY: number): string {
+  const id = crypto.randomUUID()
+  const now = Date.now()
+  const card: Card = { id, md: newCardMd(), metadata: {}, createdAt: now, updatedAt: now }
+  const placement: CardPlacement = {
+    cardId: id,
+    x: worldX - NEW_CARD_W / 2,
+    y: worldY - NEW_CARD_H / 2,
+    width: NEW_CARD_W,
+    height: NEW_CARD_H,
+  }
+  useCardStore.getState().addCard(card, placement)
+  pushHistory({ kind: 'addCard', card, placement })
+  useEditingStore.getState().setEditingNewCard(id)
+  return id
+}

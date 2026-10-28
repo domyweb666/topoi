@@ -348,3 +348,19 @@ export async function searchSemantic(query: string, limit = 10): Promise<Semanti
   hits.sort((a, b) => b.score - a.score)
   return hits.slice(0, limit)
 }
+
+// 語意鄰居:直接拿這張卡已算好的 embedding 跟其他卡比,不必再 embed 一次 query,
+// 所以不會觸發模型下載。卡還沒被 embed(索引沒建完或從沒開過語意搜尋)就回空陣列。
+// 給放大編輯右側「意思相近」用(2026-10-29)。
+export function semanticNeighbors(cardId: string, limit = 5): SemanticHit[] {
+  const row = cache.get(cardId)
+  if (!row) return []
+  const cards = useCardStore.getState().cards
+  const hits: SemanticHit[] = []
+  cache.forEach((other, id) => {
+    if (id === cardId || !cards.has(id)) return
+    hits.push({ id, score: dot(row.vec, other.vec) })
+  })
+  hits.sort((a, b) => b.score - a.score)
+  return hits.slice(0, limit)
+}

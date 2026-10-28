@@ -2,6 +2,8 @@ import { Suspense, lazy, useEffect } from 'react'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { useEditingStore } from '../store/editingStore'
+import { CardInspector } from './CardInspector'
+import { firstLineTitle } from './firstLineTitle'
 
 // 全螢幕單卡視圖(對齊 Heptabase「Open in new tab」)
 // - 不開新瀏覽器分頁(我們是純前端 SPA),改全視窗 overlay
@@ -51,24 +53,31 @@ export function FullscreenCard() {
         className="cardbox-fullscreen"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="cardbox-fullscreen-topbar">
-          <button
-            type="button"
-            className="cardbox-fullscreen-close"
-            onClick={() => setId(null)}
-            title="關閉(Esc)"
-          >
-            ×
-          </button>
+        <div className="cardbox-fullscreen-main">
+          <div className="cardbox-fullscreen-topbar">
+            <button
+              type="button"
+              className="cardbox-fullscreen-close"
+              onClick={() => setId(null)}
+              title="關閉(Esc)"
+              aria-label="關閉"
+            >
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                <path d="M2 2l6 6M8 2l-6 6" />
+              </svg>
+            </button>
+            <span className="cardbox-fullscreen-crumb">{firstLineTitle(card.md) || '(空白卡片)'}</span>
+          </div>
+          <div className="cardbox-fullscreen-body">
+            <Suspense fallback={<pre style={{ whiteSpace: 'pre-wrap' }}>{card.md}</pre>}>
+              {/* key=id:全螢幕中切卡(點 card-ref chip 或右側資訊欄)必須 remount —— 重用同一個
+                  CardEditor 實例會讓 value state 停在舊卡內容、saveMd 卻已指向新卡,
+                  flush 時把 A 的內文寫進 B(H8 驗證員指出的資料毀損路徑) */}
+              <CardEditor key={id} card={card} />
+            </Suspense>
+          </div>
         </div>
-        <div className="cardbox-fullscreen-body">
-          <Suspense fallback={<pre style={{ whiteSpace: 'pre-wrap' }}>{card.md}</pre>}>
-            {/* key=id:全螢幕中切卡(點 card-ref chip)必須 remount —— 重用同一個
-                CardEditor 實例會讓 value state 停在舊卡內容、saveMd 卻已指向新卡,
-                flush 時把 A 的內文寫進 B(H8 驗證員指出的資料毀損路徑) */}
-            <CardEditor key={id} card={card} />
-          </Suspense>
-        </div>
+        <CardInspector cardId={id} />
       </div>
     </div>
   )

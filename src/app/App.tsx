@@ -11,9 +11,9 @@ import { FullscreenCard } from '../card/FullscreenCard'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { Minimap } from '../canvas/Minimap'
 import { SnapshotPreloader } from '../canvas/SnapshotPreloader'
-import { SearchBar } from '../search/SearchBar'
 import { LeftSidebar } from './LeftSidebar'
-import { LeftEdgeTab, RightEdgeTab } from './EdgeTabs'
+import { TopToolbar } from './TopToolbar'
+import { ZoomControl } from './ZoomControl'
 import { MultiSelectToolbar } from './MultiSelectToolbar'
 import { RightSidebar } from './RightSidebar'
 import { ImportModal } from '../import/ImportModal'
@@ -301,9 +301,9 @@ export default function App() {
     <div id="cardbox-canvas-root">
       <InfiniteCanvas />
       <Minimap />
-      <SearchBar />
-      <LeftEdgeTab />
-      <RightEdgeTab />
+      <ZoomControl />
+      {/* 頂部工具列取代了原本的浮動搜尋框與兩側貼邊 tab(卡片庫 / AI 的開關都在工具列上) */}
+      <TopToolbar />
       <LeftSidebar />
       <ImportModal />
       <SettingsModal />

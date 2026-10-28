@@ -1,0 +1,41 @@
+import { useCameraStore } from '../store/cameraStore'
+import { IconMinus, IconPlus } from './toolbarIcons'
+import { visibleCenterScreen } from './canvasNav'
+
+// 縮放控制(2026-10-29):「− 100% +」膠囊,疊在小地圖正上方。
+//
+// 為什麼加:以前縮放只能靠滾輪 / 觸控板,不知道目前縮到幾倍,也沒有一鍵回 100%。
+// 以可見白板中心為錨點縮放(跟滾輪以游標為錨點同理),畫面不會往旁邊跑。
+// 位置跟小地圖對齊在右下,不放左下是因為左下已經有效能 HUD 與 snapshot 進度條。
+
+const STEP = 1.25
+
+function zoomBy(factor: number) {
+  const c = visibleCenterScreen()
+  useCameraStore.getState().zoomAt(c.x, c.y, factor)
+}
+
+export function ZoomControl() {
+  const zoom = useCameraStore((s) => s.zoom)
+  const pct = Math.round(zoom * 100)
+
+  return (
+    <div className="cardbox-zoom" role="group" aria-label="縮放">
+      <button type="button" aria-label="縮小" title="縮小" onClick={() => zoomBy(1 / STEP)}>
+        <IconMinus />
+      </button>
+      <button
+        type="button"
+        className="cardbox-zoom-pct"
+        title="回到 100%"
+        aria-label={`目前 ${pct}%,點一下回到 100%`}
+        onClick={() => zoomBy(1 / zoom)}
+      >
+        {pct}%
+      </button>
+      <button type="button" aria-label="放大" title="放大" onClick={() => zoomBy(STEP)}>
+        <IconPlus />
+      </button>
+    </div>
+  )
+}

@@ -42,7 +42,7 @@ test('SearchBar 切到語意分頁徽章先顯示載模型', async ({ page }) =>
   // 切到語意
   await page.locator('.cardbox-search-mode button', { hasText: '語意' }).click()
   // 第一次切會載模型,徽章該出現「載模型中…」
-  await expect(page.locator('.cardbox-search-mode .badge')).toBeVisible()
+  await expect(page.locator('.cardbox-searchbar .badge')).toBeVisible()
 })
 
 test('Minimap 在內容超出視口時出現', async ({ page }) => {

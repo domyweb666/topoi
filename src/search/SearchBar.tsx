@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, KeyboardEvent } from 'react'
-import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
-import { useEditingStore } from '../store/editingStore'
-import { useUiStore } from '../store/uiStore'
-import { IconGear } from '../card/icons'
+import { jumpToCard } from '../app/canvasNav'
 import { searchFulltext } from './fulltext'
 import { searchSemantic, startBackgroundEmbedding, useSemanticStatus } from './semantic'
 
@@ -14,7 +11,11 @@ const RESULT_PREVIEW_LEN = 60
 type Mode = 'fulltext' | 'semantic'
 
 function previewMd(md: string): string {
-  const flat = md.replace(/\s+/g, ' ').trim()
+  // 去掉行首的 markdown 記號(# 標題、- 子彈、> 引言),結果列才不會滿是符號
+  const flat = md
+    .replace(/^\s*(#{1,6}|[-*+]|>|\d+\.)\s+/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
   return flat.length > RESULT_PREVIEW_LEN ? flat.slice(0, RESULT_PREVIEW_LEN) + '…' : flat
 }
 
@@ -104,18 +105,6 @@ export function SearchBar() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const jumpToCard = (id: string, preview: boolean) => {
-    const placement = useCardStore.getState().placements.get(id)
-    if (!placement) return
-    const cx = placement.x + placement.width / 2
-    const cy = placement.y + placement.height / 2
-    const z = useCameraStore.getState().zoom
-    useCameraStore.getState().panToWorld(cx, cy, z < 0.8 ? 1 : undefined)
-    if (!preview) {
-      useEditingStore.getState().setEditing(id)
-    }
-  }
-
   const onChange = (e: ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -169,44 +158,43 @@ export function SearchBar() {
 
   return (
     <div className="cardbox-searchbar">
-      <div className="cardbox-search-mode">
-        <button
-          type="button"
-          className={mode === 'fulltext' ? 'is-active' : ''}
-          onClick={() => setMode('fulltext')}
-        >
-          全文
-        </button>
-        <button
-          type="button"
-          className={mode === 'semantic' ? 'is-active' : ''}
-          onClick={() => setMode('semantic')}
-        >
-          語意
-        </button>
-        {semanticBadge}
-      </div>
       <div className="cardbox-search-inputrow">
+        <svg className="cardbox-search-glyph" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.8" />
+          <line x1="10.6" y1="10.6" x2="14" y2="14" />
+        </svg>
         <input
           ref={inputRef}
           type="text"
-          placeholder={mode === 'fulltext' ? '搜尋卡片(Ctrl/Cmd+K)' : '輸入概念(語意搜尋)'}
+          aria-label="搜尋卡片"
+          placeholder={mode === 'fulltext' ? '搜尋卡片' : '輸入一個概念,找意思相近的卡'}
           value={query}
           onChange={onChange}
           onKeyDown={onKeyDown}
           spellCheck={false}
           autoComplete="off"
         />
-        {/* 設定入口:放搜尋框右側,跟著置中的搜尋框走,不會被右側 AI 面板蓋到 */}
-        <button
-          type="button"
-          className="cardbox-search-settings"
-          title="設定"
-          aria-label="設定"
-          onClick={() => useUiStore.getState().setSettingsTab('ai')}
-        >
-          <IconGear width={18} height={18} />
-        </button>
+        {semanticBadge}
+        {/* 全文 / 語意:放進輸入框右側的分段控制,不再另佔一行 */}
+        <div className="cardbox-search-mode" role="group" aria-label="搜尋模式">
+          <button
+            type="button"
+            className={mode === 'fulltext' ? 'is-active' : ''}
+            aria-pressed={mode === 'fulltext'}
+            onClick={() => setMode('fulltext')}
+          >
+            全文
+          </button>
+          <button
+            type="button"
+            className={mode === 'semantic' ? 'is-active' : ''}
+            aria-pressed={mode === 'semantic'}
+            onClick={() => setMode('semantic')}
+          >
+            語意
+          </button>
+        </div>
+        <kbd className="cardbox-search-kbd">Ctrl K</kbd>
       </div>
       {query && (
         <div className="cardbox-search-results">

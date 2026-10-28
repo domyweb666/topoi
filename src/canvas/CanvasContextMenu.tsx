@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { ComponentType, SVGProps } from 'react'
 import { useCanvasContextMenu } from './canvasContextMenuStore'
-import { newCardMd } from '../card/cardTemplate'
-import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
-import { useEditingStore } from '../store/editingStore'
+import { createCardAt } from '../card/createCard'
 import { useSectionStore } from '../section/sectionStore'
 import { SECTION_COLORS } from '../section/sectionColors'
 import { pushHistory } from '../history/historyStore'
@@ -24,10 +22,7 @@ import { useUiStore } from '../store/uiStore'
 // 項目對齊使用者參考圖,但 cardbox 真實能做的功能精簡;
 // Sub-whiteboard / Mindmap 在 cardbox「單一無限白板」設計下不做(CLAUDE.md §0)
 
-// 對齊 Heptabase 寬度(240 太窄,中文一行只塞 ~12 字)。建卡後進編輯,
-// 高度由 CardEditor 的 auto-fit 立即貼合內容,所以 H 只是初始值。
-const NEW_CARD_W = 480
-const NEW_CARD_H = 320
+// 新卡尺寸與建卡流程在 card/createCard.ts(頂部工具列也用同一支)
 const NEW_SECTION_W = 400
 const NEW_SECTION_H = 300
 const MENU_W = 220
@@ -82,19 +77,7 @@ export function CanvasContextMenu() {
 
   const newCardHere = () => {
     close()
-    const id = crypto.randomUUID()
-    const now = Date.now()
-    const card: Card = { id, md: newCardMd(), metadata: {}, createdAt: now, updatedAt: now }
-    const placement: CardPlacement = {
-      cardId: id,
-      x: worldX - NEW_CARD_W / 2,
-      y: worldY - NEW_CARD_H / 2,
-      width: NEW_CARD_W,
-      height: NEW_CARD_H,
-    }
-    useCardStore.getState().addCard(card, placement)
-    pushHistory({ kind: 'addCard', card, placement })
-    useEditingStore.getState().setEditingNewCard(id)
+    createCardAt(worldX, worldY)
   }
 
   const newSectionHere = () => {

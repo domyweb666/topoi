@@ -2004,7 +2004,7 @@ body.cardbox-block-dragging * {
   user-select: none;
 }
 .cardbox-card-ref:hover {
-  background: #c8ecdb;
+  background: var(--cb-accent-bg-hover);
 }
 .cardbox-card-ref.is-missing {
   background: #f0e0e0;
@@ -2248,7 +2248,7 @@ body.cardbox-block-dragging * {
 
 .cardbox-canvas-menu-item .hint {
   font-size: 10px;
-  background: #e8f6ee;
+  background: var(--cb-accent-bg);
   color: var(--cb-accent);
   padding: 1px 6px;
   border-radius: 8px;
@@ -2508,8 +2508,8 @@ body.cardbox-block-dragging * {
   color: #b00;
 }
 .cardbox-search-mode .badge.progress {
-  background: #e8f6ee;
-  color: #258f68;
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent-deep);
 }
 .cardbox-search-mode .badge.ready {
   background: #f4f4f6;
@@ -2856,7 +2856,7 @@ body.cardbox-block-dragging * {
   gap: 4px;
 }
 .cardbox-askai-msg.is-user .cardbox-askai-msg-body {
-  background: #e8f6ee;
+  background: var(--cb-accent-bg);
   color: #0f3d2c;
 }
 .cardbox-askai-msg.is-assistant .cardbox-askai-msg-body {
@@ -2940,7 +2940,7 @@ body.cardbox-block-dragging * {
   white-space: nowrap;
 }
 .cardbox-askai-cite-chip:hover {
-  background: #e8f6ee;
+  background: var(--cb-accent-bg);
   border-color: var(--cb-accent);
   color: #0f3d2c;
 }

@@ -44,9 +44,9 @@ async function gotoSeeded(page: Page): Promise<number> {
   return Date.now() - t0
 }
 
-// 左側面板收合時只有貼邊的 edge tab;點開後預設落在 Tag 分頁
-async function openLeftPanel(page: Page, tab: 'Tag' | '所有卡片'): Promise<void> {
-  await page.locator('.cardbox-edge-tab-left').click()
+// 左側面板收合時從頂部工具列的側欄鈕打開;點開後預設落在 Tag 分頁
+async function openLeftPanel(page: Page, tab: '標籤' | '所有卡片'): Promise<void> {
+  await page.locator('.cardbox-toolbar-sidebar').click()
   await page.waitForSelector('.cardbox-left-sidebar', { timeout: 60_000 })
   await page.locator('.cardbox-left-sidebar nav button', { hasText: tab }).click()
 }
@@ -115,7 +115,7 @@ test('10000 卡:Tag 庫開著打字,updateMd flush 不卡頓', async ({ page }) 
   test.setTimeout(180_000)
   await gotoSeeded(page)
 
-  await openLeftPanel(page, 'Tag')
+  await openLeftPanel(page, '標籤')
   await page.waitForTimeout(500)
 
   // 雙擊進編輯(Slate lazy load,等 contenteditable 出現)。
