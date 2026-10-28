@@ -215,7 +215,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       const selectedIds = useSelectionStore.getState().selectedIds
       if (selectedIds.size > 0) {
         ctx.globalAlpha = 1
-        ctx.strokeStyle = '#1f8a5b'
+        ctx.strokeStyle = '#8b5a71'
         ctx.lineWidth = 2
         selectedIds.forEach((id) => {
           if (domIds.has(id)) return

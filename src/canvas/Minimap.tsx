@@ -162,9 +162,9 @@ export function Minimap() {
     const wMaxY = (vh - camY) / camZoom
     const tl = w2m(wMinX, wMinY)
     const br = w2m(wMaxX, wMaxY)
-    ctx.strokeStyle = '#1f8a5b'
+    ctx.strokeStyle = '#8b5a71'
     ctx.lineWidth = 1.5
-    ctx.fillStyle = 'rgba(31, 138, 91, 0.10)'
+    ctx.fillStyle = 'rgba(139, 90, 113, 0.10)'
     ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     // eslint-disable-next-line react-hooks/exhaustive-deps

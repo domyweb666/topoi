@@ -293,12 +293,12 @@ function drawLinePrefix(
       // 對齊 .cardbox-edit-li::before:9×9px 品牌綠圓點;第一層實心、子層空心(多米 2026-09-11)
       ctx.beginPath()
       if (line.indent > 0) {
-        ctx.strokeStyle = '#1f8a5b'
+        ctx.strokeStyle = '#8b5a71'
         ctx.lineWidth = 2
         ctx.arc(x + 4.5, y + lineHeight / 2, 3.5, 0, Math.PI * 2)
         ctx.stroke()
       } else {
-        ctx.fillStyle = '#1f8a5b'
+        ctx.fillStyle = '#8b5a71'
         ctx.arc(x + 4.5, y + lineHeight / 2, 4.5, 0, Math.PI * 2)
         ctx.fill()
       }

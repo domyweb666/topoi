@@ -853,4 +853,6 @@ app 開起來看到空資料夾,判定為全新安裝,seed 了歡迎卡。使用
 
 **蘋果風怎麼落地**:不逐條改近 4000 行的 App.css,另開 `theme-apple.css` + `theme-apple-overlays.css` 疊在後面載入,只蓋外觀(毛玻璃 chrome、系統字、分段控制、圓角浮層、spring 動態),不動版面與行為;要退回把 main.tsx 的兩行 import 拿掉。卡片本體維持實心(html-to-image 快照拍不出 backdrop-filter)。
 
-**待辦(要先問)**:`src/canvas/` 裡還有 4 處寫死的舊綠色(Minimap 視框、CanvasLayer 與 cardCanvasRenderer 的遠景選取框),依 CLAUDE.md 5.2 動 canvas 要先問,這批沒改。深色模式也還沒做(App.css 有約 390 處寫死顏色,要先收成 token)。
+**同日補改**:`src/canvas/` 裡 4 處寫死的舊綠色(Minimap 視框、CanvasLayer 與 cardCanvasRenderer 的遠景選取框)依 CLAUDE.md 5.2 先問過多米,核准後只換色碼,邏輯沒動。
+
+**待辦**:深色模式還沒做(App.css 有約 390 處寫死顏色,要先收成 token)。
