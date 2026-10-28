@@ -166,3 +166,30 @@ test('Ctrl+K 全域聚焦搜尋框', async ({ page }) => {
   )
   expect(isFocused).toBe(true)
 })
+
+// 2026-10-29:打完字立刻開放大編輯,剛打的字不能消失。
+// 以前放大編輯 mount 時從 store 讀內容,小卡編輯器還沒過 5 秒 checkpoint,
+// 讀到舊內容;關掉放大編輯後白板上也看不到那些字。修法在 uiStore.setFullscreenCardId 先 flush。
+test('打字後立刻開放大編輯:字有帶過去,關掉後白板上也還在', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForSelector('[data-card]')
+  // 用頂部工具列的「新卡片」:建在可見白板中央,不會像右鍵那樣點到既有卡片
+  await page.locator('.cardbox-toolbar-btn.is-primary').click()
+  await page.waitForSelector('.cardbox-card-editor')
+  const marker = `放大編輯不吃字${Date.now()}`
+  await page.keyboard.type(marker)
+  // 不等 checkpoint,直接按卡片工具列的「開啟為全螢幕」
+  await page.locator('[data-editing="true"] [title^="開啟為全螢幕"]').click()
+  await expect(page.locator('.cardbox-fullscreen-body')).toContainText(marker)
+  // 放大編輯裡在標題後面再補一段,立刻關掉,兩段都要留在白板上
+  await page.locator('.cardbox-fullscreen-body', { hasText: marker }).getByText(marker).click()
+  await page.keyboard.press('End')
+  // 編輯器剛掛上會自己把游標擺到定位,等它落定再打,字才不會被拆到兩處
+  await page.waitForTimeout(400)
+  await page.keyboard.press('End')
+  await page.keyboard.type('又一段')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.cardbox-fullscreen')).toHaveCount(0)
+  await expect(page.locator('#cardbox-canvas-root')).toContainText(marker)
+  await expect(page.locator('#cardbox-canvas-root')).toContainText('又一段')
+})

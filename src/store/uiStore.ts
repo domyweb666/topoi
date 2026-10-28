@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { flushActiveEditor } from './editingStore'
 
 function readNumLs(key: string, fallback: number): number {
   if (typeof window === 'undefined') return fallback
@@ -106,7 +107,14 @@ export const useUiStore = create<UiState>((set) => ({
   // 設一邊就把另一邊關掉,確保兩個 modal 不會同時開
   setAskAiCardId: (id) => set(id ? { askAiCardId: id, askAiMultiIds: null } : { askAiCardId: null }),
   setAskAiMultiIds: (ids) => set(ids ? { askAiMultiIds: ids, askAiCardId: null } : { askAiMultiIds: null }),
-  setFullscreenCardId: (id) => set({ fullscreenCardId: id }),
+  // 開 / 換 / 關放大編輯前,先把目前編輯器還沒過 checkpoint 的字逼進 store。
+  // 放大編輯 mount 時是從 store 讀內容;以前打完字立刻按「開啟為全螢幕」,
+  // 讀到的是舊內容,剛打的字就不見了(2026-10-29 修,原版就有這個問題)。
+  // 放在 setter 裡,所有入口(卡片工具列、Ctrl+Enter、最近編輯、資訊欄、card-ref)一次修好。
+  setFullscreenCardId: (id) => {
+    flushActiveEditor()
+    set({ fullscreenCardId: id })
+  },
   setLeftPanelOpen: (v) => set({ leftPanelOpen: v }),
   setLeftPanelTab: (t) => set({ leftPanelTab: t }),
   setTagFilter: (t) => set({ tagFilter: t }),
