@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import { useCardStore } from '../store/cardStore'
 import { appToast } from './dialogStore'
 import { jumpToCard } from './canvasNav'
@@ -33,6 +34,13 @@ export function pickTimeMachineCard(now = Date.now()): string | null {
   return pick.id
 }
 
+// 時光機的提示卡(TimeMachineHud 顯示):帶插圖的浮層比一行 toast 更像「翻到一張舊卡」。
+// nonce 讓連按時就算抽到相同天數也會重新計時。
+type TimeMachineNotice = { days: number | null; nonce: number }
+export const useTimeMachineNotice = create<{ notice: TimeMachineNotice | null; clear: () => void }>(
+  (set) => ({ notice: null, clear: () => set({ notice: null }) }),
+)
+
 export function openTimeMachine(): void {
   const id = pickTimeMachineCard()
   if (!id) {
@@ -41,8 +49,6 @@ export function openTimeMachine(): void {
   }
   const card = useCardStore.getState().cards.get(id)
   jumpToCard(id, true)
-  if (card) {
-    const days = Math.floor((Date.now() - card.updatedAt) / (24 * 60 * 60 * 1000))
-    appToast(days >= 1 ? `時光機:這張卡 ${days} 天沒動過了` : '時光機:翻到一張舊卡')
-  }
+  const days = card ? Math.floor((Date.now() - card.updatedAt) / (24 * 60 * 60 * 1000)) : 0
+  useTimeMachineNotice.setState({ notice: { days: days >= 1 ? days : null, nonce: Date.now() } })
 }

@@ -1,7 +1,9 @@
 import { openExternal } from '../card/openExternal'
+import { ILLUSTRATIONS } from '../assets/illustrations'
 
 // 「新手上路」設定分頁(2026-07-06)。
 // 給第一次用的人一份操作對照,加上「聯絡作者」卡片(取代舊的 footer 連結)。
+// 2026-10-29:最上面加「藕記想解決的三件事」插圖卡,先講為什麼,再講怎麼按。
 
 const CONTACT_URL = 'https://domyweb.org/tools/topoi/'
 const COFFEE_URL = 'https://portaly.cc/domyweb/support'
@@ -13,7 +15,8 @@ const GROUPS: Group[] = [
   {
     title: '建卡與編輯',
     steps: [
-      { do: '在白板空白處按右鍵', get: '開選單,選「新卡片」' },
+      { do: '按工具列的「新卡片」', get: '在畫面中央建一張卡' },
+      { do: '在白板空白處按右鍵', get: '在你點的位置建卡' },
       { do: '點一下卡片', get: '進入編輯,游標會落在你點的字上' },
       { do: '打字時輸入 # 開頭的字', get: '自動變成 tag' },
       { do: '打 / ', get: '叫出區塊選單(標題、清單、表格…)' },
@@ -42,17 +45,49 @@ const GROUPS: Group[] = [
     title: '搜尋與備份',
     steps: [
       { do: 'Ctrl+K', get: '搜尋(全文 / 語意)' },
+      { do: '按工具列的「時光機」', get: '隨機翻出一張很久沒動過的舊卡' },
       { do: 'Ctrl+Z', get: '復原上一步白板操作' },
       { do: '設定 → 資料與備份', get: '把資料夾指到雲端同步資料夾,或匯出備份' },
     ],
   },
 ]
 
+// 藕記想解決的三件事(對應 CLAUDE.md §6 的三大原罪,用使用者聽得懂的話講)
+const WHY = [
+  {
+    img: ILLUSTRATIONS.sinSpace,
+    title: '記得它在哪',
+    body: '所有卡片在同一張白板上有固定位置,像實體桌面,你的眼睛會記得。',
+  },
+  {
+    img: ILLUSTRATIONS.sinSerendipity,
+    title: '順手翻到舊卡',
+    body: '時光機和附近的卡,讓你在找東西時偶然遇到早就忘了的想法。',
+  },
+  {
+    img: ILLUSTRATIONS.sinLinks,
+    title: '連起意思相近的卡',
+    body: '語意搜尋找得到用詞不同、意思相通的卡,跨領域的連結就從這裡來。',
+  },
+]
+
 export function GettingStartedSettings() {
   return (
     <div className="cardbox-guide">
+      <section className="cardbox-guide-why" aria-label="藕記想解決的三件事">
+        {WHY.map((w) => (
+          <figure key={w.title} className="cardbox-guide-why-card">
+            <img src={w.img} alt="" width={160} height={160} />
+            <figcaption>
+              <strong>{w.title}</strong>
+              <span>{w.body}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </section>
+
       <p className="cardbox-guide-intro">
-        這裡是最常用的操作。完整快捷鍵在「快捷鍵」分頁。
+        下面是最常用的操作。完整快捷鍵在「快捷鍵」分頁。
       </p>
 
       {GROUPS.map((g) => (

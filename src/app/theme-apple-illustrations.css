@@ -1,0 +1,159 @@
+/* ===== 藕記・蘋果風樣式層(五):插圖 =====
+   空狀態(空白板、沒有標籤、沒有連結)、新手上路的三件事、時光機提示卡。
+   插圖是透明背景 WebP,放在淺色面上;之後做深色模式時這些面要一起調。 */
+
+/* ---------- 空白板 ---------- */
+.cardbox-empty-board {
+  position: fixed;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* 整層不吃滑鼠,右鍵建卡、平移縮放照常;只有按鈕可點 */
+  pointer-events: none;
+  z-index: 10;
+}
+.cardbox-empty-board-inner {
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  animation: ap-sheet 320ms var(--ap-spring);
+}
+.cardbox-empty-board-inner img {
+  width: 200px;
+  height: auto;
+  margin-bottom: 4px;
+}
+.cardbox-empty-board-inner h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ap-text);
+}
+.cardbox-empty-board-inner p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ap-text-2);
+}
+.cardbox-empty-board-inner button {
+  pointer-events: auto;
+  height: 36px;
+  padding: 0 18px;
+}
+
+/* ---------- 側欄、資訊欄裡的小空狀態 ---------- */
+.cardbox-empty-illus {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.cardbox-empty-illus img {
+  width: 120px;
+  height: auto;
+}
+.cardbox-sidebar-empty.cardbox-empty-illus {
+  padding: 28px 24px;
+  line-height: 1.6;
+}
+
+/* ---------- 新手上路:藕記想解決的三件事 ---------- */
+.cardbox-guide-why {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.cardbox-guide-why-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 0 0 0.5px var(--ap-sep-soft);
+  overflow: hidden;
+}
+.cardbox-guide-why-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.cardbox-guide-why-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 14px;
+}
+.cardbox-guide-why-card strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ap-text);
+}
+.cardbox-guide-why-card span {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ap-text-2);
+}
+@media (max-width: 760px) {
+  .cardbox-guide-why {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- 時光機提示卡 ---------- */
+.cardbox-timemachine-hud {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px 8px 8px;
+  border-radius: 16px;
+  background: var(--ap-material);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-float);
+  pointer-events: none;
+  z-index: var(--z-searchbar);
+  animation: ap-hud 260ms var(--ap-spring);
+}
+.cardbox-timemachine-hud img {
+  width: 56px;
+  height: 56px;
+}
+.cardbox-timemachine-hud div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cardbox-timemachine-hud strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cb-accent);
+}
+.cardbox-timemachine-hud span {
+  font-size: 13px;
+  color: var(--ap-text);
+}
+/* 跟 ap-sheet 一樣往上浮,但保留置中用的 translateX */
+@keyframes ap-hud {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}

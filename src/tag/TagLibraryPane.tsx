@@ -9,6 +9,7 @@ import { isValidTag } from './tagOps'
 import { useTagStore } from './tagStore'
 import { appConfirm, appToast } from '../app/dialogStore'
 import { IconSearch } from '../card/icons'
+import { ILLUSTRATIONS } from '../assets/illustrations'
 
 // Tag 庫面板:列出所有 tag → 數量,可改名 / 刪除 / 套篩選 / 新增 / 搜尋
 //
@@ -201,11 +202,14 @@ export function TagLibraryPane() {
       )}
 
       {filtered.length === 0 ? (
-        <div className="cardbox-sidebar-empty">
-          {aggregated.length === 0
-            ? '還沒有任何 tag,按 + 新增,或在卡片裡打 #標籤'
-            : '沒有符合的 tag'}
-        </div>
+        aggregated.length === 0 ? (
+          <div className="cardbox-sidebar-empty cardbox-empty-illus">
+            <img src={ILLUSTRATIONS.emptyTags} alt="" width={120} height={120} />
+            <span>還沒有任何標籤。按「新增標籤」,或在卡片裡打 #標籤。</span>
+          </div>
+        ) : (
+          <div className="cardbox-sidebar-empty">沒有符合的標籤</div>
+        )
       ) : (
         filtered.map(([tag, ids]) => (
           <TagRow

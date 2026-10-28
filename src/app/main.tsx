@@ -7,6 +7,7 @@ import './theme-apple.css'
 import './theme-apple-overlays.css'
 import './theme-apple-chrome.css'
 import './theme-apple-sheets.css'
+import './theme-apple-illustrations.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

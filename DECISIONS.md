@@ -872,3 +872,9 @@ app 開起來看到空資料夾,判定為全新安裝,seed 了歡迎卡。使用
 **順手修的**:跳到卡片改成置中在「可見白板區」(扣掉面板與工具列),以前側欄開著時卡會被擺到面板底下。建卡流程抽到 `card/createCard.ts`,白板右鍵與工具列共用。
 
 **同日修掉的舊 bug(多米核准)**:在卡片上打完字、立刻按「開啟為全螢幕」,剛打的字會消失(原版 3254f14 就有)。原因是放大編輯從 store 讀內容時,小卡編輯器還沒過 checkpoint。修法:`uiStore.setFullscreenCardId` 先呼叫 `flushActiveEditor()`(關窗 flush 用的同一支),所有開放大編輯的入口一次修好;e2e smoke 加了回歸測試。
+
+---
+
+## 2026-10-29 — 插圖接進 App
+
+多米用 ChatGPT 生了 10 張(提示詞文件另存)。App 內 7 張裁邊、縮成顯示尺寸 2 倍、轉 WebP(每張 8–28KB),集中在 `src/assets/illustrations/`:空白板(`EmptyBoard.tsx`,一張卡都沒有時出現)、沒有標籤(標籤庫)、沒有連結(放大編輯資訊欄)、時光機提示卡(`TimeMachineHud.tsx`,取代原本一行 toast)、新手上路的「藕記想解決的三件事」三張。另外 4 張宣傳圖放 `docs/brand/marketing/`,不進 bundle。樣式在 `theme-apple-illustrations.css`;插圖都放在淺色面上,之後做深色模式要一起調。

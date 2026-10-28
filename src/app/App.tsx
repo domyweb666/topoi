@@ -14,6 +14,8 @@ import { SnapshotPreloader } from '../canvas/SnapshotPreloader'
 import { LeftSidebar } from './LeftSidebar'
 import { TopToolbar } from './TopToolbar'
 import { ZoomControl } from './ZoomControl'
+import { EmptyBoard } from './EmptyBoard'
+import { TimeMachineHud } from './TimeMachineHud'
 import { MultiSelectToolbar } from './MultiSelectToolbar'
 import { RightSidebar } from './RightSidebar'
 import { ImportModal } from '../import/ImportModal'
@@ -302,8 +304,10 @@ export default function App() {
       <InfiniteCanvas />
       <Minimap />
       <ZoomControl />
+      <EmptyBoard />
       {/* 頂部工具列取代了原本的浮動搜尋框與兩側貼邊 tab(卡片庫 / AI 的開關都在工具列上) */}
       <TopToolbar />
+      <TimeMachineHud />
       <LeftSidebar />
       <ImportModal />
       <SettingsModal />

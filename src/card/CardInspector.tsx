@@ -5,6 +5,7 @@ import { useUiStore } from '../store/uiStore'
 import { semanticNeighbors, useSemanticStatus } from '../search/semantic'
 import { firstLineTitle } from './firstLineTitle'
 import { extractCardTags } from './tags'
+import { ILLUSTRATIONS } from '../assets/illustrations'
 
 // 放大編輯右側的資訊欄(2026-10-29)
 //
@@ -61,18 +62,30 @@ export function CardInspector({ cardId }: { cardId: string }) {
 
   return (
     <aside className="cardbox-inspector" aria-label="卡片資訊">
-      <InspectorList
-        heading="連到這張的卡"
-        rows={incoming}
-        empty="還沒有卡片連到這裡"
-        onOpen={openCard}
-      />
-      <InspectorList
-        heading="這張連出去的卡"
-        rows={outgoing}
-        empty="打 [[ 可以連到別張卡"
-        onOpen={openCard}
-      />
+      {incoming.length === 0 && outgoing.length === 0 ? (
+        // 一條連結都沒有時,兩個空清單合成一個有插圖的空狀態,不要連續兩行「還沒有」
+        <section className="cardbox-inspector-section cardbox-empty-illus">
+          <img src={ILLUSTRATIONS.emptyLinks} alt="" width={120} height={120} />
+          <p className="cardbox-inspector-empty">
+            這張卡還沒跟別張連起來。打 [[ 引用一張卡,或拖卡片工具列的連結鈕到另一張。
+          </p>
+        </section>
+      ) : (
+        <>
+          <InspectorList
+            heading="連到這張的卡"
+            rows={incoming}
+            empty="還沒有卡片連到這裡"
+            onOpen={openCard}
+          />
+          <InspectorList
+            heading="這張連出去的卡"
+            rows={outgoing}
+            empty="打 [[ 可以連到別張卡"
+            onOpen={openCard}
+          />
+        </>
+      )}
       <InspectorList
         heading="意思相近"
         rows={similar}
