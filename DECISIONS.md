@@ -837,3 +837,20 @@ app 開起來看到空資料夾,判定為全新安裝,seed 了歡迎卡。使用
 
 **何時推翻這決策**:(可選)
 ```
+
+---
+
+## 2026-10-29 — 改名「藕記」+ 蘋果風 UI(多米核准)
+
+**決定**:對外名稱由 Topoi 改為「藕記」(蓮藕系列,跟茄記同一家族);外觀從 Heptabase 風改為蘋果風,主色由品牌綠 #1f8a5b 改為藕荷 #8b5a71。
+
+**為什麼是蓮藕**:藕斷絲連 —— 卡片拆得很碎、彼此仍連著,正是卡片盒精神;橫切面的孔洞延續舊 logo 的節點網絡意象。洋蔥被否決:一層包一層是階層,正好是盧曼反對的結構。
+
+**只改看得到的名字,三樣刻意不動**:
+- `tauri.conf.json` 的 `identifier`(`tw.domi.cardbox`)與 `productName`(`Topoi`):identifier 一改就換了資料與 WebView 儲存位置;productName 牽動安裝程式的升級判定,改了可能裝成第二個 app 而不是覆蓋升級。視窗標題改成藕記即可。
+- 預設資料夾 `$HOME/Topoi`(`dataDirBases.ts` 的 `HOME_SUBDIR`):改了 app 會去找新資料夾、看到空的就 seed 歡迎卡 —— 正是 2026-09-04 事故的翻版。
+- MS Store 的 `msix/identity.json`:displayName 必須等於 Partner Center 保留名稱,要先在 Store 後台改名才能動。
+
+**蘋果風怎麼落地**:不逐條改近 4000 行的 App.css,另開 `theme-apple.css` + `theme-apple-overlays.css` 疊在後面載入,只蓋外觀(毛玻璃 chrome、系統字、分段控制、圓角浮層、spring 動態),不動版面與行為;要退回把 main.tsx 的兩行 import 拿掉。卡片本體維持實心(html-to-image 快照拍不出 backdrop-filter)。
+
+**待辦(要先問)**:`src/canvas/` 裡還有 4 處寫死的舊綠色(Minimap 視框、CanvasLayer 與 cardCanvasRenderer 的遠景選取框),依 CLAUDE.md 5.2 動 canvas 要先問,這批沒改。深色模式也還沒做(App.css 有約 390 處寫死顏色,要先收成 token)。

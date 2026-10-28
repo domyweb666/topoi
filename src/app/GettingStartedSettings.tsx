@@ -77,7 +77,7 @@ export function GettingStartedSettings() {
         >
           <span className="cardbox-contact-text">
             <span className="cardbox-contact-title">聯絡作者多米</span>
-            <span className="cardbox-contact-sub">Topoi 是多米做的。有問題或想回報,來這裡找我。</span>
+            <span className="cardbox-contact-sub">藕記是多米做的。有問題或想回報,來這裡找我。</span>
           </span>
           <span className="cardbox-contact-icon" aria-hidden>
             ↗
@@ -90,7 +90,7 @@ export function GettingStartedSettings() {
         >
           <span className="cardbox-contact-text">
             <span className="cardbox-contact-title">請多米喝杯咖啡 ☕</span>
-            <span className="cardbox-contact-sub">Topoi 免費開發。喜歡的話,請我喝杯咖啡,是我繼續做下去的動力。</span>
+            <span className="cardbox-contact-sub">藕記免費開發。喜歡的話,請我喝杯咖啡,是我繼續做下去的動力。</span>
           </span>
           <span className="cardbox-contact-icon" aria-hidden>
             ↗

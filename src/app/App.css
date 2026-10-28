@@ -14,11 +14,12 @@
   --hb-shadow-toolbar:
     0 4px 12px rgba(0, 0, 0, 0.08),
     0 1px 3px rgba(0, 0, 0, 0.06);
-  /* Topoi 品牌綠 v2(2026-05-11)— Penguin Classics 編輯,書本封面墨綠 */
-  --cb-accent: #1f8a5b;          /* Brand Green — Logo / CTA / 連結 / 選中 */
-  --cb-accent-deep: #136a44;     /* Green Deep — hover / chip 文字 */
-  --cb-accent-bg: rgba(31, 138, 91, 0.12);
-  --cb-accent-bg-hover: rgba(31, 138, 91, 0.18);
+  /* 藕記品牌色(2026-10-29 多米核准):藕荷 —— 取中國傳統色名,蓮藕系列主色。
+     舊版 Topoi 品牌綠 #1f8a5b 已退役;主色只此一個,其餘全是中性灰(蘋果風原則)。 */
+  --cb-accent: #8b5a71;          /* 藕荷 — Logo / CTA / 連結 / 選中 */
+  --cb-accent-deep: #6e4459;     /* 藕荷深 — hover / chip 文字 */
+  --cb-accent-bg: rgba(139, 90, 113, 0.12);
+  --cb-accent-bg-hover: rgba(139, 90, 113, 0.18);
 
   /* ===== z-index 層級表(L16)=====
      App 層級浮層的 z-index 全部在這裡定義,新浮層先來這裡掛號,不要在規則裡寫魔術數字。
@@ -231,13 +232,13 @@ body.cardbox-block-dragging * {
   color: var(--hb-text-muted, #888);
 }
 .cardbox-save-indicator.is-saved {
-  color: #1f8a5b;
+  color: var(--cb-accent);
 }
 
 /* 行內 link:藍色帶下底線,編輯期 Ctrl/Cmd+Click 才開外部
    選色用標準 Heptabase-ish blue,跟 highlight 藍色塊不同調 */
 .cardbox-inline-link {
-  color: #2563eb;
+  color: var(--cb-accent);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
@@ -272,7 +273,7 @@ body.cardbox-block-dragging * {
   outline: none;
 }
 .cardbox-find-input:focus {
-  border-color: #2563eb;
+  border-color: var(--cb-accent);
 }
 .cardbox-find-count {
   font-size: 11px;
@@ -359,8 +360,8 @@ body.cardbox-block-dragging * {
   right: 10px;
   bottom: 8px;
   padding: 2px 8px;
-  background: rgba(31, 138, 91, 0.10);
-  color: #1f8a62;
+  background: rgba(139, 90, 113, 0.10);
+  color: var(--cb-accent-deep);
   border-radius: 10px;
   font-size: 11px;
   line-height: 1.5;
@@ -372,7 +373,7 @@ body.cardbox-block-dragging * {
 }
 
 .cardbox-backlink-badge:hover {
-  background: rgba(31, 138, 91, 0.18);
+  background: rgba(139, 90, 113, 0.18);
 }
 
 /* Bubble menu(浮動格式工具列)— 強化層次感
@@ -744,7 +745,7 @@ body.cardbox-block-dragging * {
 
 .cardbox-box-select {
   border: 1px solid var(--cb-accent);
-  background: rgba(31, 138, 91, 0.1);
+  background: rgba(139, 90, 113, 0.1);
   border-radius: 2px;
   z-index: var(--z-box-select);
 }
@@ -808,7 +809,7 @@ body.cardbox-block-dragging * {
 }
 .cardbox-card-info-title {
   font-weight: 600;
-  color: #2563eb;
+  color: var(--cb-accent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -879,7 +880,7 @@ body.cardbox-block-dragging * {
   border-radius: 5px;
   padding: 5px 8px;
   font-size: 12px;
-  color: #2563eb;
+  color: var(--cb-accent);
   cursor: pointer;
   text-align: left;
   white-space: nowrap;
@@ -1382,7 +1383,7 @@ body.cardbox-block-dragging * {
 .cardbox-card-body a {
   color: var(--cb-accent);
   text-decoration: none;
-  border-bottom: 1px solid rgba(31, 138, 91, 0.3);
+  border-bottom: 1px solid rgba(139, 90, 113, 0.3);
 }
 .cardbox-card-body a:hover {
   border-bottom-color: var(--cb-accent);
@@ -1606,7 +1607,7 @@ body.cardbox-block-dragging * {
   user-select: none;
   list-style: none;
   /* 標題列是一條淡綠帶子,底下一條細線跟原文內容分開 */
-  background: rgba(31, 138, 91, 0.08);
+  background: rgba(139, 90, 113, 0.08);
   border-bottom: 1px solid #e2e4e2;
   border-radius: 9px 9px 0 0;
 }
@@ -2233,7 +2234,7 @@ body.cardbox-block-dragging * {
 
 .cardbox-canvas-menu-item:hover:not(:disabled) {
   background: var(--cb-accent-bg-hover);
-  color: #1f8a62;
+  color: var(--cb-accent-deep);
 }
 
 .cardbox-canvas-menu-item:disabled {
@@ -2448,7 +2449,7 @@ body.cardbox-block-dragging * {
 
 .cardbox-hud-progress-bar-fill {
   height: 100%;
-  background: #1f8a5b;
+  background: var(--cb-accent);
   transition: width 120ms linear;
 }
 
@@ -2544,7 +2545,7 @@ body.cardbox-block-dragging * {
 
 .cardbox-search-inputrow > input:focus {
   border-color: var(--cb-accent);
-  box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.18);
+  box-shadow: 0 0 0 3px rgba(139, 90, 113, 0.18);
 }
 
 /* 搜尋框右側的設定齒輪(取代原右上角 fab,跟著置中搜尋框走,不被右側 AI 面板蓋到) */
@@ -3031,7 +3032,7 @@ body.cardbox-block-dragging * {
   font-family: inherit;
 }
 .cardbox-tag-add-btn:hover {
-  background: #259a6c;
+  background: var(--cb-accent-deep);
 }
 .cardbox-tag-row-empty {
   padding: 4px 10px 8px 22px;
@@ -3181,7 +3182,7 @@ body.cardbox-block-dragging * {
   font-family: inherit;
 }
 .cardbox-library-add-btn:hover {
-  background: #259a6c;
+  background: var(--cb-accent-deep);
 }
 .cardbox-library-import-btn {
   flex-shrink: 0;
@@ -3282,7 +3283,7 @@ body.cardbox-block-dragging * {
 }
 .cardbox-library-tile.is-draggable:hover {
   border-color: var(--cb-accent);
-  box-shadow: 0 2px 8px rgba(31, 138, 91, 0.12);
+  box-shadow: 0 2px 8px rgba(139, 90, 113, 0.12);
 }
 .cardbox-library-tile.is-draggable:active {
   cursor: grabbing;
@@ -3507,7 +3508,7 @@ body.cardbox-block-dragging * {
   border-color: var(--cb-accent);
 }
 .cardbox-import-footer button.is-primary:hover:not(:disabled) {
-  background: #259a6c;
+  background: var(--cb-accent-deep);
 }
 .cardbox-import-footer button:disabled {
   opacity: 0.45;
@@ -3613,7 +3614,7 @@ body.cardbox-block-dragging * {
   font-size: 14px;
   padding: 0;
   z-index: var(--z-edge-tab);
-  box-shadow: 0 2px 8px rgba(31, 138, 91, 0.28);
+  box-shadow: 0 2px 8px rgba(139, 90, 113, 0.28);
   transition: background 0.12s ease, color 0.12s ease, width 0.12s ease;
 }
 .cardbox-edge-tab:hover {
@@ -3650,7 +3651,7 @@ body.cardbox-block-dragging * {
   transition: background 0.12s ease;
 }
 .cardbox-side-resize-handle:hover {
-  background: rgba(31, 138, 91, 0.25);
+  background: rgba(139, 90, 113, 0.25);
 }
 .cardbox-side-resize-handle-right {
   right: -3px;
@@ -3730,7 +3731,7 @@ body.cardbox-block-dragging * {
 }
 .cardbox-ai-panel-composer:focus-within {
   border-color: #c8c8d0;
-  box-shadow: 0 0 0 3px rgba(31, 138, 91, 0.08);
+  box-shadow: 0 0 0 3px rgba(139, 90, 113, 0.08);
 }
 
 .cardbox-ai-panel-input {
@@ -3815,7 +3816,7 @@ body.cardbox-block-dragging * {
   padding: 0;
 }
 .cardbox-ai-panel-send:hover:not(:disabled) {
-  background: #259a6c;
+  background: var(--cb-accent-deep);
 }
 .cardbox-ai-panel-send:disabled {
   background: #d4d4dc;

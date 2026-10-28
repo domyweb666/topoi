@@ -1,0 +1,274 @@
+/* ===== 藕記・蘋果風樣式層(2026-10-29 多米核准) =====
+   為什麼另開一檔而不是改 App.css:App.css 近 4000 行,逐條改風險高又難 review。
+   這層只「蓋」外觀(材質、字體、圓角、間距、動態),不動任何版面位置與行為;
+   要退回舊外觀,把 main.tsx 的 import 拿掉即可。
+   原則:主色只用藕荷,其餘全中性灰;浮在白板上的 chrome 用毛玻璃,卡片保持實心
+   (卡片會被 html-to-image 拍快照給遠景用,backdrop-filter 拍不出來)。 */
+
+:root {
+  --ap-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC',
+    'Segoe UI Variable Text', 'Segoe UI', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  --ap-text: #1d1d1f;
+  --ap-text-body: #3a3a3c;
+  --ap-text-2: #636366;
+  --ap-text-3: #8e8e93;
+  --ap-sep: rgba(60, 60, 67, 0.16);
+  --ap-sep-soft: rgba(60, 60, 67, 0.1);
+  --ap-fill: rgba(118, 118, 128, 0.12);
+  --ap-fill-hover: rgba(118, 118, 128, 0.18);
+  --ap-bg: #f5f5f7;
+  --ap-material: rgba(252, 252, 253, 0.78);
+  --ap-material-side: rgba(244, 244, 247, 0.86);
+  --ap-blur: blur(24px) saturate(180%);
+  --ap-shadow-float: 0 0 0 0.5px var(--ap-sep), 0 8px 28px rgba(0, 0, 0, 0.12);
+  --ap-shadow-menu: 0 0 0 0.5px var(--ap-sep), 0 10px 32px rgba(0, 0, 0, 0.16);
+  --ap-spring: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* 舊 Heptabase token 改指向蘋果風值,讓 App.css 裡用 token 的規則一起跟上 */
+  --hb-border: rgba(60, 60, 67, 0.14);
+  --hb-border-strong: rgba(60, 60, 67, 0.24);
+  --hb-divider: var(--ap-sep-soft);
+  --hb-text: var(--ap-text);
+  --hb-text-body: var(--ap-text-body);
+  --hb-text-muted: var(--ap-text-2);
+  --hb-bg-hover: var(--ap-fill);
+  --hb-bg-active: var(--ap-fill-hover);
+  --hb-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
+  --hb-shadow-toolbar: var(--ap-shadow-float);
+  --cb-accent-bg: rgba(139, 90, 113, 0.12);
+  --cb-accent-bg-hover: rgba(139, 90, 113, 0.16);
+}
+
+html,
+body,
+#root,
+#cardbox-canvas-root {
+  background: var(--ap-bg);
+  font-family: var(--ap-font);
+  color: var(--ap-text);
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cb-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 卡片:實心白、淡邊、hover 輕抬 ---------- */
+.cardbox-card {
+  border-color: var(--hb-border);
+  color: var(--ap-text-body);
+  transition:
+    border-color 160ms ease,
+    box-shadow 240ms var(--ap-spring);
+}
+.cardbox-card:not(:has([contenteditable='true'])):hover {
+  border-color: var(--hb-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- 搜尋列:置頂的毛玻璃膠囊 ---------- */
+.cardbox-search-inputrow > input,
+.cardbox-search-settings {
+  height: 36px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ap-material);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-float);
+  color: var(--ap-text);
+}
+.cardbox-search-inputrow > input {
+  padding: 0 14px;
+  font-size: 13px;
+}
+.cardbox-search-inputrow > input::placeholder {
+  color: var(--ap-text-2);
+}
+.cardbox-search-inputrow > input:focus {
+  box-shadow:
+    0 0 0 3px rgba(139, 90, 113, 0.22),
+    0 8px 28px rgba(0, 0, 0, 0.12);
+}
+.cardbox-search-settings:hover {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+/* 搜尋模式切換 → iOS 分段控制 */
+.cardbox-search-mode {
+  margin-bottom: 8px;
+}
+.cardbox-search-mode button {
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--ap-material);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: 0 0 0 0.5px var(--ap-sep);
+  color: var(--ap-text-2);
+  font-weight: 500;
+  transition: background 160ms ease, color 160ms ease;
+}
+.cardbox-search-mode button.is-active {
+  background: var(--cb-accent);
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+/* ---------- 側欄:毛玻璃 source list ---------- */
+.cardbox-left-sidebar,
+.cardbox-ai-panel {
+  background: var(--ap-material-side);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  border-color: var(--ap-sep);
+  box-shadow: none;
+}
+
+.cardbox-sidebar-header {
+  padding: 14px 16px 10px;
+  border-bottom: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ap-text);
+}
+
+.cardbox-sidebar-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--ap-text-2);
+}
+.cardbox-sidebar-close:hover {
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}
+
+/* 分頁 → 分段控制(segmented control) */
+.cardbox-sidebar-tabs {
+  margin: 0 12px 10px;
+  padding: 2px;
+  gap: 2px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ap-fill);
+}
+.cardbox-sidebar-tab {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ap-text-2);
+  transition: background 200ms var(--ap-spring), color 160ms ease;
+}
+.cardbox-sidebar-tab:hover {
+  color: var(--ap-text);
+}
+.cardbox-sidebar-tab.is-active {
+  background: #ffffff;
+  color: var(--ap-text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+
+.cardbox-sidebar-section {
+  padding: 10px 12px;
+  border-bottom: 0;
+}
+.cardbox-sidebar-section h3 {
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ap-text-2);
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+.cardbox-sidebar-empty {
+  color: var(--ap-text-2);
+}
+
+.cardbox-sidebar-item,
+.cardbox-tag-card-item {
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: var(--ap-text);
+}
+.cardbox-sidebar-item:hover,
+.cardbox-tag-card-item:hover {
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}
+
+.cardbox-tag-search,
+.cardbox-library-search,
+.cardbox-tag-new-input {
+  border: 0;
+  border-radius: 9px;
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}
+.cardbox-tag-row-count,
+.cardbox-sidebar-tag-count {
+  color: var(--ap-text-2);
+}
+
+.cardbox-library-tile {
+  border-radius: 12px;
+  border-color: var(--hb-border);
+  transition: box-shadow 240ms var(--ap-spring), transform 240ms var(--ap-spring);
+}
+.cardbox-library-tile:hover {
+  transform: translateY(-1px);
+}
+
+/* 拖曳把手不搶眼,滑過才浮現 */
+.cardbox-side-resize-handle:hover {
+  background: rgba(139, 90, 113, 0.22);
+}
+
+/* 收合邊條:從實心色塊改成毛玻璃小把手 */
+.cardbox-edge-tab {
+  width: 14px;
+  height: 56px;
+  border: 0;
+  background: var(--ap-material);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  color: var(--ap-text-2);
+  box-shadow: var(--ap-shadow-float);
+  transition: width 240ms var(--ap-spring), color 160ms ease;
+}
+.cardbox-edge-tab:hover {
+  width: 22px;
+  background: var(--ap-material);
+  color: var(--cb-accent);
+}
+
+/* ---------- 小地圖 ---------- */
+.cardbox-minimap {
+  bottom: 16px;
+  right: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ap-material);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-float);
+  overflow: hidden;
+}
+.cardbox-minimap:hover {
+  box-shadow: 0 0 0 1.5px var(--cb-accent), 0 8px 28px rgba(0, 0, 0, 0.12);
+}

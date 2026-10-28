@@ -1,12 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Topoi favicon — 綠底白點(對齊 app icon 主版,小尺寸用粗線確保 16-32px 清晰) -->
-  <rect width="64" height="64" rx="14" fill="#1f8a5b"/>
-  <line x1="16" y1="20" x2="44" y2="16" stroke="#ffffff" stroke-width="2.5" />
-  <line x1="44" y1="16" x2="48" y2="44" stroke="#ffffff" stroke-width="2.5" />
-  <line x1="16" y1="20" x2="32" y2="48" stroke="#ffffff" stroke-width="2.5" />
-  <line x1="48" y1="44" x2="32" y2="48" stroke="#ffffff" stroke-width="2.5" />
-  <circle cx="16" cy="20" r="4" fill="#ffffff" />
-  <circle cx="44" cy="16" r="6" fill="#ffffff" />
-  <circle cx="48" cy="44" r="3.5" fill="#ffffff" />
-  <circle cx="32" cy="48" r="4.5" fill="#ffffff" />
+  <!-- 藕記 favicon — 藕荷底、白色蓮藕切面(小尺寸靠高對比撐清晰度) -->
+  <rect width="64" height="64" rx="14" fill="#8b5a71"/>
+  <g transform="translate(8 8) scale(1.5)">
+    <path d="M2 16a14 13 0 1 0 28 0a14 13 0 1 0 -28 0M12.8 16a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M13.6 8.2a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M20.2 11.8a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M20.200000000000003 20.2a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M13.4 23.8a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M7.0 20.2a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M6.6 11.8a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0" fill="#ffffff" fill-rule="evenodd"/>
+  </g>
 </svg>

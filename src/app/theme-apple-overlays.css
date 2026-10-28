@@ -1,0 +1,221 @@
+/* ===== 藕記・蘋果風樣式層(二):浮層 =====
+   選單、多選工具列、modal、按鈕、toast、動態。拆檔是為了守 400 行上限;
+   token(--ap-*)定義在 theme-apple.css,這檔要排在它後面載入。 */
+
+/* ---------- 選單:macOS 風格浮層 ---------- */
+.cardbox-context-menu,
+.cardbox-canvas-menu,
+.cardbox-slash-menu,
+.cardbox-block-menu,
+.cardbox-cardref-menu,
+.cardbox-mst-popover,
+.cardbox-bubble-block-menu,
+.cardbox-bubble-highlight-menu {
+  border: 0;
+  border-radius: 12px;
+  background: rgba(252, 252, 253, 0.86);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-menu);
+  padding: 5px;
+  color: var(--ap-text);
+  animation: ap-pop 180ms var(--ap-spring);
+}
+.cardbox-context-menu button,
+.cardbox-canvas-menu-item {
+  border-radius: 7px;
+  color: var(--ap-text);
+}
+.cardbox-context-menu button:hover,
+.cardbox-canvas-menu-item:hover:not(:disabled) {
+  background: var(--cb-accent);
+  color: #ffffff;
+}
+.cardbox-context-menu button:hover .shortcut {
+  color: rgba(255, 255, 255, 0.8);
+}
+.cardbox-context-menu button.danger {
+  color: #d70015;
+}
+.cardbox-context-menu button.danger:hover {
+  background: #d70015;
+  color: #ffffff;
+}
+.cardbox-context-menu-divider,
+.cardbox-canvas-menu-divider,
+.cardbox-block-menu-divider {
+  background: var(--ap-sep-soft);
+}
+
+/* 多選工具列:深色 HUD → 淺色毛玻璃膠囊 */
+.cardbox-multiselect-toolbar {
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ap-material);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-float);
+}
+.cardbox-mst-btn {
+  border-radius: 8px;
+  color: var(--ap-text-body);
+}
+.cardbox-mst-btn:hover:not(:disabled) {
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}
+
+/* ---------- Modal:設定、匯入、資訊、確認 ---------- */
+.cardbox-import-overlay,
+.cardbox-confirm-overlay,
+.cardbox-info-overlay {
+  background: rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.cardbox-import-modal,
+.cardbox-confirm-box,
+.cardbox-info-modal {
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 0 0 0.5px var(--ap-sep), 0 24px 64px rgba(0, 0, 0, 0.22);
+  animation: ap-sheet 260ms var(--ap-spring);
+}
+.cardbox-import-header {
+  padding: 16px 20px 12px;
+  border-bottom: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.cardbox-import-tabs {
+  margin: 0 20px 8px;
+  padding: 2px;
+  gap: 2px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ap-fill);
+}
+.cardbox-import-body {
+  background: var(--ap-bg);
+}
+.cardbox-import-footer {
+  border-top: 0.5px solid var(--ap-sep-soft);
+  background: #ffffff;
+}
+
+/* 按鈕:灰底次要鈕 + 藕荷主鈕 */
+.cardbox-import-footer button,
+.cardbox-confirm-actions button {
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ap-fill);
+  color: var(--ap-text);
+  font-weight: 500;
+  transition: background 120ms ease, transform 120ms ease;
+}
+.cardbox-import-footer button:hover:not(:disabled),
+.cardbox-confirm-actions button:hover {
+  background: var(--ap-fill-hover);
+}
+.cardbox-import-footer button:active:not(:disabled),
+.cardbox-confirm-actions button:active {
+  transform: scale(0.97);
+}
+.cardbox-import-footer button.is-primary,
+.cardbox-confirm-actions button.is-primary {
+  background: var(--cb-accent);
+  color: #ffffff;
+}
+.cardbox-import-footer button.is-primary:hover:not(:disabled),
+.cardbox-confirm-actions button.is-primary:hover {
+  background: var(--cb-accent-deep);
+}
+.cardbox-confirm-actions button.is-danger {
+  background: #d70015;
+  color: #ffffff;
+}
+.cardbox-confirm-title {
+  font-size: 15px;
+  color: var(--ap-text);
+}
+
+/* 設定頁的聯絡卡片 → 分組圓角清單 */
+.cardbox-contact-card,
+.cardbox-guide-group {
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 0 0 0.5px var(--ap-sep-soft);
+}
+
+/* ---------- Toast:深色毛玻璃 HUD 膠囊 ---------- */
+.cardbox-toast {
+  border-radius: 14px;
+  padding: 11px 16px;
+  background: rgba(44, 44, 46, 0.92);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  animation: ap-sheet 260ms var(--ap-spring);
+}
+.cardbox-toast.is-error {
+  background: rgba(215, 0, 21, 0.92);
+}
+.cardbox-toast.is-success {
+  background: rgba(36, 138, 61, 0.92);
+}
+
+/* AI 面板輸入框 */
+.cardbox-ai-panel-input {
+  border-radius: 10px;
+  border-color: var(--hb-border);
+}
+.cardbox-ai-panel-send {
+  border-radius: 8px;
+}
+
+/* ---------- 動態:有彈性、不搶戲 ---------- */
+@keyframes ap-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes ap-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* 側欄 / AI 面板的收合鈕:舊版是實心主色塊,這裡收回成中性灰圖示鈕,
+   主色只留給真正的主要動作 */
+.cardbox-sidebar-header .cardbox-sidebar-close,
+.cardbox-ai-panel-collapse {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ap-text-2);
+}
+.cardbox-sidebar-header .cardbox-sidebar-close:hover,
+.cardbox-ai-panel-collapse:hover {
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}

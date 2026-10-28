@@ -55,7 +55,9 @@ export function LeftSidebar() {
     >
       <header className="cardbox-sidebar-header">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <BrandMark size={18} />
+          <span style={{ color: 'var(--cb-accent)', display: 'inline-flex' }}>
+            <BrandMark size={18} />
+          </span>
           卡片庫
         </span>
         <button
@@ -73,7 +75,7 @@ export function LeftSidebar() {
         title="拖曳調整寬度"
       />
       <nav className="cardbox-sidebar-tabs">
-        <TabBtn id="tags" label="Tag" active={tab} setTab={setTab} />
+        <TabBtn id="tags" label="標籤" active={tab} setTab={setTab} />
         <TabBtn id="library" label="所有卡片" active={tab} setTab={setTab} />
       </nav>
       <div className="cardbox-sidebar-body cardbox-left-sidebar-body">

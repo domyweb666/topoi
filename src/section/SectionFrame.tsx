@@ -220,7 +220,7 @@ export function SectionFrame({
         top: section.y,
         width: section.width,
         height: section.height,
-        outline: isLinkDropTarget ? '3px solid #1f8a5b' : `2px solid ${section.color}`,
+        outline: isLinkDropTarget ? '3px solid #8b5a71' : `2px solid ${section.color}`,
         outlineOffset: isLinkDropTarget ? 2 : 0,
         background: hexWithAlpha(section.color, 0.06),
         borderRadius: 12,

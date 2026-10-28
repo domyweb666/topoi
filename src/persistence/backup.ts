@@ -85,13 +85,13 @@ export async function importBackup(): Promise<{
   const bytes = b64ToBytes(pickedB64)
   const zip = await JSZip.loadAsync(bytes)
 
-  // 驗一下這真的是 Topoi 備份(至少要有 cards/ 或 index.json)
+  // 驗一下這真的是藕記(Topoi)備份(至少要有 cards/ 或 index.json)
   const cardFiles = Object.keys(zip.files).filter(
     (n) => n.startsWith('cards/') && n.endsWith('.md'),
   )
   const hasIndex = zip.file('index.json') !== null
   if (cardFiles.length === 0 && !hasIndex) {
-    return { ok: false, reason: '這不像 Topoi 備份檔(找不到 cards/ 或 index.json)' }
+    return { ok: false, reason: '這不像藕記備份檔(找不到 cards/ 或 index.json)' }
   }
 
   // 先把 zip 內容「全部」解進記憶體,確認每個 entry 都完好才准動現有資料

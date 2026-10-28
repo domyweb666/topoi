@@ -160,7 +160,7 @@ pub async fn ask_cli_stream(
 // 「env: node: No such file or directory」猜半天。
 fn missing_node_hint(code: Option<i32>, stderr: &str) -> &'static str {
     if code == Some(127) && stderr.contains("node") {
-        "\n提示:這支 CLI 是 Node 程式,但系統找不到 node。請安裝 Node.js(nodejs.org)後重開 Topoi 再試。"
+        "\n提示:這支 CLI 是 Node 程式,但系統找不到 node。請安裝 Node.js(nodejs.org)後重開藕記再試。"
     } else {
         ""
     }

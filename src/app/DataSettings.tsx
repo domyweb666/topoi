@@ -100,7 +100,7 @@ export function DataBackupSettings() {
     <>
       {!desktop && (
         <p className="cardbox-import-hint">
-          資料夾位置與備份還原是桌面版功能,請用 Topoi 桌面 app 操作。
+          資料夾位置與備份還原是桌面版功能,請用藕記桌面 app 操作。
         </p>
       )}
 

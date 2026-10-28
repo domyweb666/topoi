@@ -6,6 +6,10 @@
 
 **階段 5 完成,Topoi 已對齊 Heptabase 核心使用體驗**
 
+### 2026-10-29 改名藕記 + 蘋果風 UI
+
+對外名稱改「藕記」、logo 換蓮藕橫切面、主色換藕荷、外觀改蘋果風(新增 `src/app/theme-apple*.css` 兩檔疊加)。識別碼、productName、資料夾 `~/Topoi` 刻意不動,理由與待辦見 [DECISIONS.md](./DECISIONS.md) 同日條目。
+
 ### 2026-07-11 全面審查 + 修復執行
 
 多代理審查全 repo 產出 [docs/audit-2026-07-11.md](./docs/audit-2026-07-11.md)(63 條發現:11 High / 32 Medium / 20 Low,每條經獨立代理開檔驗證),同日分批修復。對照表(commit → 發現 ID):

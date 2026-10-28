@@ -288,7 +288,7 @@ export default function App() {
           alignItems: 'center',
           justifyContent: 'center',
           gap: 16,
-          color: '#9aa0a6',
+          color: 'var(--cb-accent)',
         }}
       >
         <BrandLockup size={44} />

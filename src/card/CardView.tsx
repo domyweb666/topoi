@@ -203,11 +203,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
             : touchOrder,
         cursor: isEditing ? 'text' : isDragging ? 'grabbing' : undefined,
         outline: isLinkDropTarget
-          ? '3px solid #1f8a5b'
+          ? '3px solid #8b5a71'
           : isEditing
-            ? '2px solid #1f8a5b'
+            ? '2px solid #8b5a71'
             : isSelected
-              ? '2px solid #1f8a5b'
+              ? '2px solid #8b5a71'
               : 'none',
         outlineOffset: isLinkDropTarget
           ? '3px'

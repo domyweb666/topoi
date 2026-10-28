@@ -192,7 +192,7 @@ function CliProviderPanel({ kind }: { kind: CliKind }) {
       </div>
 
       <p className="cardbox-import-hint" style={{ margin: 0 }}>
-        用的是你自己帳號的額度,Topoi 不經手你的登入或 key。
+        用的是你自己帳號的額度,藕記不經手你的登入或 key。
       </p>
     </div>
   )

@@ -190,7 +190,7 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1a1a1f" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#8e8e93" />
         </marker>
         <marker
           id="cardbox-arrow-active"
@@ -201,7 +201,7 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f8a5b" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#8b5a71" />
         </marker>
         <marker
           id="cardbox-arrow-draft"
@@ -212,7 +212,7 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f8a5b" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#8b5a71" />
         </marker>
       </defs>
       {lines.map((l) => {
@@ -244,7 +244,7 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
             {/* 視覺線 + 箭頭 */}
             <path
               d={l.d}
-              stroke={accent ? '#1f8a5b' : '#1a1a1f'}
+              stroke={accent ? '#8b5a71' : '#8e8e93'}
               strokeWidth={focused ? 2.6 : selected ? 2.5 : 1.6}
               fill="none"
               pointerEvents="none"
@@ -256,7 +256,7 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
       {draftPath && (
         <path
           d={draftPath}
-          stroke="#1f8a5b"
+          stroke="#8b5a71"
           strokeWidth={2}
           fill="none"
           pointerEvents="none"

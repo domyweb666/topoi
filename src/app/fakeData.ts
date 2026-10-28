@@ -132,7 +132,7 @@ export function generateWelcomeData(): { cards: Card[]; placements: CardPlacemen
   const placements: CardPlacement[] = []
   const samples: [string, number, number][] = [
     [
-      '# 歡迎使用 Topoi\n\n- 右鍵白板空白處 = 新增卡片\n- 點一下卡片 = 進入編輯\n- Esc 或點空白 = 退出編輯\n- 按 `?` 看完整快捷鍵表',
+      '# 歡迎使用藕記\n\n- 右鍵白板空白處 = 新增卡片\n- 點一下卡片 = 進入編輯\n- Esc 或點空白 = 退出編輯\n- 按 `?` 看完整快捷鍵表',
       0,
       0,
     ],
