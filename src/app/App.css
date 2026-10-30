@@ -1991,6 +1991,48 @@ body.cardbox-block-dragging * {
   box-sizing: border-box;
 }
 
+/* 問題集的一條問題(2026-10-31 多米):圓點換成問號章,答過的換成勾。
+   記號是 chrome,不是內容 —— 答了沒由行內有沒有指向卡片的連結決定 */
+.cardbox-question::before {
+  content: none;
+}
+.cardbox-question-mark {
+  position: absolute;
+  left: 2px;
+  top: 6px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cb-accent);
+  color: var(--cb-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  user-select: none;
+}
+.cardbox-question.is-answered > .cardbox-question-mark {
+  background: var(--cb-accent);
+  border-color: var(--cb-accent);
+  color: #ffffff;
+}
+/* 還沒答的問題字重一點:掃一眼就知道哪幾條還掛著 */
+.cardbox-question {
+  font-weight: 500;
+}
+.cardbox-question.is-answered {
+  font-weight: 400;
+  color: var(--hb-text-muted);
+}
+.cardbox-question[data-empty='true']::after {
+  content: '把疑問打在這裡';
+  position: absolute;
+  left: 26px;
+  top: 0;
+  color: var(--hb-text-muted);
+  pointer-events: none;
+}
+
 /* numbered list:用 .cardbox-edit-numbered 蓋掉 ::before bullet,改用內嵌 marker span */
 .cardbox-edit-numbered::before {
   content: none;
@@ -2388,6 +2430,27 @@ body.cardbox-block-dragging * {
 }
 /* hover 時工具列出現在同一個角落,小字先讓開 */
 .cardbox-card:hover .cardbox-draft-badge {
+  opacity: 0;
+}
+
+/* 問題集卡的角標:比草稿小字重,因為它是主軸不是狀態(2026-10-31 多米) */
+.cardbox-question-badge {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent-deep);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  user-select: none;
+  z-index: 4;
+  transition: opacity 120ms;
+}
+.cardbox-card:hover .cardbox-question-badge {
   opacity: 0;
 }
 
@@ -3269,6 +3332,20 @@ body.cardbox-block-dragging * {
 }
 .cardbox-library-add-btn:hover {
   background: var(--cb-accent-deep);
+}
+/* 問題集是另一種「建卡」,不是另一個主要動作 —— 用外框版跟實心的 + Card 區分 */
+.cardbox-library-add-btn.is-question {
+  background: transparent;
+  color: var(--cb-accent-deep);
+  border: 1px solid var(--cb-accent);
+  padding: 5px 10px;
+}
+.cardbox-library-add-btn.is-question:hover {
+  background: var(--cb-accent-bg);
+}
+/* 分頁從三個變四個,字要能縮 */
+.cardbox-library-tab {
+  min-width: 0;
 }
 .cardbox-library-import-btn {
   flex-shrink: 0;

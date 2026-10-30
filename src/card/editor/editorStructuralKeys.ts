@@ -81,7 +81,8 @@ export function handleListTab(editor: Editor, shiftKey: boolean): boolean {
       SlateElement.isElement(n) &&
       (n.type === 'list-item' ||
         n.type === 'numbered-list-item' ||
-        n.type === 'todo-item'),
+        n.type === 'todo-item' ||
+        n.type === 'question-item'),
   })
   if (!match) return false
   const block = match[0] as

@@ -205,6 +205,18 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
           )
           return
         }
+        // 問題集的一條問題:`- [?] ` 或(被 list-item shortcut 搶走後)`[?] `
+        const inListItemQ = SlateElement.isElement(block) && block.type === 'list-item'
+        if ((inParagraph && beforeText === '- [?]') || (inListItemQ && beforeText === '[?]')) {
+          Transforms.select(editor, range)
+          Transforms.delete(editor)
+          Transforms.setNodes(
+            editor,
+            { type: 'question-item', indent: 0 },
+            { match: (n) => SlateElement.isElement(n) && Editor.isBlock(editor, n) },
+          )
+          return
+        }
         // 升級路徑:已在 list-item,行首打 `[ ]` 或 `[x]` + 空白 → todo
         // 這條 catch 使用者打 `- [ ] ` 中段被 list-item shortcut 搶走後的情境
         const inListItem = SlateElement.isElement(block) && block.type === 'list-item'
@@ -258,7 +270,8 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
           if (
             (block.type === 'list-item' ||
               block.type === 'numbered-list-item' ||
-              block.type === 'todo-item') &&
+              block.type === 'todo-item' ||
+              block.type === 'question-item') &&
             (block.indent ?? 0) > 0
           ) {
             Transforms.setNodes(editor, { indent: (block.indent ?? 0) - 1 })
@@ -296,7 +309,8 @@ export function withMarkdownShortcuts<E extends Editor>(editor: E): E {
           SlateElement.isElement(block) &&
           (block.type === 'list-item' ||
             block.type === 'numbered-list-item' ||
-            block.type === 'todo-item') &&
+            block.type === 'todo-item' ||
+            block.type === 'question-item') &&
           block.children.every((c) => 'text' in c && c.text === '')
         ) {
           if ((block.indent ?? 0) > 0) {

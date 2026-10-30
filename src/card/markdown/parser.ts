@@ -116,6 +116,16 @@ export function parseLine(line: string): CardboxElement {
   if (/^-{3,}$/.test(stripped.trim())) {
     return { type: 'divider', children: [{ text: '' }] }
   }
+  // question-item(問題集的一條問題)跟 todo 一樣要在 list-item 之前測
+  const question = /^- \[\?\] ?(.*)$/.exec(stripped)
+  if (question) {
+    const indent = Math.min(4, Math.floor(leadingSpaces / 2))
+    return {
+      type: 'question-item',
+      indent,
+      children: parseInlineText(question[1]),
+    }
+  }
   // todo-item 必須在 list-item 之前測,因為 `- [ ] ` 也會 match `- `
   const todo = /^- \[( |x|X)\] (.*)$/.exec(stripped)
   if (todo) {

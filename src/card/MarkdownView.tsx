@@ -10,6 +10,7 @@ import type {
   SourceElement,
   TableElement,
   TodoItemElement,
+  QuestionItemElement,
   ToggleElement,
   ToggleSummaryElement,
 } from './markdown'
@@ -184,6 +185,23 @@ function renderBlock(
         >
           <span className="cardbox-todo-checkbox">
             <input type="checkbox" checked={todo.checked} readOnly />
+          </span>
+          {children}
+        </div>
+      )
+    }
+    case 'question-item': {
+      const q = node as QuestionItemElement
+      const indent = q.indent ?? 0
+      const answered = q.children.some((c) => 'type' in c && c.type === 'card-ref')
+      return (
+        <div
+          key={key}
+          className={'cardbox-edit-li cardbox-question' + (answered ? ' is-answered' : '')}
+          style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
+        >
+          <span className="cardbox-question-mark" aria-hidden>
+            {answered ? '✓' : '?'}
           </span>
           {children}
         </div>

@@ -20,6 +20,7 @@ import { useCardResize } from './useCardResize'
 import { useCardSnapshot } from './useCardSnapshot'
 import { firstLineTitle } from './firstLineTitle'
 import { noteStatus } from './noteStatus'
+import { questionStats } from './questionSet'
 import { DRAFT_PAPER } from './cardColors'
 import { useCameraStore } from '../store/cameraStore'
 import { SNAPSHOT_ZOOM_MAX } from '../canvas/snapshotPolicy'
@@ -125,6 +126,8 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   // 筆記卡完成度:草稿的紙面灰一點 + 虛線框 + 「草稿」小字;三區填滿的就是乾淨白紙。
   // 跟遠景 canvas 用同一支 noteStatus / 同一個 DRAFT_PAPER,拉遠拉近看到的是同一張卡
   const status = noteStatus(card.md)
+  // 問題集卡在白板上要一眼認得出來:它是主軸,其它卡是支鏈(2026-10-31 多米)
+  const questions = questionStats(card.md)
   // metadata.color → 整張卡背景色(對齊 Heptabase 視覺)
   const colorAccent = card.metadata.color ?? null
   const cardBg = colorAccent
@@ -245,8 +248,16 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           ) : null
         }
       />
-      {!isEditing && !collapsed && status === 'draft' && (
+      {!isEditing && !collapsed && status === 'draft' && questions.total === 0 && (
         <span className="cardbox-draft-badge">草稿</span>
+      )}
+      {!isEditing && !collapsed && questions.total > 0 && (
+        <span
+          className="cardbox-question-badge"
+          title={`${questions.total} 個問題,${questions.answered} 個已經有卡片回答`}
+        >
+          問題集 {questions.answered}/{questions.total}
+        </span>
       )}
       {!isEditing && !collapsed && backlinkCount > 0 && (
         <span

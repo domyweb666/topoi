@@ -9,12 +9,21 @@ import { useLibrarySelection } from './librarySelection'
 
 const PREVIEW_LEN = 200
 
+// 行首的 markdown 記號在 tile 上只是雜訊(`- [?]` 尤其長),預覽時剝掉
+function stripMarker(line: string): string {
+  return line
+    .replace(/^#+\s*/, '')
+    .replace(/^>\s*/, '')
+    .replace(/^[-*]\s+\[[ xX?]\]\s*/, '')
+    .replace(/^[-*]\s+/, '')
+    .replace(/^\d+\.\s+/, '')
+}
+
 function previewBody(md: string): { title: string; body: string } {
   const lines = md.split('\n').map((l) => l.trim()).filter(Boolean)
   if (lines.length === 0) return { title: '', body: '' }
-  const first = lines[0] ?? ''
-  const title = first.replace(/^#+\s*/, '').replace(/^[-*]\s+/, '').replace(/^>\s*/, '')
-  const body = lines.slice(1).join(' ').slice(0, PREVIEW_LEN)
+  const title = stripMarker(lines[0] ?? '')
+  const body = lines.slice(1).map(stripMarker).join(' · ').slice(0, PREVIEW_LEN)
   return { title, body }
 }
 

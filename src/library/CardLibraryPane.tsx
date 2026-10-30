@@ -4,6 +4,7 @@ import { LibraryTile, type TileClickMods } from './LibraryTile'
 import { LibrarySelectionBar } from './LibrarySelectionBar'
 import { useLibrarySelection, rangeIds } from './librarySelection'
 import { newCardMd } from '../card/cardTemplate'
+import { newQuestionSetMd, isQuestionSet } from '../card/questionSet'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 
@@ -23,7 +24,7 @@ import { useUiStore } from '../store/uiStore'
 // reconcile 全清單。200 張已超過一個面板高度能看到的量
 const TILE_BATCH = 200
 
-type Filter = 'all' | 'unplaced' | 'placed'
+type Filter = 'all' | 'unplaced' | 'placed' | 'questions'
 
 export function CardLibraryPane() {
   const [filter, setFilter] = useState<Filter>('all')
@@ -71,12 +72,15 @@ export function CardLibraryPane() {
     const { cards, placements } = useCardStore.getState()
     const arr: { id: string; md: string; updatedAt: number; inBoard: boolean }[] = []
     let placed = 0
+    let questions = 0
     const q = query.toLowerCase()
     cards.forEach((c) => {
       const inBoard = placements.has(c.id)
       if (inBoard) placed++
+      if (isQuestionSet(c.md)) questions++
       if (filter === 'unplaced' && inBoard) return
       if (filter === 'placed' && !inBoard) return
+      if (filter === 'questions' && !isQuestionSet(c.md)) return
       if (q && !c.md.toLowerCase().includes(q)) return
       arr.push({ id: c.id, md: c.md, updatedAt: c.updatedAt, inBoard })
     })
@@ -87,7 +91,7 @@ export function CardLibraryPane() {
     })
     return {
       list: arr,
-      counts: { placed, unplaced: cards.size - placed, all: cards.size },
+      counts: { placed, unplaced: cards.size - placed, all: cards.size, questions },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick, filter, query])
@@ -110,24 +114,31 @@ export function CardLibraryPane() {
     [shownIds],
   )
 
-  const handleAddCard = () => {
+  // 建卡只進庫、不落白板(跟白板右鍵建卡不同),建完直接開放大編輯
+  const addCardToLibrary = (md: string) => {
     const id = crypto.randomUUID()
     const now = Date.now()
-    useCardStore.getState().addCardOnly({
-      id,
-      md: newCardMd(),
-      metadata: {},
-      createdAt: now,
-      updatedAt: now,
-    })
+    useCardStore.getState().addCardOnly({ id, md, metadata: {}, createdAt: now, updatedAt: now })
     useUiStore.getState().setFullscreenCardId(id)
   }
 
   return (
     <div className="cardbox-library-pane">
       <div className="cardbox-library-actionbar">
-        <button type="button" className="cardbox-library-add-btn" onClick={handleAddCard}>
+        <button
+          type="button"
+          className="cardbox-library-add-btn"
+          onClick={() => addCardToLibrary(newCardMd())}
+        >
           + Card
+        </button>
+        <button
+          type="button"
+          className="cardbox-library-add-btn is-question"
+          onClick={() => addCardToLibrary(newQuestionSetMd())}
+          title="建一張問題集:先列出你對這個領域的疑問,之後把回答它的卡片指進來"
+        >
+          + 問題集
         </button>
         <button
           type="button"
@@ -155,6 +166,9 @@ export function CardLibraryPane() {
         </FilterBtn>
         <FilterBtn active={filter === 'placed'} onClick={() => setFilter('placed')}>
           板上 ({counts.placed})
+        </FilterBtn>
+        <FilterBtn active={filter === 'questions'} onClick={() => setFilter('questions')}>
+          問題集 ({counts.questions})
         </FilterBtn>
       </div>
       <div className="cardbox-library-hint">

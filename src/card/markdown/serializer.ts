@@ -71,6 +71,11 @@ export function serializeBlock(node: CardboxElement): string {
       const mark = node.checked ? 'x' : ' '
       return `${'  '.repeat(indent)}- [${mark}] ${serializeInlineText(node.children)}`
     }
+    case 'question-item': {
+      // 問題集的一條問題。答了沒看行內有沒有 card-ref,不另外寫狀態
+      const indent = node.indent ?? 0
+      return `${'  '.repeat(indent)}- [?] ${serializeInlineText(node.children)}`
+    }
     case 'block-quote':
       return `> ${serializeInlineText(node.children)}`
     case 'code-block':

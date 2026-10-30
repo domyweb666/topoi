@@ -22,6 +22,7 @@ export const SLASH_ITEMS: SlashItem[] = [
   { id: 'bullet', label: 'Bullet list', icon: '•', type: 'list-item' },
   { id: 'numbered', label: 'Numbered list', icon: '1.', type: 'numbered-list-item' },
   { id: 'todo', label: 'To-do list', icon: '☐', type: 'todo-item' },
+  { id: 'question', label: '問題 Question', icon: '?', type: 'question-item' },
   { id: 'toggle', label: 'Toggle list', icon: '▶', type: 'toggle' },
   { id: 'table', label: 'Table 3×3', icon: '⊞', type: 'table' },
   { id: 'divider', label: 'Divider 分隔線', icon: '—', type: 'divider' },

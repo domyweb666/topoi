@@ -13,6 +13,7 @@ import type {
   NumberedListItemElement,
   TableElement,
   TodoItemElement,
+  QuestionItemElement,
   SourceElement,
   ToggleElement,
 } from '../markdown'
@@ -98,6 +99,31 @@ function ElementRendererInner({
               // 禁止點擊冒泡到 wrap 觸發拖曳 / 進入編輯
               onMouseDown={(e) => e.preventDefault()}
             />
+          </span>
+          {children}
+        </div>
+      )
+    }
+    case 'question-item': {
+      // 問題集的一條問題。左邊的記號是 chrome 不是內容:行內有指向某張卡的
+      // card-ref 就是「答了」,打勾;沒有就是還掛著的問號
+      const q = element as QuestionItemElement
+      const indent = q.indent ?? 0
+      const answered = q.children.some((c) => 'type' in c && c.type === 'card-ref')
+      const emptyQ =
+        !composing &&
+        q.children.length === 1 &&
+        'text' in q.children[0] &&
+        q.children[0].text === ''
+      return (
+        <div
+          className={'cardbox-edit-li cardbox-question' + (answered ? ' is-answered' : '')}
+          data-empty={emptyQ ? 'true' : undefined}
+          style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
+          {...attributes}
+        >
+          <span contentEditable={false} className="cardbox-question-mark" aria-hidden>
+            {answered ? '✓' : '?'}
           </span>
           {children}
         </div>

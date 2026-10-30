@@ -53,6 +53,16 @@ export type TodoItemElement = {
   indent?: number
   children: InlineChild[]
 }
+// question-item:問題集卡的一條問題(2026-10-31 多米)。
+// 落地寫成 `- [?] 問題文字`,跟 todo 的 `- [ ]` 是同一族語法,Obsidian 當成
+// 自訂狀態的任務渲染,GitHub 當成純文字 —— 兩邊都讀得懂,不會變成亂碼。
+// 「答了沒」不另外存狀態:行內有沒有指向某張卡的 card-ref 就是答案
+// (跟 noteStatus 同一個規矩:從內容算,不存狀態)。
+export type QuestionItemElement = {
+  type: 'question-item'
+  indent?: number
+  children: InlineChild[]
+}
 export type BlockQuoteElement = { type: 'block-quote'; children: InlineChild[] }
 // card-ref:inline void。展示成紫色 chip,顯示目標卡 md 第一行。
 // children 必須有空 text 滿足 Slate void node 要求。
@@ -125,6 +135,7 @@ export type CardboxElement =
   | ListItemElement
   | NumberedListItemElement
   | TodoItemElement
+  | QuestionItemElement
   | TableElement
   | CardRefElement
   | LinkElement
