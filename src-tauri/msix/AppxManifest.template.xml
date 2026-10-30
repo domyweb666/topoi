@@ -49,5 +49,8 @@
   <Capabilities>
     <!-- Tauri 是原生 Win32 exe,MSIX 裡必須以 full trust 跑 -->
     <rescap:Capability Name="runFullTrust" />
+    <!-- 語音輸入(2026-10-31):沒宣告的話 Windows 的麥克風隱私開關裡不會出現藕記,
+         getUserMedia 直接被拒。DeviceCapability 必須排在所有 Capability 後面 -->
+    <DeviceCapability Name="microphone" />
   </Capabilities>
 </Package>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Tauri 打包時會把這份併進 app 的 Info.plist。macOS 沒有這行說明文字,
+       程式一要麥克風就會被系統直接砍掉(不是跳權限視窗) -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>藕記需要使用麥克風,把你講的話轉成卡片文字。</string>
+</dict>
+</plist>

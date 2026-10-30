@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { VoiceSettingsPanel } from '../voice/VoiceSettingsPanel'
 import { useAiSettings } from '../ai/aiSettingsStore'
 import { testClaudeConnection, testCodexConnection } from '../ai/cliBridge'
 import { OpenAiSettingsPanel } from './OpenAiSettingsPanel'
@@ -231,6 +232,8 @@ export function AiProviderSettings() {
       {provider === 'codex-cli' && <CliProviderPanel kind="codex" />}
 
       {provider === 'openai' && <OpenAiSettingsPanel />}
+
+      <VoiceSettingsPanel />
     </>
   )
 }

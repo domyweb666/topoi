@@ -4220,3 +4220,88 @@ body.cardbox-block-dragging * {
 .cardbox-shortcuts-row .desc {
   color: var(--hb-text);
 }
+
+/* 語音輸入的錄音浮層(2026-10-31 多米)。放底部中央:錄音時注意力在「我講到哪」,
+   蓋到一點白板沒關係,但不能擋住頂部工具列的搜尋 */
+.cardbox-voice-hud {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--hb-border);
+  box-shadow: 0 10px 30px rgba(31, 31, 42, 0.18);
+  font-size: 13px;
+}
+.cardbox-voice-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d14343;
+  animation: cardbox-voice-pulse 1.1s ease-in-out infinite;
+}
+@keyframes cardbox-voice-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.cardbox-voice-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--hb-text);
+}
+/* 音量條:確認「真的有在收音」用的,不是波形 */
+.cardbox-voice-meter {
+  width: 64px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hb-border);
+  overflow: hidden;
+}
+.cardbox-voice-meter-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--cb-accent);
+  transform-origin: left center;
+  transition: transform 90ms linear;
+}
+.cardbox-voice-target {
+  color: var(--hb-text-muted);
+}
+.cardbox-voice-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--hb-border);
+  border-radius: 999px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.cardbox-voice-btn:hover {
+  border-color: var(--cb-accent);
+}
+.cardbox-voice-btn.is-primary {
+  background: var(--cb-accent);
+  border-color: var(--cb-accent);
+  color: #fff;
+}
+.cardbox-voice-btn.is-primary:hover {
+  background: var(--cb-accent-deep);
+}
+.cardbox-voice-spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--hb-border);
+  border-top-color: var(--cb-accent);
+  animation: cardbox-voice-spin 0.7s linear infinite;
+}
+@keyframes cardbox-voice-spin {
+  to { transform: rotate(360deg); }
+}

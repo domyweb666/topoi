@@ -898,3 +898,33 @@ app 開起來看到空資料夾,判定為全新安裝,seed 了歡迎卡。使用
 - 快照快取 key 加 `CARD_STYLE_VERSION`(`cardSnapshotCache.ts`,多米核准):快照存磁碟跨啟動沿用,key 只認卡片欄位,改卡片 CSS 時沒編輯過的卡會在遠景一直顯示舊樣式。**之後改卡片外觀要把這個版本號 +1**
 
 同日另外三件小修:設定頁左側分頁圖示統一藕荷;卡片庫拿掉「最近編輯」、tile 右鍵可刪卡(`LibraryTileMenu.tsx`,刪除走 `deleteCards`;庫裡的卡沒有 placement,刪了不進 history);新手上路的操作對照補內距(群組變白卡後標題與列貼死在左緣)。
+
+---
+
+## 2026-10-31 — 多米五項需求批次:卡片庫多選、筆記卡兩格、問題集、語音輸入
+
+**卡片庫多選**:選取另開 `library/librarySelection.ts`,不共用白板的 `selectionStore`。白板選取的卡一定有 placement,MultiSelectToolbar 會拿去算 bbox;庫裡的卡大多沒有,混進去會算出 Infinity。刪除仍走 `deleteCards`。拖多張時 dataTransfer 帶 JSON id 陣列,落點排成方陣。`InfiniteCanvas.tsx` 只改了 `onCanvasDrop`。
+
+**筆記卡上下兩格**(多米選 C「真正兩格」,實作改走版位):
+
+- A/B. 純 CSS:標題 sticky top、原文面板 sticky bottom
+- C. Slate 加 note 容器,兩格各自是捲動框
+
+**選擇:畫面照 C,做法用 sticky**。多米要的是「兩格同時看得到、各捲各的、比例可調」,sticky + 可拖的面板高度就做得到。C 要改 parser / serializer / 遠景解析器、讓所有編輯操作的 path 深一層,還要升級舊卡,代價差很多,畫面卻一樣。
+
+- sticky 要掛在 `.cardbox-block-wrap`(DraggableBlock 包的那層),掛在 h1 / 面板本身黏不動
+- 兩格各往外吃一個容器 padding,不然捲過去的字會從縫裡露出來
+- 面板高度是一個全域旋鈕(`uiStore.sourcePaneH` → CSS 變數 `--cb-source-h`),不分卡存;上限再壓 45vh
+- 有原文區的卡 auto-fit 封頂 720px 並可捲,不然卡片一路長高,兩格就不同時在畫面裡
+- **代價**:預覽(未編輯)不捲動,所以沒有釘住;拖面板標題列同時兼收合,拖超過 4px 才算調高度
+
+**何時推翻**:多米用一陣子還是覺得界線不夠硬(例如要禁止把 block 拖到原文區下面),再上 C。
+
+**問題集**:格式用 `- [?] 問題 [[卡片id]]`,不發明新容器。Obsidian 當自訂任務狀態、GitHub 當純文字。答了沒從行內有沒有 wikilink 算,不存狀態(同 noteStatus)。指向卡片會經由現成的 `wikilinkSync` 變成真連線。這批只做格式與手動指向;「找答案」(語意搜尋)與「問 AI 生答案卡」下一批。遠景 canvas 還沒認得問題行(`src/canvas` 要先問)。
+
+**語音輸入走雲端 API(多米核准)**:CLAUDE.md §1 禁的是背景自動送出與雲端 embedding;語音是使用者按下錄音才送,跟「問 AI」同一類。不用 transformers.js 本機 whisper:中文品質與速度差一截,模型還要先下載。
+
+- 轉錄打 OpenAI 相容端點 `/audio/transcriptions`,吃設定頁同一組 key(就算問 AI 選 CLI 也要填);潤飾走使用者選的 AI 引擎
+- 入口:工具列麥克風 + `Ctrl+Shift+M`。編輯中插在游標處(`editingStore.registerActiveEditorInsert`,照 flush 的老模式),否則開新卡。沒做卡片工具列上的第二顆麥克風,工具列那顆已經會看情況決定落點
+- MSIX 加 `DeviceCapability microphone`;新增 `src-tauri/Info.plist` 的 `NSMicrophoneUsageDescription`
+- **未驗證**:桌面版實際錄音。Windows WebView2 的權限請求、macOS 公證版的 hardened runtime 是否還要 `com.apple.security.device.audio-input` entitlement,都要實機跑一次

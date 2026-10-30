@@ -16,6 +16,7 @@ import { TopToolbar } from './TopToolbar'
 import { ZoomControl } from './ZoomControl'
 import { EmptyBoard } from './EmptyBoard'
 import { TimeMachineHud } from './TimeMachineHud'
+import { VoiceHud } from '../voice/VoiceHud'
 import { MultiSelectToolbar } from './MultiSelectToolbar'
 import { RightSidebar } from './RightSidebar'
 import { ImportModal } from '../import/ImportModal'
@@ -308,6 +309,7 @@ export default function App() {
       {/* 頂部工具列取代了原本的浮動搜尋框與兩側貼邊 tab(卡片庫 / AI 的開關都在工具列上) */}
       <TopToolbar />
       <TimeMachineHud />
+      <VoiceHud />
       <LeftSidebar />
       <ImportModal />
       <SettingsModal />

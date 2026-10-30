@@ -1,3 +1,4 @@
+import { useVoiceStore, voiceTargetNow } from '../voice/voiceStore'
 import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useHistoryStore, pushHistory } from '../history/historyStore'
@@ -33,6 +34,15 @@ function onKey(e: KeyboardEvent): void {
   if (mod && e.shiftKey && (e.key === 'l' || e.key === 'L')) {
     e.preventDefault()
     useUiStore.getState().toggleAiPanel()
+    return
+  }
+  // Ctrl+Shift+M:語音輸入開 / 關。想到什麼就按下去講,不用先找滑鼠 ——
+  // 編輯卡片中就插在游標處,沒在編輯就轉成一張新卡
+  if (mod && e.shiftKey && (e.key === 'm' || e.key === 'M')) {
+    e.preventDefault()
+    const voice = useVoiceStore.getState()
+    if (voice.phase === 'recording') void voice.stopAndTranscribe()
+    else if (voice.phase === 'idle') void voice.start(voiceTargetNow())
     return
   }
   // ?:快捷鍵總表(打字中不觸發,不然編輯器打問號會彈面板)

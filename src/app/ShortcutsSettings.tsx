@@ -64,6 +64,7 @@ const GROUPS: Group[] = [
       { keys: [MOD, 'K'], desc: '搜尋(全文 / 語意)' },
       { keys: [MOD, '\\'], desc: '右側資訊面板(Backlinks / Tags)' },
       { keys: [MOD, 'Shift', 'L'], desc: 'AI 助理面板' },
+      { keys: [MOD, 'Shift', 'M'], desc: '語音輸入(開始 / 停止)' },
       { keys: ['?'], desc: '這張表' },
     ],
   },

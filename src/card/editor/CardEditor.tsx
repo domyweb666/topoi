@@ -5,7 +5,11 @@ import type { Descendant, Point } from 'slate'
 import { Editable, ReactEditor, Slate } from 'slate-react'
 import type { RenderElementProps } from 'slate-react'
 import type { Card } from '../../store/cardStore'
-import { useEditingStore } from '../../store/editingStore'
+import {
+  useEditingStore,
+  registerActiveEditorInsert,
+  unregisterActiveEditorInsert,
+} from '../../store/editingStore'
 import { mdToSlate } from '../markdown'
 import { useImeGuard } from '../ime'
 import { SlashMenu } from '../SlashMenu'
@@ -164,6 +168,22 @@ export function CardEditor({ card }: { card: Card }) {
   // 進編輯立即 place caret + 邊打字邊把卡高貼合內容(抽到 hook,見 useEditorAutoFit.ts)
   useEditorAutoFocus(editor)
   useEditorAutoFit(card.id, wrapperRef, hasSource ? SPLIT_CARD_MAX_H : undefined)
+
+  // 語音輸入要能把轉好的文字插在游標處,但外面的工具列拿不到這個 editor 實例
+  // (它是這個元件的區域狀態,全域也只該有一個)。照 flush 的老規矩註冊進去。
+  useEffect(() => {
+    const insert = (text: string) => {
+      try {
+        ReactEditor.focus(editor)
+        if (!editor.selection) Transforms.select(editor, Editor.end(editor, []))
+        Transforms.insertText(editor, text)
+      } catch {
+        // 卡片可能在這一幀被卸載,忽略
+      }
+    }
+    registerActiveEditorInsert(insert)
+    return () => unregisterActiveEditorInsert(insert)
+  }, [editor])
 
   const find = useEditorFind(value)
 

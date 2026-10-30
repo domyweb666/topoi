@@ -13,9 +13,15 @@ export const NEW_CARD_H = 320
 
 // 以世界座標 (worldX, worldY) 為中心建一張新卡,回傳卡 id
 export function createCardAt(worldX: number, worldY: number): string {
+  return createCardWithMd(worldX, worldY, newCardMd())
+}
+
+// 同上,但內容自己給(語音輸入轉完的逐字稿、之後其他「內容先有了」的入口)。
+// 走同一條路是為了模板以外的行為一致:可 undo、建完直接進編輯、游標落在標題行。
+export function createCardWithMd(worldX: number, worldY: number, md: string): string {
   const id = crypto.randomUUID()
   const now = Date.now()
-  const card: Card = { id, md: newCardMd(), metadata: {}, createdAt: now, updatedAt: now }
+  const card: Card = { id, md, metadata: {}, createdAt: now, updatedAt: now }
   const placement: CardPlacement = {
     cardId: id,
     x: worldX - NEW_CARD_W / 2,
