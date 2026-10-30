@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from 'react'
+import type { CSSProperties, DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
@@ -102,6 +102,7 @@ export function InfiniteCanvas() {
     ? `translate(${Math.round(cam.x)}px, ${Math.round(cam.y)}px)`
     : `translate(${cam.x}px, ${cam.y}px) scale(${cam.zoom})`
   const worldWillChange = animating ? 'transform' : 'auto'
+  const dotGrid = dotGridStyle(cam.x, cam.y, cam.zoom)
 
   // 監聽 container 尺寸變化
   useEffect(() => {
@@ -232,6 +233,7 @@ export function InfiniteCanvas() {
         overflow: 'clip',
         cursor: isPanning ? 'grabbing' : isOverFarCard ? 'grab' : 'default',
         touchAction: 'none',
+        ...dotGrid,
       }}
       onContextMenu={onContextMenu}
       onPointerDown={onPointerDownEmpty}
@@ -319,4 +321,22 @@ export function InfiniteCanvas() {
       </div>
     </div>
   )
+}
+
+// 白板點陣底(2026-10-30 對照「藕記 蘋果風設計稿」,多米核准改這個檔)。
+// 點跟世界座標對齊:間距 22 世界單位,所以跟著平移縮放一起動,不會像貼在螢幕上。
+// 點的半徑固定 1 螢幕 px(Figma 的做法),放大時不會變成一顆顆大圓。
+// 縮小到 0.4 以下淡出:間距 < 9px 時點會糊成一片灰,反而是雜訊
+const DOT_STEP = 22
+const DOT_FADE_FROM = 0.4
+const DOT_FADE_TO = 0.65
+function dotGridStyle(camX: number, camY: number, zoom: number): CSSProperties {
+  const a = Math.min(1, Math.max(0, (zoom - DOT_FADE_FROM) / (DOT_FADE_TO - DOT_FADE_FROM)))
+  if (a === 0) return {}
+  const step = DOT_STEP * zoom
+  return {
+    backgroundImage: `radial-gradient(rgba(212, 212, 218, ${a}) 1px, transparent 1.2px)`,
+    backgroundSize: `${step}px ${step}px`,
+    backgroundPosition: `${camX}px ${camY}px`,
+  }
 }

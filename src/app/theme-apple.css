@@ -85,6 +85,55 @@ select {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
 }
 
+/* ---------- 白板卡片字級:設計稿與 Heptabase 的折衷(多米 2026-10-30 選定) ----------
+   原本 H1 32px / 內文 16px,設計稿 15 / 13。取 20 / 14:接近設計稿的精緻感,
+   長文仍好讀。只限白板上的卡(.cardbox-card 底下);放大編輯(.cardbox-fullscreen-body)
+   維持原本的大字。預覽與編輯(.cardbox-card-editor 同時帶 .cardbox-card-body)共用
+   同一組數值,進出編輯零跳動 */
+.cardbox-card .cardbox-card-body {
+  padding: 18px 22px 20px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.cardbox-card .cardbox-card-body h1 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  margin: 0 0 10px;
+}
+.cardbox-card .cardbox-card-body h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.cardbox-card .cardbox-card-body h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.cardbox-card .cardbox-card-body h4,
+.cardbox-card .cardbox-card-body h5,
+.cardbox-card .cardbox-card-body h6 {
+  font-size: 14px;
+}
+.cardbox-card .cardbox-card-body p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 0.55em 0;
+}
+.cardbox-card .cardbox-edit-li {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 6px 0;
+  padding-left: 22px;
+}
+/* 圓點跟著行高重新置中:14px × 1.65 ≈ 23px 行盒,8px 圓點 → top 7.5 */
+.cardbox-card .cardbox-edit-li::before {
+  left: 5px;
+  top: 7.5px;
+  width: 8px;
+  height: 8px;
+}
+
 /* ---------- 搜尋列:置頂的毛玻璃膠囊 ---------- */
 .cardbox-search-inputrow > input,
 .cardbox-search-settings {
