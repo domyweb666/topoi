@@ -23,7 +23,7 @@ import { toggleMark } from './marks'
 import { DragGhostPortal } from './DragGhostPortal'
 import { BlockActionMenu } from './BlockActionMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
-import { useEditorAutoFit, useEditorAutoFocus } from './useEditorAutoFit'
+import { useEditorAutoFit, useEditorAutoFocus, SPLIT_CARD_MAX_H } from './useEditorAutoFit'
 import { useEditorFind } from './useEditorFind'
 import { EditorFindBar } from './EditorFindBar'
 import {
@@ -154,11 +154,16 @@ export function CardEditor({ card }: { card: Card }) {
     [menuOpen, refMenuOpen, editor, markDirty, closeMenu, closeRefMenu],
   )
 
+  // 有原文區 = 筆記卡,走上下兩格版位(標題釘上、原文面板釘下、筆記在中間自己捲)。
+  // 從 Slate 的 value 算而不是 card.md:剛用 /原文區 插進來的面板還沒過 checkpoint,
+  // 讀 store 會慢一拍才換版位
+  const hasSource = value.some((n) => 'type' in n && n.type === 'source')
+
   const wrapperRef = useRef<HTMLDivElement>(null)
   useCardScrollMemory(card.id, wrapperRef)
   // 進編輯立即 place caret + 邊打字邊把卡高貼合內容(抽到 hook,見 useEditorAutoFit.ts)
   useEditorAutoFocus(editor)
-  useEditorAutoFit(card.id, wrapperRef)
+  useEditorAutoFit(card.id, wrapperRef, hasSource ? SPLIT_CARD_MAX_H : undefined)
 
   const find = useEditorFind(value)
 
@@ -309,13 +314,16 @@ export function CardEditor({ card }: { card: Card }) {
     <div
       ref={wrapperRef}
       data-card-editor
-      className="cardbox-card-body cardbox-card-editor"
+      className={
+        'cardbox-card-body cardbox-card-editor' + (hasSource ? ' is-split' : '')
+      }
       style={{
         width: '100%',
         height: '100%',
         // 自動高度:不捲動,卡片隨內容長高(Heptabase 模式),不冒右側捲軸。
         // 手動高度(使用者拉過上下把手):尊重使用者設的高度,內容超出時卡內可捲動。
-        overflow: card.metadata.manualHeight ? 'auto' : 'hidden',
+        // 筆記卡永遠可捲 —— 兩格版位靠捲動容器才成立(sticky 沒有捲動就不會釘住)。
+        overflow: hasSource || card.metadata.manualHeight ? 'auto' : 'hidden',
         position: 'relative',
         // 畫布容器是 touch-action:none(自寫手勢),編輯器內要放行單指直向捲動,
         // 不然觸控螢幕使用者在長卡片裡無法用手指捲(2026-07-17)

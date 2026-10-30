@@ -19,6 +19,7 @@ import type {
 import { CardRefChip } from '../CardRefChip'
 import { TableVoid } from './TableVoid'
 import { DraggableBlock } from './DraggableBlock'
+import { SourcePaneHead } from './SourcePaneHead'
 import { isSafeUrl, openExternal } from '../openExternal'
 
 // 為什麼要傳 editor:numbered-list-item 序號是「同卡內前面連續同 indent 數第幾個」,
@@ -195,9 +196,7 @@ function ElementRendererInner({
         src.children[0].children.length === 1 &&
         'text' in src.children[0].children[0] &&
         src.children[0].children[0].text === ''
-      const onChevron = (e: React.MouseEvent) => {
-        e.preventDefault()
-        e.stopPropagation()
+      const onChevron = () => {
         try {
           const path = ReactEditor.findPath(editor, element)
           Transforms.setNodes(editor, { collapsed: !collapsed }, { at: path })
@@ -211,16 +210,7 @@ function ElementRendererInner({
           data-empty-body={isBodyEmpty && !collapsed ? 'true' : undefined}
           {...attributes}
         >
-          <div
-            contentEditable={false}
-            className="cardbox-source-head"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={onChevron}
-            title={collapsed ? '展開原文' : '收合原文'}
-          >
-            <span className="cardbox-source-chevron">{collapsed ? '▶' : '▼'}</span>
-            <span className="cardbox-source-title">原文</span>
-          </div>
+          <SourcePaneHead collapsed={collapsed} onToggle={onChevron} />
           <div className="cardbox-source-body" data-scroll-region={collapsed ? undefined : ''}>
             {children}
           </div>

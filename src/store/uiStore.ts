@@ -30,6 +30,16 @@ function writeLsDebounced(key: string, value: string): void {
   )
 }
 
+// 原文區面板高度的上下限(2026-10-31 多米:要能拖著調上下兩格的比例)
+export const SOURCE_PANE_MIN_H = 80
+export const SOURCE_PANE_MAX_H = 900
+export const SOURCE_PANE_DEFAULT_H = 360
+
+function applySourcePaneVar(h: number): void {
+  if (typeof document === 'undefined') return
+  document.documentElement.style.setProperty('--cb-source-h', `${h}px`)
+}
+
 // UI 狀態(階段 6 chunk A3 / A4 / C2)
 // sidebarOpen:右側資訊面板開關
 // sidebarTab:三個分頁。'tags' 是 A4 點 chip 自動跳的目標,搭配 selectedTag 滾到該 tag
@@ -68,6 +78,10 @@ type UiState = {
   // 兩側 panel 的寬度(可拖曳調整,LocalStorage 持久化)。給 InfiniteCanvas 跟著移
   leftSidebarWidth: number
   aiPanelWidth: number
+  // 原文區面板的高度(卡片下半部那一格)。一個全域旋鈕,不分卡 —— 多米的流程是
+  // 「上半部寫自己的話、下半部對照原文」,比例調順一次就固定了,每張卡各記一份
+  // 只會多出一堆要同步的 metadata 寫入
+  sourcePaneH: number
   toggleSidebar: () => void
   setSidebarOpen: (v: boolean) => void
   setSidebarTab: (t: SidebarTab) => void
@@ -84,6 +98,7 @@ type UiState = {
   toggleAiPanel: () => void
   setLeftSidebarWidth: (n: number) => void
   setAiPanelWidth: (n: number) => void
+  setSourcePaneH: (n: number) => void
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -101,6 +116,7 @@ export const useUiStore = create<UiState>((set) => ({
   aiPanelOpen: false,
   leftSidebarWidth: readNumLs('cardbox.leftSidebar.width', 360),
   aiPanelWidth: readNumLs('cardbox.aiPanel.width', 360),
+  sourcePaneH: readNumLs('cardbox.sourcePane.h', SOURCE_PANE_DEFAULT_H),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarOpen: (v) => set({ sidebarOpen: v }),
   setSidebarTab: (t) => set({ sidebarTab: t }),
@@ -130,6 +146,14 @@ export const useUiStore = create<UiState>((set) => ({
     writeLsDebounced('cardbox.aiPanel.width', String(n))
     set({ aiPanelWidth: n })
   },
+  // 高度同時寫進 CSS 變數:原文區面板在預覽、編輯、放大編輯三個地方各渲染一次,
+  // 與其把數字傳三條路進去,不如讓 CSS 自己讀同一個變數
+  setSourcePaneH: (n) => {
+    const h = Math.round(Math.min(SOURCE_PANE_MAX_H, Math.max(SOURCE_PANE_MIN_H, n)))
+    writeLsDebounced('cardbox.sourcePane.h', String(h))
+    applySourcePaneVar(h)
+    set({ sourcePaneH: h })
+  },
   // 點 tag chip 時:同時設定 tag、強制切到 Tags 分頁、開 sidebar
   setSelectedTag: (t) =>
     set((s) => {
@@ -141,3 +165,6 @@ export const useUiStore = create<UiState>((set) => ({
       }
     }),
 }))
+
+// 啟動時把持久化的高度推進 CSS 變數(setter 以外的唯一入口)
+applySourcePaneVar(useUiStore.getState().sourcePaneH)

@@ -15,6 +15,10 @@ type FullEditor = BaseEditor & ReactEditor & HistoryEditor
 // 讓卡片跟著內容一路長高(Heptabase 模式);上限只是防呆,避免異常內容撐出天文數字。
 const AUTOFIT_MIN_H = 80
 const AUTOFIT_MAX_H = 20000
+// 有原文區的筆記卡改走「上下兩格」版位(2026-10-31 多米):卡片本身是一扇固定
+// 大小的窗,標題釘在上面、原文面板釘在下面,中間的筆記自己捲。所以高度要封頂 ——
+// 不封頂的話卡片會一路長高把原文面板推到視線外,兩格就同時看不到了。
+export const SPLIT_CARD_MAX_H = 720
 // .cardbox-card-editor 的上下 padding(20 + 24),量內容高時要加回去
 const EDITOR_PAD_V = 44
 // 底部緩衝:Chromium 對 contenteditable 捲動容器的 scrollHeight 會比實際
@@ -85,7 +89,11 @@ export function useEditorAutoFocus(editor: FullEditor) {
 // 量 contenteditable 本身的 offsetHeight(編輯器已移除 minHeight:100%,等於純內容高),
 // 不量捲動容器 scrollHeight — 那個會被容器撐住、內容變少時無法縮小。
 // 只動 height,寬度從 store 即時讀(尊重同時進行的左右 resize)。不寫 history,避免打字洗版。
-export function useEditorAutoFit(cardId: string, wrapperRef: RefObject<HTMLDivElement | null>) {
+export function useEditorAutoFit(
+  cardId: string,
+  wrapperRef: RefObject<HTMLDivElement | null>,
+  maxHeight = AUTOFIT_MAX_H,
+) {
   useEffect(() => {
     const wrapper = wrapperRef.current
     if (!wrapper) return
@@ -100,7 +108,7 @@ export function useEditorAutoFit(cardId: string, wrapperRef: RefObject<HTMLDivEl
       const newH = Math.max(
         AUTOFIT_MIN_H,
         Math.min(
-          AUTOFIT_MAX_H,
+          maxHeight,
           toolbarH + EDITOR_PAD_V + EDITOR_BOTTOM_SLACK + editable.offsetHeight,
         ),
       )
@@ -112,5 +120,5 @@ export function useEditorAutoFit(cardId: string, wrapperRef: RefObject<HTMLDivEl
     ro.observe(editable)
     fit() // 進編輯先量一次,把預設 320 高縮到實際內容
     return () => ro.disconnect()
-  }, [cardId, wrapperRef])
+  }, [cardId, wrapperRef, maxHeight])
 }

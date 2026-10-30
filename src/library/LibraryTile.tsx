@@ -82,6 +82,7 @@ function LibraryTileImpl({ id, md, inBoard, onContextMenu, onSelectClick }: Prop
   return (
     <div
       className={cls}
+      data-card-id={id}
       draggable={!inBoard}
       onDragStart={onDragStart}
       onClick={onClick}
