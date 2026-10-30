@@ -114,8 +114,15 @@ export interface SnapKey {
   height: number
 }
 
+// 卡片「長相」的版本號。快照存在磁碟上、跨啟動沿用,而 key 只認卡片自己的欄位,
+// 改了卡片 CSS(字級、圓角、陰影)時沒編輯過的卡會一直用舊樣式的快照。
+// 改卡片外觀時把這個數字 +1,所有卡就會在遠景重拍一次;舊檔在新快照寫入時
+// 由 deleteSnapshotsByCardExcept 順手清掉。
+// s2 = 2026-10-30 卡片字級折衷版 + 圓角 14(多米核准動此檔)
+const CARD_STYLE_VERSION = 's2'
+
 function keyOf(k: SnapKey): string {
-  return `${k.cardId}@${k.updatedAt}@${k.color ?? ''}@${k.collapsed ? 'c' : 'x'}@${Math.round(k.width)}x${Math.round(k.height)}`
+  return `${k.cardId}@${k.updatedAt}@${k.color ?? ''}@${k.collapsed ? 'c' : 'x'}@${Math.round(k.width)}x${Math.round(k.height)}@${CARD_STYLE_VERSION}`
 }
 
 export function getSnapshot(k: SnapKey): SnapshotImage | null {
