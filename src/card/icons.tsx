@@ -156,6 +156,17 @@ export function IconNote(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// 問題集(圓圈裡一個問號)
+export function IconQuestion(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...baseProps} {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6" />
+      <path d="M12 17h.01" />
+    </svg>
+  )
+}
+
 // 🗂 Section(框)
 export function IconSection(props: SVGProps<SVGSVGElement>) {
   return (

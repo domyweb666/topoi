@@ -34,7 +34,8 @@ const EDITOR_BOTTOM_SLACK = 16
 // 拿量的值回頭算卡高會互相追著跑好幾輪。
 const SPLIT_NOTES_PAD = 24 // 筆記格上下內距
 const SPLIT_GAP = 12 // 筆記格與原文格之間
-const SPLIT_COLLAPSED_SRC = 58 // 原文收合後只剩標題列
+const SPLIT_BOTTOM = 14 // 原文面板底下的白邊(App.css --split-bottom)
+const SPLIT_COLLAPSED_SRC = 44 // 原文收合後只剩標題列(量不到時的退路)
 
 function splitNaturalHeight(wrapper: HTMLElement, editable: HTMLElement): number {
   const kids = Array.from(editable.children) as HTMLElement[]
@@ -48,10 +49,14 @@ function splitNaturalHeight(wrapper: HTMLElement, editable: HTMLElement): number
     const last = notes[notes.length - 1]
     notesH = last.offsetTop + last.offsetHeight - first.offsetTop
   }
-  const srcH = wrapper.classList.contains('is-source-collapsed')
-    ? SPLIT_COLLAPSED_SRC
-    : useUiStore.getState().sourcePaneH
-  return titleH + notesH + SPLIT_NOTES_PAD + SPLIT_GAP + srcH
+  // 收合時「▶ 原文」那條排在筆記格裡面(接在筆記後面),直接量它;
+  // 展開時原文格用設定的高度,外加面板底下那圈白邊
+  if (wrapper.classList.contains('is-source-collapsed')) {
+    const bar = kids.find(isSource)?.offsetHeight ?? SPLIT_COLLAPSED_SRC
+    return titleH + notesH + SPLIT_NOTES_PAD + SPLIT_GAP + bar
+  }
+  const srcH = useUiStore.getState().sourcePaneH
+  return titleH + notesH + SPLIT_NOTES_PAD + SPLIT_GAP + srcH + SPLIT_BOTTOM
 }
 
 // 把螢幕座標轉成 DOM Range。WebView2 / Chromium 走 caretRangeFromPoint;

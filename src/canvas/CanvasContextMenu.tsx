@@ -1,13 +1,15 @@
 import { useEffect, useRef } from 'react'
 import type { ComponentType, SVGProps } from 'react'
 import { useCanvasContextMenu } from './canvasContextMenuStore'
-import { createCardAt } from '../card/createCard'
+import { createCardAt, createCardWithMd } from '../card/createCard'
+import { newQuestionSetMd } from '../card/questionSet'
 import { useSectionStore } from '../section/sectionStore'
 import { SECTION_COLORS } from '../section/sectionColors'
 import { pushHistory } from '../history/historyStore'
 import {
   IconAi,
   IconNote,
+  IconQuestion,
   IconSection,
   IconSearch,
 } from '../card/icons'
@@ -26,7 +28,7 @@ import { useUiStore } from '../store/uiStore'
 const NEW_SECTION_W = 400
 const NEW_SECTION_H = 300
 const MENU_W = 220
-const MENU_H = 240
+const MENU_H = 276
 
 type MenuItem =
   | {
@@ -80,6 +82,12 @@ export function CanvasContextMenu() {
     createCardAt(worldX, worldY)
   }
 
+  // 問題集卡(2026-10-31 多米):跟新卡片同一條建卡路(可 undo、建完直接進編輯)
+  const newQuestionSetHere = () => {
+    close()
+    createCardWithMd(worldX, worldY, newQuestionSetMd())
+  }
+
   const newSectionHere = () => {
     close()
     const id = crypto.randomUUID()
@@ -112,6 +120,7 @@ export function CanvasContextMenu() {
   // hint 同時是右側快捷鍵標示:讓使用者用滑鼠點的同時學會快捷鍵
   const items: MenuItem[] = [
     { kind: 'item', label: 'Note card 新卡片', Icon: IconNote, onClick: newCardHere },
+    { kind: 'item', label: '問題集', Icon: IconQuestion, onClick: newQuestionSetHere },
     { kind: 'item', label: 'Section', Icon: IconSection, onClick: newSectionHere, hint: 'Ctrl+G' },
     { kind: 'divider' },
     { kind: 'item', label: 'Chat AI 助理', Icon: IconAi, onClick: openAiPanel, hint: 'Ctrl+Shift+L' },

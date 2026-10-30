@@ -119,7 +119,8 @@ export interface SnapKey {
 // 改卡片外觀時把這個數字 +1,所有卡就會在遠景重拍一次;舊檔在新快照寫入時
 // 由 deleteSnapshotsByCardExcept 順手清掉。
 // s2 = 2026-10-30 卡片字級折衷版 + 圓角 14(多米核准動此檔)
-const CARD_STYLE_VERSION = 's2'
+// s3 = 2026-10-31 筆記卡三格版位 + 第一格色帶
+const CARD_STYLE_VERSION = 's3'
 
 function keyOf(k: SnapKey): string {
   return `${k.cardId}@${k.updatedAt}@${k.color ?? ''}@${k.collapsed ? 'c' : 'x'}@${Math.round(k.width)}x${Math.round(k.height)}@${CARD_STYLE_VERSION}`

@@ -239,9 +239,30 @@ function renderBlock(
 
 // memo on `md`:拖曳那張卡其 placement 變但 md 不變,memo 跳過整個 render
 // (本來每幀都要重 map 所有 block,加上 CardRefChip 子元件的 reconcile,有量)
-function MarkdownViewImpl({ md }: { md: string }) {
+// split:筆記卡的三格版位(標題 / 筆記 / 原文),跟編輯狀態長一樣(多米第三輪:
+// 「編輯前後要一樣」)。編輯器那邊只能用定位把三格排開(一個 Slate 不能拆容器),
+// 預覽的 DOM 是自己畫的,直接包成三個框,版位交給 CSS 的 flex。
+// 「標題」只認第一個 block 是 H1;不是的話標題格留空,版位照樣成立。
+function MarkdownViewImpl({ md, split = false }: { md: string; split?: boolean }) {
   const blocks = useMemo(() => mdToSlateReadonly(md) as CardboxElement[], [md])
-  return <>{blocks.map((node, i) => renderBlock(node, i, blocks))}</>
+  if (!split) return <>{blocks.map((node, i) => renderBlock(node, i, blocks))}</>
+  const hasTitle = blocks[0]?.type === 'heading-1'
+  const srcIdx = blocks.findIndex((b) => b.type === 'source')
+  const notes = blocks.filter((_b, i) => i !== srcIdx && !(hasTitle && i === 0))
+  const source = srcIdx >= 0 ? renderBlock(blocks[srcIdx], srcIdx, blocks) : null
+  // 原文收合時,「▶ 原文」那條排在筆記格裡面、接在筆記後面 —— 編輯中就是這樣排的
+  // (那邊它是 contenteditable 的一般子節點),兩邊位置才會對得上
+  const collapsed = srcIdx >= 0 && (blocks[srcIdx] as SourceElement).collapsed === true
+  return (
+    <>
+      <div className="cardbox-split-title">{hasTitle ? renderBlock(blocks[0], 0, blocks) : null}</div>
+      <div className="cardbox-split-notes" data-scroll-region="">
+        {notes.map((node, i) => renderBlock(node, i, notes))}
+        {collapsed ? source : null}
+      </div>
+      {collapsed ? null : source}
+    </>
+  )
 }
 
 export const MarkdownView = memo(MarkdownViewImpl)

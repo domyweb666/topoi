@@ -9,12 +9,15 @@ import { getCardScroll, saveCardScroll } from '../cardScrollMemory'
 //     2. 守門期間 onScroll 不寫 cache(避免污染)
 //     3. 使用者主動操作(wheel/pointerdown/keydown)→ 立即關閉守門,改成正常記錄
 //     4. unmount 時若使用者沒動過 → 維持 saved 不變(不寫 cache)
+// split:三格版位下捲的是第二格(contenteditable),不是外框 —— 記它的位置
 export function useCardScrollMemory(
   cardId: string,
   wrapperRef: RefObject<HTMLDivElement | null>,
+  split = false,
 ): void {
   useEffect(() => {
-    const el = wrapperRef.current
+    const wrap = wrapperRef.current
+    const el = split ? wrap?.querySelector<HTMLElement>('[contenteditable="true"]') : wrap
     if (!el) return
     const saved = getCardScroll(cardId)
     let suppressBack = saved > 0
@@ -46,7 +49,7 @@ export function useCardScrollMemory(
     let attempts = 0
     const tryFirstSet = () => {
       if (userTookOver) return
-      const cur = wrapperRef.current
+      const cur = el.isConnected ? el : null
       if (!cur) return
       // 修正:要 scrollHeight >= saved + clientHeight 才能 scrollTo(saved),不然 browser 會 clamp
       if (cur.scrollHeight >= saved + cur.clientHeight) {
@@ -62,24 +65,23 @@ export function useCardScrollMemory(
     const watchdogTimeout = window.setTimeout(() => {
       suppressBack = false
       // 1 秒到了使用者沒動過 → 確保 cache 維持目前 scrollTop(可能 = saved)
-      if (!userTookOver && wrapperRef.current) {
-        saveCardScroll(cardId, wrapperRef.current.scrollTop)
+      if (!userTookOver && el.isConnected) {
+        saveCardScroll(cardId, el.scrollTop)
       }
     }, 1000)
 
     return () => {
       window.clearTimeout(watchdogTimeout)
       // 只有使用者真的滾過才更新 cache;沒動過保留原 saved。
-      // 刻意在 cleanup 重讀 wrapperRef.current:unmount 時它已是 null → 跳過存檔;
-      // 若改抄進區域變數,unmount 後讀 detached node 的 scrollTop 會存到 0
-      if (userTookOver && wrapperRef.current) {
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- 見上,detached node 的 scrollTop 不可信
-        saveCardScroll(cardId, wrapperRef.current.scrollTop)
+      // unmount 時節點已離開 DOM(isConnected = false)→ 跳過存檔:
+      // detached node 的 scrollTop 是 0,存下去就把記憶洗掉了
+      if (userTookOver && el.isConnected) {
+        saveCardScroll(cardId, el.scrollTop)
       }
       el.removeEventListener('scroll', onScroll)
       el.removeEventListener('wheel', onUserInput)
       el.removeEventListener('pointerdown', onUserInput)
       el.removeEventListener('keydown', onUserInput)
     }
-  }, [cardId, wrapperRef])
+  }, [cardId, wrapperRef, split])
 }

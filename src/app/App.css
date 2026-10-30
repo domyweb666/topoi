@@ -20,6 +20,9 @@
   --cb-accent-deep: #6e4459;     /* 藕荷深 — hover / chip 文字 */
   --cb-accent-bg: rgba(139, 90, 113, 0.12);
   --cb-accent-bg-hover: rgba(139, 90, 113, 0.18);
+  /* 筆記卡第一格(工具列 + 標題)的底色帶:比選中底色淡一半,一眼看得出是另一塊,
+     又不會搶過內容(2026-10-31 多米選 A 案) */
+  --cb-note-band: rgba(139, 90, 113, 0.07);
 
   /* ===== z-index 層級表(L16)=====
      App 層級浮層的 z-index 全部在這裡定義,新浮層先來這裡掛號,不要在規則裡寫魔術數字。
@@ -1675,44 +1678,77 @@ body.cardbox-block-dragging * {
   font-size: 14px;
 }
 
-/* ── 筆記卡的三格版位(2026-10-31 多米,第二輪)──────────────────────────
-   第一格標題、第二格自己的筆記、第三格原文,三格各佔一塊、互不重疊;
-   第二、三格各有自己的捲軸,捲筆記時原文不動,捲原文時筆記不動。
-   第一輪用 sticky,原文面板浮在筆記上、筆記從底下捲過去,多米說不像三個區塊。
-   做法:外框不捲;contenteditable 本身就是第二格的捲動框;標題與原文兩個
-   block 用絕對定位拉到捲動框外面(上、下)。contenteditable 必須是 static ——
-   它若是定位元素,絕對定位的子孫會以它為基準,跟著第二格一起捲。
-   文件結構沒變:一張卡仍是一個 Slate、一份 markdown。 */
-/* 多疊一個 .cardbox-card-body:theme-apple.css 的 `.cardbox-card .cardbox-card-body`
-   同權重又較晚載入,會把白板卡的 padding 蓋回來,外框多出一圈內距,
-   標題格(絕對定位,貼外框)與筆記格(在內距裡面)之間就裂開一條縫 */
-.cardbox-card-body.cardbox-card-editor.is-split {
-  /* 第三格高度:使用者拖出來的值,但不超過卡高的六成,第二格至少留得下幾行 */
-  --split-src: min(var(--cb-source-h, 360px), 62%);
+/* ── 筆記卡的三格版位(2026-10-31 多米,第二、三輪)──────────────────────
+   第一格:工具列 + 標題,淡藕荷色帶,一眼看得出是另一塊(第三輪選 A 案)
+   第二格:自己的筆記,自己捲
+   第三格:原文,自己捲;筆記短的時候它往上長、把剩下的空間補滿,中間不留空
+   收合原文時,「▶ 原文」那條緊接在筆記後面(不再釘在卡片最底下)
+
+   編輯中與預覽各有一套 DOM,但兩邊的尺寸規則一樣,所以進出編輯畫面不變(第三輪):
+   - 編輯中:一張卡只有一個 Slate,沒辦法把筆記包進一個框。contenteditable 本身
+     當第二格的捲動框,標題與原文兩個 block 絕對定位拉到它外面;第二格只佔筆記
+     內容那麼高(JS 量的 --split-notes-h,見 useSplitLayout.ts),原文格從它下面
+     一路到卡片底。contenteditable 必須是 static,不然絕對定位的兩格會以它為基準
+     跟著一起捲(Slate 的 inline relative 要用 !important 壓掉)
+   - 預覽:DOM 自己畫,直接包成三個框,用 flex 排出同樣的結果 */
+.cardbox-card-body.cardbox-card-editor.is-split,
+.cardbox-card-body.is-split-preview {
+  /* 原文格至少這麼高:使用者拖出來的值,但不超過卡高一半多一點,筆記格至少留得下幾行 */
+  --split-src: min(var(--cb-source-h, 360px), 55%);
   --split-gap: 12px;
-  /* 三格的左右內距:放大編輯沿用原本的 32,白板卡跟著 theme-apple 的 22 */
+  /* 原文面板底下留的白邊。原文格的高度(--split-src)只算面板本身,不含這圈 */
+  --split-bottom: 14px;
+  /* 左右內距:放大編輯沿用原本的 32,白板卡跟 theme-apple 的 22 */
   --split-pad-x: 32px;
+}
+/* 多疊一層 class:theme-apple.css 的 `.cardbox-card .cardbox-card-body` 同權重又較晚
+   載入,會把 padding 蓋回來,外框多一圈內距、各格之間就裂出縫 */
+.cardbox-card .cardbox-card-body.cardbox-card-editor.is-split,
+.cardbox-card .cardbox-card-body.is-split-preview {
+  --split-pad-x: 22px;
   padding: 0;
 }
-.cardbox-card .cardbox-card-editor.is-split {
-  --split-pad-x: 22px;
+.cardbox-card-body.cardbox-card-editor.is-split,
+.cardbox-card-body.is-split-preview {
+  padding: 0;
 }
-.cardbox-card-editor.is-split.is-source-collapsed {
-  --split-src: 58px;
+
+/* 第一格的色帶從工具列開始:工具列平常是透明的(hover 才出現),筆記卡改成色帶常駐,
+   只有按鈕本身 hover 才出現,色帶跟標題接成一整塊 */
+.cardbox-card[data-note-status] > .cardbox-card-toolbar {
+  opacity: 1;
+  background: var(--cb-note-band);
+  border-bottom-color: transparent !important;
 }
-/* 第二格:筆記。Slate 的 Editable 會給自己 inline 的 position:relative,
-   要用 !important 壓回 static(理由見上) */
+.cardbox-card[data-note-status] > .cardbox-card-toolbar > * {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.cardbox-card[data-note-status]:hover > .cardbox-card-toolbar > *,
+.cardbox-card[data-note-status][data-editing='true'] > .cardbox-card-toolbar > * {
+  opacity: 1;
+}
+
+/* ── 編輯中 ── */
+.cardbox-card-body.cardbox-card-editor.is-split {
+  --split-notes-box: min(
+    calc(
+      100% - var(--split-title-h, 64px) - var(--split-src) - var(--split-gap) -
+        var(--split-bottom)
+    ),
+    var(--split-notes-h, 100%)
+  );
+}
 .cardbox-card-editor.is-split > [contenteditable] {
   position: static !important;
   box-sizing: border-box;
   margin-top: var(--split-title-h, 64px);
-  height: calc(100% - var(--split-title-h, 64px) - var(--split-src) - var(--split-gap));
+  height: var(--split-notes-box);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 10px var(--split-pad-x) 14px;
   scrollbar-width: thin;
 }
-/* 第一格:標題。底下一條實線就是第一、二格的界線 */
 .cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:first-child {
   position: absolute;
   top: 0;
@@ -1720,57 +1756,126 @@ body.cardbox-block-dragging * {
   right: 0;
   z-index: 3;
   box-sizing: border-box;
-  padding: 18px var(--split-pad-x) 10px;
-  background: var(--card-bg, #ffffff);
+  padding: 12px var(--split-pad-x) 12px;
+  background: var(--cb-note-band);
   border-bottom: 1px solid var(--hb-border);
 }
-.cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:first-child h1 {
-  margin: 0;
-}
-/* 第三格:原文。整格是一個有框的面板,標題列在上、內容自己捲 */
 .cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-source) {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
+  top: calc(var(--split-title-h, 64px) + var(--split-notes-box) + var(--split-gap));
   z-index: 2;
   box-sizing: border-box;
-  height: var(--split-src);
-  padding: 0 16px 14px;
+  padding: 0 16px var(--split-bottom);
 }
-.cardbox-card-editor.is-split .cardbox-source {
+/* 收合原文:第二格吃滿到卡片底,「▶ 原文」那條回到正常排版,接在筆記後面 */
+.cardbox-card-editor.is-split.is-source-collapsed > [contenteditable] {
+  height: calc(100% - var(--split-title-h, 64px));
+}
+.cardbox-card-editor.is-split.is-source-collapsed
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-source) {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  margin-top: var(--split-gap);
+  padding: 0;
+}
+
+/* ── 預覽 ── */
+.cardbox-card-body.is-split-preview {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.is-split-preview > .cardbox-split-title {
+  flex: none;
+  padding: 12px var(--split-pad-x) 12px;
+  background: var(--cb-note-band);
+  border-bottom: 1px solid var(--hb-border);
+}
+.is-split-preview > .cardbox-split-notes {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px var(--split-pad-x) 14px;
+  scrollbar-width: thin;
+}
+.is-split-preview > .cardbox-source {
+  flex: 1 0 var(--split-src);
+  min-height: 0;
+  margin: var(--split-gap) 16px var(--split-bottom);
+}
+/* 收合:「▶ 原文」在筆記格裡面,筆記格吃滿到卡片底(對齊編輯中的排法) */
+.is-split-preview > .cardbox-split-notes:has(> .cardbox-source) {
+  flex: 1 1 auto;
+}
+.is-split-preview > .cardbox-split-notes > .cardbox-source {
+  margin: var(--split-gap) 0 0;
+}
+.is-split-preview > .cardbox-split-notes > .cardbox-source::before {
+  display: none;
+}
+
+/* ── 兩邊共用 ── */
+.cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:first-child h1,
+.cardbox-card-body.is-split-preview > .cardbox-split-title h1 {
+  /* 預覽這側也要三層 class:theme-apple 的 `.cardbox-card .cardbox-card-body h1`
+     同權重又晚載入,會把 h1 的邊距補回來,標題格就比編輯中高一截 */
+  margin: 0;
+}
+.cardbox-card-editor.is-split .cardbox-source,
+.is-split-preview > .cardbox-source[open] {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
+}
+.cardbox-card-editor.is-split .cardbox-source {
   height: 100%;
   margin: 0;
 }
-.cardbox-card-editor.is-split .cardbox-source::before {
+.cardbox-card-editor.is-split.is-source-collapsed .cardbox-source {
+  height: auto;
+}
+.cardbox-card-editor.is-split .cardbox-source::before,
+.is-split-preview > .cardbox-source::before {
   display: none;
 }
-.cardbox-card-editor.is-split .cardbox-source-head {
+.cardbox-card-editor.is-split .cardbox-source-head,
+.is-split-preview > .cardbox-source > .cardbox-source-head {
   flex: none;
 }
-.cardbox-card-editor.is-split .cardbox-source-body {
+.cardbox-card-editor.is-split .cardbox-source-body,
+.is-split-preview > .cardbox-source > .cardbox-source-body {
   flex: 1;
   min-height: 0;
   max-height: none;
 }
-/* 標題列兼分隔桿:游標變上下箭頭,中間一條短握把 */
-.cardbox-source-head.is-resizable {
-  cursor: ns-resize;
+
+/* 原文標題列:整條是收合按鈕(手指),只有中間握把能拖、才是上下箭頭 */
+.cardbox-source-head {
+  cursor: pointer;
 }
 .cardbox-source-grip {
-  width: 28px;
-  height: 3px;
+  align-self: stretch;
+  width: 44px;
   margin-left: auto;
   margin-right: auto;
+  cursor: ns-resize;
+  touch-action: none;
+  background: linear-gradient(rgba(110, 68, 89, 0.35), rgba(110, 68, 89, 0.35)) center / 28px 3px
+    no-repeat;
   border-radius: 2px;
-  background: rgba(110, 68, 89, 0.35);
 }
-.cardbox-source-head.is-resizable:hover .cardbox-source-grip {
-  background: var(--cb-accent);
+.cardbox-source-grip:hover {
+  background-image: linear-gradient(var(--cb-accent), var(--cb-accent));
 }
+
 /* 放大編輯:外層原本會整頁捲,三格下改成不捲、讓編輯器撐滿,捲動交給第二、三格 */
 .cardbox-fullscreen-body:has(> .cardbox-card-editor.is-split) {
   display: flex;

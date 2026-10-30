@@ -20,6 +20,7 @@ import { useCardResize } from './useCardResize'
 import { useCardSnapshot } from './useCardSnapshot'
 import { firstLineTitle } from './firstLineTitle'
 import { noteStatus } from './noteStatus'
+import { SplitCardBody } from './SplitCardBody'
 import { questionStats } from './questionSet'
 import { DRAFT_PAPER } from './cardColors'
 import { useCameraStore } from '../store/cameraStore'
@@ -73,6 +74,8 @@ function importanceStyle(tier: ImportanceTier): { borderColor?: string; borderWi
 // 靜態預覽 body:非編輯狀態與「等 Slate chunk 載入中」的 Suspense fallback 共用,
 // 兩邊畫面 100% 相同,進編輯的瞬間才不會跳
 function StaticCardBody({ card }: { card: Card }) {
+  // 筆記卡(有原文區)走三格版位,跟編輯中長一樣
+  if (noteStatus(card.md) !== null) return <SplitCardBody card={card} />
   const scroll = getCardScroll(card.id)
   return (
     <div className="cardbox-card-body">

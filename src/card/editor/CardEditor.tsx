@@ -24,7 +24,7 @@ import { DragGhostPortal } from './DragGhostPortal'
 import { BlockActionMenu } from './BlockActionMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
 import { useEditorAutoFit, useEditorAutoFocus, SPLIT_CARD_MAX_H } from './useEditorAutoFit'
-import { useSplitTitleHeight, scrollCaretWithinPane } from './useSplitLayout'
+import { useSplitPanes, scrollCaretWithinPane } from './useSplitLayout'
 import { useVoiceInsert } from './useVoiceInsert'
 import { useEditorFind } from './useEditorFind'
 import { EditorFindBar } from './EditorFindBar'
@@ -165,11 +165,11 @@ export function CardEditor({ card }: { card: Card }) {
     sourceNode !== undefined && 'collapsed' in sourceNode && sourceNode.collapsed === true
 
   const wrapperRef = useRef<HTMLDivElement>(null)
-  useCardScrollMemory(card.id, wrapperRef)
+  useCardScrollMemory(card.id, wrapperRef, hasSource)
   // 進編輯立即 place caret + 邊打字邊把卡高貼合內容(抽到 hook,見 useEditorAutoFit.ts)
   useEditorAutoFocus(editor)
   useEditorAutoFit(card.id, wrapperRef, hasSource ? SPLIT_CARD_MAX_H : undefined)
-  useSplitTitleHeight(wrapperRef, hasSource)
+  useSplitPanes(card.id, wrapperRef, hasSource)
   useVoiceInsert(card.id, editor)
 
   const find = useEditorFind(value)
@@ -349,6 +349,8 @@ export function CardEditor({ card }: { card: Card }) {
           renderLeaf={RenderLeaf}
           decorate={find.decorate}
           scrollSelectionIntoView={hasSource ? scrollCaretWithinPane : undefined}
+          // 第二格自己捲:白板的滾輪處理只會捲標了 data-scroll-region 的框
+          data-scroll-region={hasSource ? '' : undefined}
           onCompositionStart={ime.handlers.onCompositionStart}
           onCompositionEnd={ime.handlers.onCompositionEnd}
           style={{

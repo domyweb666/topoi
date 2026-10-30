@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { RefObject } from 'react'
+import { getCardScroll, saveCardScroll } from '../cardScrollMemory'
 
 // 筆記卡的三格版位(2026-10-31 多米第二輪)
 //
@@ -14,10 +15,19 @@ import type { RefObject } from 'react'
 // 拉到捲動框外面(上面與下面),所以捲筆記時它們完全不動。
 // 文件結構沒變:一張卡仍是一個 Slate、一份 markdown(CLAUDE.md §3.2)。
 //
-// 第一格高度跟著標題字數變(長標題會折行),這裡量出來寫進 CSS 變數,
-// 第二格再用它算自己的上緣。
+// 量兩個數字寫進 CSS 變數,版位本身全在 CSS(App.css 的三格段落):
+//  --split-title-h :第一格(標題)多高 —— 長標題會折行
+//  --split-notes-h :第二格的筆記「內容」多高 —— 筆記短時,第二格只佔內容那麼高,
+//                    原文格往上長、把剩下的空間補滿,中間不會空一大塊(多米第三輪)
+// 打字不會改變任何框的大小(第二格是固定高的捲動框),所以靠 MutationObserver 重量。
+const NOTES_PAD = 24 // 第二格上下內距(App.css:10px + 14px)
+const NOTES_MIN = 44 // 一條筆記都沒有時,至少留一行讓游標放得進去
 
-export function useSplitTitleHeight(
+function isSourceWrap(el: Element): boolean {
+  return el.querySelector(':scope > .cardbox-source') !== null
+}
+
+export function useSplitMeasure(
   wrapperRef: RefObject<HTMLDivElement | null>,
   enabled: boolean,
 ) {
@@ -26,29 +36,70 @@ export function useSplitTitleHeight(
     if (!wrapper || !enabled) return
     const editable = wrapper.querySelector<HTMLElement>('[contenteditable="true"]')
     if (!editable) return
-    let observed: Element | null = null
-    const ro = new ResizeObserver(() => {
-      if (observed instanceof HTMLElement) {
-        wrapper.style.setProperty('--split-title-h', `${observed.offsetHeight}px`)
+
+    const measure = () => {
+      const kids = Array.from(editable.children) as HTMLElement[]
+      const title = kids[0]
+      if (title) wrapper.style.setProperty('--split-title-h', `${title.offsetHeight}px`)
+      // 筆記 = 標題與原文以外的頂層 block。offsetTop 不受捲動影響,
+      // 頭尾相減就是內容高(兩端的 margin 用內距常數一起涵蓋)
+      const notes = kids.slice(1).filter((k) => !isSourceWrap(k))
+      let h = 0
+      if (notes.length > 0) {
+        const first = notes[0]
+        const last = notes[notes.length - 1]
+        h = last.offsetTop + last.offsetHeight - first.offsetTop
       }
-    })
-    // 標題 block 被刪掉或換掉時,第一個子節點會變;跟著換觀察對象
-    const watchFirst = () => {
-      const first = editable.firstElementChild
-      if (first === observed) return
-      if (observed) ro.unobserve(observed)
-      observed = first
-      if (first) ro.observe(first)
+      wrapper.style.setProperty('--split-notes-h', `${Math.max(NOTES_MIN, h + NOTES_PAD)}px`)
     }
-    watchFirst()
-    const mo = new MutationObserver(watchFirst)
-    mo.observe(editable, { childList: true })
+
+    const ro = new ResizeObserver(measure)
+    ro.observe(editable)
+    const mo = new MutationObserver(measure)
+    mo.observe(editable, { childList: true, subtree: true, characterData: true })
+    measure()
     return () => {
       ro.disconnect()
       mo.disconnect()
       wrapper.style.removeProperty('--split-title-h')
+      wrapper.style.removeProperty('--split-notes-h')
     }
   }, [wrapperRef, enabled])
+}
+
+// 原文格的捲動位置也記住(筆記格走 useCardScrollMemory),
+// 預覽時兩格各自停在剛剛讀到的地方,進出編輯畫面一樣
+export function useSourceScrollMemory(
+  cardId: string,
+  wrapperRef: RefObject<HTMLDivElement | null>,
+  enabled: boolean,
+) {
+  useEffect(() => {
+    const wrapper = wrapperRef.current
+    if (!wrapper || !enabled) return
+    const body = wrapper.querySelector<HTMLElement>('.cardbox-source-body')
+    if (!body) return
+    const key = sourceScrollKey(cardId)
+    const saved = getCardScroll(key)
+    if (saved > 0) body.scrollTop = saved
+    const onScroll = () => saveCardScroll(key, body.scrollTop)
+    body.addEventListener('scroll', onScroll, { passive: true })
+    return () => body.removeEventListener('scroll', onScroll)
+  }, [cardId, wrapperRef, enabled])
+}
+
+// CardEditor 的單一入口(那個檔貼著 400 行上限,三格相關的 hook 收在這裡一次叫)
+export function useSplitPanes(
+  cardId: string,
+  wrapperRef: RefObject<HTMLDivElement | null>,
+  enabled: boolean,
+) {
+  useSplitMeasure(wrapperRef, enabled)
+  useSourceScrollMemory(cardId, wrapperRef, enabled)
+}
+
+export function sourceScrollKey(cardId: string): string {
+  return `${cardId}:source`
 }
 
 // 游標捲進視線:只捲它自己那一格。
