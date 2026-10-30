@@ -5,7 +5,6 @@ import { TagLibraryPane } from '../tag/TagLibraryPane'
 import { CardLibraryPane } from '../library/CardLibraryPane'
 import { useResizableWidth } from './useResizableWidth'
 import { IconSidebar } from './toolbarIcons'
-import { RecentCards } from '../library/RecentCards'
 
 // 左側常駐抽屜(2026-05-10)
 // 跟 Heptabase 一樣全高貼齊左邊,LeftNav 圖示列推到面板右邊
@@ -72,7 +71,6 @@ export function LeftSidebar() {
         onPointerDown={onResizeDown}
         title="拖曳調整寬度"
       />
-      <RecentCards />
       <nav className="cardbox-sidebar-tabs">
         <TabBtn id="tags" label="標籤" active={tab} setTab={setTab} />
         <TabBtn id="library" label="所有卡片" active={tab} setTab={setTab} />

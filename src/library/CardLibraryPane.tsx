@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { LibraryTileMenu, type TileMenu } from './LibraryTileMenu'
 import { newCardMd } from '../card/cardTemplate'
 import { useCardStore } from '../store/cardStore'
 import { useCameraStore } from '../store/cameraStore'
@@ -37,6 +38,9 @@ export function CardLibraryPane() {
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const [visibleLimit, setVisibleLimit] = useState(TILE_BATCH)
+  const [menu, setMenu] = useState<TileMenu | null>(null)
+  // 穩定的 onClose:選單的 effect 依賴它,每次 render 換新函式會讓監聽一直重掛
+  const closeMenu = useCallback(() => setMenu(null), [])
 
   // 節流訂閱(照 Minimap 的既有模式):不直接訂閱 cards/placements Map ref。
   // 面板開著拖卡時 placements 每幀換新 ref,直接訂閱 = 每幀全量重算清單 +
@@ -146,7 +150,15 @@ export function CardLibraryPane() {
         {list.length === 0 ? (
           <div className="cardbox-sidebar-empty">沒有卡片</div>
         ) : (
-          shown.map((it) => <LibraryTile key={it.id} id={it.id} md={it.md} inBoard={it.inBoard} />)
+          shown.map((it) => (
+            <LibraryTile
+              key={it.id}
+              id={it.id}
+              md={it.md}
+              inBoard={it.inBoard}
+              onContextMenu={(x, y) => setMenu({ id: it.id, x, y })}
+            />
+          ))
         )}
         {list.length > shown.length && (
           <button
@@ -158,6 +170,7 @@ export function CardLibraryPane() {
           </button>
         )}
       </div>
+      {menu && <LibraryTileMenu menu={menu} onClose={closeMenu} />}
     </div>
   )
 }
@@ -182,7 +195,17 @@ function FilterBtn({
   )
 }
 
-function LibraryTile({ id, md, inBoard }: { id: string; md: string; inBoard: boolean }) {
+function LibraryTile({
+  id,
+  md,
+  inBoard,
+  onContextMenu,
+}: {
+  id: string
+  md: string
+  inBoard: boolean
+  onContextMenu: (x: number, y: number) => void
+}) {
   const { title, body } = previewBody(md)
   const card = useCardStore.getState().cards.get(id)
   const tags = card ? extractCardTags(card) : []
@@ -214,6 +237,10 @@ function LibraryTile({ id, md, inBoard }: { id: string; md: string; inBoard: boo
         e.dataTransfer.effectAllowed = 'copyMove'
       }}
       onClick={onClick}
+      onContextMenu={(e) => {
+        e.preventDefault()
+        onContextMenu(e.clientX, e.clientY)
+      }}
       title={inBoard ? '已在白板上 — 不可拖曳,點擊跳到該卡' : '點擊全螢幕編輯,或拖到白板'}
     >
       <div className="cardbox-library-tile-title">

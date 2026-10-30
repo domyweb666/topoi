@@ -15,11 +15,13 @@ import { IconBook, IconFolder, IconKeyboard } from './toolbarIcons'
 // 分頁一多(已經四個)橫排 tab 會擠,直排清單也比較好掃。
 // 遮罩沿用 .cardbox-import-overlay(z-index 與點外面關閉的行為一致)。
 
-const TABS: { id: SettingsTab; label: string; Icon: typeof IconBook; tint: string }[] = [
-  { id: 'guide', label: '新手上路', Icon: IconBook, tint: '#5e7a6b' },
-  { id: 'ai', label: 'AI 供應商', Icon: IconAi, tint: '#8b5a71' },
-  { id: 'data', label: '資料與備份', Icon: IconFolder, tint: '#3a6ea5' },
-  { id: 'shortcuts', label: '快捷鍵', Icon: IconKeyboard, tint: '#636366' },
+// 圖示方塊統一用品牌藕荷(CSS 裡),不再一個分頁一種色相 —— 四個不相干的顏色
+// 擺在一起只是雜訊,而且「現在在哪一頁」已經由整列底色講完了
+const TABS: { id: SettingsTab; label: string; Icon: typeof IconBook }[] = [
+  { id: 'guide', label: '新手上路', Icon: IconBook },
+  { id: 'ai', label: 'AI 供應商', Icon: IconAi },
+  { id: 'data', label: '資料與備份', Icon: IconFolder },
+  { id: 'shortcuts', label: '快捷鍵', Icon: IconKeyboard },
 ]
 
 export function SettingsModal() {
@@ -62,7 +64,7 @@ function SettingsModalInner({ tab }: { tab: SettingsTab }) {
       >
         <nav className="cardbox-settings-nav" aria-label="設定分類">
           <h2 className="cardbox-settings-nav-title">設定</h2>
-          {TABS.map(({ id, label, Icon, tint }) => (
+          {TABS.map(({ id, label, Icon }) => (
             <button
               key={id}
               type="button"
@@ -70,7 +72,7 @@ function SettingsModalInner({ tab }: { tab: SettingsTab }) {
               aria-current={tab === id ? 'page' : undefined}
               onClick={() => setTab(id)}
             >
-              <span className="cardbox-settings-nav-icon" style={{ background: tint }}>
+              <span className="cardbox-settings-nav-icon">
                 <Icon width={14} height={14} />
               </span>
               {label}

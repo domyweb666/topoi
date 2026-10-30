@@ -256,52 +256,5 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- 卡片庫:最近編輯 ---------- */
-.cardbox-recent {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 0 10px 12px;
-}
-.cardbox-recent-head {
-  margin: 0;
-  padding: 0 8px 6px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ap-text-2);
-  letter-spacing: 0.04em;
-}
-.cardbox-recent-item {
-  height: 32px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ap-text);
-  font: inherit;
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-}
-.cardbox-recent-item:hover {
-  background: var(--ap-fill);
-}
-.cardbox-recent-item > svg {
-  flex-shrink: 0;
-  color: var(--ap-text-2);
-}
-.cardbox-recent-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.cardbox-recent-time {
-  flex-shrink: 0;
-  font-size: 11px;
-  color: var(--ap-text-2);
-}
+/* 「最近編輯」區塊 2026-10-29 移除(多米):卡片庫上方被它占掉一塊,
+   要找最近改過的卡,清單本來就是按更新時間排的 */

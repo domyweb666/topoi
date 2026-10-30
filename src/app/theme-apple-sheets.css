@@ -206,6 +206,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 6px;
+  /* 四個分頁同一個藕荷,顏色不再帶分類意義 —— 分類靠文字,狀態靠整列底色 */
+  background: #8b5a71;
   color: #ffffff;
 }
 .cardbox-settings-nav-item.is-active .cardbox-settings-nav-icon {
