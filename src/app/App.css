@@ -1695,9 +1695,14 @@ body.cardbox-block-dragging * {
 .cardbox-card-body.is-split-preview {
   /* 原文格至少這麼高:使用者拖出來的值,但不超過卡高一半多一點,筆記格至少留得下幾行 */
   --split-src: min(var(--cb-source-h, 360px), 55%);
-  --split-gap: 12px;
-  /* 原文面板底下留的白邊。原文格的高度(--split-src)只算面板本身,不含這圈 */
-  --split-bottom: 14px;
+  /* 第四輪(多米選 A 版):原文格不再是內縮的卡中卡,改成跟筆記格同寬、貼齊卡片
+     左右與底部的一層,上緣一條拖曳帶。所以筆記與原文之間、原文底下都不留白。
+     收合時的「▶ 原文」仍是筆記格裡的一條小面板,用 --split-collapsed-gap 隔開 */
+  --split-gap: 0px;
+  --split-bottom: 0px;
+  --split-collapsed-gap: 12px;
+  /* 原文格上緣的拖曳帶高度,握把畫在帶子正中 */
+  --split-grip-h: 12px;
   /* 左右內距:放大編輯沿用原本的 32,白板卡跟 theme-apple 的 22 */
   --split-pad-x: 32px;
 }
@@ -1768,7 +1773,7 @@ body.cardbox-block-dragging * {
   top: calc(var(--split-title-h, 64px) + var(--split-notes-box) + var(--split-gap));
   z-index: 2;
   box-sizing: border-box;
-  padding: 0 16px var(--split-bottom);
+  padding: 0;
 }
 /* 收合原文:第二格吃滿到卡片底,「▶ 原文」那條回到正常排版,接在筆記後面 */
 .cardbox-card-editor.is-split.is-source-collapsed > [contenteditable] {
@@ -1782,7 +1787,7 @@ body.cardbox-block-dragging * {
   left: auto;
   right: auto;
   bottom: auto;
-  margin-top: var(--split-gap);
+  margin-top: var(--split-collapsed-gap);
   padding: 0;
 }
 
@@ -1809,14 +1814,14 @@ body.cardbox-block-dragging * {
 .is-split-preview > .cardbox-source {
   flex: 1 0 var(--split-src);
   min-height: 0;
-  margin: var(--split-gap) 16px var(--split-bottom);
+  margin: 0;
 }
 /* 收合:「▶ 原文」在筆記格裡面,筆記格吃滿到卡片底(對齊編輯中的排法) */
 .is-split-preview > .cardbox-split-notes:has(> .cardbox-source) {
   flex: 1 1 auto;
 }
 .is-split-preview > .cardbox-split-notes > .cardbox-source {
-  margin: var(--split-gap) 0 0;
+  margin: var(--split-collapsed-gap) 0 0;
 }
 .is-split-preview > .cardbox-split-notes > .cardbox-source::before {
   display: none;
@@ -1857,7 +1862,54 @@ body.cardbox-block-dragging * {
   max-height: none;
 }
 
-/* 原文標題列:整條是收合按鈕(手指),只有中間握把能拖、才是上下箭頭 */
+/* 展開的原文格:平鋪一層(第四輪 A 版)。框線、圓角拿掉,上緣一條淡藕荷拖曳帶
+   (padding-top 留位、背景畫色),標題列與內文的左右內距跟筆記格對齊。
+   收合的那條不套,維持原本的小面板 */
+.cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source,
+.is-split-preview > .cardbox-source[open] {
+  border: 0;
+  border-top: 1px solid var(--hb-border);
+  border-radius: 0;
+  padding-top: var(--split-grip-h);
+  background:
+    linear-gradient(var(--cb-note-band), var(--cb-note-band)) top / 100% var(--split-grip-h)
+      no-repeat,
+    #fbfaf8;
+}
+.cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head,
+.is-split-preview > .cardbox-source[open] > .cardbox-source-head {
+  border-radius: 0;
+  border-top: 1px solid var(--hb-divider);
+  padding: 8px var(--split-pad-x);
+}
+.cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-body,
+.is-split-preview > .cardbox-source[open] > .cardbox-source-body {
+  padding: 4px var(--split-pad-x) 14px;
+}
+/* 握把從標題列中間搬到上緣的拖曳帶:整條帶子都能拖,標題列整條只管收合 */
+.cardbox-card-editor.is-split .cardbox-source-grip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: var(--split-grip-h);
+  margin: 0;
+  border-radius: 0;
+  background-size: 36px 3px;
+}
+
+/* 第一格再收緊(第四輪):工具列只留按鈕的高度,標題貼著它、底下多留一點,
+   標題與筆記的左緣對齊。只限白板卡,放大編輯沒有工具列色帶 */
+.cardbox-card[data-note-status] > .cardbox-card-toolbar {
+  padding: 4px 10px 0;
+}
+.cardbox-card .cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:first-child,
+.cardbox-card .cardbox-card-body.is-split-preview > .cardbox-split-title {
+  padding: 2px var(--split-pad-x) 14px;
+}
+
+/* 原文標題列:整條是收合按鈕(手指),只有握把能拖、才是上下箭頭 */
 .cardbox-source-head {
   cursor: pointer;
 }
