@@ -221,7 +221,9 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         // 不然底下滾過去的字會透出來
         ['--card-bg' as string]: cardBg,
       } as CSSProperties}
-      className={'cardbox-card' + (dimmed ? ' is-tag-dimmed' : '')}
+      className={
+        'cardbox-card' + (dimmed ? ' is-tag-dimmed' : '') + (isSelected || isEditing ? ' is-lifted' : '')
+      }
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

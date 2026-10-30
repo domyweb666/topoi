@@ -60,10 +60,16 @@ select {
   outline-offset: 2px;
 }
 
-/* ---------- 卡片:實心白、淡邊、hover 輕抬 ---------- */
+/* ---------- 卡片:實心白、淡邊、hover 輕抬 ----------
+   圓角與常駐陰影照「藕記 蘋果風設計稿」主畫面(2026-10-29):圓角 14、
+   一層極淡的落地陰影,讓卡片「放在」白板上而不是「畫在」上面。
+   邊框保留(不換成 0.5px ring):重要度靠 inline borderWidth / borderColor 表達,
+   拿掉邊框那個提示就看不到了 */
 .cardbox-card {
   border-color: var(--hb-border);
+  border-radius: 14px;
   color: var(--ap-text-body);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 2px 8px rgba(0, 0, 0, 0.05);
   transition:
     border-color 160ms ease,
     box-shadow 240ms var(--ap-spring);
@@ -71,6 +77,12 @@ select {
 .cardbox-card:not(:has([contenteditable='true'])):hover {
   border-color: var(--hb-border);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+/* 選中 / 編輯中:外框已經是 2px 藕荷(CardView inline outline),再補設計稿那層
+   浮起來的大陰影,選中的卡看起來是被「拿起來」的 */
+.cardbox-card.is-lifted,
+.cardbox-card.is-lifted:hover {
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
 }
 
 /* ---------- 搜尋列:置頂的毛玻璃膠囊 ---------- */

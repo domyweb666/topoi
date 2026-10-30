@@ -150,6 +150,53 @@
   box-shadow: 0 0 0 0.5px var(--ap-sep-soft);
 }
 
+/* 新手上路的操作對照:群組變成白卡之後原本沒有內距,標題與每一列都貼死在卡片
+   左緣、分隔線頂到邊(多米 2026-10-29 回報「UI 亂了」)。照 macOS 分組清單:
+   卡片內留左右邊距,分隔線只畫在列與列之間,最後一列不畫 */
+.cardbox-guide-group {
+  padding: 4px 16px;
+  margin-bottom: 14px;
+}
+.cardbox-guide-group h3 {
+  margin: 8px 0 2px;
+  font-size: 11px;
+  color: var(--ap-text-3);
+}
+.cardbox-guide-row {
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 0.5px solid var(--ap-sep-soft);
+}
+.cardbox-guide-row:last-child {
+  border-bottom: 0;
+}
+.cardbox-guide-do {
+  color: var(--ap-text);
+}
+.cardbox-guide-arrow {
+  color: var(--ap-text-3);
+}
+.cardbox-guide-get {
+  color: var(--ap-text-2);
+}
+/* 聯絡卡本身也是白卡,放進白色群組裡會變成卡中卡;在群組內改成平的列 */
+.cardbox-guide-group .cardbox-contact-card {
+  padding: 10px 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.cardbox-guide-group .cardbox-contact-card + .cardbox-contact-card {
+  margin-top: 0;
+  border-top: 0.5px solid var(--ap-sep-soft);
+}
+.cardbox-guide-group .cardbox-contact-card:hover {
+  background: transparent;
+}
+.cardbox-guide-group .cardbox-contact-card:hover .cardbox-contact-title {
+  color: #8b5a71;
+}
+
 /* ---------- Toast:深色毛玻璃 HUD 膠囊 ---------- */
 .cardbox-toast {
   border-radius: 14px;

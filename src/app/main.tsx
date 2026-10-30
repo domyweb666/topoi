@@ -9,6 +9,11 @@ import './theme-apple-chrome.css'
 import './theme-apple-sheets.css'
 import './theme-apple-illustrations.css'
 
+// 左下的效能統計列(cards / DOM / canvas / draw)是開發用的,正式版不給使用者看
+// (2026-10-29 對照設計稿:主畫面左下不該有一條等寬字的除錯資訊)。
+// 用 html 屬性開關,不必改 src/canvas/ 裡渲染它的地方
+if (import.meta.env.DEV) document.documentElement.dataset.perfHud = ''
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

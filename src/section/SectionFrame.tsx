@@ -10,7 +10,7 @@ import { useSectionStore } from './sectionStore'
 import { useSectionContextMenu } from './sectionContextMenuStore'
 import { screenToWorld } from '../canvas/Viewport'
 import { applyResize, cursorFor, type ResizeDir } from '../card/resizeHandles'
-import { IconConnection } from '../card/icons'
+import { SectionHeader } from './SectionHeader'
 import { useLinkDraft } from '../link/linkDraft'
 import { pushHistory } from '../history/historyStore'
 
@@ -27,7 +27,7 @@ export type SectionFrameData = {
   color: string
 }
 
-// 單一 section 框 + 左上 label。pointerdown 拖 → moveSection
+// 單一 section 框 + 框外上方的標題(SectionHeader)。pointerdown 拖 → moveSection
 // 為什麼用 window-level 監聽而非 setPointerCapture:
 // 在 React 19 + Chromium mouse emulation 下,setPointerCapture 後續 move 會掉事件
 // (LinkDraft 那段也是用 window listener,參考 InfiniteCanvas)
@@ -58,12 +58,9 @@ export function SectionFrame({
   const [isDragging, setIsDragging] = useState(false)
   // 拖線中且游標貼近本框 → 高亮「放開就連到我」(對齊 CardView 的行為)
   const isLinkDropTarget = useLinkDraft((s) => s.hoverTargetId === section.id)
-  // label / 拉線 handle 反向縮放:zoom < 1 時放大回螢幕原尺寸,縮得再遠
-  // section 名都讀得到、handle 都點得到(空間記憶的 anchor,多米 2026-07-21)。
-  // zoom ≥ 1 不縮(跟框一起放大即可)。父層每次相機變動都會重建 visible 陣列
-  // 重繪本元件,這裡訂 zoom 不會增加 re-render 次數
+  // 標題反向縮放要用 zoom。父層每次相機變動都會重建 visible 陣列重繪本元件,
+  // 這裡訂 zoom 不會增加 re-render 次數
   const zoom = useCameraStore((s) => s.zoom)
-  const labelScale = zoom < 1 ? 1 / zoom : 1
   const MIN_W = 120
   const MIN_H = 80
   // 上限只是防呆(避免一次亂拖拖出天文數字座標),不是設計限制。
@@ -220,10 +217,12 @@ export function SectionFrame({
         top: section.y,
         width: section.width,
         height: section.height,
-        outline: isLinkDropTarget ? '3px solid #8b5a71' : `2px solid ${section.color}`,
+        // 設計稿的 section 是一片淡色底、沒有實線框(2026-10-29)。保留 1px 淡框:
+        // 空的 section 只靠 8% 底色,在淺灰白板上邊界會糊掉
+        outline: isLinkDropTarget ? '3px solid #8b5a71' : `1px solid ${hexWithAlpha(section.color, 0.3)}`,
         outlineOffset: isLinkDropTarget ? 2 : 0,
-        background: hexWithAlpha(section.color, 0.06),
-        borderRadius: 12,
+        background: hexWithAlpha(section.color, 0.08),
+        borderRadius: 18,
         // 不接收 pointer event,讓中央能穿透到底下卡片;邊框 / label 由子元素接
         pointerEvents: 'none',
         zIndex: -1,
@@ -234,68 +233,18 @@ export function SectionFrame({
       <DragStrips onPointerDown={onPointerDown} onContextMenu={onContextMenu} isDragging={isDragging} />
       {/* 8 向 resize handles(沿邊 + 四角);中央穿透給卡片 */}
       <ResizeHandles onResizeDown={onResizeDown} />
-      {/* 右上角拉線 handle:拖到卡片 / 別的 section 建立連線 */}
-      <button
-        type="button"
-        title="拖到卡片或別的 Section 建立連線"
-        onPointerDown={onConnectionDown}
-        style={{
-          position: 'absolute',
-          top: 6,
-          right: 6,
-          width: 22,
-          height: 22,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 0,
-          borderRadius: 6,
-          border: 'none',
-          background: section.color,
-          color: '#ffffff',
-          cursor: 'crosshair',
-          pointerEvents: 'auto',
-          zIndex: 4,
-          transform: labelScale !== 1 ? `scale(${labelScale})` : undefined,
-          transformOrigin: 'top right',
-        }}
-      >
-        <IconConnection width={14} height={14} />
-      </button>
-      {/* 左上 label */}
-      <div
-        data-section-label
+      {/* 標題膠囊 + 拉線 handle,掛在框線上方外側(理由見 SectionHeader) */}
+      <SectionHeader
+        label={section.label}
+        color={section.color}
+        width={section.width}
+        zoom={zoom}
+        isDragging={isDragging}
         onPointerDown={onPointerDown}
-        onDoubleClick={(e) => {
-          e.stopPropagation()
-          onLabelDoubleClick()
-        }}
         onContextMenu={onContextMenu}
-        style={{
-          position: 'absolute',
-          left: 8,
-          top: 8,
-          padding: '2px 8px',
-          background: section.color,
-          color: '#ffffff',
-          borderRadius: 6,
-          fontSize: 12,
-          fontWeight: 500,
-          // maxWidth 在縮放前的座標系,除回去讓「視覺寬」仍收在框寬內
-          maxWidth: Math.max(48, (section.width - 16) / labelScale),
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          cursor: isDragging ? 'grabbing' : 'grab',
-          pointerEvents: 'auto',
-          userSelect: 'none',
-          zIndex: 2,
-          transform: labelScale !== 1 ? `scale(${labelScale})` : undefined,
-          transformOrigin: 'top left',
-        }}
-      >
-        {section.label || '未命名 Section'}
-      </div>
+        onLabelDoubleClick={onLabelDoubleClick}
+        onConnectionDown={onConnectionDown}
+      />
     </div>
   )
 }

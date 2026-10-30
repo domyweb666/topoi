@@ -213,6 +213,11 @@
 /* ---------- 縮放控制 ----------
    小地圖只在卡片散得比視窗大或縮得很遠時才出現(Minimap.tsx 的 shouldShow),
    所以預設貼右下角;小地圖出現時(它在 DOM 裡排在前面)用兄弟選擇器墊到它和版本號上方。 */
+/* 效能統計列只在 dev 顯示(main.tsx 設 data-perf-hud) */
+html:not([data-perf-hud]) .cardbox-hud {
+  display: none;
+}
+
 .cardbox-zoom {
   position: absolute;
   right: 16px;
