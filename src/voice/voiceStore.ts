@@ -5,24 +5,29 @@ import { getVoiceSettings } from './voiceSettings'
 import { appToast } from '../app/dialogStore'
 import { createCardWithMd } from '../card/createCard'
 import { visibleCenterWorld } from '../app/canvasNav'
-import { insertIntoActiveEditor, hasActiveEditor } from '../store/editingStore'
+import { insertIntoActiveEditor, activeEditorCardId } from '../store/editingStore'
+import { useCardStore } from '../store/cardStore'
+import { writeAndSyncWikilinks } from '../card/editor/wikilinkSync'
+import { appendToNotes } from './appendToNotes'
 
 // 語音輸入的流程控制(2026-10-31 多米)
 //
-// 兩個落點:
-//  - 'card'  :轉完開一張新卡,文字放進內文,標題留空等使用者自己下
-//  - 'caret' :轉完插在正在編輯那張卡的游標處(講原文、講筆記都行)
+// 落點由「從哪裡按下錄音」決定(多米第二輪:麥克風要放在卡片工具列上):
+//  - 卡片工具列的麥克風 → cardId 是那張卡
+//      · 那張卡正在編輯 → 插在游標處(講原文、講筆記都行)
+//      · 沒在編輯      → 接在那張卡的筆記區最後一行(不掉進原文區)
+//  - Ctrl+Shift+M      → 有卡在編輯就是那張,否則 null = 轉完開一張新卡
 // 錄音中整個 app 只會有一份(module 變數的 recorder),不做多軌。
 
-export type VoiceTarget = 'card' | 'caret'
 export type VoicePhase = 'idle' | 'recording' | 'transcribing' | 'polishing'
 
 type VoiceState = {
   phase: VoicePhase
-  target: VoiceTarget
+  // null = 轉完開新卡
+  cardId: string | null
   elapsedMs: number
   level: number
-  start: (target: VoiceTarget) => Promise<void>
+  start: (cardId: string | null) => Promise<void>
   stopAndTranscribe: () => Promise<void>
   cancel: () => void
   tick: (elapsedMs: number, level: number) => void
@@ -33,11 +38,11 @@ let abort: AbortController | null = null
 
 export const useVoiceStore = create<VoiceState>((set, get) => ({
   phase: 'idle',
-  target: 'card',
+  cardId: null,
   elapsedMs: 0,
   level: 0,
 
-  start: async (target) => {
+  start: async (cardId) => {
     if (get().phase !== 'idle') return
     const r = new VoiceRecorder()
     try {
@@ -54,7 +59,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       return
     }
     recorder = r
-    set({ phase: 'recording', target, elapsedMs: 0, level: 0 })
+    set({ phase: 'recording', cardId, elapsedMs: 0, level: 0 })
   },
 
   stopAndTranscribe: async () => {
@@ -76,7 +81,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         set({ phase: 'polishing' })
         text = await polish(raw, abort.signal)
       }
-      deliver(text, get().target)
+      deliver(text, get().cardId)
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       appToast(abort?.signal.aborted ? '已取消' : msg, 'error')
@@ -103,17 +108,30 @@ export function sampleRecorder(): { elapsedMs: number; level: number } | null {
   return { elapsedMs: recorder.elapsedMs(), level: recorder.level() }
 }
 
-function deliver(text: string, target: VoiceTarget): void {
-  if (target === 'caret' && hasActiveEditor()) {
+function deliver(text: string, cardId: string | null): void {
+  if (cardId === null) {
+    // 開新卡:標題留空(游標會落在標題行),講出來的內容放在底下
+    const c = visibleCenterWorld()
+    createCardWithMd(c.x, c.y, `# 
+${text}`)
+    return
+  }
+  // 那張卡正在編輯:交給編輯器插在游標處(直接改 store 會被編輯器的下一次 flush 蓋掉)
+  if (activeEditorCardId() === cardId) {
     insertIntoActiveEditor(text)
     return
   }
-  // 開新卡:標題留空(游標會落在標題行),講出來的內容放在底下
-  const c = visibleCenterWorld()
-  createCardWithMd(c.x, c.y, `# \n${text}`)
+  // 沒在編輯:直接改 markdown,接在筆記區最後
+  const card = useCardStore.getState().cards.get(cardId)
+  if (!card) {
+    appToast('那張卡已經不在了,轉好的文字沒地方放', 'error')
+    return
+  }
+  writeAndSyncWikilinks(cardId, appendToNotes(card.md, text))
+  appToast('已經加進卡片的筆記區', 'info')
 }
 
-// 工具列按鈕用:現在能不能按、按下去會發生什麼
-export function voiceTargetNow(): VoiceTarget {
-  return hasActiveEditor() ? 'caret' : 'card'
+// Ctrl+Shift+M 用:有卡在編輯就插進那張,否則開新卡
+export function voiceCardNow(): string | null {
+  return activeEditorCardId()
 }

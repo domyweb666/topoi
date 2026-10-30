@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import type { RefObject } from 'react'
-import { Editor, Transforms } from 'slate'
+import { Editor, Element as SlateElement, Transforms } from 'slate'
 import type { BaseEditor } from 'slate'
 import { ReactEditor } from 'slate-react'
 import type { HistoryEditor } from 'slate-history'
 import { useCardStore } from '../../store/cardStore'
 import { useEditingStore } from '../../store/editingStore'
+import { useUiStore } from '../../store/uiStore'
 
 // CardEditor 實際用的 editor 是 withMarkdownShortcuts(withHistory(withReact(...)))
 // — 同時是 ReactEditor 與 HistoryEditor。Transforms / Editor 需要完整交集型別才不報錯。
@@ -26,6 +27,32 @@ const EDITOR_PAD_V = 44
 // 不補的話 overflow:hidden 下 clientHeight 會略小於 scrollHeight,雖不裁到內容但不乾淨。
 // 加一點緩衝讓 clientHeight ≥ scrollHeight 恆成立,順便當編輯器底部留白(對齊 Heptabase 手感)。
 const EDITOR_BOTTOM_SLACK = 16
+
+// 三格版位(見 useSplitLayout)的自然高度 = 標題格 + 筆記內容 + 原文格。
+// 不能量 contenteditable:它在三格下是固定高的捲動框,量到的是框不是內容。
+// 原文格用設定的高度而不是量出來的 —— 那格的實際高度會被 CSS 用卡高百分比封頂,
+// 拿量的值回頭算卡高會互相追著跑好幾輪。
+const SPLIT_NOTES_PAD = 24 // 筆記格上下內距
+const SPLIT_GAP = 12 // 筆記格與原文格之間
+const SPLIT_COLLAPSED_SRC = 58 // 原文收合後只剩標題列
+
+function splitNaturalHeight(wrapper: HTMLElement, editable: HTMLElement): number {
+  const kids = Array.from(editable.children) as HTMLElement[]
+  const isSource = (k: HTMLElement) => k.querySelector(':scope > .cardbox-source') !== null
+  const title = kids[0]
+  const notes = kids.slice(1).filter((k) => !isSource(k))
+  const titleH = title?.offsetHeight ?? 0
+  let notesH = 0
+  if (notes.length > 0) {
+    const first = notes[0]
+    const last = notes[notes.length - 1]
+    notesH = last.offsetTop + last.offsetHeight - first.offsetTop
+  }
+  const srcH = wrapper.classList.contains('is-source-collapsed')
+    ? SPLIT_COLLAPSED_SRC
+    : useUiStore.getState().sourcePaneH
+  return titleH + notesH + SPLIT_NOTES_PAD + SPLIT_GAP + srcH
+}
 
 // 把螢幕座標轉成 DOM Range。WebView2 / Chromium 走 caretRangeFromPoint;
 // caretPositionFromPoint 是標準版 fallback(Firefox 只有它)。
@@ -75,7 +102,12 @@ export function useEditorAutoFocus(editor: FullEditor) {
           return
         }
         if (!editor.selection) {
-          Transforms.select(editor, Editor.end(editor, []))
+          // 筆記卡的文件最末在原文區裡面;沒指定落點時停在筆記區最後一行,
+          // 不要一進編輯(從搜尋、卡片庫跳過來)就開始在原文裡打字
+          const srcIdx = editor.children.findIndex(
+            (n) => SlateElement.isElement(n) && n.type === 'source',
+          )
+          Transforms.select(editor, Editor.end(editor, srcIdx > 0 ? [srcIdx - 1] : []))
         }
       } catch {
         // 卡片可能在這一幀被卸載,忽略
@@ -105,20 +137,24 @@ export function useEditorAutoFit(
       if (useCardStore.getState().cards.get(cardId)?.metadata.manualHeight) return
       const toolbar = cardEl?.querySelector<HTMLElement>('.cardbox-card-toolbar')
       const toolbarH = toolbar?.offsetHeight ?? 0
-      const newH = Math.max(
-        AUTOFIT_MIN_H,
-        Math.min(
-          maxHeight,
-          toolbarH + EDITOR_PAD_V + EDITOR_BOTTOM_SLACK + editable.offsetHeight,
-        ),
-      )
+      const natural = wrapper.classList.contains('is-split')
+        ? toolbarH + splitNaturalHeight(wrapper, editable)
+        : toolbarH + EDITOR_PAD_V + EDITOR_BOTTOM_SLACK + editable.offsetHeight
+      const newH = Math.max(AUTOFIT_MIN_H, Math.min(maxHeight, natural))
       const cur = useCardStore.getState().placements.get(cardId)
       if (!cur || Math.abs(cur.height - newH) <= 1) return
       useCardStore.getState().resizePlacement(cardId, cur.width, newH)
     }
     const ro = new ResizeObserver(fit)
     ro.observe(editable)
+    // 三格版位下 contenteditable 是固定高的捲動框,打字不會改變它的大小,
+    // ResizeObserver 看不到內容長高 —— 改聽 DOM 變動
+    const mo = new MutationObserver(fit)
+    mo.observe(editable, { childList: true, subtree: true, characterData: true })
     fit() // 進編輯先量一次,把預設 320 高縮到實際內容
-    return () => ro.disconnect()
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+    }
   }, [cardId, wrapperRef, maxHeight])
 }

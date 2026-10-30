@@ -1,4 +1,4 @@
-import { useVoiceStore, voiceTargetNow } from '../voice/voiceStore'
+import { useVoiceStore, voiceCardNow } from '../voice/voiceStore'
 import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { useHistoryStore, pushHistory } from '../history/historyStore'
@@ -42,7 +42,7 @@ function onKey(e: KeyboardEvent): void {
     e.preventDefault()
     const voice = useVoiceStore.getState()
     if (voice.phase === 'recording') void voice.stopAndTranscribe()
-    else if (voice.phase === 'idle') void voice.start(voiceTargetNow())
+    else if (voice.phase === 'idle') void voice.start(voiceCardNow())
     return
   }
   // ?:快捷鍵總表(打字中不觸發,不然編輯器打問號會彈面板)

@@ -22,6 +22,7 @@ export function SourcePaneHead({
   onToggle: () => void
 }) {
   const drag = useRef<{ y: number; h: number; moved: boolean } | null>(null)
+  const justDragged = useRef(false)
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     // 收合狀態沒有可調的高度,只當按鈕用
@@ -49,7 +50,17 @@ export function SourcePaneHead({
     } catch {
       // 指標可能已經放開,忽略
     }
-    if (d && d.moved) return
+    justDragged.current = d !== null && d.moved
+  }
+
+  // 收合只在 click 這一處切換。以前放開滑鼠(pointerup)時就切一次,接著瀏覽器
+  // 送來的 click 又打在「剛收合好」的標題列上再切回去 —— 結果就是按了收不起來
+  // (多米 2026-10-31 回報)
+  const onClick = () => {
+    if (justDragged.current) {
+      justDragged.current = false
+      return
+    }
     onToggle()
   }
 
@@ -61,7 +72,7 @@ export function SourcePaneHead({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onClick={collapsed ? onToggle : undefined}
+      onClick={onClick}
       title={collapsed ? '展開原文' : '點一下收合原文,上下拖可調兩格比例'}
     >
       <span className="cardbox-source-chevron">{collapsed ? '▶' : '▼'}</span>

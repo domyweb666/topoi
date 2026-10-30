@@ -70,20 +70,22 @@ export function flushActiveEditor(): void {
 // 跟上面的 flush 同一個模式:CardEditor mount 時註冊,unmount 解除。
 // 語音轉完的文字要落在「正在編輯那張卡的游標處」,而外面的工具列拿不到
 // 那個 Slate editor 實例 —— 它是 CardEditor 的區域狀態,也只該有一個。
-let activeEditorInsert: ((text: string) => void) | null = null
+// 記下 cardId:卡片工具列上的麥克風要知道「現在開著的編輯器是不是我這張」
+type ActiveInsert = { cardId: string; insert: (text: string) => void }
+let activeEditorInsert: ActiveInsert | null = null
 
-export function registerActiveEditorInsert(insert: (text: string) => void): void {
-  activeEditorInsert = insert
+export function registerActiveEditorInsert(cardId: string, insert: (text: string) => void): void {
+  activeEditorInsert = { cardId, insert }
 }
 
 export function unregisterActiveEditorInsert(insert: (text: string) => void): void {
-  if (activeEditorInsert === insert) activeEditorInsert = null
+  if (activeEditorInsert?.insert === insert) activeEditorInsert = null
 }
 
-export function hasActiveEditor(): boolean {
-  return activeEditorInsert !== null
+export function activeEditorCardId(): string | null {
+  return activeEditorInsert?.cardId ?? null
 }
 
 export function insertIntoActiveEditor(text: string): void {
-  activeEditorInsert?.(text)
+  activeEditorInsert?.insert(text)
 }

@@ -1675,50 +1675,86 @@ body.cardbox-block-dragging * {
   font-size: 14px;
 }
 
-/* ── 筆記卡的上下兩格版位(2026-10-31 多米)─────────────────────────────
-   以前:標題跟著捲走、原文面板排在筆記後面 —— 原文一長,人在下面讀原文、
-   要回頭看自己寫到哪就得整張卡捲回去,來回磨。
-   現在:卡片是一扇固定大小的窗,標題釘在上緣、原文面板釘在下緣,中間的筆記
-   自己捲。兩格同時看得到,等於雙螢幕對照著寫。
-   做法刻意留在版位層(sticky),不動 Slate 的文件結構 —— 一張卡仍是一個編輯器、
-   一份 markdown,parser / serializer / 遠景解析器 / 舊卡全都不用改。 */
-/* 每個頂層 block 都被 DraggableBlock 包了一層 .cardbox-block-wrap,
-   sticky 要掛在那一層 —— 掛在裡面的 h1 / 面板上只會在自己的 wrap 裡動,
-   wrap 跟內容一樣高,等於完全不會黏 */
+/* ── 筆記卡的三格版位(2026-10-31 多米,第二輪)──────────────────────────
+   第一格標題、第二格自己的筆記、第三格原文,三格各佔一塊、互不重疊;
+   第二、三格各有自己的捲軸,捲筆記時原文不動,捲原文時筆記不動。
+   第一輪用 sticky,原文面板浮在筆記上、筆記從底下捲過去,多米說不像三個區塊。
+   做法:外框不捲;contenteditable 本身就是第二格的捲動框;標題與原文兩個
+   block 用絕對定位拉到捲動框外面(上、下)。contenteditable 必須是 static ——
+   它若是定位元素,絕對定位的子孫會以它為基準,跟著第二格一起捲。
+   文件結構沒變:一張卡仍是一個 Slate、一份 markdown。 */
+/* 多疊一個 .cardbox-card-body:theme-apple.css 的 `.cardbox-card .cardbox-card-body`
+   同權重又較晚載入,會把白板卡的 padding 蓋回來,外框多出一圈內距,
+   標題格(絕對定位,貼外框)與筆記格(在內距裡面)之間就裂開一條縫 */
+.cardbox-card-body.cardbox-card-editor.is-split {
+  /* 第三格高度:使用者拖出來的值,但不超過卡高的六成,第二格至少留得下幾行 */
+  --split-src: min(var(--cb-source-h, 360px), 62%);
+  --split-gap: 12px;
+  /* 三格的左右內距:放大編輯沿用原本的 32,白板卡跟著 theme-apple 的 22 */
+  --split-pad-x: 32px;
+  padding: 0;
+}
+.cardbox-card .cardbox-card-editor.is-split {
+  --split-pad-x: 22px;
+}
+.cardbox-card-editor.is-split.is-source-collapsed {
+  --split-src: 58px;
+}
+/* 第二格:筆記。Slate 的 Editable 會給自己 inline 的 position:relative,
+   要用 !important 壓回 static(理由見上) */
+.cardbox-card-editor.is-split > [contenteditable] {
+  position: static !important;
+  box-sizing: border-box;
+  margin-top: var(--split-title-h, 64px);
+  height: calc(100% - var(--split-title-h, 64px) - var(--split-src) - var(--split-gap));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px var(--split-pad-x) 14px;
+  scrollbar-width: thin;
+}
+/* 第一格:標題。底下一條實線就是第一、二格的界線 */
 .cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:first-child {
-  position: sticky;
-  /* 釘住的位置是捲動容器的「內容框」上緣,也就是 padding 以內 —— 容器那圈 padding
-     仍然看得到,捲過去的字會從標題上方那條縫鑽出來。所以往上多吃掉一個 padding:
-     負外距把盒子撐到 padding 邊,等量的內距把文字留在原位(捲動前後不跳) */
-  top: calc(-1 * var(--cb-split-pad-t));
-  margin-top: calc(-1 * var(--cb-split-pad-t));
-  padding-top: var(--cb-split-pad-t);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 3;
-  /* 不給底色的話,捲到標題底下的字會透出來疊在標題上 */
+  box-sizing: border-box;
+  padding: 18px var(--split-pad-x) 10px;
   background: var(--card-bg, #ffffff);
-  padding-bottom: 4px;
+  border-bottom: 1px solid var(--hb-border);
 }
-/* 游標捲進視線時把釘住的原文面板算進去,不然在筆記最後一行打字,
-   游標會躲在面板底下看不到 */
-.cardbox-card-editor.is-split,
-.cardbox-fullscreen-body:has(.cardbox-card-editor.is-split) {
-  scroll-padding-bottom: calc(min(var(--cb-source-h, 360px), 45vh) + 72px);
+.cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:first-child h1 {
+  margin: 0;
 }
+/* 第三格:原文。整格是一個有框的面板,標題列在上、內容自己捲 */
 .cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-source) {
-  position: sticky;
-  /* 下緣同理:多吃一個 padding,字才不會從面板底下那條縫露出來 */
-  bottom: calc(-1 * var(--cb-split-pad-b));
-  margin-bottom: calc(-1 * var(--cb-split-pad-b));
-  padding-bottom: var(--cb-split-pad-b);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 2;
-  background: var(--card-bg, #ffffff);
-  /* 釘住之後原本那條虛線會跟著面板走,看起來像浮在半空 —— 改用面板自己的上緣
-     當界線:一道往上的陰影,捲過去的筆記從底下穿過時界線很明確 */
-  margin-top: 12px;
-  box-shadow: 0 -10px 18px -10px rgba(31, 31, 42, 0.22);
+  box-sizing: border-box;
+  height: var(--split-src);
+  padding: 0 16px 14px;
+}
+.cardbox-card-editor.is-split .cardbox-source {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
 }
 .cardbox-card-editor.is-split .cardbox-source::before {
   display: none;
+}
+.cardbox-card-editor.is-split .cardbox-source-head {
+  flex: none;
+}
+.cardbox-card-editor.is-split .cardbox-source-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
 }
 /* 標題列兼分隔桿:游標變上下箭頭,中間一條短握把 */
 .cardbox-source-head.is-resizable {
@@ -1735,27 +1771,24 @@ body.cardbox-block-dragging * {
 .cardbox-source-head.is-resizable:hover .cardbox-source-grip {
   background: var(--cb-accent);
 }
-/* 放大編輯:捲動容器是 .cardbox-fullscreen-body,sticky 自動以它為基準。
-   兩格的底色要蓋滿內容欄寬,左右補一點讓文字捲過去時不從邊緣露出來 */
-/* 兩格要蓋住的那圈 padding,board 卡與放大編輯不一樣大 */
-.cardbox-card-editor.is-split {
-  --cb-split-pad-t: 20px;
-  --cb-split-pad-b: 24px;
+/* 放大編輯:外層原本會整頁捲,三格下改成不捲、讓編輯器撐滿,捲動交給第二、三格 */
+.cardbox-fullscreen-body:has(> .cardbox-card-editor.is-split) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: 20px;
+  padding-bottom: 24px;
 }
-.cardbox-fullscreen-body .cardbox-card-editor.is-split {
-  --cb-split-pad-t: 40px;
-  --cb-split-pad-b: 56px;
+.cardbox-fullscreen-body > .cardbox-card-editor.is-split {
+  flex: 1;
+  width: 100%;
+  height: auto !important;
+  min-height: 0;
+  overflow: hidden !important;
 }
-/* 放大編輯的內容欄左右也有 padding,底色要跟著蓋滿才不會從旁邊露出來 */
-.cardbox-fullscreen-body .cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:first-child,
-.cardbox-fullscreen-body
-  .cardbox-card-editor.is-split
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-source) {
-  margin-left: -12px;
-  margin-right: -12px;
-  padding-left: 12px;
-  padding-right: 12px;
+/* 語音錄音中:卡片工具列上的麥克風變紅 */
+.cardbox-card-toolbar-btn.is-recording {
+  color: #d14343;
 }
 
 /* 分隔線(divider):使用者自己打的 `---`。實線,跟標題底線同一種筆觸

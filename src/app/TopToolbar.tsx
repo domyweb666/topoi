@@ -3,10 +3,9 @@ import { SearchBar } from '../search/SearchBar'
 import { createCardAt } from '../card/createCard'
 import { IconAi, IconGear } from '../card/icons'
 import { BrandMark } from './BrandLogo'
-import { IconMic, IconPlus, IconSidebar, IconTimeMachine } from './toolbarIcons'
+import { IconPlus, IconSidebar, IconTimeMachine } from './toolbarIcons'
 import { visibleCenterWorld } from './canvasNav'
 import { openTimeMachine } from './timeMachine'
-import { useVoiceStore, voiceTargetNow } from '../voice/voiceStore'
 
 // 頂部工具列(2026-10-29 蘋果風改版)
 //
@@ -29,7 +28,6 @@ export function TopToolbar() {
   const leftW = useUiStore((s) => s.leftSidebarWidth)
   const aiOpen = useUiStore((s) => s.aiPanelOpen)
   const aiW = useUiStore((s) => s.aiPanelWidth)
-  const recording = useVoiceStore((s) => s.phase === 'recording')
 
   return (
     <header
@@ -75,20 +73,6 @@ export function TopToolbar() {
         >
           <IconAi width={16} height={16} />
           <span>問 AI</span>
-        </button>
-        <button
-          type="button"
-          className={'cardbox-toolbar-btn' + (recording ? ' is-on' : '')}
-          aria-pressed={recording}
-          aria-label="語音輸入"
-          title="語音輸入(Ctrl+Shift+M):沒在編輯卡片就轉成新卡,編輯中就插在游標處"
-          onClick={() =>
-            recording
-              ? void useVoiceStore.getState().stopAndTranscribe()
-              : void useVoiceStore.getState().start(voiceTargetNow())
-          }
-        >
-          <IconMic width={17} height={17} />
         </button>
         <button
           type="button"

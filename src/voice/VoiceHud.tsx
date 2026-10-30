@@ -13,7 +13,7 @@ function fmt(ms: number): string {
 
 export function VoiceHud() {
   const phase = useVoiceStore((s) => s.phase)
-  const target = useVoiceStore((s) => s.target)
+  const toCard = useVoiceStore((s) => s.cardId !== null)
   const [sample, setSample] = useState({ elapsedMs: 0, level: 0 })
 
   // 100ms 一次夠了:秒數跳一次要 1000ms,音量條用來確認「有在收音」而不是看波形
@@ -43,7 +43,7 @@ export function VoiceHud() {
             />
           </span>
           <span className="cardbox-voice-target">
-            {target === 'caret' ? '插在游標處' : '轉成新卡片'}
+            {toCard ? '加進這張卡' : '轉成新卡片'}
           </span>
           <button
             type="button"

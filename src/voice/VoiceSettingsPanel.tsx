@@ -21,9 +21,10 @@ export function VoiceSettingsPanel() {
     <section style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid #e6e4dd' }}>
       <h4 style={{ margin: '0 0 4px' }}>語音輸入</h4>
       <p style={hint}>
-        按工具列的麥克風(或 Ctrl+Shift+M)開始講,停止後會把錄音送到上面那組 API
-        端點轉成文字。<strong>錄音會離開這台電腦</strong>,只在你主動按下錄音時發生。
-        沒在編輯卡片就轉成一張新卡,編輯中就插在游標處。
+        按卡片工具列上的麥克風開始講,停止後會把錄音送到上面那組 API 端點轉成文字。
+        <strong>錄音會離開這台電腦</strong>,只在你主動按下錄音時發生。
+        那張卡正在編輯就插在游標處,沒在編輯就接在筆記區最後一行。
+        Ctrl+Shift+M 也行:有卡在編輯就進那張,沒有就開一張新卡。
       </p>
       {!hasKey && (
         <p style={{ ...hint, color: '#c44' }}>

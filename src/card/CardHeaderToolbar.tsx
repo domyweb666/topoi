@@ -5,6 +5,8 @@ import { useLinkDraft } from '../link/linkDraft'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { SaveIndicator } from './SaveIndicator'
 import { isAiReady } from '../ai/askAi'
+import { useVoiceStore } from '../voice/voiceStore'
+import { IconMic } from '../app/toolbarIcons'
 import {
   IconAi,
   IconChevronDown,
@@ -55,6 +57,17 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
     const cx = placement.x + placement.width / 2
     const cy = placement.y + placement.height / 2
     useLinkDraft.getState().start(cardId, 'card', cx, cy)
+  }
+
+  // 語音輸入(多米 2026-10-31:麥克風放在卡片上,問 AI 左邊)。
+  // 從這裡按 = 講的話進「這張卡」:正在編輯就插在游標處,沒在編輯就接在筆記區最後
+  const voicePhase = useVoiceStore((s) => (s.cardId === cardId ? s.phase : 'idle'))
+  const recordingHere = voicePhase === 'recording'
+  const onMicClick = (e: ReactMouseEvent) => {
+    e.stopPropagation()
+    const voice = useVoiceStore.getState()
+    if (recordingHere) void voice.stopAndTranscribe()
+    else if (voice.phase === 'idle') void voice.start(cardId)
   }
 
   const aiOk = isAiReady()
@@ -124,6 +137,16 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
       {!collapsed && (
         <div className="cardbox-card-toolbar-group">
           <SaveIndicator cardId={cardId} />
+          <button
+            type="button"
+            className={'cardbox-card-toolbar-btn' + (recordingHere ? ' is-recording' : '')}
+            title={recordingHere ? '停止並轉文字' : '語音輸入:講完自動轉成文字放進這張卡'}
+            aria-pressed={recordingHere}
+            onPointerDown={stop}
+            onClick={onMicClick}
+          >
+            <IconMic width={15} height={15} />
+          </button>
           <button
             type="button"
             className="cardbox-card-toolbar-btn"

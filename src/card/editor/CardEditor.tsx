@@ -5,11 +5,7 @@ import type { Descendant, Point } from 'slate'
 import { Editable, ReactEditor, Slate } from 'slate-react'
 import type { RenderElementProps } from 'slate-react'
 import type { Card } from '../../store/cardStore'
-import {
-  useEditingStore,
-  registerActiveEditorInsert,
-  unregisterActiveEditorInsert,
-} from '../../store/editingStore'
+import { useEditingStore } from '../../store/editingStore'
 import { mdToSlate } from '../markdown'
 import { useImeGuard } from '../ime'
 import { SlashMenu } from '../SlashMenu'
@@ -28,6 +24,8 @@ import { DragGhostPortal } from './DragGhostPortal'
 import { BlockActionMenu } from './BlockActionMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
 import { useEditorAutoFit, useEditorAutoFocus, SPLIT_CARD_MAX_H } from './useEditorAutoFit'
+import { useSplitTitleHeight, scrollCaretWithinPane } from './useSplitLayout'
+import { useVoiceInsert } from './useVoiceInsert'
 import { useEditorFind } from './useEditorFind'
 import { EditorFindBar } from './EditorFindBar'
 import {
@@ -158,32 +156,21 @@ export function CardEditor({ card }: { card: Card }) {
     [menuOpen, refMenuOpen, editor, markDirty, closeMenu, closeRefMenu],
   )
 
-  // 有原文區 = 筆記卡,走上下兩格版位(標題釘上、原文面板釘下、筆記在中間自己捲)。
+  // 有原文區 = 筆記卡,走三格版位(標題 / 筆記 / 原文,後兩格各自捲,見 useSplitLayout)。
   // 從 Slate 的 value 算而不是 card.md:剛用 /原文區 插進來的面板還沒過 checkpoint,
   // 讀 store 會慢一拍才換版位
-  const hasSource = value.some((n) => 'type' in n && n.type === 'source')
+  const sourceNode = value.find((n) => 'type' in n && n.type === 'source')
+  const hasSource = sourceNode !== undefined
+  const sourceCollapsed =
+    sourceNode !== undefined && 'collapsed' in sourceNode && sourceNode.collapsed === true
 
   const wrapperRef = useRef<HTMLDivElement>(null)
   useCardScrollMemory(card.id, wrapperRef)
   // 進編輯立即 place caret + 邊打字邊把卡高貼合內容(抽到 hook,見 useEditorAutoFit.ts)
   useEditorAutoFocus(editor)
   useEditorAutoFit(card.id, wrapperRef, hasSource ? SPLIT_CARD_MAX_H : undefined)
-
-  // 語音輸入要能把轉好的文字插在游標處,但外面的工具列拿不到這個 editor 實例
-  // (它是這個元件的區域狀態,全域也只該有一個)。照 flush 的老規矩註冊進去。
-  useEffect(() => {
-    const insert = (text: string) => {
-      try {
-        ReactEditor.focus(editor)
-        if (!editor.selection) Transforms.select(editor, Editor.end(editor, []))
-        Transforms.insertText(editor, text)
-      } catch {
-        // 卡片可能在這一幀被卸載,忽略
-      }
-    }
-    registerActiveEditorInsert(insert)
-    return () => unregisterActiveEditorInsert(insert)
-  }, [editor])
+  useSplitTitleHeight(wrapperRef, hasSource)
+  useVoiceInsert(card.id, editor)
 
   const find = useEditorFind(value)
 
@@ -335,15 +322,17 @@ export function CardEditor({ card }: { card: Card }) {
       ref={wrapperRef}
       data-card-editor
       className={
-        'cardbox-card-body cardbox-card-editor' + (hasSource ? ' is-split' : '')
+        'cardbox-card-body cardbox-card-editor' +
+        (hasSource ? ' is-split' : '') +
+        (sourceCollapsed ? ' is-source-collapsed' : '')
       }
       style={{
         width: '100%',
         height: '100%',
         // 自動高度:不捲動,卡片隨內容長高(Heptabase 模式),不冒右側捲軸。
         // 手動高度(使用者拉過上下把手):尊重使用者設的高度,內容超出時卡內可捲動。
-        // 筆記卡永遠可捲 —— 兩格版位靠捲動容器才成立(sticky 沒有捲動就不會釘住)。
-        overflow: hasSource || card.metadata.manualHeight ? 'auto' : 'hidden',
+        // 筆記卡外框本身不捲:捲的是裡面的第二格(筆記)與第三格(原文)
+        overflow: !hasSource && card.metadata.manualHeight ? 'auto' : 'hidden',
         position: 'relative',
         // 畫布容器是 touch-action:none(自寫手勢),編輯器內要放行單指直向捲動,
         // 不然觸控螢幕使用者在長卡片裡無法用手指捲(2026-07-17)
@@ -359,6 +348,7 @@ export function CardEditor({ card }: { card: Card }) {
           renderElement={renderElement}
           renderLeaf={RenderLeaf}
           decorate={find.decorate}
+          scrollSelectionIntoView={hasSource ? scrollCaretWithinPane : undefined}
           onCompositionStart={ime.handlers.onCompositionStart}
           onCompositionEnd={ime.handlers.onCompositionEnd}
           style={{

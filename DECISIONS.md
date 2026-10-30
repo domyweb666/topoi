@@ -929,3 +929,19 @@ app 開起來看到空資料夾,判定為全新安裝,seed 了歡迎卡。使用
 - MSIX 加 `DeviceCapability microphone`;新增 `src-tauri/Info.plist` 的 `NSMicrophoneUsageDescription`
 - macOS 另加 `src-tauri/Entitlements.plist`(只有 `com.apple.security.device.audio-input` 一條),`tauri.conf.json` 用 `bundle.macOS.entitlements` 指過去。公證版簽章時 Tauri 會開 hardened runtime,少這條的話使用者按了允許也拿不到麥克風
 - **未驗證**:桌面版實際錄音。Windows 要確認 WebView2 有跳權限視窗;macOS 要等下一次推 tag 的 CI 公證跑過才知道 entitlement 有沒有生效
+
+### 同日第二輪(多米實機試用後)
+
+**筆記卡改成真的三格**。第一輪的 sticky 版本,原文面板浮在筆記上、筆記從它底下捲過去,多米說「不像三個區塊」。這輪改成三格各佔一塊、互不重疊:外框不捲,contenteditable 本身當第二格(筆記)的捲動框,標題與原文兩個 block 絕對定位到捲動框外面的上、下。文件結構仍然沒動。要注意的地方:
+
+- contenteditable 必須是 `position: static`(Slate 給的 inline relative 要 `!important` 壓掉),不然絕對定位的兩格會以它為基準、跟著筆記一起捲
+- 游標捲進視線改用自己的 `scrollCaretWithinPane`:Slate 預設沿 DOM 祖先找捲動框,在原文裡打字會連筆記那格一起捲到底
+- auto-fit 不能再量 contenteditable(它是固定高的框),改算「標題格 + 筆記內容 + 設定的原文格高」,並加 MutationObserver 聽打字
+- 白板卡 padding 被 theme-apple.css 的 `.cardbox-card .cardbox-card-body` 蓋回來,選擇器要多疊一層 class
+- 第一輪的 sticky 寫法整段移除
+
+**原文不能收合的 bug**:放開滑鼠時就切一次收合,緊接著的 click 打在剛收合好的標題列上又切回來。改成只在 click 切換。
+
+**麥克風搬到卡片工具列**(問 AI 左邊),頂部工具列那顆拿掉,`Ctrl+Shift+M` 保留。從卡片按下的錄音,文字一定進那張卡:正在編輯就插在游標處,沒在編輯就直接改 markdown,接在筆記區最後(`voice/appendToNotes.ts`,插在原文區之前)。進編輯沒有指定落點時,游標改停在筆記區最後一行,不再掉進原文區。
+
+CardEditor.tsx 目前 398 行,貼著上限;下次要在裡面加東西前先拆。
