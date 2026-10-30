@@ -927,4 +927,5 @@ app 開起來看到空資料夾,判定為全新安裝,seed 了歡迎卡。使用
 - 轉錄打 OpenAI 相容端點 `/audio/transcriptions`,吃設定頁同一組 key(就算問 AI 選 CLI 也要填);潤飾走使用者選的 AI 引擎
 - 入口:工具列麥克風 + `Ctrl+Shift+M`。編輯中插在游標處(`editingStore.registerActiveEditorInsert`,照 flush 的老模式),否則開新卡。沒做卡片工具列上的第二顆麥克風,工具列那顆已經會看情況決定落點
 - MSIX 加 `DeviceCapability microphone`;新增 `src-tauri/Info.plist` 的 `NSMicrophoneUsageDescription`
-- **未驗證**:桌面版實際錄音。Windows WebView2 的權限請求、macOS 公證版的 hardened runtime 是否還要 `com.apple.security.device.audio-input` entitlement,都要實機跑一次
+- macOS 另加 `src-tauri/Entitlements.plist`(只有 `com.apple.security.device.audio-input` 一條),`tauri.conf.json` 用 `bundle.macOS.entitlements` 指過去。公證版簽章時 Tauri 會開 hardened runtime,少這條的話使用者按了允許也拿不到麥克風
+- **未驗證**:桌面版實際錄音。Windows 要確認 WebView2 有跳權限視窗;macOS 要等下一次推 tag 的 CI 公證跑過才知道 entitlement 有沒有生效

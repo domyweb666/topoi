@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- 語音輸入(2026-10-31)。公證版簽章時 Tauri 會開 hardened runtime,
+       沒有這條 entitlement 的話,就算 Info.plist 寫了用途說明、使用者也按了允許,
+       系統還是不給麥克風。只加這一條,其他權限照舊不開 -->
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+</dict>
+</plist>
