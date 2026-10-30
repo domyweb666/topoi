@@ -16,7 +16,7 @@ import { useSelectionStore } from '../store/selectionStore'
 import { useCardContextMenu } from '../card/cardContextMenuStore'
 import { useSectionStore } from '../section/sectionStore'
 import { useSectionContextMenu } from '../section/sectionContextMenuStore'
-import { LIBRARY_DRAG_MIME } from '../library/dragToCanvas'
+import { LIBRARY_DRAG_MIME, readDraggedIds, gridDropPositions } from '../library/dragToCanvas'
 import { useCanvasKeyboard } from './useCanvasKeyboard'
 import { useLinkDraftGlobal } from './useLinkDraftGlobal'
 import { useCanvasTierPointer } from './useCanvasTierPointer'
@@ -175,17 +175,26 @@ export function InfiniteCanvas() {
   }
 
   const onCanvasDrop = (e: ReactDragEvent<HTMLDivElement>) => {
-    const cardId = e.dataTransfer.getData(LIBRARY_DRAG_MIME)
-    if (!cardId) return
+    const dragged = readDraggedIds(e.dataTransfer)
+    if (dragged.length === 0) return
     e.preventDefault()
-    if (useCardStore.getState().placements.has(cardId)) return
+    // 已經在白板上的濾掉:多選拖曳時這批可能混進剛被放上去的卡
+    const store = useCardStore.getState()
+    const ids = dragged.filter((id) => store.cards.has(id) && !store.placements.has(id))
+    if (ids.length === 0) return
     const rect = e.currentTarget.getBoundingClientRect()
     const sx = e.clientX - rect.left
     const sy = e.clientY - rect.top
     const w = screenToWorld(sx, sy, cam)
     const W = NEW_CARD_WIDTH
     const H = NEW_CARD_HEIGHT
-    useCardStore.getState().addPlacement(cardId, w.x - W / 2, w.y - H / 2, W, H)
+    // 一張就落在游標上;多張排成方陣,整塊以游標為中心
+    const spots = gridDropPositions(ids.length, w.x, w.y)
+    ids.forEach((id, i) => {
+      const spot = spots[i]
+      if (!spot) return
+      store.addPlacement(id, spot.x, spot.y, W, H)
+    })
     // 不推進 history — 拖回庫的反向操作目前還沒設計(留給後續 chunk)
   }
 

@@ -3298,6 +3298,80 @@ body.cardbox-block-dragging * {
   border-color: var(--hb-border-strong);
   background: #f0f0f3;
 }
+
+/* 批量選取(2026-10-31 多米):checkbox 平常藏著,hover 或已選才露出來 ——
+   格子本來就小,常駐一排方框會把預覽文字擠掉 */
+.cardbox-library-tile-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 1;
+  display: flex;
+  opacity: 0;
+  transition: opacity 100ms;
+}
+.cardbox-library-tile:hover .cardbox-library-tile-check,
+.cardbox-library-tile.is-selected .cardbox-library-tile-check {
+  opacity: 1;
+}
+.cardbox-library-tile-check input {
+  margin: 0;
+  width: 14px;
+  height: 14px;
+  accent-color: var(--cb-accent);
+  cursor: pointer;
+}
+/* 選取中的格子:藕荷框 + 淡底,板上卡被選時也要看得出來(所以不用 opacity 區分) */
+.cardbox-library-tile.is-selected,
+.cardbox-library-tile.is-draggable.is-selected:hover {
+  border-color: var(--cb-accent);
+  box-shadow: inset 0 0 0 1px var(--cb-accent);
+  background: var(--cb-accent-bg);
+}
+.cardbox-library-tile.is-in-board.is-selected {
+  opacity: 1;
+}
+/* 格子有 checkbox 佔左上角,標題讓開一截才不會疊到 */
+.cardbox-library-tile:hover .cardbox-library-tile-title,
+.cardbox-library-tile.is-selected .cardbox-library-tile-title {
+  padding-left: 20px;
+}
+
+/* 批量動作列:選到東西才出現,夾在搜尋列與篩選分頁之間 */
+.cardbox-library-selbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 12px 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--cb-accent-bg);
+}
+.cardbox-library-selbar-count {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cb-accent-deep);
+}
+.cardbox-library-selbar-btn {
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 12px;
+  color: var(--hb-text);
+  cursor: pointer;
+}
+.cardbox-library-selbar-btn:hover {
+  border-color: var(--cb-accent);
+}
+.cardbox-library-selbar-btn.is-danger {
+  color: #c44;
+}
+.cardbox-library-selbar-btn.is-danger:hover {
+  border-color: #c44;
+  background: #fff5f5;
+}
 .cardbox-library-tile-lock {
   margin-right: 3px;
   font-size: 10px;

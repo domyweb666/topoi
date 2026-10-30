@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { LibraryTileMenu, type TileMenu } from './LibraryTileMenu'
+import { LibraryTile, type TileClickMods } from './LibraryTile'
+import { LibrarySelectionBar } from './LibrarySelectionBar'
+import { useLibrarySelection, rangeIds } from './librarySelection'
 import { newCardMd } from '../card/cardTemplate'
 import { useCardStore } from '../store/cardStore'
-import { useCameraStore } from '../store/cameraStore'
-import { useEditingStore } from '../store/editingStore'
 import { useUiStore } from '../store/uiStore'
-import { extractCardTags } from '../card/tags'
-import { LIBRARY_DRAG_MIME } from './dragToCanvas'
 
 // 卡片庫 — Heptabase 風格 grid 視圖
 //
@@ -15,22 +14,14 @@ import { LIBRARY_DRAG_MIME } from './dragToCanvas'
 // - tile 上顯示 tag chip,只看不能改;改 tag 要去 TagLibraryPane 或進編輯器改 md
 // - 「+ Card」加在最上面:addCardOnly + setFullscreenCardId
 // - 不在白板上的 tile 可拖到白板;在白板上的 tile 灰色不可拖
-
-const PREVIEW_LEN = 200
+//
+// 2026-10-31 多米要求加批量選取:checkbox / Ctrl 點加減 / Shift 點一段,
+// 選完可以一次刪掉,或一次拖一批到白板(見 librarySelection.ts 與 LibraryTile.tsx)
 
 // 一次最多掛這麼多 tile,點「顯示更多」再加一批。
 // 為什麼要 cap:10000 卡全掛 DOM 開面板會凍結數秒,之後每次 re-render 都要
 // reconcile 全清單。200 張已超過一個面板高度能看到的量
 const TILE_BATCH = 200
-
-function previewBody(md: string): { title: string; body: string } {
-  const lines = md.split('\n').map((l) => l.trim()).filter(Boolean)
-  if (lines.length === 0) return { title: '', body: '' }
-  const first = lines[0] ?? ''
-  const title = first.replace(/^#+\s*/, '').replace(/^[-*]\s+/, '').replace(/^>\s*/, '')
-  const body = lines.slice(1).join(' ').slice(0, PREVIEW_LEN)
-  return { title, body }
-}
 
 type Filter = 'all' | 'unplaced' | 'placed'
 
@@ -62,6 +53,10 @@ export function CardLibraryPane() {
       unsub()
     }
   }, [])
+
+  // 關掉面板時清選取:選取只在看得到格子時才有意義,留著會讓下次開面板
+  // 莫名其妙已經選了一堆
+  useEffect(() => () => useLibrarySelection.getState().clear(), [])
 
   // 換篩選 / 搜尋時回到第一批。render 期間調整,不走 effect
   const [prevListKey, setPrevListKey] = useState(`${filter} ${query}`)
@@ -98,6 +93,22 @@ export function CardLibraryPane() {
   }, [tick, filter, query])
 
   const shown = visibleLimit < list.length ? list.slice(0, visibleLimit) : list
+  const shownIds = useMemo(() => shown.map((it) => it.id), [shown])
+
+  // Shift / Ctrl 點 tile 的選取規則。範圍要以「目前看得到的順序」算,所以留在這裡
+  const onSelectClick = useCallback(
+    (id: string, mods: TileClickMods) => {
+      const sel = useLibrarySelection.getState()
+      if (mods.shift && sel.anchorId) {
+        const next = new Set(sel.selectedIds)
+        for (const rid of rangeIds(shownIds, sel.anchorId, id)) next.add(rid)
+        sel.set(next, sel.anchorId)
+        return
+      }
+      sel.toggle(id)
+    },
+    [shownIds],
+  )
 
   const handleAddCard = () => {
     const id = crypto.randomUUID()
@@ -134,6 +145,7 @@ export function CardLibraryPane() {
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
+      <LibrarySelectionBar visibleIds={shownIds} />
       <div className="cardbox-library-tabs">
         <FilterBtn active={filter === 'all'} onClick={() => setFilter('all')}>
           全部 ({counts.all})
@@ -145,7 +157,9 @@ export function CardLibraryPane() {
           板上 ({counts.placed})
         </FilterBtn>
       </div>
-      <div className="cardbox-library-hint">不在白板的卡片可拖到白板上</div>
+      <div className="cardbox-library-hint">
+        不在白板的卡片可拖到白板上;勾選多張可以一次拖、一次刪
+      </div>
       <div className="cardbox-library-grid">
         {list.length === 0 ? (
           <div className="cardbox-sidebar-empty">沒有卡片</div>
@@ -157,6 +171,7 @@ export function CardLibraryPane() {
               md={it.md}
               inBoard={it.inBoard}
               onContextMenu={(x, y) => setMenu({ id: it.id, x, y })}
+              onSelectClick={onSelectClick}
             />
           ))
         )}
@@ -192,79 +207,5 @@ function FilterBtn({
     >
       {children}
     </button>
-  )
-}
-
-function LibraryTile({
-  id,
-  md,
-  inBoard,
-  onContextMenu,
-}: {
-  id: string
-  md: string
-  inBoard: boolean
-  onContextMenu: (x: number, y: number) => void
-}) {
-  const { title, body } = previewBody(md)
-  const card = useCardStore.getState().cards.get(id)
-  const tags = card ? extractCardTags(card) : []
-
-  const onClick = () => {
-    if (inBoard) {
-      // 已在白板上:跳到該卡並進編輯(對齊 RightSidebar 點卡片的行為)
-      const p = useCardStore.getState().placements.get(id)
-      if (!p) return
-      useCameraStore.getState().panToWorld(p.x + p.width / 2, p.y + p.height / 2)
-      useEditingStore.getState().setEditing(id)
-      return
-    }
-    // 庫裡卡:開全螢幕編輯器
-    useUiStore.getState().setFullscreenCardId(id)
-  }
-
-  return (
-    <div
-      className={'cardbox-library-tile' + (inBoard ? ' is-in-board' : ' is-draggable')}
-      draggable={!inBoard}
-      onDragStart={(e) => {
-        if (inBoard) {
-          e.preventDefault()
-          return
-        }
-        e.dataTransfer.setData(LIBRARY_DRAG_MIME, id)
-        e.dataTransfer.setData('text/plain', id)
-        e.dataTransfer.effectAllowed = 'copyMove'
-      }}
-      onClick={onClick}
-      onContextMenu={(e) => {
-        e.preventDefault()
-        onContextMenu(e.clientX, e.clientY)
-      }}
-      title={inBoard ? '已在白板上 — 不可拖曳,點擊跳到該卡' : '點擊全螢幕編輯,或拖到白板'}
-    >
-      <div className="cardbox-library-tile-title">
-        {title || <em style={{ color: '#9b9bab' }}>(空白卡片)</em>}
-      </div>
-      {body && <div className="cardbox-library-tile-body">{body}</div>}
-      {tags.length > 0 && (
-        <div className="cardbox-library-tile-tags">
-          {tags.slice(0, 4).map((t) => (
-            <span key={t} className="cardbox-library-tile-tag">
-              #{t}
-            </span>
-          ))}
-          {tags.length > 4 && (
-            <span className="cardbox-library-tile-tag is-more">+{tags.length - 4}</span>
-          )}
-        </div>
-      )}
-      {inBoard && (
-        <span className="cardbox-library-tile-badge">
-          <span className="cardbox-library-tile-lock" aria-hidden>🔒</span>
-          板上
-        </span>
-      )}
-    </div>
   )
 }
