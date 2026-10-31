@@ -42,9 +42,11 @@ export function isQuestionSet(md: string): boolean {
   return false
 }
 
-// 新問題集卡的模板:標題 + 一條空問題。只給一條是因為每條空問題都會顯示一次
-// 提示字,三條就是三行一樣的灰字;按 Enter 自己會長下一條
-export const QUESTION_SET_TEMPLATE = ['# ', '- [?] '].join('\n')
+// 新問題集卡的模板:標題 + 一段開場 + 一條空問題。
+// 開場那段留空(多米第十一輪:沒有它就沒地方寫這組問題在問什麼),編輯中有提示字。
+// 問題只給一條是因為每條空問題都會顯示一次提示字,三條就是三行一樣的灰字;
+// 按 Enter 自己會長下一條
+export const QUESTION_SET_TEMPLATE = ['# ', '', '- [?] '].join('\n')
 
 export function newQuestionSetMd(): string {
   return QUESTION_SET_TEMPLATE

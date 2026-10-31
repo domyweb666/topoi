@@ -370,8 +370,19 @@ function ElementRendererInner({
           <code>{children}</code>
         </pre>
       )
-    default:
-      return <p {...attributes}>{children}</p>
+    default: {
+      // 空段落標起來給 CSS 放提示字(目前只有問題集卡標題下那一段用到)
+      const emptyP =
+        !composing &&
+        element.children.length === 1 &&
+        'text' in element.children[0] &&
+        element.children[0].text === ''
+      return (
+        <p data-empty={emptyP ? 'true' : undefined} {...attributes}>
+          {children}
+        </p>
+      )
+    }
   }
 }
 

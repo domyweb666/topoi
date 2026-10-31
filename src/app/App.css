@@ -4670,6 +4670,23 @@ body.cardbox-block-dragging * {
   opacity: 1;
 }
 
+/* 標題下面那一段空著時給提示字:問題集模板留了一段開場位置(多米第十一輪:
+   原本沒地方打開場白)。只掛編輯中,預覽空的就是空的 */
+.cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:nth-child(2) > p[data-empty='true'] {
+  position: relative;
+}
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:nth-child(2)
+  > p[data-empty='true']::before {
+  content: '開場一段(可留白)';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--hb-text-muted);
+  pointer-events: none;
+}
+
 /* 模組底色:編輯中鋪在每一條問題(與跟在後面的縮排子項)的 wrap 上,預覽鋪在容器上 */
 .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-question),
 .cardbox-card-editor.is-qa
@@ -4835,8 +4852,10 @@ body.cardbox-block-dragging * {
   border-radius: 2px;
   opacity: 0.75;
 }
-.is-qa .cardbox-question-mark,
-.cardbox-qa .cardbox-question-mark {
+/* 多疊 .cardbox-question:theme-apple 的 `.cardbox-card .cardbox-question-mark` 同權重
+   又較晚載入,會把 top 蓋回 3px,章就浮在文字上面(多米第十一輪回報) */
+.is-qa .cardbox-question > .cardbox-question-mark,
+.cardbox-qa .cardbox-question > .cardbox-question-mark {
   left: 0;
   top: 12px;
   width: 22px;
