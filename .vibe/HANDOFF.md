@@ -1,54 +1,89 @@
-# Handoff: Windows UIUX 審查 → 四組修正 → 0.1.10 打包安裝實機驗證
+# Handoff: 手感第一批做完並 commit;第二批程式寫完、還沒驗
 
-> 產出時間:2026-10-31 09:08
-> 前一會話的最後狀態,給下一個會話接續用
+> 產出時間:2026-11-01 01:50
+> 前一會話的最後狀態,給下一個會話接續用。詳細進度看 PROGRESS.md,決策看 DECISIONS.md 2026-11-01 那條,
+> 整份手感清單在 docs/feel-audit-2026-10-31.md。
 
 ## ✅ 這次完成了什麼
-- 用 domi-windows-control 審查藕記 UI/UX,19 條問題寫進 `.uiux-win/審查紀錄.md`(含做對的 8 條、待驗 10 條)
-- 卡片加鍵盤路:Tab 停卡、Enter 進編輯、Esc 回卡、Space 選取;工具列在焦點與選取時常駐、點擊範圍外擴 32;icon 鈕補 aria-label(ea43568)
-- 刪除一致化:七個入口全改「直接刪 + toast 復原」,庫裡沒 placement 的卡也進 history;history 新增 `undoSpecific`;toast 搬到底部置中(afcee79、b39aeb6)
-- 啟動相機:記住上次位置(localStorage `cardbox.camera`),沒記錄才對齊整板;minimap 可收合、窄於 700 自動收(529b5c8、2dc44fc)
-- 介面文字:右鍵與 slash 選單全中文(slash 留 `keywords` 英文別名)、歡迎卡過時句換掉、Section 改「群組」(ceeaa61、b39aeb6)
-- 升版 0.1.10(五處同步)、`npm run tauri:build` 打出 NSIS + MSI、靜默安裝、用 WebView2 CDP(port 9223)驅動安裝版實機驗證,全部過;資料完整(卡片檔 51、placement 50)
-- 單元測試 187 過;smoke、batch-c e2e 過
+- 寫了手感審查清單 docs/feel-audit-2026-10-31.md(三十多條、分三批,四件事用 `?seed=40` 實測確認),commit d317a53
+- 第一批做完並驗過,commit c820806:zoom 的 0.01 量化拿掉 + 100% 磁鐵、編輯中卡片上滾輪捲不動就放給白板、
+  中景 canvas 字級照量到的數字對齊(新檔 src/canvas/cardHeaderH.ts)、Ctrl+Enter 只留 appHotkeys 一處、
+  放手座標取整(src/card/roundPlacements.ts)、浮動格式列中文、右鍵選單從游標角長出、工具列鈕按下回饋。
+  tsc / eslint / vitest / smoke e2e 全過,每一條用 Playwright 無頭對 dev server 實測
+- 第二批的程式全部寫完(清單在下一節),tsc 0 錯、eslint 0 錯、vitest 191 過。
+  瀏覽器還沒驗、smoke e2e 沒跑、DECISIONS / PROGRESS 沒寫。先用一筆 WIP commit 保在本機 master(git log 最上面那筆)
+- 三支 Playwright 無頭探針搬進 repo:scripts/feel-probes/(measure.mjs 量 DOM computed style、verify-batch1.mjs、
+  verify-tier.mjs)。先 `npm run dev` 把 5173 開著,再 `node scripts/feel-probes/verify-batch1.mjs`;截圖落在 %TEMP%/topoi-feel-probes
 
-## 🚧 還沒做完 / 待決定
-- 9px / 10px 字級共 18 處 — 卡在「中文最小字級」沒有規範,多米要定數字
-- 加不加選單列、Ctrl+K 要不要兼指令面板 — 書上未判定爭論,多米選
-- 要不要接 Windows 強調色(藕荷目前同時當品牌色與互動訊號)— 多米選
-- 對比佈景主題、系統文字放大、觸控筆電 — 要人在實機上看,Agent 不能代驗
-- 版本紀錄沒有(自動存檔會把改壞的也存進去)— 建議每天開機備份 `cardbox/` 留 7 份,沒動工
-- Tab 在卡片之間的順序照 rbush 查詢順序,不是版面閱讀順序;方向鍵在卡間移動沒有 — 要動 `src/canvas/`,先問
-- e2e `note-template.spec.ts` 第 63、124 行在這批之前就紅(`data-scroll-region` 期望 1、現在 2)— 多米定三格版位時的測試意圖,沒動
-- `CardView.tsx` 377 行貼近 400 上限 — 下次加東西前先把徽章段抽 `CardBadges.tsx`
-- 0.1.10 只是本機測試版,沒簽章、沒上 Store;要發正式版推 `v0.1.10` tag
+## 🚧 第二批寫了什麼、還沒驗什麼
+程式(全部還沒在瀏覽器驗過):
+- 鏡頭飛行 src/canvas/cameraAnimation.ts:`animateCameraTo`(bezier 同 --ap-spring,zoom 對數插值,時長照距離 240–420ms,
+  prefers-reduced-motion 直接到位)、`smoothZoomBy`(一格滾輪走時間常數 50ms 的逼近,100% 磁鐵套在目標上)、
+  `cancelCameraAnimation`(滾輪 / 平移 / 小地圖拖曳一來就讓路)
+- 九個跳卡入口統一走 src/app/canvasNav.ts 的 `jumpToCard`(可見白板中心 + 動畫):SearchBar(上下鍵預覽 160ms)、
+  Minimap 點一下(拖曳仍即時,flushJump 先 cancel)、src/card/jumpToCard.ts(chip)、LibraryTile、RightSidebar、TagLibraryPane、
+  CardInfoPanel、ai/ChatBubble、ai/LinkSuggestPanel(peek 只看不編);timeMachine 本來就走 canvasNav
+- 鍵盤縮放 src/app/appHotkeys.ts:Ctrl+= / Ctrl+- 一步 1.25、Ctrl+0 回 100%、Shift+1 整板、Shift+2 選取範圍(沒選取退回整板);
+  ZoomControl 三顆鈕改走 canvasNav 的 `zoomAroundCenter` / `zoomTo`(180ms)
+- 空白鍵 + 左鍵拖曳平移 src/canvas/useGestures.ts:window keydown 記 spaceHeld,容器 capture 階段的 pointerdown 接手並
+  stopImmediatePropagation(框選、遠景拖卡、卡片拖曳都收不到),壓在卡片上也平移;游標靠 body 的 .cardbox-space-pan /
+  .cardbox-panning 兩個 class(App.css,接在 body.cardbox-block-dragging 後面)
+- src/canvas/useCanvasKeyboard.ts 整個重寫:Esc 分兩層(編輯中 → 退出並把那張卡留在選取;沒編輯 → 清拖線 / 連線選取 / 多選)、
+  Enter 恰好選一張 → 進編輯(摺疊的先展開)、方向鍵微移(src/canvas/nudgeSelection.ts,1px / Shift 22px,400ms 合併成一筆
+  movePlacements,useCardDrag 開拖前 `flushNudgeHistory`)、Ctrl+D 複製(src/card/duplicateCards.ts,往右下 +24,不抄 AI 溯源欄位,
+  history 新 kind `addCards`,historyStore 多了 export 的 `syncWikilinks`)、Ctrl+A 選視口內(canvasNav.visibleCardIds)
+- 拖曳陰影:CardView 加 `is-dragging` class,theme-apple.css 補陰影,沒加 scale
+- 新卡入場:src/card/newCardFlash.ts + CardView `is-new` + keyframes cardbox-card-in(theme-apple.css)。已接 createCard、
+  卡片庫拖進白板(InfiniteCanvas.onCanvasDrop)、框選拖出生卡(dragOutCard)。沒接的兩處:SectionContextMenu.newCardInside
+  (第 84 行 addCard 之後)、ai/summarize.spawnAiCard(第 44 行 addCard 之後)
+- 聚焦模式調淡、延遲:App.css 0.28 → 0.55、350ms 後才暗、退出 180ms 亮回來;群組 0.4 → 0.6;CanvasLayer 同一組數字。
+  清單上這條寫「多米先說要不要」,多米只說「做第二批」,我照建議值做了;多米不喜歡就把這三個數字改回去
+- ShortcutsSettings / GettingStartedSettings 補了新快捷鍵的列
+
+還沒做(順序就是下一步):
+1. 瀏覽器驗證每一條,寫 scripts/feel-probes/verify-batch2.mjs(照 verify-batch1.mjs 的寫法)。要驗什麼見「下一步」
+2. `npx playwright test e2e/smoke.spec.ts`(會先 build,約兩分鐘)。搜尋 Enter、Esc、minimap 那幾條最可能受影響
+3. 接剩下兩個 flash 入口
+4. DECISIONS.md 補 2026-11-01「手感第二批」條目(照第一批那條的格式:做了什麼、選項、代價、驗證、何時推翻)、
+   PROGRESS.md 目前階段補一段、docs/feel-audit 開頭的「進度」行加第二批
+5. 把 WIP commit 換成正式的 `ux: 手感第二批:…`(沒 push 過,`git commit --amend` 可以,再疊一筆也行)
 
 ## 📌 關鍵決策(這次定下來的,下次別再爭論)
-- 刪除一律直接刪 + toast 復原,不跳確認框(W2-12:復原比確認框有用);toast 的「復原」走 `undoSpecific` 只撤那一筆
-- 開機相機:記上次位置為主、對齊整板為備;不持久化到 index.json,只存 localStorage
-- Section 對外叫「群組」,程式識別字與資料欄位不改
-- 介面文字繁中,英文只留專有名詞(AI 供應商名);slash 用 `keywords` 保留英文別名
-- 工具列按鈕不改 width/height(會動卡片版面、快照版本號要 +1),點擊範圍用 `::before` 外擴
-- 安裝版驗證走 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223` + Playwright `connectOverCDP`;computer-use 權限工具認不得 Topoi/藕記,別再試
-- 瀏覽器 dev 版驗證:背景分頁 `getComputedStyle` 會讀到舊值(工具列 opacity 讀 0 其實是 1),改看截圖或 `find`;Vite HMR 曾把 historyStore 快取成空模組、zustand store 變兩份,toast 不出現 → 重啟 dev server
+- 鏡頭動畫一律走 cameraAnimation.ts;新入口不要再直接 setCamera / panToWorld(測試鉤子 `__cardboxTest.panToWorld` 跟小地圖拖曳例外)
+- 滾輪平滑只對「一格一格」的輸入(deltaMode ≠ 0 或 |deltaY| ≥ 50);觸控板、pinch 的連續 delta 照舊每幀直接套
+- 100% 磁鐵:一步跨過 1 就停在 1,從 1 出發的下一步照常離開;cameraStore 的 `crossesUnit` 跟 smoothZoomBy 共用
+- Esc 兩層、Enter 進編輯、方向鍵微移、Ctrl+D / Ctrl+A 都放 useCanvasKeyboard;縮放快捷鍵放 appHotkeys
+- 焦點在卡片根節點上時 ← → 仍是「進工具列」(2026-10-31 的鍵盤路),只有 ↑ ↓ 微移;刻意留的,要改先問多米
+- Ctrl+A 只選視口內,不選整板
+- 第一批:量化拿掉選「整個拿掉只留浮點清理」,沒選「累積被退回的 factor」,理由在 DECISIONS
+- cardCanvasRenderer.ts 396 行貼著上限:再動它之前先把 STYLES / padding / prefix 常數拆成 cardCanvasStyles.ts
 
 ## 📂 下個會話最重要的檔案
-- `.uiux-win/審查紀錄.md` ← 19 條問題、每組修正紀錄、待驗清單,全在這
-- `.uiux-win/lessons.md` ← 本機缺 domi-windows-review/core/tokens 三支 skill 等三條教訓
-- `src/card/cardKeyboard.ts`、`src/card/CardView.tsx` ← 鍵盤路
-- `src/card/deleteCards.ts`、`src/history/historyStore.ts`(`undoSpecific`)、`src/app/dialogStore.ts`(toast action)← 刪除一致化
-- `src/app/cameraMemory.ts`、`src/canvas/fitCamera.ts`、`src/canvas/Minimap.tsx` ← 相機與 minimap
-- `scripts/desktop-e2e.mjs` ← 安裝版 CDP 驅動的範本(驗證腳本在 scratchpad,沒進 repo)
+- .vibe/HANDOFF.md(這份)
+- docs/feel-audit-2026-10-31.md ← 整份清單,第二、三批的條目與驗收條件都在裡面
+- DECISIONS.md 最後一條(2026-11-01 第一批)← 第二批的條目照這個格式寫
+- src/canvas/cameraAnimation.ts、src/app/canvasNav.ts、src/canvas/useGestures.ts、src/canvas/useCanvasKeyboard.ts ← 第二批主體
+- scripts/feel-probes/verify-batch1.mjs ← 無頭驗證的範本(dispatch wheel、真實滑鼠拖曳、讀 style / class)
 
 ## ⏭️ 下一步從哪繼續
-1. 先讀 `.vibe/HANDOFF.md`(就是這份)和 `.uiux-win/審查紀錄.md` 的「待驗清單」
-2. 多米決定三件事:中文最小字級的數字、要不要選單列 / 指令面板、要不要接 Windows 強調色
-3. 定了字級就改 `App.css` 的 9px / 10px(18 處),再 +1 `CARD_STYLE_VERSION` 如果動到卡片
-4. 多米自己在實機看對比主題(設定 → 協助工具 → 對比佈景主題)、文字大小 150%,把結果填回審查紀錄待驗表
-5. 要發版:推 `v0.1.10` tag,CI 出 dmg 與 msix
+1. 讀這份,`git log --oneline -4` 看到最上面那筆 WIP
+2. 開 dev server(5173),跑 `node scripts/feel-probes/verify-batch1.mjs`,確認第一批沒被第二批弄壞
+3. 寫 scripts/feel-probes/verify-batch2.mjs,逐項驗:
+   - 搜尋 Enter 跳卡:相機不是一幀到位(第一幀的 zoom / x 介於起點終點之間),300–450ms 後等於目標,editing 已經是那張卡
+   - 一格滾輪:下一幀 zoom 在起點與目標之間,200ms 後等於目標;從 0.93 滾一格停在 1,再一格 1.1618
+   - 按住 Space 在空白處與卡片上拖:相機動、卡片沒動、body 有 cardbox-space-pan;放開 Space class 消失
+   - 點卡進編輯後 Esc:editing 清掉、那張卡在 selectedIds;再 Esc 清空
+   - 框選一張後 Enter:進編輯。方向鍵:placement x / y 差 1、Shift 差 22,500ms 後 history 只多一筆
+   - Ctrl+D:新卡 placement = 原卡 +24 / +24、選取換成新卡、Ctrl+Z 一次整批消失;Ctrl+A:selectedIds 數 = 視口內
+   - 拖卡中 class 含 is-dragging;新卡 mount 時含 is-new、動畫完消失
+   - 進編輯 400ms 後其他卡 computed opacity 0.55;Esc 後 200ms 內回 1
+4. 壞的修掉,`npm test`、smoke e2e 跑過
+5. 接 SectionContextMenu / summarize 的 flash
+6. 寫 DECISIONS / PROGRESS / feel-audit 進度行,commit(格式照 git log,結尾 Co-Authored-By 照既有慣例)
+7. 回報多米:聚焦模式的新數字要不要留,第三批要不要開
 
 ## 🗑️ 這次會話的雜訊(下次別重新討論)
-- 第一次審查說「800×600 開啟時歡迎卡在視口外」是錯的,那是瀏覽器分頁剛開的時序;真正問題是相機不持久化,已解
-- 「對齊整板」在多米 50 張卡的白板上是 8% 鳥瞰,所以才改成記位置;別再把 fit 當預設
-- 驗證期間「無法觀察主體,如何察覺?」那張卡 08:37 被重存一次(多了 manualHeight),內容完整,可能是 Enter/Esc 進出或多米自己拉高度
-- 今天共 10 個 commit(ea43568 → 305fba9),工作區乾淨
+- Browser pane 在這個 session 幾乎整段都是隱藏狀態(session 沒開在視窗裡):show_pane 會拒絕、rAF 不跑、容器 clientWidth 是 0、
+  卡片根本不 mount。改用 Playwright 無頭對 dev server 驗,數字才可信。別再花時間試 pane
+- 「新卡建立時高度會從 320 跳到內容高」量過是沒有,auto-fit 在同一個 task 跑完,第一幀就是最終高度
+- 第一批的四件事(量化、編輯中滾輪、中景字級、Ctrl+Enter)都驗過了,不用再疑
