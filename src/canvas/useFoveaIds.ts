@@ -27,6 +27,12 @@ const HIGH_TIER_ZOOM_THRESHOLD = 0.4
 const ENTER_BUFFER_PX = 200
 const EXIT_BUFFER_PX = 600
 
+// 一次(一幀)最多讓幾張新卡進 DOM。mount 一張真實卡片約 4-5ms(React 建 90 個節點 +
+// layout + 首次光柵),平移或縮小時一幀同時進三四張就撞 20ms;改成每幀最多放兩張進來,
+// 剩下的下一幀再進(呼叫端看到 pending 會再排一幀)。縮放拉遠時卡片會分幾幀陸續出現,
+// 180Hz 下無感、60Hz 下也只是幾十 ms 的填入(docs/perf-audit-2026-10-31.md)
+const MAX_MOUNT_PER_FRAME = 2
+
 // 上幀的 DOM 卡 ID。模組級 cache,跨 hook 呼叫保留(單例 InfiniteCanvas 前提下安全)
 let lastCloseIds = new Set<string>()
 
@@ -62,7 +68,7 @@ export function useFoveaIds({
   effectiveW,
   sizeH,
   editingId,
-}: Args): { closeIds: string[]; farCount: number } {
+}: Args): { closeIds: string[]; farCount: number; pending: boolean } {
   const placements = useCardStore.getState().placements
   // zoom < 0.4 → 全部走 medium tier(snap),只有編輯中的卡保留 DOM
   if (cam.zoom < HIGH_TIER_ZOOM_THRESHOLD) {
@@ -70,7 +76,7 @@ export function useFoveaIds({
     lastCloseIds = new Set(closeIds)
     const stable = reuseIfSame(closeIds)
     lastReturnedCloseIds = stable
-    return { closeIds: stable, farCount: visibleIds.length - stable.length }
+    return { closeIds: stable, farCount: visibleIds.length - stable.length, pending: false }
   }
 
   // 進/離開半徑(以視口中心為原點的螢幕距離平方)。視口越大,半徑越大
@@ -114,6 +120,32 @@ export function useFoveaIds({
     closeIds = scored.slice(0, cap).map((s) => s.id)
   }
 
+  // 新進來的卡每幀最多放 MAX_MOUNT_PER_FRAME 張(離視口中心近的先),其餘留到下一幀
+  let pending = false
+  let fresh = 0
+  const admitted: string[] = []
+  const deferred: { id: string; d2: number }[] = []
+  for (const s of scored) {
+    if (!closeIds.includes(s.id)) continue
+    if (lastCloseIds.has(s.id)) {
+      admitted.push(s.id)
+    } else {
+      deferred.push(s)
+    }
+  }
+  if (deferred.length > MAX_MOUNT_PER_FRAME) {
+    deferred.sort((a, b) => a.d2 - b.d2)
+    for (const s of deferred) {
+      if (fresh < MAX_MOUNT_PER_FRAME) {
+        admitted.push(s.id)
+        fresh++
+      } else {
+        pending = true
+      }
+    }
+    closeIds = admitted
+  }
+
   // editingId 強制保留(編輯期間不能 unmount)
   if (editingId && !closeIds.includes(editingId) && visibleIds.includes(editingId)) {
     closeIds.push(editingId)
@@ -126,5 +158,5 @@ export function useFoveaIds({
   lastCloseIds = new Set(closeIds)
   const stable = reuseIfSame(closeIds)
   lastReturnedCloseIds = stable
-  return { closeIds: stable, farCount: visibleIds.length - stable.length }
+  return { closeIds: stable, farCount: visibleIds.length - stable.length, pending }
 }

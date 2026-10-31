@@ -1019,3 +1019,36 @@ CardEditor.tsx 剛好 400 行。下次要在裡面加東西,先把 slash / card-
 - **原文格上緣的拖曳帶加深**:帶子從 0.07 的藕荷加到 0.16,握把 0.35 → 0.6(多米:配色很怪,要就深一點)
 - **一題可以接多張卡**:第八輪「再拉一次就換掉」推翻,改回累加;連錯的進編輯刪掉那顆 chip(點問題文字就進編輯,第八輪已經把整列跳卡拿掉)
 - **模組底色鋪到卡底**:多米說這是特殊卡片,模組下面不該露白。預覽是 flex,模組 `flex:1` 就鋪滿;編輯中 contenteditable 不能 `min-height:100%`(auto-fit 量它的內容高),改量模組起點寫進 `--qa-top`(`useQaLayout.ts`),外框用漸層在那條線以下鋪色
+
+---
+
+## 2026-10-31 — 白板點陣底改 transform 圖層、卡片每幀最多 mount 兩張
+
+**背景**:多米回報白板「卡卡的」。用他實際的 51 張卡(38 張三格筆記卡)在 Chromium 1920×1080 量:
+zoom 0.5 平移 p90 15.9ms、120 幀裡 7 幀超過 20ms;zoom 1.0 與 0.3 都順;打字、拖卡沒事。
+Chrome trace 拆開:慢幀一半是 style/layout/paint(最慢 17.6ms),一半是 rAF 裡的 JS(最慢 20.8ms)。
+完整數字在 docs/perf-audit-2026-10-31.md。
+
+**找到兩個來源**:
+1. 10-30 加的點陣底畫在容器 `background-image`,平移改 `background-position`、縮放改 `background-size`,
+   瀏覽器每幀重 paint 整個視口;zoom 0.5 一格 11px、一屏 1.7 萬格。zoom 0.3 以下點陣淡出所以反而順。
+   只用 CSS 關掉點陣,p90 直接掉到 9ms。
+2. 卡片貼到視口邊才 mount,一張真實卡約 4-5ms(React 90 個節點 + layout + 首次光柵),
+   zoom 0.5 一幀常同時進兩三張 → 20ms+ 的尖峰。
+
+**選項評估**:
+- 點陣:A1 畫進 2D canvas 用 pattern 鋪 —— 平移順,但縮放時多出 40ms 級尖峰(整張 canvas 每幀重畫 + 合成),放棄。
+  A2 獨立 div + `will-change: transform`,平移只動 translate;縮放用 scale() 把圖層一起縮,靜止 200ms 或
+  偏離 25% 才用新 zoom 重畫一次 —— 採用。圖層尺寸固定(按 scale 最小 0.75 預留),尺寸跟著 s 變的版本每幀重 layout,已踩過。
+- mount:B1 `useDeferredValue(closeIds)` —— 平移的尖峰少了,但縮小時把十幾張卡攢成一次 commit,縮放最慢幀從 61 變 90ms,放棄。
+  B2 進入 / 離開緩衝 200/600 → 1000/1600 —— DOM 卡變多,瀏覽器要預先光柵更多中文字,平移 p50 從 5.6 變 10ms,放棄。
+  B3 `useFoveaIds` 每幀最多放兩張新卡進 DOM(離視口中心近的先),有剩的 InfiniteCanvas 自己排下一幀 —— 採用。
+
+**結果**(同一套探針,Chromium,DPR 1):zoom 0.5 平移 p90 15.9 → 8-9ms、超過 20ms 的幀 7 → 2;
+zoom 1.0 不變;縮放最慢幀維持 30-60ms,那是整層世界在新倍率重畫中文字,DOM 白板的地板,這輪不動。
+
+**代價**:縮放中點陣會跟著圖層略大略小,停下來才回 1px;拉遠時卡片分幾幀陸續出現(180Hz 無感,60Hz 幾十 ms)。
+
+**何時推翻**:桌面版 WebView2 實機若仍覺得卡,下一刀是 InfiniteCanvas 不整包訂閱相機(平移期間 JS 平均每幀 2.4ms),
+或把 `HIGH_TIER_ZOOM_THRESHOLD` 從 0.4 拉到 0.6 讓中景全走 Canvas 層(體驗取捨,要多米拍板)。
+
