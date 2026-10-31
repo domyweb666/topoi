@@ -1493,3 +1493,58 @@ dev 那份開銷);CanvasLayer 迴圈 1.3ms(noteStatus 用 md 字串查表佔 0.4
 
 **何時推翻**:多米覺得中景標題太低、色帶太厚 → `padT` 加回上限(例如 `Math.min(幾何值, 12)`),交界處會差回幾 px;
 Windows DPR 1 覺得 12px / 700 太粗或太細 → 只改 `TITLE_PX` 或 `STYLES.h1.weight`,行高跟著算。
+
+---
+
+## 2026-11-01 — 找路層第 3 期:刪掉快照管線、卡片加 contain、拿掉沒用的 OS 截圖指令
+
+**背景**:多米說「做第 3 期」。推翻 2026-05-11 起的快照持久化(Plan A,「snap 預設長存」,寫在 cardSnapshotCache 檔頭)
+以及 2026-07-02 / 07-06 為它一路加上的閘門。第 2 期之後,快照只服務 0.72–0.8 之間還沒 mount 的卡。
+
+**刪了什麼**(三個 commit,各自可以單獨 revert:a08faf4 管線、8177464 contain、8061854 Rust):
+- 前端七支共 904 行:cardSnapshotCache、snapshotScheduler、snapshotPolicy、snapshotProgressStore、SnapshotPreloader、
+  useCardSnapshot、fsSnapshots;依賴 modern-screenshot
+- StorageAdapter 的 6 個快照方法(fs 與記憶體兩版);App 開機的快照 HUD seed、孤兒 GC、1.5GB 磁碟上限
+- 拖曳 / resize / 卡片選單 / 標籤選單的「暫停烤圖」旗標;CardView 每張卡的相機訂閱(只為了判斷 zoom < 0.8 能不能烤)
+- HUD 的 `snap: on/off` 與「預覽快取」進度條。draw ms 留著,搬到 `canvas/canvasDrawStats.ts`
+- Rust 的 `capture_card_region`(xcap 抓螢幕再裁切)與 xcap / image 兩個 crate:git log -S 查得到它在 src/ 從來沒被呼叫過
+
+**留下的**:html-to-image,`persistence/export.ts` 的 PNG / PDF 匯出在用。設計文件原本寫兩個依賴都刪,那裡寫錯了。
+
+**開機清理**:桌面版開機後背景呼叫 `fsAdapter.removeLegacySnapshots()`,`cardbox/snapshots/` 存在就整個刪。路徑運算式跟舊
+clearAll 刪同一個資料夾時一模一樣;`fsAdapterMigration.test.ts` 用記憶體 fs 鎖住只動 snapshots/,卡片、index.json、backups/
+都不碰。多米的 ~/Topoi/cardbox 沒有這個資料夾(50 張沒到 300 張的烤圖門檻,從沒烤過),對他是空動作。
+
+**contain**:`.cardbox-card` 加 `contain: layout paint style`。設計文件說「當初為了快照拿掉的」,查 git 歷史,卡片從來沒有
+contain,當年因為快照拿掉的是 content-visibility(App.css 的舊註解)。content-visibility 不加回:視口外的卡根本沒 mount,
+它省不到東西。風險逐項看過:卡片本來就 overflow: hidden,內容的裁切範圍不變;會浮出卡片的選單(BubbleMenu、SlashMenu、
+CardRefMenu、BlockActionMenu、DragGhost)都 portal 到 body;卡片自己的陰影與外框不在 paint containment 的裁切範圍內。
+
+**數字**:
+- `perf-probe.mjs` seed=400(無頭、關 vsync),改前三輪、改後兩輪,滾輪縮放情境超過 20ms 的幀數與最慢一幀:
+
+| 情境 | 改前 | 改後 |
+|---|---|---|
+| slowWheel | 43–54 幀,最慢 32–44ms | 0 幀,18.7ms |
+| midWheel | 38–43 幀,32–38ms | 0 幀,18.6ms |
+| fastWheel | 6–9 幀,31–34ms | 0 幀,18.6ms |
+
+  pan 0.5 / 0.7 兩組改前改後差不多(p50 3–4ms)。改前縮放經過 0.8 時,每張 DOM 卡的相機訂閱跨門檻 re-render,
+  useCardSnapshot 開始排隊烤圖。
+- `e2e/perf-typing-profile.spec.ts`(10000 張、正式版、60Hz vsync)兩輪:改前 p95 17.6 / 17.6、最慢 20.1 / 21.2;
+  改後 p95 17.7 / 17.8、最慢 20.2 / 25.0。vsync 鎖在 16.7,只看得出退步;p95 在雜訊內,驗收「打字 p95 不退步」過。
+
+**驗證**:tsc -b / eslint . / vitest 222(新增 removeLegacySnapshots 兩條)/ cargo check 全過;verify-batch3 十二項、
+verify-tier、lod-dblclick、lod-seam(交界處仍在 1px 內)。e2e 跑 smoke / ime / undo / note-template / card-autofit /
+card-manual-height 共 25 條,3 條紅;同樣 3 條在改動前的 18ab08d 上也紅,拿掉 contain 也紅,跟這次無關:
+- card-autofit-no-scrollbar、card-manual-height:右鍵新卡打字,斷言卡片長高 200px 以上、編輯器 overflow 變 auto。
+  新卡從 11-01 起套三格筆記模板、筆記格自己捲動,這兩條的斷言過期了
+- smoke「Minimap 在內容超出視口時出現」:小地圖 11-01 起預設收合
+
+**代價**:
+- 桌面版 300 張以上時,DOM 層裡排隊中還沒 mount 的卡(G1)以前可能直接貼磁碟上的快照,現在一律 canvas 即時畫字(drawCard)。
+  每張卡第一次進視口付一次 layoutCard 斷行,之後走快取
+- 0.72–0.8 那一小段的 G1 卡,不再有「跟 DOM 一模一樣」的點陣圖
+
+**何時推翻**:幾千張卡的桌面版在 0.8–1.0 快速平移明顯掉幀 → 先看 G3 mount 預算與 drawCard 的快取,不要回頭撿快照;
+真的需要縮圖,做結構層的 tile 快取(設計文件第 5 期)。

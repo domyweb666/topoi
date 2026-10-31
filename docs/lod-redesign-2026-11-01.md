@@ -135,6 +135,10 @@ zoom ≥ 0.75(遲滯 0.7 / 0.8)。DOM,完整內容,可編輯。跟現在一樣,�
 
 ### 第 3 期:刪快照管線,加回 `contain`
 
+(2026-11-01 做完,見 DECISIONS.md 同日「找路層第 3 期」。兩處更正:html-to-image 要留著,PNG / PDF 匯出在用,只刪了
+modern-screenshot;卡片歷史上沒有 contain,當年拿掉的是 content-visibility,這次加的 contain 是新的一行。順手拿掉 Rust
+端從沒被呼叫的 OS 截圖指令與 xcap。)
+
 純刪除加一行 CSS。驗收:tsc、vitest、打字 p95 不退步、啟動時舊 snapshots 資料夾清掉。
 
 ### 第 4 期:結構層地標 + 跨群組連線 + 懸停標題

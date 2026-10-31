@@ -99,6 +99,16 @@ AI 圖示統一成對話框星火、時光機提示帶卡片標題且可點、�
 
 驗證:tsc / eslint / vitest 220 全過;`lod-seam.mjs` 三個倍率、`verify-batch3.mjs` 十二項、`verify-tier.mjs` 無頭實測。
 
+### 2026-11-01 找路層第 3 期(刪掉快照管線)
+
+多米說「做第 3 期」:快照管線整套拿掉(前端七支 904 行、modern-screenshot、StorageAdapter 的 6 個快照方法、開機的快照 GC、
+拖曳 / 選單的暫停旗標、HUD 的 snap 開關與進度條),遠景一律 canvas 即時畫;桌面版開機背景清一次舊的 `cardbox/snapshots/`。
+`.cardbox-card` 加 `contain: layout paint style`;Rust 端從沒被呼叫的 `capture_card_region` 與 xcap / image 兩個 crate 一起拿掉。
+html-to-image 留著(匯出在用)。400 張卡滾輪縮放超過 20ms 的幀從每組 6–54 幀變 0,10000 張打字 p95 沒退步。細節與數字見 DECISIONS.md 同日條目。
+
+驗證:tsc -b / eslint . / vitest 222 / cargo check 全過;verify-batch3、verify-tier、lod-dblclick、lod-seam 無頭實測;
+e2e 25 條裡 3 條紅(card-autofit、card-manual-height、smoke 小地圖),改動前的 HEAD 上同樣紅,是 11-01 新卡模板與小地圖收合之後過期的測試。
+
 ### 2026-10-31 多米五項需求批次
 
 | 需求 | 做了什麼 |

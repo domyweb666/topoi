@@ -2,59 +2,66 @@
 
 > 每次交接覆寫這份。舊版備份在 handoff/archive/。詳細進度看 PROGRESS.md,設計決策看 DECISIONS.md。
 
-## 現在狀態(2026-11-01 07:00,找路層第 2 期留下的小事收完)
+## 現在狀態(2026-11-01 08:00,找路層第 3 期做完)
 
-接上一份 handoff(handoff/archive/HANDOFF-2026-11-01-lod-phase2.md)的「做到一半的小事」,都在本機 master,**沒有 push**:
+多米說「做第 3 期」,快照管線整套刪掉。三個 commit,各自可以單獨 revert,都在本機 master,**沒有 push**:
 
-- `6ad4da1` 交界處標題對齊 DOM 的 h1:內距跟著幾何版位走、行高字重照 h1(19.2、700)、基線照 CSS 的半行距排。
-  新探針 `scripts/feel-probes/lod-seam.mjs`,0.73 / 0.75 / 0.77 六張真卡的標題差都在 1px 內(改前高 22px、左 7px)。
-- `185e960` verify-batch3 / verify-tier 跟上 0.78 門檻(框選兩層各測、連線改在 0.85 測、tier 改 G1 情境)。
-- 鳥瞰色塊照顏色收成 path:實作後交錯 A/B 每幀慢 3ms(7.5 → 10.5ms),已退回,沒進 commit。
+- `a08faf4` 刪快照管線:前端七支 904 行、modern-screenshot、StorageAdapter 的 6 個快照方法、開機快照 GC、拖曳 / 選單的暫停旗標、
+  HUD 的 snap 開關與進度條。draw ms 搬到 `src/canvas/canvasDrawStats.ts`。桌面版開機背景呼叫 `fsAdapter.removeLegacySnapshots()`
+  清掉舊的 `cardbox/snapshots/`(單元測試鎖住只動那個資料夾)。
+- `8177464` `.cardbox-card` 加 `contain: layout paint style`。
+- `8061854` Rust 拿掉從沒被呼叫的 `capture_card_region` 與 xcap / image 兩個 crate。
 
-驗證基準:tsc 0 錯、eslint(src/canvas、src/link、scripts/feel-probes)乾淨、vitest 220 全綠、verify-batch3 ALL OK。
-數字與 profile 在 DECISIONS.md 最後一條。
+html-to-image 留著(`persistence/export.ts` 的 PNG / PDF 匯出在用)。多米的 ~/Topoi/cardbox 本來就沒有 snapshots/,開機清理對他是空動作。
+
+驗證基準:tsc -b、eslint .、vitest 222、cargo check 全過;verify-batch3 ALL OK;400 張卡滾輪縮放超過 20ms 的幀從 6–54 變 0;
+10000 張打字 p95 17.6 → 17.7(60Hz vsync,雜訊內)。數字在 DECISIONS.md 最後一條。
+
+**桌面版還沒實機跑過**(只有 cargo check 與瀏覽器版驗證)。下次 `npm run tauri:dev` 或發版前要開一次,看啟動 log 沒有紅字、
+卡片照常顯示。
 
 ## 等多米決定的事
 
-1. 第 3 期:刪掉整套快照管線(cardSnapshotCache / snapshotScheduler / snapshotPolicy / snapshotProgressStore /
-   SnapshotPreloader / useCardSnapshot、modern-screenshot 與 html-to-image 兩個依賴、fsAdapter 的 snapshots 讀寫、
-   啟動時清 cardbox/snapshots/),加回 `.cardbox-card` 的 `contain`。推翻 2026-05-11「snap 預設長存」,多米還沒點頭。
-   快照現在只服務 0.72–0.8 之間還沒 mount 的卡;seed ≥ 300 時背景烤圖還會造成 700–900ms 的幀。
-2. 連線幾何快取(這次 profile 找到的):找路層每幀對每條線重算 `resolveNodeBox` + `linkCurve`,平移縮放時世界座標根本沒變。
-   以 placements / sections / links 三個 ref 當失效條件,5000 張 + 8600 條時 JS 每幀省 2–3ms。動 `src/canvas/linkCanvas.ts`,要先問。
-3. 第 4 期:鳥瞰地標(連入最多的 30 張保留標題、貪婪去重疊)、鳥瞰只畫跨群組連線(光柵那 8.5ms 只有少畫線才省得掉)、懸停顯示標題。
-4. 12px 標題在 Windows DPR 1 的螢幕夠不夠清楚,多米還沒實機看。字重這次改成 700(對齊 h1),可能比 600 好讀。
-   要改就改 `src/canvas/cardCanvasWayfinding.ts` 的 `TITLE_PX`,行高會自動跟著算。
-5. `?lodold=1` 對照開關(`WAYFINDING_OFF`)要留多久。
+1. 連線幾何快取:找路層每幀對每條線重算 `resolveNodeBox` + `linkCurve`,平移縮放時世界座標根本沒變。以 placements / sections /
+   links 三個 ref 當失效條件,5000 張 + 8600 條時 JS 每幀省 2–3ms。動 `src/canvas/linkCanvas.ts`,要先問。
+2. 第 4 期:鳥瞰地標(連入最多的 30 張保留標題、貪婪去重疊)、鳥瞰只畫跨群組連線(光柵那 8.5ms 只有少畫線才省得掉)、懸停顯示標題。
+3. 12px 標題在 Windows DPR 1 的螢幕夠不夠清楚,多米還沒實機看(字重已改 700)。要改就改 `cardCanvasWayfinding.ts` 的 `TITLE_PX`。
+4. `?lodold=1` 對照開關(`WAYFINDING_OFF`)要留多久。
+
+## 順手可做的小事
+
+- e2e 三條過期測試(改動前的 HEAD 上就紅,跟第 3 期無關):
+  - `card-autofit-no-scrollbar`、`card-manual-height`:右鍵新卡打字,斷言卡片長高、編輯器 overflow 變 auto。新卡從 11-01 起套三格
+    筆記模板、筆記格自己捲動,斷言要改成看筆記格(或改用沒有模板的卡)
+  - `smoke`「Minimap 在內容超出視口時出現」:小地圖 11-01 起預設收合,測試要先點地圖鈕展開
+- `batch-a` A1 原本就紅(工具列 6 顆鈕測試寫 5),之前的 handoff 就記過。
 
 ## 關鍵決策(別再爭)
 
-- 三層保留,畫法改成地圖式:框、底色、色帶照 zoom 等比縮;標題固定螢幕字級;內文灰線。
-- DOM 層從 0.75 起;找路層的卡靠 `useCanvasTierPointer` 互動(拖、選、Alt 拉線、雙擊飛入),沒有 hover 工具列與 resize 把手。
-- 找路層的連線不能點、不能右鍵;要操作就拉近。找路層不貼快照。
-- 找路層標題的位置跟著幾何版位走,基線用主字型的 fontBoundingBox 照 CSS 算。要動標題位置,先跑 `lod-seam.mjs` 看交界處。
+- 三層保留,畫法改成地圖式:框、底色、色帶照 zoom 等比縮;標題固定螢幕字級;內文灰線。DOM 層從 0.75 起。
+- 找路層的連線不能點、不能右鍵;要操作就拉近。
+- 找路層標題的位置跟著幾何版位走,基線用主字型的 fontBoundingBox 照 CSS 算。要動標題位置,先跑 `lod-seam.mjs`。
 - canvas 色塊不要收成一條大 path:Skia 光柵一條幾千個矩形的 path 比幾千次 fillRect 慢(實測 3ms)。
+- 快照不要撿回來。G1 卡在大量卡片時掉幀,先看 G3 mount 預算與 drawCard 快取;真要縮圖做 tile 快取(第 5 期)。
 
 ## 重要檔案
 
-- docs/lod-redesign-2026-11-01.md:整體分析與五期計畫。
+- docs/lod-redesign-2026-11-01.md:整體分析與五期計畫(第 1–3 期做完)。
 - src/canvas/cardCanvasWayfinding.ts、cardCanvasGreek.ts、cardCanvasBadges.ts、linkCanvas.ts:找路層。
 - src/canvas/foveaIds.ts:門檻與遲滯(`highTierAt`)。src/link/linkGeometry.ts:SVG 與 canvas 共用的連線幾何。
-- scripts/feel-probes/lod-*.mjs:lod-seam(交界處 canvas 對 DOM)與 lod-profile(每幀時間花在哪)是這次新增;
-  lod-shots / lod-perf(seed)、lod-real-shots / lod-real-perf(多米真資料,只進瀏覽器記憶體)、lod-dblclick。各檔頭幾行是用法。
+- scripts/feel-probes/:lod-seam(交界處)、lod-profile(慢在哪)、lod-perf / lod-real-perf(多快)、perf-probe(DOM 層幀時間)、
+  verify-batch3 / verify-tier(功能)。各檔頭幾行是用法。
 
 ## 下一步從哪繼續
 
 1. 讀這份,再讀 DECISIONS.md 最後一條。
-2. 問多米上面 1、2 兩件(第 3 期刪快照、連線幾何快取)。兩件都動 `src/canvas/`,照 CLAUDE.md 5.2 先問。
-3. 量效能:用 lod-perf / lod-real-perf 的 pan 幀距,不要看 HUD 的 draw ms;要找每幀時間花在哪,跑 `lod-profile.mjs`
-   (CDP Profiler,self time 依函式加總,React 的 render 開銷往上找 src/ 裡的呼叫者)。改前改後要交錯跑,別只各跑一次。
+2. 問多米上面「等多米決定」的 1、2。都動 `src/canvas/`,照 CLAUDE.md 5.2 先問。
+3. 量效能:pan 幀距用 lod-perf / perf-probe,慢在哪用 lod-profile;改前改後要交錯跑。要拿改動前的版本對照,而改動刪了套件,
+   用 `npm install --no-save <套件>` 暫裝、`git stash push -u` 量完 `git stash pop --index`,再 `npm uninstall --no-save` 清掉。
 
 ## 這次的雜訊(別再踩)
 
-- 5173–5176 有四個 Topoi 的舊 vite(前幾個會話留下的)。在舊的上面跑 lod-real-* 探針,`import('/src/store/cameraStore.ts')`
-  拿到的模組實例跟 app 不是同一份(HMR 換過),panToWorld 沒效、HUD 停在 93%。用 preview_start 開新的(這次是 5177)。
-- lod-seam 的滑鼠要停在頂部列:停在白板上會 hover 出 DOM 卡的工具列,字頂量到的是工具列圖示。
-- 無頭 Chromium 的 canvas 是軟體光柵;鳥瞰加連線的 20ms 裡有 8.5ms 是光柵,桌面版 WebView2 走 GPU,主執行緒不付這筆。
-- Bash heredoc 裡的 python 會吃掉反斜線(要寫進 JS 的 `\\d` 變成 `\d`),寫正規表示式用 Edit 工具。
-- 機器上同時有好幾個別的專案的會話在跑,幀時間噪音大,改前改後要交錯跑、每組 3 輪。
+- 5173–5176 有四個 Topoi 的舊 vite(前幾個會話留下的),在上面跑動態 import 的探針會拿到另一份模組實例。用 preview_start 開新的(這次 5177)。
+- e2e 走正式版 build(playwright webServer 先跑 npm run build),打字效能在 60Hz vsync 下只看得出退步。
+- Bash heredoc 裡的 python 會吃掉反斜線,寫正規表示式用 Edit 工具。
+- 刪檔與改 import 之間 vite 會印幾條「Failed to load url」,是編輯途中的空檔,改完重新載入就沒了。
