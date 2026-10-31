@@ -31,6 +31,15 @@ import {
   sourceHeadIndex,
 } from './cardCanvasNote'
 import { drawGreek, greekModelFor } from './cardCanvasGreek'
+import {
+  BADGE_H,
+  BADGE_MIN_H,
+  BADGE_MIN_W,
+  backlinkBadgeFor,
+  badgeWidth,
+  drawBadge,
+  topBadgeFor,
+} from './cardCanvasBadges'
 
 export const TITLE_PX = 12
 export const TITLE_LINE_H = 15
@@ -216,11 +225,21 @@ export function drawCardWayfinding(
   // 標題(螢幕 px)。內距跟著幾何版位走,但夾在 4–10 之間,縮再遠標題也不貼邊
   const padL = clamp(PADDING_LEFT * zoom, 6, 10)
   const padT = clamp((banded ? headerH + TITLE_PAD_TOP : headerH + PADDING_TOP) * zoom, 4, 8)
+  // 角標(第 2 期):右上「問題集 N/M」或「草稿」、右下「↩ n」,卡片夠大才放;標題讓開右上角那顆
+  const withBadges = sw >= BADGE_MIN_W && sh >= BADGE_MIN_H
+  const topBadge = withBadges ? topBadgeFor(card) : null
+  const topBadgeW = topBadge ? badgeWidth(ctx, topBadge) : 0
+  const bottomBadge = withBadges ? backlinkBadgeFor(card) : null
+  const drawBottomBadge = () => {
+    if (bottomBadge) drawBadge(ctx, bottomBadge, sx + sw - 8, sy + sh - 6 - BADGE_H, dpr)
+  }
+
   const { text: title, index: titleIdx } = wayfindingTitle(card)
   let titleLines: string[] = []
   if (title.length > 0 && sw >= TITLE_MIN_CARD_W && sh >= padT + TITLE_LINE_H + 4) {
     const maxLines = sh >= padT + 2 * TITLE_LINE_H + 6 ? TITLE_MAX_LINES : 1
-    titleLines = titleLinesFor(ctx, card, title, sw - padL * 2, maxLines)
+    const titleMaxW = sw - padL * 2 - (topBadge ? topBadgeW + 8 : 0)
+    titleLines = titleLinesFor(ctx, card, title, titleMaxW, maxLines)
   }
   const titleBlockPx = titleLines.length > 0 ? padT + titleLines.length * TITLE_LINE_H + 4 : 0
 
@@ -245,6 +264,7 @@ export function drawCardWayfinding(
     ctx.fillRect(sx, sy + bandPx - 1, sw, 1)
   }
   if (titleLines.length > 0) drawTitleLines(ctx, titleLines, sx + padL, sy + padT, dpr)
+  if (topBadge) drawBadge(ctx, topBadge, sx + sw - 8, sy + 6, dpr)
 
   // 內文從哪一行、哪個高度(設計 px)開始
   const notesFrom = titleLines.length > 0 ? titleIdx + 1 : banded && hasH1 ? 1 : 0
@@ -265,6 +285,7 @@ export function drawCardWayfinding(
         ctx.fillRect(sx, sy + srcTop * zoom, sw, 1)
       }
     }
+    drawBottomBadge()
     return
   }
 
@@ -317,4 +338,5 @@ export function drawCardWayfinding(
     }
   }
   ctx.restore()
+  drawBottomBadge()
 }

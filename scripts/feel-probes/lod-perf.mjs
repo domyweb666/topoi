@@ -42,19 +42,31 @@ const pan = (dx, dy, n = 180) => record(() => page.evaluate(([dx, dy, n]) => new
   requestAnimationFrame(step)
 }), [dx, dy, n]))
 const out = { seed, label, extra }
+// fakeData 的格子:cols = ceil(sqrt(n))、stride 320,板子中心跟著 seed 走;seed=400 時 CX = 3200
+const cols = Math.ceil(Math.sqrt(seed))
+const CX = (cols * 320) / 2
+const CY = CX
 
-await goto(1600, 1600, 0.3)
+// 第 2 期(2026-11-01):0.6 看 DOM 層張數(門檻 0.42 → 0.75 之後應該是 0);
+// 0.05 整板鳥瞰(5000 張全在視口)平移 120 幀,連線下沉 canvas 前後就差在這裡
+await goto(CX, CY, 0.6)
+out.hud06 = await hud()
+await goto(CX, CY, 0.05)
+out.hud005 = await hud()
+out.pan005 = stats(await pan(-4, -3, 120))
+
+await goto(CX / 2, CY / 2, 0.3)
 out.hud03 = await hud()
 out.pan03 = stats(await pan(-8, -5))
-await goto(1600, 1600, 0.2)
+await goto(CX / 2, CY / 2, 0.2)
 out.hud02 = await hud()
 out.pan02 = stats(await pan(-6, -4))
-await goto(3200, 3200, 0.15)
+await goto(CX, CY, 0.15)
 out.hud015 = await hud()
 out.pan015 = stats(await pan(-5, -3))
 
 // 0.4 → 0.12 → 0.4:每 80ms 一格滾輪(每格 ×1.16),8 格下 8 格上,跨整個找路層
-await goto(3200, 3200, 0.4)
+await goto(CX, CY, 0.4)
 out.zoomSweep = stats(await record(async () => {
   for (let i = 0; i < 16; i++) {
     const dy = i < 8 ? 100 : -100

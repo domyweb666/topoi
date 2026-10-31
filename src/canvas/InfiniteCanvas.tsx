@@ -199,7 +199,7 @@ export function InfiniteCanvas() {
   const editingId = useEditingStore((s) => s.editingCardId)
   // 聚焦模式:有卡片正在編輯時,遠景與其他卡片變暗、編輯卡連出的線加亮
   const focusMode = editingId !== null
-  const { visibleIds, closeIds, farCount } = useCanvasTiers({
+  const { visibleIds, closeIds, farCount, highTier } = useCanvasTiers({
     effectiveW,
     sizeH: size.h,
     editingId,
@@ -246,8 +246,8 @@ export function InfiniteCanvas() {
       >
         {/* Section 框框,掛在卡片之下(以 zIndex:-1 後退) */}
         <SectionRenderer />
-        {/* SVG 連線跨 tier 全畫(端點是 Canvas tier 也照樣連) */}
-        <LinkRenderer visibleCardIds={visibleIds} />
+        {/* SVG 連線只在 DOM 層掛(端點是 canvas 卡也照樣連);找路層的連線由 CanvasLayer 畫(第 2 期) */}
+        <LinkRenderer visibleCardIds={visibleIds} highTier={highTier} />
         {/* DOM tier:只渲染近景卡片。CardView 內部自己訂閱 card/placement,
             父層 re-render 不會帶動所有 CardView re-render */}
         {closeIds.map((id) => (

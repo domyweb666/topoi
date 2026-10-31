@@ -129,6 +129,8 @@ zoom ≥ 0.75(遲滯 0.7 / 0.8)。DOM,完整內容,可編輯。跟現在一樣,�
 
 ### 第 2 期:門檻上移到 0.75 + 連線下沉到 canvas + 雙擊飛入編輯
 
+(2026-11-01 做完,見 DECISIONS.md 同日「找路層第 2 期」;角標也一起補了。)
+
 動 `foveaIds.ts`、`LinkRenderer.tsx`(只在 highTier 掛 SVG)、`CanvasLayer.tsx`(加連線與徽章)、`useCanvasTierPointer.ts`(雙擊)。驗收:`?seed=5000&links=1` 鳥瞰平移 p90 低於 8 ms;zoom 0.6 一屏 DOM 數對照改前。
 
 ### 第 3 期:刪快照管線,加回 `contain`

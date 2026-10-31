@@ -3,7 +3,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { queryBounds } from '../store/spatialIndex'
 import { getVisibleBounds } from './Viewport'
-import { computeFoveaIds, reportMountFrame } from './foveaIds'
+import { computeFoveaIds, highTierAt, reportMountFrame } from './foveaIds'
 
 // 視口內卡片(visibleIds)與 DOM tier 卡片(closeIds)的計算,整段搬出 React render
 // (2026-10-31,DECISIONS 同日條目「C」)。
@@ -27,6 +27,8 @@ export function useCanvasTiers({ effectiveW, sizeH, editingId }: Args) {
   const [visibleIds, setVisibleIds] = useState<string[]>([])
   const [closeIds, setCloseIds] = useState<string[]>([])
   const [farCount, setFarCount] = useState(0)
+  // 整層是 DOM 層還是 canvas 找路層(foveaIds 的遲滯):LinkRenderer 靠它決定要不要掛 SVG 連線
+  const [highTier, setHighTier] = useState(true)
 
   useEffect(() => {
     if (effectiveW <= 0 || sizeH <= 0) {
@@ -85,6 +87,8 @@ export function useCanvasTiers({ effectiveW, sizeH, editingId }: Args) {
       // computeFoveaIds 同集合回同 ref → setState 同值 → React 不 render
       setCloseIds(fovea.closeIds)
       setFarCount(fovea.farCount)
+      // computeFoveaIds 剛問過同一個 zoom,這裡再問一次答案相同,只是讀出來給 React
+      setHighTier(highTierAt(cam.zoom))
       if (fovea.fresh > 0) {
         // 這幀 mount 了幾張卡:setTimeout(0) 在這幀的 style / layout / paint 之後才跑,
         // 跟 rAF 開始的時間差就是這幀主執行緒的工作量,拿去調下一幀的 mount 預算(G3)
@@ -110,5 +114,5 @@ export function useCanvasTiers({ effectiveW, sizeH, editingId }: Args) {
     }
   }, [effectiveW, sizeH, editingId])
 
-  return { visibleIds, closeIds, farCount }
+  return { visibleIds, closeIds, farCount, highTier }
 }

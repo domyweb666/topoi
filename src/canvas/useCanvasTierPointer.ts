@@ -12,6 +12,10 @@ import { screenToWorld } from './Viewport'
 import { startEdgeAutoPan, type EdgeAutoPan } from './edgeAutoPan'
 import { useSectionStore } from '../section/sectionStore'
 import { sectionAtPoint, useDropTarget } from '../section/dropTargetStore'
+import { jumpToCard } from '../app/canvasNav'
+
+// 同一張找路層的卡兩次按下相隔這麼久以內算雙擊
+const DOUBLE_CLICK_MS = 400
 
 // 遠景(Canvas tier)互動層。
 //
@@ -75,6 +79,8 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
   useEffect(() => {
     if (!container) return
     let drag: DragState | null = null
+    // 上一次按在哪張找路層的卡、什麼時候:雙擊判定用
+    let lastDown: { id: string; t: number } | null = null
 
     const flush = () => {
       if (!drag) return
@@ -176,6 +182,15 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
       // 這個手勢由我們接管:擋掉 box-select 的 root 冒泡 handler
       e.stopPropagation()
       e.preventDefault()
+
+      // 雙擊找路層的卡 = 飛到 zoom 1 置中並進編輯(2026-11-01 第 2 期):這層的卡沒有 DOM,
+      // 字也讀不到,沒有「就地編輯」這回事;跟中景建卡、搜尋跳卡走同一條路(canvasNav.jumpToCard)
+      if (!e.altKey && lastDown && lastDown.id === hitId && e.timeStamp - lastDown.t < DOUBLE_CLICK_MS) {
+        lastDown = null
+        jumpToCard(hitId, false)
+        return
+      }
+      lastDown = { id: hitId, t: e.timeStamp }
 
       const placements = useCardStore.getState().placements
       const p = placements.get(hitId)

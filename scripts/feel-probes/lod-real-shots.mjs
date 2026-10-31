@@ -11,6 +11,8 @@ const wantSection = process.argv[3] ?? '成人心智發展階段'
 const port = process.env.TOPOI_PORT ?? 5173
 // TOPOI_QUERY='&lodold=1' 走舊畫法,拍「改前」那組
 const extra = process.env.TOPOI_QUERY ?? ''
+// ZOOMS='0.7,0.8' 換要拍的倍率(第 2 期看交界處兩邊的標題字級接不接得上)
+const zooms = (process.env.ZOOMS ?? '0.3,0.2,0.15,0.085').split(',').map(Number)
 const outDir = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'topoi-feel-probes')
 const dataDir = process.env.CARDBOX_DIR ?? path.join(os.homedir(), 'Topoi', 'cardbox')
 fs.mkdirSync(outDir, { recursive: true })
@@ -67,7 +69,7 @@ const goto = async (z) => {
   await page.waitForTimeout(1500)
 }
 const out = { label, cards: cards.length, sections: sections.length, section: sec?.label ?? null }
-for (const z of [0.3, 0.2, 0.15, 0.085]) {
+for (const z of zooms) {
   await goto(z)
   out[z] = await page.evaluate(() => document.querySelector('.cardbox-hud').textContent)
   await page.screenshot({ path: path.join(outDir, `${label}-${z}.png`) })

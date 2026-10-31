@@ -1,8 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
+import { useEditingStore } from '../store/editingStore'
 import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
+import { useLinkDraft } from '../link/linkDraft'
+import { useLinkSelection } from '../link/linkSelection'
+import { useLinkStore } from '../link/linkStore'
 import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { DONE_EDGE, DONE_EDGE_W, DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '../card/cardColors'
@@ -12,6 +16,7 @@ import { WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
 import { CARD_HEADER_H, cardHeaderH } from './cardHeaderH'
 import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
 import { highTierAt } from './foveaIds'
+import { drawLinks } from './linkCanvas'
 import { noteCanvasDrawMs } from './snapshotPolicy'
 
 interface Props {
@@ -96,6 +101,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       // DOM,canvas 這一幀要長得跟 DOM 一樣。?lodold=1 整層退回舊畫法(量測與對照用)
       const wayfinding = !WAYFINDING_OFF && !highTierAt(camZoom)
       const tierIsContent = wayfinding || camZoom >= 0.2
+      // 找路層的連線在這裡畫、先於卡片(DOM 世界裡 SVG 連線也墊在卡片底下);DOM 層由 LinkRenderer 掛 SVG
+      if (wayfinding) drawLinks(ctx, allIds, cam, sizeW, sizeH)
       // 原文格的預設高度(沒自己調過的卡用這個),三格版位要算筆記格跟原文格怎麼分
       const sourcePaneH = useUiStore.getState().sourcePaneH
       // 草稿卡的螢幕矩形(x, y, w, h 攤平),迴圈結束後統一補虛線框
@@ -256,6 +263,22 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         ctx.lineWidth = 1
       }
 
+      // 拉線中游標貼近的找路層卡:畫「放開就連到我」的框(DOM 卡由 CardView 的 outline 畫,對齊它的 3px 外推)
+      const draft = useLinkDraft.getState()
+      const hoverId = draft.fromId !== null && draft.hoverTargetKind === 'card' ? draft.hoverTargetId : null
+      if (hoverId && !domIds.has(hoverId)) {
+        const p = placements.get(hoverId)
+        if (p) {
+          ctx.globalAlpha = 1
+          ctx.strokeStyle = '#8b5a71'
+          ctx.lineWidth = 3
+          const sh = (p.collapsed ? 42 : p.height) * camZoom
+          ctx.strokeRect(p.x * camZoom + camX - 3, p.y * camZoom + camY - 3, p.width * camZoom + 6, sh + 6)
+          ctx.strokeStyle = '#e8e8ed'
+          ctx.lineWidth = 1
+        }
+      }
+
       noteCanvasDrawMs(performance.now() - drawStart)
     }
 
@@ -274,6 +297,12 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     const unsubCam = useCameraStore.subscribe(schedule)
     const unsubSnap = onSnapshotLoaded(schedule)
     const unsubSelection = useSelectionStore.subscribe(schedule)
+    // 找路層的連線 / 角標 / 拉線落點框都畫在這張 canvas 上(第 2 期):連線增刪、選中哪條線、
+    // 拉線中的落點、聚焦模式換卡都要重畫。拉線中每個 pointermove 都會排一次,rAF 合併成每幀一次
+    const unsubLinks = useLinkStore.subscribe(schedule)
+    const unsubLinkSel = useLinkSelection.subscribe(schedule)
+    const unsubDraft = useLinkDraft.subscribe(schedule)
+    const unsubEditing = useEditingStore.subscribe(schedule)
     return () => {
       scheduleRef.current = null
       if (rafId !== null) cancelAnimationFrame(rafId)
@@ -281,6 +310,10 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       unsubCam()
       unsubSnap()
       unsubSelection()
+      unsubLinks()
+      unsubLinkSel()
+      unsubDraft()
+      unsubEditing()
     }
   }, [])
 

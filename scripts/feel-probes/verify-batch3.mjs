@@ -220,29 +220,29 @@ out.collapseAnimation = { startH: s.sh, midH: +midH.toFixed(1), endH, collapsed:
 await page.keyboard.press('Control+Shift+Enter'); await page.waitForTimeout(300)
 await esc(2)
 
-// ---- G2 0.4 遲滯:0.5 → 0.39 仍有 DOM;0.37 沒有;回 0.41 仍沒有;0.43 有 ----
-await goto(300, 180, 0.5, 600)
+// ---- G2 遲滯(第 2 期門檻 0.42 → 0.75,遲滯 0.72 / 0.78):0.9 → 0.75 仍有 DOM;0.70 沒有;回 0.76 仍沒有;0.8 有 ----
+await goto(300, 180, 0.9, 600)
 const d50 = await domCount()
-await goto(300, 180, 0.39, 600)
+await goto(300, 180, 0.75, 600)
 const d39 = await domCount()
-await goto(300, 180, 0.37, 600)
+await goto(300, 180, 0.7, 600)
 const d37 = await domCount()
-await goto(300, 180, 0.41, 600)
+await goto(300, 180, 0.76, 600)
 const d41 = await domCount()
-await goto(300, 180, 0.43, 800)
+await goto(300, 180, 0.8, 800)
 const d43 = await domCount()
-out.tierHysteresis = { d50, d39, d37, d41, d43, ok: d50 > 1 && d39 > 1 && d37 === 0 && d41 === 0 && d43 > 1 }
+out.tierHysteresis = { d90: d50, d75: d39, d70: d37, d76: d41, d80: d43, ok: d50 > 1 && d39 > 1 && d37 === 0 && d41 === 0 && d43 > 1 }
 
-// ---- G3 mount 預算會動(平移一段讓卡片陸續進來) ----
-await goto(1600, 1600, 0.5, 600)
+// ---- G3 mount 預算會動(平移一段讓卡片陸續進來;DOM 層現在從 0.78 起) ----
+await goto(1600, 1600, 0.9, 600)
 const budget0 = await page.evaluate(() => window.__cardboxTest.mountBudget())
 await page.evaluate(() => new Promise((r) => { let n = 0; const step = () => { window.__cardboxTest.panBy(-10, -6); if (++n < 120) requestAnimationFrame(step); else r() }; requestAnimationFrame(step) }))
 await page.waitForTimeout(300)
 const budget1 = await page.evaluate(() => window.__cardboxTest.mountBudget())
 out.mountBudget = { before: budget0, afterPan: budget1, ok: budget1 >= 1 && budget1 <= 6 }
 
-// ---- G1 zoom 0.6 平移中截圖:排隊中的卡在 canvas 層有字(目視) ----
-await goto(1600, 1600, 0.6, 600)
+// ---- G1 zoom 0.9 平移中截圖:排隊中的卡在 canvas 層有字(目視;第 2 期後 DOM 層從 0.78 起) ----
+await goto(1600, 1600, 0.9, 600)
 await page.evaluate(() => { let n = 0; const step = () => { window.__cardboxTest.panBy(-14, -8); if (++n < 40) requestAnimationFrame(step) }; requestAnimationFrame(step) })
 await page.waitForTimeout(120)
 await page.screenshot({ path: path.join(S, 'g1-midpan.png') })

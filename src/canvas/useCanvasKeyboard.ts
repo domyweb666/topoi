@@ -11,7 +11,7 @@ import { createSectionFromSelectionOrCenter } from '../section/createSection'
 import { deleteCards } from '../card/deleteCards'
 import { duplicateCards } from '../card/duplicateCards'
 import { useCameraStore } from '../store/cameraStore'
-import { visibleCardIds, visibleRect } from '../app/canvasNav'
+import { jumpToCard, visibleCardIds, visibleRect } from '../app/canvasNav'
 import { cancelCameraAnimation } from './cameraAnimation'
 import { NUDGE_BIG_STEP, NUDGE_STEP, nudgeSelection } from './nudgeSelection'
 
@@ -100,7 +100,10 @@ export function useCanvasKeyboard() {
           return
         }
         useCardZOrderStore.getState().bringToFront(id)
-        useEditingStore.getState().setEditing(id)
+        // 找路層(zoom < 0.8)的卡沒有 DOM、字也讀不到:先飛到 zoom 1 置中再進編輯(第 2 期),
+        // 跟中景建卡、搜尋跳卡同一條路;近景照舊就地進編輯
+        if (useCameraStore.getState().zoom < 0.8) jumpToCard(id, false)
+        else useEditingStore.getState().setEditing(id)
         return
       }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {

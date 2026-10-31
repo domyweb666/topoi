@@ -1,25 +1,21 @@
 import { useCardStore } from '../store/cardStore'
 import type { Camera } from '../store/cameraStore'
 
-// LOD 閾值:卡片螢幕寬 < 此值改走 Canvas 2D。見 DECISIONS.md 2026-05-09
+// LOD 閾值:卡片螢幕寬 < 此值改走 Canvas 2D。見 DECISIONS.md 2026-05-09。
+// 門檻 0.72 之後只對窄於 83 設計 px 的卡有效,留著當保險
 const LOD_DOM_THRESHOLD_PX = 60
 
 // Foveated rendering(2026-05-11):全域 DOM 上限,離視口中心最近的 N 張才 DOM 渲染,
-// 其他降級成 Canvas tier(snap)。
+// 其他降級成 canvas 找路層。門檻 0.72 之後 4K 螢幕一屏也塞不到 100 張 480 寬的卡,這個上限
+// 實際上碰不到;2026-05-11 給低 zoom 的另一組上限(FOVEA_DOM_CAP_LOW)2026-11-01 第 2 期拿掉
 const FOVEA_DOM_CAP = 300
-// zoom 偏低時(0.4–0.5)卡片小、可見數多。
-// 2026-05-11 多米:從 80 提到 300,跟 high tier 持平。原本 80 是擔心 DOM 太重,
-// 但加完 memo / spatialIndex 增量 / 各種訂閱優化後,DOM 成本降低,卡片小到還是
-// canvas/DOM 混雜會「頭暈」,raise cap 換視覺一致性比較划算
-const FOVEA_DOM_CAP_LOW = 300
-const LOW_DOM_ZOOM_THRESHOLD = 0.5
-// zoom < 此閾值時,所有卡走 medium tier(snap),不給任何 DOM(編輯中那張例外)
-// 設計:卡片夠大才值得花 React mount 成本;縮太遠看不清細節用 snap 就夠
-// 2026-05-11:0.5 → 0.4,讓 0.2 ≤ zoom < 0.4 都走 medium,擴大 snap 涵蓋範圍
-// 2026-11-01(G2):單一門檻 0.4 在 0.39 ↔ 0.41 來回時整層 DOM 一起 mount / unmount,
-// 改成遲滯:進 DOM 要 ≥ 0.42、離開要 < 0.38,中間維持上一幀的 tier
-const HIGH_TIER_ENTER_ZOOM = 0.42
-const HIGH_TIER_EXIT_ZOOM = 0.38
+// zoom 低於門檻時,所有卡走 canvas 找路層,不給任何 DOM(編輯中那張例外)。
+// 2026-05-11:0.5 → 0.4;2026-11-01(G2)加遲滯 0.38 / 0.42;
+// 2026-11-01 第 2 期:0.42 → 0.75,遲滯 0.72 / 0.78(docs/lod-redesign-2026-11-01.md)。
+// 理由:14px 的中文內文要 zoom ≥ 0.8 才讀得順,0.42–0.75 之間 DOM 付了 mount 跟縮放重光柵的錢,
+// 畫面上卻沒有一個字讀得出來;找路層的標題固定 12px = 16 × 0.75,交界處兩邊字級一樣大
+const HIGH_TIER_ENTER_ZOOM = 0.78
+const HIGH_TIER_EXIT_ZOOM = 0.72
 let highTier = true
 // 套遲滯後「這個 zoom 整層是不是 DOM 層」。computeFoveaIds 跟 CanvasLayer 都從這裡問:同一幀兩邊各自
 // 的 rAF 誰先跑不一定,同一個 zoom 問兩次答案一樣,所以 canvas 畫法跟 DOM 有沒有 mount 永遠同一幀對齊
@@ -140,7 +136,7 @@ export function computeFoveaIds({
   }
 
   // Hard cap:超過則照距離前 cap 名取
-  const cap = cam.zoom < LOW_DOM_ZOOM_THRESHOLD ? FOVEA_DOM_CAP_LOW : FOVEA_DOM_CAP
+  const cap = FOVEA_DOM_CAP
   let closeIds: string[]
   if (scored.length <= cap) {
     closeIds = scored.map((s) => s.id)

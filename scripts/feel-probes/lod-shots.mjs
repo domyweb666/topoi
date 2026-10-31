@@ -7,15 +7,18 @@ import path from 'node:path'
 import fs from 'node:fs'
 const label = process.argv[2] ?? 'shot'
 const port = process.env.TOPOI_PORT ?? 5173
+// TOPOI_QUERY='&links=1' 加連線負載;ZOOMS='0.3,0.1' 換要拍的倍率
+const extra = process.env.TOPOI_QUERY ?? ''
+const zooms = (process.env.ZOOMS ?? '0.5,0.3,0.2,0.15').split(',').map(Number)
 const dir = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'topoi-feel-probes')
 fs.mkdirSync(dir, { recursive: true })
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })
-await page.goto(`http://localhost:${port}/?seed=400`)
+await page.goto(`http://localhost:${port}/?seed=400${extra}`)
 await page.waitForSelector('.cardbox-hud')
 await page.waitForTimeout(800)
 const out = {}
-for (const z of [0.5, 0.3, 0.2, 0.15]) {
+for (const z of zooms) {
   await page.evaluate(([z]) => window.__cardboxTest.panToWorld(3200, 3200, z), [z])
   await page.waitForTimeout(1500)
   out[z] = await page.evaluate(() => document.querySelector('.cardbox-hud').textContent)

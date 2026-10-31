@@ -77,6 +77,18 @@ AI 圖示統一成對話框星火、時光機提示帶卡片標題且可點、�
 驗證:tsc / eslint / vitest 全過(新增 cardCanvasGreek / cardCanvasWayfinding 兩支);`scripts/feel-probes/lod-shots.mjs`(seed=400)與
 `lod-real-shots.mjs`(多米的 50 張卡,只進瀏覽器記憶體)截圖對照,`lod-perf.mjs` / `lod-real-perf.mjs` 幀時間新舊各跑多輪。
 
+### 2026-11-01 找路層第 2 期(門檻 0.75、連線下沉 canvas、雙擊飛入)
+
+多米說「做第 2 期」:DOM 層門檻 0.42 → 0.75(遲滯 0.72 / 0.78,`foveaIds.ts`),找路層標題 12px 在交界處剛好等於 DOM 的 16 × 0.75;
+連線的幾何抽成 `link/linkGeometry.ts`,DOM 層照舊 SVG,找路層改由 `canvas/linkCanvas.ts` 一次 stroke(5000 張加連線鳥瞰平移
+從每幀 180ms 回到個位數,數字見 DECISIONS);找路層補角標(`canvas/cardCanvasBadges.ts`:問題集 N/M、↩ n、草稿)與拉線落點框;
+找路層的卡雙擊或選取後 Enter 都走 `jumpToCard`,飛到 zoom 1 置中再進編輯。細節與數字見 DECISIONS.md 同日條目。
+第 3 期(刪快照管線)、第 4 期(鳥瞰地標、跨群組連線、懸停標題)等多米拍板。
+
+驗證:tsc / eslint / vitest 220 全過(新增 linkGeometry / cardCanvasBadges 兩支);`lod-perf.mjs`(seed=5000&links=1 / 400)、
+`lod-shots.mjs`(連線)、`lod-real-shots.mjs`(0.7 / 0.8 交界)、`lod-dblclick.mjs`(雙擊與 Enter 飛入)無頭實測;
+`verify-batch3.mjs` 的 G1–G3 門檻數字跟著改。
+
 ### 2026-10-31 多米五項需求批次
 
 | 需求 | 做了什麼 |

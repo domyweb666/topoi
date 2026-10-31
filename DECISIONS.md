@@ -1386,3 +1386,55 @@ DOM 門檻這一期不動(仍是 0.38 / 0.42 遲滯);第 2 期上移到 0.75 時
 
 **何時推翻**:多米在 Windows 實機覺得 12px 中文太細 → `TITLE_PX` 改 13(`TITLE_LINE_H` 跟著 16);覺得灰線太吵 → `GREEK_BAR` 的
 alpha 往下調;覺得地圖式標題跟卡片不像同一張 → `?lodold=1` 就是退路,整層拿掉只動 CanvasLayer 的兩個分支。
+
+---
+
+## 2026-11-01 — 找路層第 2 期:DOM 門檻 0.75、連線下沉 canvas、角標、雙擊飛入
+
+**背景**:第 1 期做完多米說「做第 2 期」(docs/lod-redesign-2026-11-01.md)。三件事:0.42–0.75 之間 DOM 卡付了 mount
+跟縮放重光柵的錢卻沒有一個字讀得出來;連線永遠是 SVG,5000 張加 8600 條連線拉到鳥瞰,平移一幀 180ms(`lod-perf.mjs`
+seed=5000&links=1 實測 p50 184 / p90 332);找路層的卡沒有 DOM,沒有地方可以點進去編輯。
+
+**選擇**:
+- 門檻 0.42 → 0.75,遲滯 0.72 / 0.78(`foveaIds.ts`)。14px 中文內文 zoom ≥ 0.8 才讀得順;找路層標題固定 12px = 16 × 0.75,
+  交界處兩邊字級一樣。低 zoom 另一組 DOM 上限(FOVEA_DOM_CAP_LOW)拿掉:0.72 以上 4K 一屏塞不到 100 張,碰不到 300。
+- 連線幾何抽成 `link/linkGeometry.ts`(端點鎖哪一邊、貝茲控制點;單元測試鎖 path d 字串跟原本一字不差)。
+  DOM 層 `LinkRenderer` 照舊 SVG(命中區、右鍵選單、hover 都在);找路層 `LinkRenderer` 一條都不掛,改由
+  `canvas/linkCanvas.ts` 在 CanvasLayer 畫卡片之前一次 stroke:視口內卡片碰到的 ∪ 所有 section 的線(跟 SVG 同一套挑法),
+  四個控制點的螢幕範圍在視口外就跳過,zoom < 0.12 改畫直線,箭頭小於 3px 不畫;選中 / 聚焦卡連出去的線另一批藕荷色,
+  聚焦模式其餘淡成 0.12(對齊 SVG)。拉線中的草稿線不分層,永遠在 SVG。找路層的線不給點、不給 hover:要操作就拉近。
+  `useCanvasTiers` 多回傳 `highTier`,InfiniteCanvas 傳給 LinkRenderer;CanvasLayer 多訂 linkStore / linkSelection /
+  linkDraft / editingStore 四個 store 排重畫。
+- 角標(`canvas/cardCanvasBadges.ts`):右上「問題集 N/M」(優先)或「草稿」、右下「↩ n」,固定 10px,卡片 ≥ 110 × 44 螢幕 px
+  才放,標題讓開右上角那顆。questionStats 以 Card 為 key 快取(它每次都切整張 md)。拉線中游標貼近的找路層卡也補畫 3px 藕荷框
+  (DOM 卡是 CardView 的 outline)。
+- 找路層的卡雙擊(`useCanvasTierPointer`,同卡 400ms 內兩次按下)、或選取後 Enter(`useCanvasKeyboard`,zoom < 0.8 時)都走
+  `canvasNav.jumpToCard(id, false)`:飛到 zoom 1 置中再進編輯,跟中景建卡、搜尋跳卡同一條路。
+
+**數字**(`lod-perf.mjs`,1280×800,關 vsync,前 = 改前 SVG 連線 + 門檻 0.42):
+
+| 情境 | 前 p50 / p90 / 最慢(ms) | 後 p50 / p90 / 最慢(ms) |
+|---|---|---|
+| 5000 張 + 8600 條線,zoom 0.05 整板平移 | 184 / 332 / 414 | 22.5 / 31.5 / 36 |
+| 同上 zoom 0.3 平移 | 20.6 / 41 / 90 | 7.5 / 9.3 / 11.7 |
+| 同上 zoom 0.2 平移 | 33 / 58 / 171 | 10.5 / 13.2 / 17.5 |
+| 同上 zoom 0.15 平移 | 54 / 73 / 241 | 10.4 / 12.5 / 14.5 |
+| 同上 0.4 ↔ 0.12 來回縮放 | 35 / 117 / 216,超過 20ms 的幀 31 | 10.9 / 16.9 / 18.3,超過 20ms 的幀 0 |
+| 400 張 zoom 0.6 的 DOM 張數 | 69 | 0 |
+
+鳥瞰那一格還有 22ms。同一組 5000 張不加連線再量一次是 p50 8.9 / p90 14.8:色塊(5000 次 fillRect + strokeRect)約 9ms、
+8600 條髮絲線約 13ms。設計文件估的 7ms 低估了連線。下一刀兩個方向都便宜:色塊照顏色批成一條 path 一次 fill / 一次 stroke
+(鳥瞰時沒有內容,順序無所謂),以及第 4 期的「鳥瞰只畫跨群組的線」;再往上才是第 5 期的 tile 快取。這期不追。
+
+**驗證**:tsc / eslint / vitest 220 全過(新增 linkGeometry 8 條、cardCanvasBadges 5 條);`lod-dblclick.mjs` 雙擊與 Enter
+都到 zoom 100% 且 `[data-editing]` 一張;`lod-shots.mjs`(seed=400&links=1)0.6 / 0.3 / 0.1 三張截圖連線在卡片底下、0.1 是直線;
+`lod-real-shots.mjs` 0.7 / 0.8 多米真資料對照交界處;`verify-batch3.mjs` 的 G1–G3 門檻數字跟著改(0.9 / 0.75 / 0.70 / 0.76 / 0.8)。
+
+**代價**:
+- 0.72–0.78 之間(以前是 DOM)的卡沒有 hover 工具列、resize 把手、拖線 handle;拖卡、選取、Alt 拉線、雙擊進編輯都在。
+- 找路層的連線不能點、不能右鍵;選中一條線再縮遠,它還是藕荷色,但按 Delete 刪的是它(linkSelection 沒清)。
+- `perf-links.spec.ts` 的 zoom 0.05 情境 `[data-link]` 數會變 0(它只印不斷言)。
+- 快照管線現在只服務 0.72–0.8 之間還沒 mount 的卡,幾乎是死重量;第 3 期刪。
+
+**何時推翻**:多米覺得 0.72–0.78 之間少了 hover 工具列不順手 → 把 `HIGH_TIER_EXIT_ZOOM` / `ENTER` 降回 0.6 / 0.66,
+標題 12px 會跟 DOM 的 9.6–10.6px 差一截,要一起把 `TITLE_PX` 想清楚;鳥瞰連線太吵 → 第 4 期的「只畫跨群組」做成設定。
