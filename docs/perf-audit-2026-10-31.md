@@ -113,3 +113,16 @@ trace 再拆一次 zoom 0.5 平移:style/layout/paint 最慢從 17.6 降到 9ms,
 
 桌面版 WebView2 還沒實機驗。
 
+## 再做 C(同日)
+
+InfiniteCanvas 不再整包訂閱相機:世界層 transform 直接寫 DOM(`useWorldTransform`),視口 / DOM tier 計算搬到 rAF 裡(`useCanvasTiers`)。
+
+| 情境 | 做完 A2+B3 | 再做 C |
+|---|---|---|
+| 平移 zoom 0.5 p90 / 最慢 / >20ms | 8-9.4 / 24-30 / 2 | 9.6-13 / 22-28 / 3-5 |
+| 縮放來回 最慢 | 58-63 | **23-26** |
+| 滾輪縮放 最慢 | 31-38 | **23-30** |
+| 平移 zoom 0.5 rAF 內 JS 總量(120 幀) | 284ms | **131ms** |
+
+平移 p90 在 9-13 之間跳是樣本雜訊(每次跑 mount 落在哪幾幀不同),JS 量確實減半;縮放是 C 的主要收穫。
+

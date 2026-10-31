@@ -1049,6 +1049,27 @@ zoom 1.0 不變;縮放最慢幀維持 30-60ms,那是整層世界在新倍率重�
 
 **代價**:縮放中點陣會跟著圖層略大略小,停下來才回 1px;拉遠時卡片分幾幀陸續出現(180Hz 無感,60Hz 幾十 ms)。
 
-**何時推翻**:桌面版 WebView2 實機若仍覺得卡,下一刀是 InfiniteCanvas 不整包訂閱相機(平移期間 JS 平均每幀 2.4ms),
-或把 `HIGH_TIER_ZOOM_THRESHOLD` 從 0.4 拉到 0.6 讓中景全走 Canvas 層(體驗取捨,要多米拍板)。
+**何時推翻**:桌面版 WebView2 實機若仍覺得卡,下一刀是把 `HIGH_TIER_ZOOM_THRESHOLD` 從 0.4 拉到 0.6
+讓中景全走 Canvas 層(體驗取捨,要多米拍板)。
+
+### 同日 C:InfiniteCanvas 不再整包訂閱相機(多米拍板直接做)
+
+**背景**:上面兩刀做完,trace 裡平移期間 rAF 內的 JS 仍平均每幀 2.4ms —— `useCameraStore()` 沒帶 selector,
+相機每動一幀整個 InfiniteCanvas 連同 hook 鏈(bounds → rbush → fovea → 子元件 props)全部重跑。
+
+**做法**:
+- 新 `useWorldTransform`:世界層的 transform / willChange 由 cameraStore 訂閱直接寫 DOM(`useLayoutEffect` 掛載時先套一次),
+  清晰度策略(zoom≈1 取整、動時開 GPU layer、閒置 200ms 關)一字不差搬過去。
+- 新 `useCanvasTiers`:視口內 id(rbush)與 DOM tier id(fovea)的計算搬出 render,相機 / placements 變動只排一次 rAF,
+  集合沒變就回同一個 ref,setState 同值 React 不 render;每幀最多 mount 兩張的 pending 也在這裡自己排下一幀。
+  取代原本的 `useVisibleIds`(刪除)。
+- `useFoveaIds` 改名 `computeFoveaIds`(foveaIds.ts):它本來就沒用任何 hook,現在從 rAF 裡呼叫,名字不能再以 use 開頭。
+- InfiniteCanvas 只剩 HUD 的 zoom 百分比用 selector 訂閱;右鍵、拖放換算座標改讀 `getState()`。
+
+**結果**(同探針):平移 zoom 0.5 的 JS 從每幀 2.4ms 降到 1.1ms(FunctionCall 總量 284 → 131ms / 120 幀);
+縮放來回最慢幀 58-63 → 23-26ms、滾輪縮放最慢 31-38 → 23-30ms(zoom 每幀變,之前每幀整棵樹重 render,現在只有
+DotGridLayer 跟 SectionRenderer 自己訂閱的那兩個小元件)。平移 zoom 0.5 的 p90 9-13ms,
+剩下的尖峰是卡片 mount 的 layout(UpdateLifecycle 最慢 15.7ms),DOM 白板的地板。
+
+**代價**:世界層 transform 不在 React 的 style 裡,讀 DOM 才看得到;e2e 若有靠 React props 檢查 transform 的要改讀 style。
 

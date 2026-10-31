@@ -62,7 +62,7 @@ type Args = {
 // 切換 tier 時 Canvas 色塊已就緒,視覺無空白
 // placements 用 getState() 即時取,不訂閱 — 上游 useVisibleIds 已經做過結構性比較,
 // 這個 hook 只在 visibleIds / cam 變動時被叫,讀當下的 placements 就夠
-export function useFoveaIds({
+export function computeFoveaIds({
   visibleIds,
   cam,
   effectiveW,

@@ -11,7 +11,7 @@ import { screenToWorld } from './Viewport'
 
 // 遠景(Canvas tier)互動層。
 //
-// 問題:zoom 夠小的卡片沒有 DOM(useFoveaIds 把它們降級成 canvas 色塊),
+// 問題:zoom 夠小的卡片沒有 DOM(computeFoveaIds 把它們降級成 canvas 色塊),
 // 拖曳 / 拉線 handle 都綁在 DOM CardView 上 → 遠景完全不能動、不能連(多米 2026-07-21)。
 //
 // 解法:在 container 掛一個「capture 階段」pointerdown,搶在 useBoxSelect 之前判斷。

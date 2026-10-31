@@ -10,7 +10,7 @@ import { SnapGuides } from './SnapGuides'
 import { LinkRenderer } from '../link/LinkRenderer'
 import { CanvasLayer } from './CanvasLayer'
 import { DotGridLayer } from './DotGridLayer'
-import { getVisibleBounds, screenToWorld } from './Viewport'
+import { screenToWorld } from './Viewport'
 import { useGestures } from './useGestures'
 import { useCanvasContextMenu } from './canvasContextMenuStore'
 import { useSelectionStore } from '../store/selectionStore'
@@ -22,8 +22,8 @@ import { useCanvasKeyboard } from './useCanvasKeyboard'
 import { useLinkDraftGlobal } from './useLinkDraftGlobal'
 import { useCanvasTierPointer } from './useCanvasTierPointer'
 import { useBoxSelect } from './useBoxSelect'
-import { useFoveaIds } from './useFoveaIds'
-import { useVisibleIds } from './useVisibleIds'
+import { useCanvasTiers } from './useCanvasTiers'
+import { useWorldTransform } from './useWorldTransform'
 import { useSnapshotProgressStore } from './snapshotProgressStore'
 import { recordCardCount, getCanvasDrawMs, snapshotsWanted } from './snapshotPolicy'
 
@@ -44,13 +44,15 @@ export function InfiniteCanvas() {
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
-  const cam = useCameraStore()
+  // 不訂閱相機:世界層的 transform 由 useWorldTransform 直接寫 DOM,視口內 / DOM tier
+  // 的卡片集合由 useCanvasTiers 在 React 外面算,只有集合變了才 setState。
+  // 平移每一幀這個元件一次都不 render(2026-10-31 C)。HUD 的 zoom 百分比另外訂閱。
+  const zoomPct = useCameraStore((s) => Math.round(s.zoom * 100))
   // 只訂閱 cards.size(HUD 用),避免 cards Map ref 變動觸發整棵子樹 re-render。
   // 卡片本體交給 CardView 內部自己 selector
   const cardsCount = useCardStore((s) => s.cards.size)
   // 不訂閱 placements:movePlacement 觸發的整個 Map ref 變動會把 InfiniteCanvas
-  // 整棵子樹拉去 re-render;改用 useVisibleIds(下方)做結構性比較,只有 id 集合
-  // 真的變才更新
+  // 整棵子樹拉去 re-render;useCanvasTiers 做結構性比較,只有 id 集合真的變才更新
 
   // snapshot 進度同步:total = 卡片總數
   const progressTotal = useSnapshotProgressStore((s) => s.total)
@@ -80,29 +82,9 @@ export function InfiniteCanvas() {
   const { boxRect, onPointerDownEmpty, onContainerPointerMove, onContainerPointerUp } =
     useBoxSelect()
 
-  // 清晰度策略:
-  //   1. zoom ~= 1 時:跳過 scale,只 translate 並把 cam.x/y round 到整數像素
-  //      → 卡片螢幕座標落在整數像素 → 文字絕對銳利(編輯狀態最常用)
-  //   2. animating(任何 zoom 平移/縮放中)→ willChange: transform 開 GPU layer 保流暢
-  //      閒置 200ms → 拿掉 willChange,瀏覽器重新光柵化 → 銳利
-  //   修正(2026-05-11):之前 zoom=1 時永遠關 willChange,平移會 CPU repaint = lag。
-  //   現在 zoom=1 也在 animating 期間開 GPU layer,只是靜止時拿掉,不影響銳利度。
-  const ZOOM_EPSILON = 0.001
-  const isUnitZoom = Math.abs(cam.zoom - 1) < ZOOM_EPSILON
-  const [animating, setAnimating] = useState(false)
-  useEffect(() => {
-    // 相機每動一次就重置 200ms 閒置計時,是刻意的「動 → 靜」偵測;
-    // animating 只影響 willChange,這裡的同步 setState 不會造成 cascading render
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 刻意:相機移動偵測,200ms 閒置後關 GPU layer
-    setAnimating(true)
-    const t = window.setTimeout(() => setAnimating(false), 200)
-    return () => window.clearTimeout(t)
-  }, [cam.x, cam.y, cam.zoom])
-
-  const worldTransform = isUnitZoom
-    ? `translate(${Math.round(cam.x)}px, ${Math.round(cam.y)}px)`
-    : `translate(${cam.x}px, ${cam.y}px) scale(${cam.zoom})`
-  const worldWillChange = animating ? 'transform' : 'auto'
+  // 世界層 transform + willChange(清晰度策略)直接寫 DOM,見 useWorldTransform
+  const worldRef = useRef<HTMLDivElement>(null)
+  useWorldTransform(worldRef)
 
   // 監聽 container 尺寸變化
   useEffect(() => {
@@ -132,7 +114,7 @@ export function InfiniteCanvas() {
     const rect = e.currentTarget.getBoundingClientRect()
     const sx = e.clientX - rect.left
     const sy = e.clientY - rect.top
-    const w = screenToWorld(sx, sy, cam)
+    const w = screenToWorld(sx, sy, useCameraStore.getState())
     // 點落在某個 section 範圍內 → 開 SectionContextMenu(空白 body 因 pointerEvents:none
     // 事件會穿到這裡;要在這層做幾何 hit-test 才能切換成 section 行為)
     const sections = useSectionStore.getState().sections
@@ -185,7 +167,7 @@ export function InfiniteCanvas() {
     const rect = e.currentTarget.getBoundingClientRect()
     const sx = e.clientX - rect.left
     const sy = e.clientY - rect.top
-    const w = screenToWorld(sx, sy, cam)
+    const w = screenToWorld(sx, sy, useCameraStore.getState())
     const W = NEW_CARD_WIDTH
     const H = NEW_CARD_HEIGHT
     // 一張就落在游標上;多張排成方陣,整塊以游標為中心
@@ -212,26 +194,13 @@ export function InfiniteCanvas() {
       - (leftPanelOpen ? leftSidebarWidth : 0)
       - (aiPanelOpen ? aiPanelWidth : 0),
   )
-  const bounds = effectiveW > 0 ? getVisibleBounds(cam, effectiveW, size.h) : null
-  const visibleIds = useVisibleIds(bounds)
-
   const editingId = useEditingStore((s) => s.editingCardId)
   // 聚焦模式:有卡片正在編輯時,遠景與其他卡片變暗、編輯卡連出的線加亮
   const focusMode = editingId !== null
-  const { closeIds, farCount, pending } = useFoveaIds({
-    visibleIds,
-    cam,
+  const { visibleIds, closeIds, farCount } = useCanvasTiers({
     effectiveW,
     sizeH: size.h,
     editingId,
-  })
-  // useFoveaIds 每幀最多放兩張新卡進 DOM;還有卡在排隊就下一幀再 render 一次把它們接進來
-  // (相機停了之後沒有別的東西會觸發重算,得自己排)
-  const [, bumpMountTick] = useState(0)
-  useEffect(() => {
-    if (!pending) return
-    const id = requestAnimationFrame(() => bumpMountTick((t) => t + 1))
-    return () => cancelAnimationFrame(id)
   })
   // closeIds → Set 給 CanvasLayer 用(in DOM = 不畫 snapshot)
   const domIdsSet = useMemo(() => new Set(closeIds), [closeIds])
@@ -262,6 +231,7 @@ export function InfiniteCanvas() {
       {/* 點陣底:自己一張 canvas,在世界層之下(平移不再 paint 整個視口的 CSS 漸層) */}
       <DotGridLayer size={size} />
       <div
+        ref={worldRef}
         className={'cardbox-world' + (focusMode ? ' is-focus-mode' : '')}
         style={{
           position: 'absolute',
@@ -269,9 +239,7 @@ export function InfiniteCanvas() {
           top: 0,
           width: 0,
           height: 0,
-          transform: worldTransform,
           transformOrigin: '0 0',
-          willChange: worldWillChange,
         }}
       >
         {/* Section 框框,掛在卡片之下(以 zIndex:-1 後退) */}
@@ -333,7 +301,7 @@ export function InfiniteCanvas() {
         <span>cards: {cardsCount}</span>
         <span>DOM: {closeIds.length}</span>
         <span>canvas: {farCount}</span>
-        <span>zoom: {Math.round(cam.zoom * 100)}%</span>
+        <span>zoom: {zoomPct}%</span>
         <span>draw: {drawMs.toFixed(1)}ms</span>
         <span>snap: {snapshotsWanted() ? 'on' : 'off'}</span>
       </div>
