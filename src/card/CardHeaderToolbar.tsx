@@ -97,11 +97,13 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
       className="cardbox-card-toolbar"
       data-card-toolbar
       data-collapsed={collapsed ? 'true' : 'false'}
+      // 鈕都是 tabIndex -1:一張卡只佔一個 Tab 停點,停在卡上按 → 才進來(useCardKeyboard)
     >
       {/* 左組:結構性操作 */}
       <div className="cardbox-card-toolbar-group">
         <button
           type="button"
+          tabIndex={-1}
           className="cardbox-card-toolbar-btn"
           title={collapsed ? '展開卡片 (Ctrl+Shift+Enter)' : '摺疊只顯示標題 (Ctrl+Shift+Enter)'}
           aria-label={collapsed ? '展開卡片' : '摺疊只顯示標題'}
@@ -114,6 +116,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
         {!collapsed && (
           <button
             type="button"
+            tabIndex={-1}
             className="cardbox-card-toolbar-btn"
             title="開啟為全螢幕 (Ctrl+Enter)"
             aria-label="開啟為全螢幕"
@@ -142,6 +145,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
           <SaveIndicator cardId={cardId} />
           <button
             type="button"
+            tabIndex={-1}
             className={'cardbox-card-toolbar-btn' + (recordingHere ? ' is-recording' : '')}
             title={recordingHere ? '停止並轉文字' : '語音輸入:講完自動轉成文字放進這張卡'}
             aria-label={recordingHere ? '停止錄音並轉成文字' : '語音輸入'}
@@ -153,6 +157,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
           </button>
           <button
             type="button"
+            tabIndex={-1}
             className="cardbox-card-toolbar-btn"
             title={aiOk ? '問 AI(以此卡為背景)' : 'AI 功能僅在 Tauri 桌面版提供'}
             aria-label="問 AI"
@@ -164,6 +169,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
           </button>
           <button
             type="button"
+            tabIndex={-1}
             className="cardbox-card-toolbar-btn"
             title="更多動作 …"
             aria-label="更多動作"
@@ -176,6 +182,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
           </button>
           <button
             type="button"
+            tabIndex={-1}
             className="cardbox-card-toolbar-btn"
             title="拖到別張卡建立連線"
             aria-label="拖到別張卡建立連線"

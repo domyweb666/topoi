@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useDialogStore } from './dialogStore'
 import { useUiStore, type SettingsTab } from '../store/uiStore'
 import { AiProviderSettings } from './AiProviderSettings'
@@ -32,6 +32,24 @@ export function SettingsModal() {
 
 function SettingsModalInner({ tab }: { tab: SettingsTab }) {
   const setTab = useUiStore((s) => s.setSettingsTab)
+  const overlayRef = useRef<HTMLDivElement>(null)
+
+  // 對話框要「進得去、出得來、回得去」(Windows UIUX 第三次審查第 12 條):
+  // 開啟時焦點移進第一個分頁鈕、對話框以外的一切設 inert(Tab 與讀屏都跳不出去),
+  // 關閉時焦點回到開它的那顆鈕。分頁切換不重跑(只掛一次)。
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    const overlay = overlayRef.current
+    const siblings = Array.from(overlay?.parentElement?.children ?? []).filter(
+      (el): el is HTMLElement => el !== overlay && el instanceof HTMLElement,
+    )
+    for (const el of siblings) el.inert = true
+    overlay?.querySelector<HTMLElement>('.cardbox-settings-nav-item')?.focus()
+    return () => {
+      for (const el of siblings) el.inert = false
+      opener?.focus?.({ preventScroll: true })
+    }
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -50,6 +68,7 @@ function SettingsModalInner({ tab }: { tab: SettingsTab }) {
 
   return (
     <div
+      ref={overlayRef}
       className="cardbox-import-overlay"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) setTab(null)

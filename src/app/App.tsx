@@ -307,15 +307,17 @@ export default function App() {
 
   return (
     <div id="cardbox-canvas-root">
+      {/* 頂部工具列取代了原本的浮動搜尋框與兩側貼邊 tab(卡片庫 / AI 的開關都在工具列上)。
+          頂列與左側欄放在白板前面:Tab 順序要跟畫面一樣由上到下、由左到右
+          (Windows UIUX 第三次審查第 7 條);疊層靠各自的 z-index,不靠 DOM 順序 */}
+      <TopToolbar />
+      <LeftSidebar />
       <InfiniteCanvas />
       <Minimap />
       <ZoomControl />
       <EmptyBoard />
-      {/* 頂部工具列取代了原本的浮動搜尋框與兩側貼邊 tab(卡片庫 / AI 的開關都在工具列上) */}
-      <TopToolbar />
       <TimeMachineHud />
       <VoiceHud />
-      <LeftSidebar />
       <ImportModal />
       <SettingsModal />
       <MultiSelectToolbar />

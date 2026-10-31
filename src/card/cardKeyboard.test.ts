@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardKeyAction } from './cardKeyboard'
+import { cardKeyAction, toolbarKeyAction } from './cardKeyboard'
 
 const base = {
   ctrlKey: false,
@@ -36,5 +36,22 @@ describe('cardKeyAction', () => {
 
   it('事件來自工具列按鈕或 badge 時不接管', () => {
     expect(cardKeyAction({ ...base, key: 'Enter', onCardItself: false })).toBeNull()
+  })
+
+  it('→ / ← 在卡上 → 進工具列第一顆 / 最後一顆(一張卡只佔一個 Tab 停點)', () => {
+    expect(cardKeyAction({ ...base, key: 'ArrowRight' })).toBe('toolbarFirst')
+    expect(cardKeyAction({ ...base, key: 'ArrowLeft' })).toBe('toolbarLast')
+    expect(cardKeyAction({ ...base, key: 'ArrowRight', isEditing: true })).toBeNull()
+  })
+})
+
+describe('toolbarKeyAction', () => {
+  it('← → Home End 在工具列裡走,Esc 回卡,其他鍵不管', () => {
+    expect(toolbarKeyAction('ArrowRight')).toBe('next')
+    expect(toolbarKeyAction('ArrowLeft')).toBe('prev')
+    expect(toolbarKeyAction('Home')).toBe('first')
+    expect(toolbarKeyAction('End')).toBe('last')
+    expect(toolbarKeyAction('Escape')).toBe('exit')
+    expect(toolbarKeyAction('Enter')).toBeNull()
   })
 })

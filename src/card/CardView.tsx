@@ -1,5 +1,5 @@
 import { Suspense, lazy, memo, useEffect, useRef } from 'react'
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
+import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react'
 import type { Card, CardPlacement } from '../store/cardStore'
 import { MarkdownView } from './MarkdownView'
 import { getCardScroll } from './cardScrollMemory'
@@ -23,7 +23,7 @@ import { noteStatus } from './noteStatus'
 import { SplitCardBody } from './SplitCardBody'
 import { isQuestionSet, questionStats } from './questionSet'
 import { DRAFT_PAPER } from './cardColors'
-import { cardKeyAction } from './cardKeyboard'
+import { useCardKeyDown } from './useCardKeyboard'
 import { useCameraStore } from '../store/cameraStore'
 import { SNAPSHOT_ZOOM_MAX } from '../canvas/snapshotPolicy'
 
@@ -194,32 +194,9 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     useCardContextMenu.getState().open(card.id, e.clientX, e.clientY)
   }
 
-  // 鍵盤路:Tab 停在卡上 → Enter 進編輯 / Space 選取(決策在 cardKeyboard.ts)
+  // 鍵盤路:Tab 停在卡上 → Enter 進編輯 / Space 選取 / → ← 進工具列(cardKeyboard.ts)
   const rootRef = useRef<HTMLDivElement>(null)
-  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const action = cardKeyAction({
-      key: e.key,
-      ctrlKey: e.ctrlKey,
-      metaKey: e.metaKey,
-      altKey: e.altKey,
-      shiftKey: e.shiftKey,
-      onCardItself: e.target === e.currentTarget,
-      collapsed,
-      isEditing,
-    })
-    if (action === null) return
-    e.preventDefault()
-    e.stopPropagation()
-    if (action === 'expand') {
-      useCardStore.getState().setCollapsed(card.id, false)
-    } else if (action === 'edit') {
-      useCardZOrderStore.getState().bringToFront(card.id)
-      useSelectionStore.getState().set([card.id])
-      useEditingStore.getState().setEditing(card.id)
-    } else {
-      useSelectionStore.getState().toggle(card.id)
-    }
-  }
+  const onKeyDown = useCardKeyDown(card.id, rootRef, collapsed, isEditing)
 
   // Esc 退出編輯後 Slate 卸載,焦點會掉到 body;把它接回卡片,鍵盤使用者才不用從頭 Tab。
   // 只在焦點真的掉空時接,滑鼠點空白退出的情況 activeElement 不是 body(是畫布容器),不搶。
@@ -323,6 +300,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         // button 而不是 span:鍵盤與 Narrator 才拿得到這顆
         <button
           type="button"
+          tabIndex={-1}
           className="cardbox-backlink-badge"
           title={`${backlinkCount} 張卡連到這裡`}
           aria-label={`${backlinkCount} 張卡連到這裡,開啟反向連結面板`}
