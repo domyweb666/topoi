@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { memo, useMemo } from 'react'
 import type {
   CardboxElement,
@@ -35,7 +35,12 @@ function isLink(c: InlineChild): c is LinkElement {
 
 function renderInline(child: InlineChild, key: number): ReactNode {
   if (isCardRef(child)) {
-    return <CardRefChip key={key} targetId={child.targetId} />
+    // 跟 Slate 的 inline void 同一層 wrap,問題模組靠它把答案卡排到問題下一行
+    return (
+      <span key={key} className="cardbox-card-ref-wrap">
+        <CardRefChip targetId={child.targetId} />
+      </span>
+    )
   }
   if (isLink(child)) {
     const text = child.children.map((t: CustomText) => t.text).join('')
@@ -216,7 +221,7 @@ function renderBlock(
           style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
         >
           <span className="cardbox-question-mark" aria-hidden>
-            {answered ? '✓' : n > 0 ? n : '?'}
+            {n > 0 ? n : '?'}
           </span>
           {children}
           {n > 0 && (
@@ -269,7 +274,7 @@ function renderBlock(
 // 「標題」只認第一個 block 是 H1;不是的話標題格留空,版位照樣成立。
 // qa:問題集卡(多米 2026-10-31 第七輪):標題帶、開場段落、問題模組。
 // 模組從第一條問題開始到卡底,順序就是 markdown 的順序(答了不換位置),
-// 標頭寫「問題 · n/m 已回答」。編輯中用 CSS 在連續的問題 wrap 上拼出同一個模組
+// 標頭是「問題」+ 進度條 + 「n / m」。編輯中用 CSS 在連續的問題 wrap 上拼出同一個模組
 function renderQa(blocks: readonly CardboxElement[]): ReactNode {
   const rb = (i: number) => renderBlock(blocks[i], i, blocks)
   const hasTitle = blocks[0]?.type === 'heading-1'
@@ -288,7 +293,19 @@ function renderQa(blocks: readonly CardboxElement[]): ReactNode {
         {intro.map(rb)}
         {module.length > 0 && (
           <div className="cardbox-qa">
-            <div className="cardbox-qa-head">{`問題  ·  ${done}/${heads.length} 已回答`}</div>
+            <div className="cardbox-qa-head">
+              <span>問題</span>
+              <span
+                className="cardbox-qa-bar"
+                aria-hidden
+                style={
+                  {
+                    '--qa-pct': `${heads.length ? Math.round((done / heads.length) * 100) : 0}%`,
+                  } as CSSProperties
+                }
+              />
+              <span className="cardbox-qa-count">{`${done} / ${heads.length}`}</span>
+            </div>
             {module.map(rb)}
           </div>
         )}

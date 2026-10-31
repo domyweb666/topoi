@@ -1718,8 +1718,6 @@ body.cardbox-block-dragging * {
   --split-gap: 0px;
   --split-bottom: 0px;
   --split-collapsed-gap: 12px;
-  /* 原文格上緣的拖曳帶高度,握把畫在帶子正中 */
-  --split-grip-h: 12px;
   /* 左右內距:放大編輯沿用原本的 32,白板卡跟 theme-apple 的 22 */
   --split-pad-x: 32px;
 }
@@ -1880,25 +1878,44 @@ body.cardbox-block-dragging * {
   max-height: none;
 }
 
-/* 展開的原文格:平鋪一層(第四輪 A 版)。框線、圓角拿掉,上緣一條淡藕荷拖曳帶
-   (padding-top 留位、背景畫色),標題列與內文的左右內距跟筆記格對齊。
-   收合的那條不套,維持原本的小面板 */
+/* 展開的原文格:平鋪一層(第四輪 A 版)。框線、圓角拿掉,標題列與內文的左右內距跟
+   筆記格對齊。收合的那條不套,維持原本的小面板。
+   第六輪(多米 2026-10-31):原本上緣有一條 12px 的灰色拖曳帶、帶子中間一小條握把,
+   多米說它跟標題列像兩個斷掉的東西。現在拖桿就是「▼ 原文」標題列本身:
+   靜止只有一條 1px 線;滑過時上緣線變 2px 藕荷、正中央浮出一顆藥丸握把、鼠標變 ↕;
+   拖曳中(.is-resizing)維持這個樣子 */
 .cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source,
 .is-split-preview > .cardbox-source[open] {
   border: 0;
-  border-top: 1px solid var(--hb-border);
   border-radius: 0;
-  padding-top: var(--split-grip-h);
-  background:
-    linear-gradient(rgba(139, 90, 113, 0.16), rgba(139, 90, 113, 0.16)) top / 100% var(--split-grip-h)
-      no-repeat,
-    #fbfaf8;
+  background: #fbfaf8;
 }
 .cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head,
 .is-split-preview > .cardbox-source[open] > .cardbox-source-head {
+  position: relative;
   border-radius: 0;
-  border-top: 1px solid var(--hb-divider);
+  border-top: 1px solid var(--hb-border);
   padding: 8px var(--split-pad-x);
+}
+.cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head {
+  cursor: row-resize;
+  touch-action: none;
+}
+.cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 2px;
+  background: var(--cb-accent);
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+.cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head:hover::before,
+.cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head.is-resizing::before {
+  opacity: 1;
 }
 .cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-body,
 .is-split-preview > .cardbox-source[open] > .cardbox-source-body {
@@ -1918,17 +1935,25 @@ body.cardbox-block-dragging * {
   border-radius: 0;
   padding: 8px var(--split-pad-x);
 }
-/* 握把從標題列中間搬到上緣的拖曳帶:整條帶子都能拖,標題列整條只管收合 */
+/* 藥丸握把:純視覺,騎在標題列上緣的線正中央,滑過 / 拖曳中才浮出來;
+   抓的是整條標題列(SourcePaneHead),握把本身不吃事件 */
 .cardbox-card-editor.is-split .cardbox-source-grip {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  width: auto;
-  height: var(--split-grip-h);
-  margin: 0;
-  border-radius: 0;
-  background-size: 36px 3px;
+  left: 50%;
+  top: -5px;
+  width: 40px;
+  height: 8px;
+  margin: 0 0 0 -20px;
+  border-radius: 4px;
+  background: var(--cb-accent);
+  box-shadow: 0 0 0 2px #fbfaf8;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+.cardbox-card-editor.is-split .cardbox-source-head:hover > .cardbox-source-grip,
+.cardbox-card-editor.is-split .cardbox-source-head.is-resizing > .cardbox-source-grip {
+  opacity: 1;
 }
 
 /* 第一格再收緊(第四輪):工具列只留按鈕的高度,標題貼著它、底下多留一點,
@@ -4673,30 +4698,66 @@ body.cardbox-block-dragging * {
   margin-top: 10px;
   border-top: 1px solid var(--hb-border);
 }
+/* 標頭:左邊「問題」,右邊一條細進度條 + 「n / m」(多米第十輪:原本一行小字
+   「問題 · 1/4 已回答」沒有份量)。編輯中沒有容器,標頭是第一條 wrap 的 ::before
+   (文字,進度條當背景圖畫在右側)與 ::after(計數);預覽是真的 div,尺寸規則一樣 */
 .cardbox-qa-head,
 .cardbox-card-editor.is-qa
   > [contenteditable]
   > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)::before {
-  display: block;
+  display: flex;
+  align-items: center;
   font-size: 11px;
   line-height: 16px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--cb-accent-deep);
-  padding: 10px 0 4px;
+  padding: 10px 0 6px;
   white-space: pre;
   user-select: none;
 }
 .cardbox-card-editor.is-qa
   > [contenteditable]
   > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)::before {
-  content: '問題  ·  ' var(--qa-stat, '');
+  content: '問題';
+  background: linear-gradient(to right, var(--cb-accent) var(--qa-pct, 0%), #e2d8dc var(--qa-pct, 0%))
+    right 42px top 16px / 72px 4px no-repeat;
+}
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)::after {
+  content: var(--qa-stat, '');
+  position: absolute;
+  right: var(--qa-pad-x, 32px);
+  top: 10px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--hb-text-muted);
+  user-select: none;
+  pointer-events: none;
+}
+.cardbox-qa-bar {
+  margin-left: auto;
+  width: 72px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--cb-accent) var(--qa-pct, 0%), #e2d8dc var(--qa-pct, 0%));
+}
+.cardbox-qa-count {
+  margin-left: 10px;
+  min-width: 32px;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--hb-text-muted);
 }
 .cardbox-card-editor.is-qa
   > [contenteditable]
   > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)
   > .cardbox-block-handle {
-  top: 38px;
+  top: 40px;
 }
 /* 最後一條補底部內距(模組通常就是卡片的尾巴) */
 .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-question):last-child,
@@ -4715,19 +4776,64 @@ body.cardbox-block-dragging * {
   min-height: 22px;
   font-weight: 500;
 }
-/* 答案 chip 跟問題文字之間留一口氣 */
-.is-qa .cardbox-question .cardbox-card-ref-wrap,
-.is-qa .cardbox-question > .cardbox-card-ref,
-.cardbox-qa .cardbox-question .cardbox-card-ref {
-  margin-left: 8px;
+/* 答過的那列(第十輪):淡淡鋪一層底、圓角,章變實心;列與列之間不再畫線,
+   靠列距分開。負 margin 讓底色比文字寬 8px,文字與章的位置跟沒答的列對齊 */
+.is-qa .cardbox-edit-li.cardbox-question.is-answered,
+.cardbox-qa .cardbox-edit-li.cardbox-question.is-answered {
+  margin: 0 -8px;
+  padding-left: 44px;
+  padding-right: 44px;
+  border-radius: 8px;
+  background: rgba(139, 90, 113, 0.06);
+  color: var(--hb-text-body);
 }
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question)
-  ~ .cardbox-block-wrap:has(> .cardbox-question)
-  > .cardbox-question,
-.cardbox-qa > .cardbox-question ~ .cardbox-question {
-  border-top: 1px solid var(--hb-divider);
+.is-qa .cardbox-question.is-answered > .cardbox-question-mark,
+.cardbox-qa .cardbox-question.is-answered > .cardbox-question-mark {
+  left: 8px;
+}
+.is-qa .cardbox-question.is-answered > .cardbox-question-link,
+.cardbox-qa .cardbox-question.is-answered > .cardbox-question-link {
+  right: 8px;
+}
+/* 答案卡自成一列(第十輪):原本 chip 接在問題句尾,折行後對不齊。
+   chip 一律接在行尾(answerQuestionInMd / Slate 都往尾巴補),所以在第一顆 chip 前面
+   塞一個換行,整排 chip 就落到問題下面那一行,左緣跟問題文字切齊 */
+.is-qa .cardbox-question > .cardbox-card-ref-wrap:not(.cardbox-card-ref-wrap ~ *)::before,
+.cardbox-qa .cardbox-question > .cardbox-card-ref-wrap:not(.cardbox-card-ref-wrap ~ *)::before {
+  content: '\A';
+  white-space: pre;
+}
+.is-qa .cardbox-question .cardbox-card-ref,
+.cardbox-qa .cardbox-question .cardbox-card-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 6px 0 0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--cb-accent-deep);
+  background: #ece2e7;
+}
+.is-qa .cardbox-question .cardbox-card-ref:hover,
+.cardbox-qa .cardbox-question .cardbox-card-ref:hover {
+  background: #e2d3da;
+}
+.is-qa .cardbox-question .cardbox-card-ref.is-missing,
+.cardbox-qa .cardbox-question .cardbox-card-ref.is-missing {
+  background: #f0e0e0;
+  color: #a55;
+}
+/* chip 前面一張小卡片的輪廓:這是一張卡,不是一個標籤 */
+.is-qa .cardbox-question .cardbox-card-ref::before,
+.cardbox-qa .cardbox-question .cardbox-card-ref::before {
+  content: '';
+  width: 9px;
+  height: 7px;
+  border: 1.3px solid currentColor;
+  border-radius: 2px;
+  opacity: 0.75;
 }
 .is-qa .cardbox-question-mark,
 .cardbox-qa .cardbox-question-mark {
@@ -4737,19 +4843,30 @@ body.cardbox-block-dragging * {
   height: 22px;
   line-height: 19px;
   font-size: 11px;
+  /* 沒答的章是淡的;答了才上實心藕荷(基底規則)。號碼永遠在,不被勾吃掉 */
+  border-color: #c3b1b9;
+  color: #8a7b82;
 }
 .is-qa .cardbox-question[data-empty='true']::after,
 .cardbox-qa .cardbox-question[data-empty='true']::after {
   left: 36px;
   top: 11px;
 }
-/* 縮排的子項也要有一樣的呼吸 */
+/* 縮排的子項(第十輪):不再是另一顆空心圓點,改成一條細左線的補充說明,
+   字小一號、顏色退一階。左緣對齊問題文字(36px):1.4em 縮排 + 線 + 內距 */
 .cardbox-card .is-qa .cardbox-edit-li[style*='margin-left'],
 .cardbox-card .cardbox-qa .cardbox-edit-li[style*='margin-left'] {
   margin-top: 0;
-  margin-bottom: 0;
-  padding-top: 3px;
-  padding-bottom: 3px;
+  margin-bottom: 4px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid #e2d8dc;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--hb-text-muted);
+}
+.cardbox-card .is-qa .cardbox-edit-li[style*='margin-left']::before,
+.cardbox-card .cardbox-qa .cardbox-edit-li[style*='margin-left']::before {
+  content: none;
 }
 /* 拉線把手:hover 到那一列才浮出來,按住拖到別張卡上放開 */
 .cardbox-question-link {

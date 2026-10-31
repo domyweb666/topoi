@@ -72,7 +72,7 @@ export function CardEditor({ card }: { card: Card }) {
   const sourceCollapsed =
     sourceNode !== undefined && 'collapsed' in sourceNode && sourceNode.collapsed === true
   // 有問題 = 問題集卡,走問題模組版位(標題帶 + 問題清單)。
-  // 模組標頭的統計文字由 CSS 的 content 讀這個變數
+  // 模組標頭的計數文字與進度條由 CSS 讀 --qa-stat / --qa-pct 兩個變數
   const questions = value.filter(
     (n): n is QuestionItemElement =>
       'type' in n && n.type === 'question-item' && (n.indent ?? 0) === 0,
@@ -194,7 +194,10 @@ export function CardEditor({ card }: { card: Card }) {
         // 不然觸控螢幕使用者在長卡片裡無法用手指捲(2026-07-17)
         touchAction: 'pan-y',
         ...(isQa
-          ? ({ '--qa-stat': `"${answeredCount}/${questions.length} 已回答"` } as CSSProperties)
+          ? ({
+              '--qa-stat': `"${answeredCount} / ${questions.length}"`,
+              '--qa-pct': `${Math.round((answeredCount / questions.length) * 100)}%`,
+            } as CSSProperties)
           : null),
       }}
       onPointerDown={onWrapperPointerDown}

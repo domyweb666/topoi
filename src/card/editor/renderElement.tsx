@@ -109,7 +109,7 @@ function ElementRendererInner({
     }
     case 'question-item': {
       // 問題集的一條問題。左邊的號碼章是 chrome 不是內容:編號照順序(順序就是結構,
-      // 答了也不換位置),行內有指向某張卡的 card-ref 就是「答了」,章變成勾。
+      // 答了也不換位置),行內有指向某張卡的 card-ref 就是「答了」,章變實心(號碼留著)。
       // 右邊的小把手可以拉一條線到白板上的卡,把那張卡當答案(多米 2026-10-31 第七輪)
       const q = element as QuestionItemElement
       const indent = q.indent ?? 0
@@ -162,7 +162,7 @@ function ElementRendererInner({
           {...attributes}
         >
           <span contentEditable={false} className="cardbox-question-mark" aria-hidden>
-            {answered ? '✓' : n > 0 ? n : '?'}
+            {n > 0 ? n : '?'}
           </span>
           {children}
           <span
