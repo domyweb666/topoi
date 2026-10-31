@@ -21,7 +21,7 @@ import { useCardSnapshot } from './useCardSnapshot'
 import { firstLineTitle } from './firstLineTitle'
 import { noteStatus } from './noteStatus'
 import { SplitCardBody } from './SplitCardBody'
-import { questionStats } from './questionSet'
+import { isQuestionSet, questionStats } from './questionSet'
 import { DRAFT_PAPER } from './cardColors'
 import { cardKeyAction } from './cardKeyboard'
 import { useCameraStore } from '../store/cameraStore'
@@ -77,6 +77,14 @@ function importanceStyle(tier: ImportanceTier): { borderColor?: string; borderWi
 function StaticCardBody({ card }: { card: Card }) {
   // 筆記卡(有原文區)走三格版位,跟編輯中長一樣
   if (noteStatus(card.md) !== null) return <SplitCardBody card={card} />
+  // 問題集卡走問答兩格(標題帶 / 問題 / 已回答),同樣跟編輯中長一樣
+  if (isQuestionSet(card.md)) {
+    return (
+      <div className="cardbox-card-body is-qa-preview">
+        <MarkdownView md={card.md} qa />
+      </div>
+    )
+  }
   const scroll = getCardScroll(card.id)
   return (
     <div className="cardbox-card-body">
@@ -236,6 +244,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       data-collapsed={collapsed ? 'true' : 'false'}
       data-editing={isEditing ? 'true' : 'false'}
       data-note-status={status ?? undefined}
+      data-qa={questions.total > 0 ? 'true' : undefined}
       style={{
         position: 'absolute',
         left: placement.x,

@@ -18,6 +18,8 @@ import { computeNumberedIndex, mdToSlateReadonly, HIGHLIGHT_BG, HIGHLIGHT_MARK_S
 import { TableView } from './TableView'
 import { CardRefChip } from './CardRefChip'
 import { isSafeUrl, openExternal } from './openExternal'
+import { isAnsweredQuestion, partitionQuestionCard } from './questionSet'
+import { jumpToCard } from './jumpToCard'
 
 type InlineChild = CustomText | CardRefElement | LinkElement
 function isCardRef(c: InlineChild): c is CardRefElement {
@@ -194,11 +196,24 @@ function renderBlock(
       const q = node as QuestionItemElement
       const indent = q.indent ?? 0
       const answered = q.children.some((c) => 'type' in c && c.type === 'card-ref')
+      // 答過的問題整列可點,直接跳到答案卡(多米 2026-10-31 問答兩格)。
+      // pointer 事件要攔住,不然卡片層會把這一下當成「單擊進編輯」
+      const target = q.children.find(isCardRef)?.targetId
+      const stop = (e: React.SyntheticEvent) => e.stopPropagation()
+      const onJump = (e: React.MouseEvent) => {
+        e.stopPropagation()
+        e.preventDefault()
+        if (target) jumpToCard(target)
+      }
       return (
         <div
           key={key}
           className={'cardbox-edit-li cardbox-question' + (answered ? ' is-answered' : '')}
           style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
+          onPointerDown={answered ? stop : undefined}
+          onPointerUp={answered ? stop : undefined}
+          onClick={answered ? onJump : undefined}
+          title={answered ? '點一下跳到答案卡' : undefined}
         >
           <span className="cardbox-question-mark" aria-hidden>
             {answered ? '✓' : '?'}
@@ -243,8 +258,40 @@ function renderBlock(
 // 「編輯前後要一樣」)。編輯器那邊只能用定位把三格排開(一個 Slate 不能拆容器),
 // 預覽的 DOM 是自己畫的,直接包成三個框,版位交給 CSS 的 flex。
 // 「標題」只認第一個 block 是 H1;不是的話標題格留空,版位照樣成立。
-function MarkdownViewImpl({ md, split = false }: { md: string; split?: boolean }) {
+// qa:問題集卡的問答兩格(多米 2026-10-31 選 A 案):標題帶、還沒答的問題、答過的問題。
+// 分區是純函式(questionSet.partitionQuestionCard),編輯器搬節點用同一套判準,
+// 所以預覽畫出來的順序就是 markdown 裡的順序,只多了兩條標頭
+function renderQa(blocks: readonly CardboxElement[]): ReactNode {
+  const part = partitionQuestionCard(blocks)
+  const rb = (i: number) => renderBlock(blocks[i], i, blocks)
+  const heads = blocks.filter((b) => b.type === 'question-item' && ((b as QuestionItemElement).indent ?? 0) === 0)
+  const done = heads.filter((b) => isAnsweredQuestion(b)).length
+  return (
+    <>
+      <div className="cardbox-split-title">{part.title !== null ? rb(part.title) : null}</div>
+      <div className="cardbox-qa-body">
+        {part.intro.map(rb)}
+        {part.open.length > 0 && <div className="cardbox-qa-head">問題 {heads.length - done}</div>}
+        {part.open.map(rb)}
+        {part.answered.length > 0 && <div className="cardbox-qa-head is-done">已回答 {done}</div>}
+        {part.answered.map(rb)}
+        {part.rest.map(rb)}
+      </div>
+    </>
+  )
+}
+
+function MarkdownViewImpl({
+  md,
+  split = false,
+  qa = false,
+}: {
+  md: string
+  split?: boolean
+  qa?: boolean
+}) {
   const blocks = useMemo(() => mdToSlateReadonly(md) as CardboxElement[], [md])
+  if (qa) return renderQa(blocks)
   if (!split) return <>{blocks.map((node, i) => renderBlock(node, i, blocks))}</>
   const hasTitle = blocks[0]?.type === 'heading-1'
   const srcIdx = blocks.findIndex((b) => b.type === 'source')

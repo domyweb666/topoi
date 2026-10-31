@@ -49,3 +49,95 @@ export const QUESTION_SET_TEMPLATE = ['# ', '- [?] '].join('\n')
 export function newQuestionSetMd(): string {
   return QUESTION_SET_TEMPLATE
 }
+
+// ── 問答兩格(2026-10-31 多米選 A 案)─────────────────────────────────────
+// 還沒答的問題在上格、答過的在下格。「答過」看行內有沒有 card-ref,跟 questionStats
+// 同一個判準。分組是純函式,編輯器(自動把答過的搬下去)跟預覽(畫兩格)共用,
+// 兩邊才會對同一份 markdown 得到同一個結果。
+
+type BlockLike = { type: string; indent?: number; children: readonly unknown[] }
+
+const LIST_TYPES = new Set(['list-item', 'todo-item', 'numbered-list-item', 'question-item'])
+
+export function isAnsweredQuestion(block: BlockLike): boolean {
+  return block.children.some(
+    (c) => typeof c === 'object' && c !== null && 'type' in c && c.type === 'card-ref',
+  )
+}
+
+function isQuestionHead(block: BlockLike): boolean {
+  return block.type === 'question-item' && (block.indent ?? 0) === 0
+}
+
+// 一組 = 一條頂層問題 + 緊接在後面、縮排更深的清單項(它的子項,搬家要一起搬)
+function isGroupMember(block: BlockLike): boolean {
+  return LIST_TYPES.has(block.type) && (block.indent ?? 0) > 0
+}
+
+// [start, end) 是這組在頂層 blocks 裡的範圍
+export type QuestionGroup = { start: number; end: number; answered: boolean }
+
+// 把頂層 blocks 切成問題組。回傳 null 的情況:沒有問題,或問題之間夾了別的東西
+// (段落、標題…)—— 那種卡我們不自動搬,免得把使用者排好的段落搬亂。
+export function questionGroups(blocks: readonly BlockLike[]): QuestionGroup[] | null {
+  const groups: QuestionGroup[] = []
+  let i = 0
+  while (i < blocks.length) {
+    if (!isQuestionHead(blocks[i])) {
+      // 區域裡夾了別的 block → 放棄
+      if (groups.length > 0 && blocks.slice(i).some(isQuestionHead)) return null
+      i++
+      continue
+    }
+    const start = i
+    i++
+    while (i < blocks.length && isGroupMember(blocks[i])) i++
+    groups.push({ start, end: i, answered: isAnsweredQuestion(blocks[start]) })
+  }
+  return groups.length > 0 ? groups : null
+}
+
+// 第一個「排錯位置」的問題:答過的後面還有沒答的。回傳要搬的那組與目的地索引,
+// 沒有錯位回傳 null
+export function firstMisplacedQuestion(
+  groups: readonly QuestionGroup[],
+): { from: QuestionGroup; toStart: number } | null {
+  const firstAnswered = groups.findIndex((g) => g.answered)
+  if (firstAnswered < 0) return null
+  const from = groups.slice(firstAnswered + 1).find((g) => !g.answered)
+  if (!from) return null
+  return { from, toStart: groups[firstAnswered].start }
+}
+
+// 預覽用的分區:標題(第一個 H1)、問題前的開場段落、還沒答的組、答過的組、其餘。
+// 這裡不要求順序正確(編輯中那一瞬間可能還沒搬完),各組照自己的狀態歸位
+export type QuestionPartition = {
+  title: number | null
+  intro: number[]
+  open: number[]
+  answered: number[]
+  rest: number[]
+}
+
+export function partitionQuestionCard(blocks: readonly BlockLike[]): QuestionPartition {
+  const out: QuestionPartition = { title: null, intro: [], open: [], answered: [], rest: [] }
+  let i = 0
+  if (blocks[0]?.type === 'heading-1') {
+    out.title = 0
+    i = 1
+  }
+  let seenQuestion = false
+  while (i < blocks.length) {
+    if (isQuestionHead(blocks[i])) {
+      seenQuestion = true
+      const bucket = isAnsweredQuestion(blocks[i]) ? out.answered : out.open
+      bucket.push(i)
+      i++
+      while (i < blocks.length && isGroupMember(blocks[i])) bucket.push(i++)
+      continue
+    }
+    ;(seenQuestion ? out.rest : out.intro).push(i)
+    i++
+  }
+  return out
+}

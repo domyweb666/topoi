@@ -1,22 +1,20 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { Editor, Transforms } from 'slate'
-import type { Descendant, Point } from 'slate'
+import type { Descendant } from 'slate'
 import { Editable, ReactEditor, Slate } from 'slate-react'
 import type { RenderElementProps } from 'slate-react'
 import type { Card } from '../../store/cardStore'
 import { useEditingStore } from '../../store/editingStore'
 import { mdToSlate } from '../markdown'
+import type { QuestionItemElement } from '../markdown'
 import { useImeGuard } from '../ime'
 import { SlashMenu } from '../SlashMenu'
-import { filterSlashItems, type SlashItem } from '../slashItems'
 import { CardRefMenu } from '../CardRefMenu'
-import { searchCardRef, type CardRefHit } from '../cardRefSearch'
 import { ElementRenderer } from './renderElement'
 import { RenderLeaf } from './renderLeaf'
 import { createCardEditorSetup } from './createCardEditor'
-import { applyCardRefHit as doApplyCardRefHit, applySlashItem as doApplySlashItem } from './SlashApply'
-import { computeRefFilter, computeSlashFilter } from './menuFilter'
+import { useEditorMenus } from './useEditorMenus'
 import { useEditorCheckpoint } from './useEditorCheckpoint'
 import { BubbleMenu } from './BubbleMenu'
 import { toggleMark } from './marks'
@@ -25,9 +23,11 @@ import { BlockActionMenu } from './BlockActionMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
 import { useEditorAutoFit, useEditorAutoFocus, SPLIT_CARD_MAX_H } from './useEditorAutoFit'
 import { useSplitPanes, scrollCaretWithinPane } from './useSplitLayout'
+import { useQuestionSetOrder } from './questionSetOrder'
 import { useVoiceInsert } from './useVoiceInsert'
 import { useEditorFind } from './useEditorFind'
 import { EditorFindBar } from './EditorFindBar'
+import { isAnsweredQuestion } from '../questionSet'
 import {
   handleListTab,
   handleToggleBackspace,
@@ -35,87 +35,15 @@ import {
 } from './editorStructuralKeys'
 
 export function CardEditor({ card }: { card: Card }) {
-  // Slash menu state
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [menuPos, setMenuPos] = useState({ x: 0, y: 0 })
-  const [menuFilter, setMenuFilter] = useState('')
-  const [menuActive, setMenuActive] = useState(0)
-  const slashAnchorRef = useRef<Point | null>(null)
-
-  // CardRefMenu(B5)state — `[[` typing 觸發
-  // refAnchor 指向「第一個 [」前的位置,選定後從這裡到 cursor 全部刪掉換成 card-ref void
-  const [refMenuOpen, setRefMenuOpen] = useState(false)
-  const [refMenuPos, setRefMenuPos] = useState({ x: 0, y: 0 })
-  const [refMenuQuery, setRefMenuQuery] = useState('')
-  const [refMenuActive, setRefMenuActive] = useState(0)
-  const refAnchorRef = useRef<Point | null>(null)
-
   // editor 只建一次(useState lazy init,identity 穩定);
-  // plugin 要呼叫的 React state setter 每次 render 都新,由下面的 effect 用 setCallbacks 接上
+  // plugin 要呼叫的 React state setter 每次 render 都新,由 useEditorMenus 的 effect 用 setCallbacks 接上
   const [{ editor, setCallbacks }] = useState(createCardEditorSetup)
 
   const [value, setValue] = useState<Descendant[]>(() => mdToSlate(card.md))
   const ime = useImeGuard()
 
-  // 連結 plugin 與 React state(放 useEffect 內,使用最新的 setter)
-  useEffect(() => {
-    setCallbacks({
-      onSlashTyped: (slashPoint, domRect) => {
-        slashAnchorRef.current = slashPoint
-        const x = domRect ? domRect.left : 0
-        const y = domRect ? domRect.bottom + 4 : 0
-        setMenuPos({ x, y })
-        setMenuFilter('')
-        setMenuActive(0)
-        setMenuOpen(true)
-      },
-      onWikilinkOpen: (anchor, domRect) => {
-        refAnchorRef.current = anchor
-        const x = domRect ? domRect.left : 0
-        const y = domRect ? domRect.bottom + 4 : 0
-        setRefMenuPos({ x, y })
-        setRefMenuQuery('')
-        setRefMenuActive(0)
-        setRefMenuOpen(true)
-      },
-    })
-  }, [setCallbacks])
-
-  const closeMenu = useCallback(() => {
-    setMenuOpen(false)
-    slashAnchorRef.current = null
-  }, [])
-
-  const closeRefMenu = useCallback(() => {
-    setRefMenuOpen(false)
-    refAnchorRef.current = null
-  }, [])
-
-  const applyCardRefHit = useCallback(
-    (hit: CardRefHit) => {
-      const anchor = refAnchorRef.current
-      if (!anchor) {
-        closeRefMenu()
-        return
-      }
-      doApplyCardRefHit(editor, anchor, hit.id)
-      closeRefMenu()
-    },
-    [editor, closeRefMenu],
-  )
-
-  const applySlashItem = useCallback(
-    (item: SlashItem) => {
-      const slash = slashAnchorRef.current
-      if (!slash) {
-        closeMenu()
-        return
-      }
-      doApplySlashItem(editor, slash, item)
-      closeMenu()
-    },
-    [editor, closeMenu],
-  )
+  // Slash 選單(`/`)與卡片連結選單(`[[`)的狀態、過濾、鍵盤(抽在 useEditorMenus)
+  const menus = useEditorMenus(editor, setCallbacks)
 
   // useLayoutEffect 同步:消費者(checkpoint timer / unmount flush)都在 commit 後才讀,
   // 而且這樣只會收到「真的 commit 過」的 value,不會存到被丟棄的 render
@@ -127,33 +55,13 @@ export function CardEditor({ card }: { card: Card }) {
   // 儲存策略(5 秒 checkpoint / unmount flush / 關窗 flush)抽在 useEditorCheckpoint
   const { markDirty, flushIfDirty } = useEditorCheckpoint(card.id, valueRef, ime)
 
-  // 每次 Slate value 變動時:若 menu 開著,重新計算 filter
   const onChange = useCallback(
     (newValue: Descendant[]) => {
       setValue(newValue)
       markDirty()
-      if (menuOpen) {
-        const slash = slashAnchorRef.current
-        const r = slash ? computeSlashFilter(editor, slash) : { close: true as const }
-        if ('close' in r) {
-          closeMenu()
-        } else {
-          setMenuFilter(r.filter)
-          setMenuActive(0)
-        }
-      }
-      if (refMenuOpen) {
-        const anchor = refAnchorRef.current
-        const r = anchor ? computeRefFilter(editor, anchor) : { close: true as const }
-        if ('close' in r) {
-          closeRefMenu()
-        } else {
-          setRefMenuQuery(r.filter)
-          setRefMenuActive(0)
-        }
-      }
+      menus.onValueChange()
     },
-    [menuOpen, refMenuOpen, editor, markDirty, closeMenu, closeRefMenu],
+    [markDirty, menus],
   )
 
   // 有原文區 = 筆記卡,走三格版位(標題 / 筆記 / 原文,後兩格各自捲,見 useSplitLayout)。
@@ -163,6 +71,14 @@ export function CardEditor({ card }: { card: Card }) {
   const hasSource = sourceNode !== undefined
   const sourceCollapsed =
     sourceNode !== undefined && 'collapsed' in sourceNode && sourceNode.collapsed === true
+  // 有問題 = 問題集卡,走問答兩格(沒答的在上、答過的在下,見 questionSetOrder)。
+  // 兩格的標頭文字(含數量)由 CSS 的 content 讀這兩個變數
+  const questions = value.filter(
+    (n): n is QuestionItemElement =>
+      'type' in n && n.type === 'question-item' && (n.indent ?? 0) === 0,
+  )
+  const isQa = questions.length > 0
+  const answeredCount = questions.filter(isAnsweredQuestion).length
 
   const wrapperRef = useRef<HTMLDivElement>(null)
   useCardScrollMemory(card.id, wrapperRef, hasSource)
@@ -170,6 +86,7 @@ export function CardEditor({ card }: { card: Card }) {
   useEditorAutoFocus(editor)
   useEditorAutoFit(card.id, wrapperRef, hasSource ? SPLIT_CARD_MAX_H : undefined)
   useSplitPanes(card.id, wrapperRef, hasSource)
+  useQuestionSetOrder(editor, value, ime.isComposing)
   useVoiceInsert(card.id, editor)
 
   const find = useEditorFind(value)
@@ -193,56 +110,8 @@ export function CardEditor({ card }: { card: Card }) {
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      // Slash menu 開著時:↑↓ Enter Esc 給 menu 處理
-      if (menuOpen) {
-        const items = filterSlashItems(menuFilter)
-        if (e.key === 'Escape') {
-          e.preventDefault()
-          closeMenu()
-          return
-        }
-        if (e.key === 'ArrowDown') {
-          e.preventDefault()
-          setMenuActive((i) => Math.min(i + 1, Math.max(0, items.length - 1)))
-          return
-        }
-        if (e.key === 'ArrowUp') {
-          e.preventDefault()
-          setMenuActive((i) => Math.max(0, i - 1))
-          return
-        }
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          const item = items[menuActive]
-          if (item) applySlashItem(item)
-          return
-        }
-      }
-      // CardRefMenu 開著時優先吃 ↑↓ Enter Esc
-      if (refMenuOpen) {
-        const items = searchCardRef(refMenuQuery, 8)
-        if (e.key === 'Escape') {
-          e.preventDefault()
-          closeRefMenu()
-          return
-        }
-        if (e.key === 'ArrowDown') {
-          e.preventDefault()
-          setRefMenuActive((i) => Math.min(i + 1, Math.max(0, items.length - 1)))
-          return
-        }
-        if (e.key === 'ArrowUp') {
-          e.preventDefault()
-          setRefMenuActive((i) => Math.max(0, i - 1))
-          return
-        }
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          const hit = items[refMenuActive]
-          if (hit) applyCardRefHit(hit)
-          return
-        }
-      }
+      // 選單開著時:↑↓ Enter Esc 給選單處理
+      if (menus.onKeyDown(e)) return
 
       // !altKey:歐洲鍵盤 AltGr = Ctrl+Alt,組合出的字元不能被當快捷鍵吞掉
       const mod = (e.metaKey || e.ctrlKey) && !e.altKey
@@ -292,21 +161,7 @@ export function CardEditor({ card }: { card: Card }) {
         }
       }
     },
-    [
-      editor,
-      menuOpen,
-      menuFilter,
-      menuActive,
-      applySlashItem,
-      closeMenu,
-      refMenuOpen,
-      refMenuQuery,
-      refMenuActive,
-      applyCardRefHit,
-      closeRefMenu,
-      flushIfDirty,
-      find,
-    ],
+    [editor, menus, flushIfDirty, find],
   )
 
   // 為什麼 useCallback:Slate 內部 ElementComponent 是 memo;
@@ -324,7 +179,8 @@ export function CardEditor({ card }: { card: Card }) {
       className={
         'cardbox-card-body cardbox-card-editor' +
         (hasSource ? ' is-split' : '') +
-        (sourceCollapsed ? ' is-source-collapsed' : '')
+        (sourceCollapsed ? ' is-source-collapsed' : '') +
+        (isQa ? ' is-qa' : '')
       }
       style={{
         width: '100%',
@@ -337,6 +193,12 @@ export function CardEditor({ card }: { card: Card }) {
         // 畫布容器是 touch-action:none(自寫手勢),編輯器內要放行單指直向捲動,
         // 不然觸控螢幕使用者在長卡片裡無法用手指捲(2026-07-17)
         touchAction: 'pan-y',
+        ...(isQa
+          ? ({
+              '--qa-open-label': `"問題 ${questions.length - answeredCount}"`,
+              '--qa-done-label': `"已回答 ${answeredCount}"`,
+            } as CSSProperties)
+          : null),
       }}
       onPointerDown={onWrapperPointerDown}
       onKeyDown={onKeyDown}
@@ -375,22 +237,22 @@ export function CardEditor({ card }: { card: Card }) {
           onClose={find.closeFind}
         />
       )}
-      {menuOpen && (
+      {menus.slash.open && (
         <SlashMenu
-          pos={menuPos}
-          filter={menuFilter}
-          active={menuActive}
-          onHover={setMenuActive}
-          onPick={applySlashItem}
+          pos={menus.slash.pos}
+          filter={menus.slash.filter}
+          active={menus.slash.active}
+          onHover={menus.slash.setActive}
+          onPick={menus.slash.apply}
         />
       )}
-      {refMenuOpen && (
+      {menus.ref.open && (
         <CardRefMenu
-          pos={refMenuPos}
-          query={refMenuQuery}
-          active={refMenuActive}
-          onHover={setRefMenuActive}
-          onPick={applyCardRefHit}
+          pos={menus.ref.pos}
+          query={menus.ref.query}
+          active={menus.ref.active}
+          onHover={menus.ref.setActive}
+          onPick={menus.ref.apply}
         />
       )}
     </div>

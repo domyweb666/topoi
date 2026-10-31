@@ -4593,3 +4593,136 @@ body.cardbox-block-dragging * {
 @keyframes cardbox-voice-spin {
   to { transform: rotate(360deg); }
 }
+
+/* ── 問題集卡的問答兩格(2026-10-31 多米選 A 案)──────────────────────────
+   標題帶 / 「問題 n」/ 「已回答 n」。資料仍是一份 markdown,答過的問題由編輯器自動
+   排到後面(questionSetOrder.ts),所以兩條標頭只是畫在「第一條沒答的」與
+   「第一條答過的」上面 —— 編輯中用 ::before 讀 CardEditor 給的變數,預覽直接畫一個 div。
+   兩邊尺寸一樣,進出編輯不跳 */
+.cardbox-card .cardbox-card-body.cardbox-card-editor.is-qa,
+.cardbox-card .cardbox-card-body.is-qa-preview {
+  --qa-pad-x: 22px;
+  padding: 0;
+}
+/* 標題帶:跟筆記卡第一格同一塊色、同一組內距(工具列也常駐色帶,見下) */
+.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] {
+  box-sizing: border-box;
+  padding: 10px var(--qa-pad-x) 16px;
+}
+.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child:has(> h1) {
+  margin: -10px calc(-1 * var(--qa-pad-x)) 10px;
+  padding: 2px var(--qa-pad-x) 14px;
+  background: var(--cb-note-band);
+  border-bottom: 1px solid var(--hb-border);
+}
+.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child:has(> h1) > .cardbox-block-handle {
+  left: calc(var(--qa-pad-x) - 24px);
+  top: 2px;
+}
+.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child > h1,
+.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-split-title h1 {
+  margin: 0;
+}
+.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-split-title {
+  padding: 2px var(--qa-pad-x) 14px;
+  background: var(--cb-note-band);
+  border-bottom: 1px solid var(--hb-border);
+}
+.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-qa-body {
+  padding: 10px var(--qa-pad-x) 16px;
+}
+.cardbox-card[data-qa] > .cardbox-card-toolbar {
+  opacity: 1;
+  background: var(--cb-note-band);
+  border-bottom-color: transparent !important;
+  padding: 4px 10px 0;
+}
+.cardbox-card[data-qa] > .cardbox-card-toolbar > * {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.cardbox-card[data-qa]:hover > .cardbox-card-toolbar > *,
+.cardbox-card[data-qa][data-editing='true'] > .cardbox-card-toolbar > * {
+  opacity: 1;
+}
+
+/* 兩條標頭。編輯中:第一條沒答的問題上面寫「問題 n」、第一條答過的上面寫「已回答 n」。
+   `:not(X ~ *)` = 前面沒有同類 wrap,就是第一條 */
+.cardbox-qa-head,
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question:not(.is-answered)):not(
+    .cardbox-block-wrap:has(> .cardbox-question) ~ *
+  )::before,
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question.is-answered):not(
+    .cardbox-block-wrap:has(> .cardbox-question.is-answered) ~ *
+  )::before {
+  display: block;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--cb-accent-deep);
+  padding: 8px 0 4px;
+  user-select: none;
+}
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question:not(.is-answered)):not(
+    .cardbox-block-wrap:has(> .cardbox-question) ~ *
+  )::before {
+  content: var(--qa-open-label, '問題');
+}
+.cardbox-qa-head.is-done,
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question.is-answered):not(
+    .cardbox-block-wrap:has(> .cardbox-question.is-answered) ~ *
+  )::before {
+  content: var(--qa-done-label, '已回答');
+  margin-top: 8px;
+  border-top: 1px solid var(--hb-divider);
+  color: var(--hb-text-muted);
+}
+/* 標頭把那一列往下推了,把手跟著對齊到列上(標頭 28px;已回答那條多 8px 邊距 + 1px 線) */
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question:not(.is-answered)):not(
+    .cardbox-block-wrap:has(> .cardbox-question) ~ *
+  )
+  > .cardbox-block-handle {
+  top: 28px;
+}
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question.is-answered):not(
+    .cardbox-block-wrap:has(> .cardbox-question.is-answered) ~ *
+  )
+  > .cardbox-block-handle {
+  top: 37px;
+}
+/* 標頭跟問題列是連在一起的,問號章也要跟著列往下走 */
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question:not(.is-answered)):not(
+    .cardbox-block-wrap:has(> .cardbox-question) ~ *
+  )
+  > .cardbox-question,
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question.is-answered):not(
+    .cardbox-block-wrap:has(> .cardbox-question.is-answered) ~ *
+  )
+  > .cardbox-question {
+  position: relative;
+}
+/* 預覽裡答過的問題整列可點 */
+.is-qa-preview .cardbox-question.is-answered {
+  cursor: pointer;
+  border-radius: 6px;
+}
+.is-qa-preview .cardbox-question.is-answered:hover {
+  background: var(--cb-accent-bg);
+}
