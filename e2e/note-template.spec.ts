@@ -68,7 +68,7 @@ test('新卡套用預設模板:標題 + 子彈 + 原文區', async ({ page }) =>
   const spot = await blankSpot(page)
   await page.mouse.click(spot.x, spot.y, { button: 'right' })
   await expect(page.locator('.cardbox-canvas-menu')).toHaveCount(1)
-  await page.getByText('Note card').click()
+  await page.locator('.cardbox-canvas-menu-item', { hasText: '新卡片' }).click()
   await page.waitForTimeout(400)
 
   await expect(page.locator('[data-card]')).toHaveCount(before + 1)

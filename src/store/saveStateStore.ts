@@ -4,7 +4,7 @@ import { create } from 'zustand'
 // 因為同時只會有一張卡在編輯(editingStore 保證),
 // 所以不需要 cardId → state 的 Map。
 //
-// 'dirty':使用者改過、還沒寫進 IndexedDB
+// 'dirty':使用者改過、還沒寫進磁碟
 // 'saved':剛存完,顯示 1.5 秒後自動回 null
 // null   :沒在編輯 / 沒改過 / 「saved」訊息淡出後
 

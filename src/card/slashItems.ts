@@ -6,6 +6,8 @@ import type { CardboxBlockType } from './markdown'
 export type SlashItem = {
   id: string
   label: string
+  // 英文別名(2026-10-31 介面文字改中文後留著):老手打 /head、/bullet 還找得到
+  keywords?: string
   icon: string
   // 二選一:type = 把當前 block 換成這種類型;insert = 在游標處插入這段文字
   type?: CardboxBlockType
@@ -15,20 +17,20 @@ export type SlashItem = {
 }
 
 export const SLASH_ITEMS: SlashItem[] = [
-  { id: 'text', label: 'Text', icon: 'Aa', type: 'paragraph' },
-  { id: 'h1', label: 'Heading 1', icon: 'H1', type: 'heading-1' },
-  { id: 'h2', label: 'Heading 2', icon: 'H2', type: 'heading-2' },
-  { id: 'h3', label: 'Heading 3', icon: 'H3', type: 'heading-3' },
-  { id: 'bullet', label: 'Bullet list', icon: '•', type: 'list-item' },
-  { id: 'numbered', label: 'Numbered list', icon: '1.', type: 'numbered-list-item' },
-  { id: 'todo', label: 'To-do list', icon: '☐', type: 'todo-item' },
-  { id: 'question', label: '問題 Question', icon: '?', type: 'question-item' },
-  { id: 'toggle', label: 'Toggle list', icon: '▶', type: 'toggle' },
-  { id: 'table', label: 'Table 3×3', icon: '⊞', type: 'table' },
-  { id: 'divider', label: 'Divider 分隔線', icon: '—', type: 'divider' },
-  { id: 'source', label: '原文區', icon: '❝', type: 'source' },
-  { id: 'quote', label: 'Quote', icon: '“', type: 'block-quote' },
-  { id: 'code', label: 'Code block', icon: '</>', type: 'code-block' },
+  { id: 'text', label: '文字', keywords: 'text paragraph', icon: 'Aa', type: 'paragraph' },
+  { id: 'h1', label: '標題 1', keywords: 'heading 1', icon: 'H1', type: 'heading-1' },
+  { id: 'h2', label: '標題 2', keywords: 'heading 2', icon: 'H2', type: 'heading-2' },
+  { id: 'h3', label: '標題 3', keywords: 'heading 3', icon: 'H3', type: 'heading-3' },
+  { id: 'bullet', label: '項目清單', keywords: 'bullet list', icon: '•', type: 'list-item' },
+  { id: 'numbered', label: '編號清單', keywords: 'numbered list', icon: '1.', type: 'numbered-list-item' },
+  { id: 'todo', label: '待辦清單', keywords: 'todo to-do list', icon: '☐', type: 'todo-item' },
+  { id: 'question', label: '問題', keywords: 'question', icon: '?', type: 'question-item' },
+  { id: 'toggle', label: '摺疊清單', keywords: 'toggle list', icon: '▶', type: 'toggle' },
+  { id: 'table', label: '表格 3×3', keywords: 'table', icon: '⊞', type: 'table' },
+  { id: 'divider', label: '分隔線', keywords: 'divider', icon: '—', type: 'divider' },
+  { id: 'source', label: '原文區', keywords: 'source', icon: '❝', type: 'source' },
+  { id: 'quote', label: '引言', keywords: 'quote', icon: '“', type: 'block-quote' },
+  { id: 'code', label: '程式碼區塊', keywords: 'code block', icon: '</>', type: 'code-block' },
 ]
 
 // 常用符號(多米 2026-09-12):`/=` 叫出來挑。
@@ -58,7 +60,10 @@ export function filterSlashItems(filter: string): SlashItem[] {
   }
   const f = filter.toLowerCase()
   const blocks = SLASH_ITEMS.filter(
-    (item) => item.label.toLowerCase().includes(f) || item.id.toLowerCase().includes(f),
+    (item) =>
+      item.label.toLowerCase().includes(f) ||
+      item.id.toLowerCase().includes(f) ||
+      (item.keywords?.includes(f) ?? false),
   )
   const symbols = SYMBOL_ITEMS.filter((s) => s.label.includes(filter))
   return [...blocks, ...symbols]

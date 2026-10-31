@@ -119,11 +119,11 @@ export function CanvasContextMenu() {
 
   // hint 同時是右側快捷鍵標示:讓使用者用滑鼠點的同時學會快捷鍵
   const items: MenuItem[] = [
-    { kind: 'item', label: 'Note card 新卡片', Icon: IconNote, onClick: newCardHere },
+    { kind: 'item', label: '新卡片', Icon: IconNote, onClick: newCardHere },
     { kind: 'item', label: '問題集', Icon: IconQuestion, onClick: newQuestionSetHere },
     { kind: 'item', label: 'Section', Icon: IconSection, onClick: newSectionHere, hint: 'Ctrl+G' },
     { kind: 'divider' },
-    { kind: 'item', label: 'Chat AI 助理', Icon: IconAi, onClick: openAiPanel, hint: 'Ctrl+Shift+L' },
+    { kind: 'item', label: 'AI 助理', Icon: IconAi, onClick: openAiPanel, hint: 'Ctrl+Shift+L' },
     { kind: 'item', label: '搜尋', Icon: IconSearch, onClick: focusSearch, hint: 'Ctrl+K' },
   ]
 

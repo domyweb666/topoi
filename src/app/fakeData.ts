@@ -147,7 +147,7 @@ export function generateWelcomeData(): { cards: Card[]; placements: CardPlacemen
       400,
     ],
     [
-      '# 搜尋與儲存\n\n- Ctrl+K = 搜尋(全文 / 語意)\n- Ctrl+Z = 復原任何白板操作\n- 所有變更自動儲存:桌面版存成本機 markdown 檔,瀏覽器版存 IndexedDB',
+      '# 搜尋與儲存\n\n- Ctrl+K = 搜尋(全文 / 語意)\n- Ctrl+Z = 復原任何白板操作\n- 所有變更自動儲存成本機 markdown 檔,不用按存檔',
       700,
       400,
     ],

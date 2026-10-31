@@ -187,11 +187,11 @@ export function CardContextMenu() {
           <div className="cardbox-context-menu-divider" />
           <button type="button" onClick={onDefaultSize}>
             <span className="icon">▭</span>
-            <span className="label">Default size</span>
+            <span className="label">預設大小</span>
           </button>
           <button type="button" onClick={onFitToContent}>
             <span className="icon">⇲</span>
-            <span className="label">Fit to content</span>
+            <span className="label">貼合內容</span>
           </button>
           <div className="cardbox-context-menu-divider" />
           <button

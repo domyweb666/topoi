@@ -103,8 +103,8 @@ test('Slash menu:打 / 跳出選單', async ({ page }) => {
   await page.keyboard.press('Enter')
   await page.keyboard.type('/')
   await expect(page.locator('.cardbox-slash-menu')).toBeVisible()
-  await expect(page.locator('.cardbox-slash-menu')).toContainText('Heading 1')
-  await expect(page.locator('.cardbox-slash-menu')).toContainText('Bullet list')
+  await expect(page.locator('.cardbox-slash-menu')).toContainText('標題 1')
+  await expect(page.locator('.cardbox-slash-menu')).toContainText('項目清單')
 })
 
 test('Esc 關閉 slash menu', async ({ page }) => {
