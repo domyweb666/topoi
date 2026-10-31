@@ -12,6 +12,8 @@ import {
   exportSelectedCardsAsSeparateFiles,
 } from '../persistence/export'
 import { ColorSwatchRow } from '../card/ColorSwatchRow'
+import { IconAi, IconCopy, IconImage, IconTrash } from '../card/icons'
+import { IconDoc, IconFolder } from './toolbarIcons'
 import { extractCardTags } from '../card/tags'
 import { useTagStore } from '../tag/tagStore'
 import { appConfirm, appToast } from './dialogStore'
@@ -137,7 +139,7 @@ export function SelectionMenu({ ids, onClose }: Props) {
         onClick={() => void copyNotes()}
         title="照版面 / 連結順序合併加編號,只取標題與筆記、不含原文區,貼進 Word 直接用"
       >
-        <span className="icon">📋</span>
+        <span className="icon"><IconCopy /></span>
         <span className="label">複製筆記(不含原文)</span>
         <span className="shortcut">Ctrl+C</span>
       </button>
@@ -148,25 +150,25 @@ export function SelectionMenu({ ids, onClose }: Props) {
         title={aiOk ? `用 AI 摘要這 ${n} 張卡的共同主題,生成一張新卡` : aiUnavailableHint()}
         data-ai-button="summarize"
       >
-        <span className="icon">✨</span>
+        <span className="icon"><IconAi /></span>
         <span className="label">摘要成一張卡</span>
       </button>
       <div className="cardbox-context-menu-divider" />
       <div className="cardbox-context-menu-section-label">匯出</div>
       <button type="button" onClick={() => void exportMerged()} title="照版面 / 連結順序合成一個檔(含原文區),標題自動加流水號">
-        <span className="icon">📄</span>
+        <span className="icon"><IconDoc /></span>
         <span className="label">合併成一個檔(.md / .txt)</span>
       </button>
       <button type="button" onClick={exportPdf}>
-        <span className="icon">📕</span>
+        <span className="icon"><IconDoc /></span>
         <span className="label">PDF({n} 頁)</span>
       </button>
       <button type="button" onClick={exportSeparate} title="每張卡各存一個 .md,放進你選的資料夾">
-        <span className="icon">🗂</span>
+        <span className="icon"><IconFolder /></span>
         <span className="label">每卡一個 .md(資料夾)</span>
       </button>
       <button type="button" onClick={exportPng}>
-        <span className="icon">🖼</span>
+        <span className="icon"><IconImage /></span>
         <span className="label">每卡一張 PNG</span>
       </button>
       <div className="cardbox-context-menu-divider" />
@@ -185,7 +187,7 @@ export function SelectionMenu({ ids, onClose }: Props) {
       <ColorSwatchRow className="cardbox-context-menu-colors" onPick={setColor} />
       <div className="cardbox-context-menu-divider" />
       <button type="button" className="danger" onClick={() => void remove()}>
-        <span className="icon">🗑</span>
+        <span className="icon"><IconTrash /></span>
         <span className="label">刪除 {n} 張卡</span>
         <span className="shortcut">Del</span>
       </button>

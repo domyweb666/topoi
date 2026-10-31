@@ -10,7 +10,6 @@ import { visibleCenterScreen, visibleRect } from '../app/canvasNav'
 const MM_W = 240
 const MM_H = 160
 const MARGIN = 100 // 世界邊距,讓最邊緣的卡片不貼著 minimap 邊框
-const AUTO_COLLAPSE_BELOW = 700 // 視窗窄於這個寬度且沒手動設過 → 預設收合
 
 // 整片白板的鳥瞰圖。CLAUDE.md §6 原罪 1(空間記憶)解方:
 // 隨時看到所有卡片位置 + 當前視口在哪裡,點擊 minimap 跳轉
@@ -24,6 +23,9 @@ export function Minimap() {
   const camY = useCameraStore((s) => s.y)
   const camZoom = useCameraStore((s) => s.zoom)
   const collapsedPref = useUiStore((s) => s.minimapCollapsed)
+  // 預設收合(多米 2026-11-01:右下角那塊很吃效能、平常也不看);點地圖鈕才展開,
+  // 設過就記住。收合時下面的烤圖 / 視口框 / store 訂閱全部不跑,展開那一刻才畫
+  const collapsed = collapsedPref ?? true
   // 視口框扣側欄(F4):面板開關 / 拉寬時框要跟著重畫,相機沒動也要
   const leftPanelOpen = useUiStore((s) => s.leftPanelOpen)
   const aiPanelOpen = useUiStore((s) => s.aiPanelOpen)
@@ -38,6 +40,7 @@ export function Minimap() {
   // 是其中一個熱點。改 100ms 後配合 spatialIndex 增量,瓶頸進一步降低。
   const [tick, setTick] = useState(0)
   useEffect(() => {
+    if (collapsed) return
     let timer: number | null = null
     const schedule = () => {
       if (timer !== null) return
@@ -51,7 +54,7 @@ export function Minimap() {
       if (timer !== null) window.clearTimeout(timer)
       unsub()
     }
-  }, [])
+  }, [collapsed])
 
   // 預設隱藏:符合下列任一條件才顯示
   //   1. 鏡頭縮放縮到 < 0.7(白板縮小,進入鳥瞰心智)
@@ -116,6 +119,7 @@ export function Minimap() {
   // 而 minimap 恰好在最需要 60fps 的鳥瞰 pan/zoom 時才顯示。
   const offscreenRef = useRef<HTMLCanvasElement | null>(null)
   useEffect(() => {
+    if (collapsed) return
     let off = offscreenRef.current
     if (!off) {
       off = document.createElement('canvas')
@@ -144,9 +148,10 @@ export function Minimap() {
       if (w > 1.5 && h > 1.5) ctx.strokeRect(tl.x + 0.5, tl.y + 0.5, w - 1, h - 1)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, transform])
+  }, [tick, transform, collapsed])
 
   useEffect(() => {
+    if (collapsed) return
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -179,7 +184,7 @@ export function Minimap() {
     ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, transform, camX, camY, camZoom, leftPanelOpen, aiPanelOpen, leftSidebarWidth, aiPanelWidth])
+  }, [tick, transform, camX, camY, camZoom, leftPanelOpen, aiPanelOpen, leftSidebarWidth, aiPanelWidth, collapsed])
 
   // 點 / 拖視口框 = 跳到該位置
   const dragRef = useRef<{ pointerId: number } | null>(null)
@@ -262,9 +267,7 @@ export function Minimap() {
     realWorldH > vh * SHOW_RATIO
   if (!shouldShow) return null
 
-  // 收合(2026-10-31 Windows UIUX 審查第 3 條):沒手動設過就看視窗寬度,
-  // 貼齊到一半 / 三分之一(< 700)時預設收起來,只留一顆「地圖」鈕
-  const collapsed = collapsedPref ?? vw < AUTO_COLLAPSE_BELOW
+  // 收合:只留一顆「地圖」鈕(10-31 是視窗窄於 700 才預設收;11-01 起一律預設收)
   if (collapsed) {
     return (
       <div className="cardbox-minimap-wrap" data-collapsed="true">

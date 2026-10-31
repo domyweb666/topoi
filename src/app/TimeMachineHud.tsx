@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
 import { ILLUSTRATIONS } from '../assets/illustrations'
 import { useTimeMachineNotice } from './timeMachine'
+import { jumpToCard } from './canvasNav'
 
-// 按「時光機」後在工具列下方浮出 4 秒的提示卡:插圖 + 這張卡多久沒動過。
-// 不擋操作(pointer-events: none),點白板、開始編輯都照常。
+// 按「時光機」後在工具列下方浮出 6 秒的提示卡:插圖 + 哪張卡 + 多久沒動過
+// (2026-11-01 多米:要看得出是哪張卡)。點提示卡再跳回那張卡(鏡頭已經飛過去了,
+// 這是給已經滑走的人用的);提示卡以外的地方照常操作。
 
-const SHOW_MS = 4000
+const SHOW_MS = 6000
 
 export function TimeMachineHud() {
   const notice = useTimeMachineNotice((s) => s.notice)
@@ -19,12 +21,19 @@ export function TimeMachineHud() {
 
   if (!notice) return null
   return (
-    <div key={notice.nonce} className="cardbox-timemachine-hud" role="status">
+    <button
+      key={notice.nonce}
+      type="button"
+      className="cardbox-timemachine-hud"
+      role="status"
+      title="點一下回到這張卡"
+      onClick={() => jumpToCard(notice.cardId, true)}
+    >
       <img src={ILLUSTRATIONS.timeMachine} alt="" width={56} height={56} />
       <div>
-        <strong>時光機</strong>
+        <strong>{notice.title}</strong>
         <span>{notice.days !== null ? `這張卡 ${notice.days} 天沒動過了` : '翻到一張比較舊的卡'}</span>
       </div>
-    </div>
+    </button>
   )
 }

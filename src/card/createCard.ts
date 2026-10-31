@@ -3,6 +3,8 @@ import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { pushHistory } from '../history/historyStore'
 import { useNewCardFlash } from './newCardFlash'
+import { useCameraStore } from '../store/cameraStore'
+import { jumpToCard } from '../app/canvasNav'
 
 // 建卡的唯一入口:白板右鍵「新卡片」與頂部工具列「新卡片」共用,
 // 兩邊行為(模板、可 undo、建完直接進編輯)必須一致,所以抽到這裡。
@@ -35,5 +37,8 @@ export function createCardWithMd(worldX: number, worldY: number, md: string): st
   useNewCardFlash.getState().flash([id])
   pushHistory({ kind: 'addCard', card, placement })
   useEditingStore.getState().setEditingNewCard(id)
+  // 中景(zoom < 0.8)建的卡只有指甲大、常常找不到(多米 2026-11-01):鏡頭飛過去、拉到 zoom 1
+  // 再進編輯。近景不動,卡就在游標 / 畫面中央,飛了反而晃
+  if (useCameraStore.getState().zoom < 0.8) jumpToCard(id, true)
   return id
 }

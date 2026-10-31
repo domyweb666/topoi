@@ -52,29 +52,6 @@ const CardEditor = lazy(() => import('./CardEditor').then((m) => ({ default: m.C
 
 // 連線數 → 重要度。只用「外框粗細與深淺」做區分(中性灰階,無色彩干擾)
 // (2026-07-06 曾試「輕外框 + 陰影」版,多米覺得原版比較好,改回)
-type ImportanceTier = 'none' | 'low' | 'mid' | 'high'
-
-function importanceTier(linkCount: number): ImportanceTier {
-  if (linkCount === 0) return 'none'
-  if (linkCount <= 2) return 'low'
-  if (linkCount <= 5) return 'mid'
-  return 'high'
-}
-
-// 重要度只用邊框表達,陰影由 .cardbox-card CSS 統一控制(才能 hover 抬升)
-function importanceStyle(tier: ImportanceTier): { borderColor?: string; borderWidth?: string } {
-  switch (tier) {
-    case 'none':
-      return { borderColor: undefined, borderWidth: undefined }
-    case 'low':
-      return { borderColor: '#c8c8d0', borderWidth: '1.5px' }
-    case 'mid':
-      return { borderColor: '#6b7280', borderWidth: '2px' }
-    case 'high':
-      return { borderColor: '#1f1f2a', borderWidth: '2.5px' }
-  }
-}
-
 // 靜態預覽 body:非編輯狀態與「等 Slate chunk 載入中」的 Suspense fallback 共用,
 // 兩邊畫面 100% 相同,進編輯的瞬間才不會跳
 function StaticCardBody({ card }: { card: Card }) {
@@ -109,9 +86,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   // 把 editing 切到別張卡,還是會在 overlay 底下開出第二個 Slate)。
   // 「全域單一編輯器」做成結構保證,不靠呼叫端自律。
   const isEditing = isEditingRaw && fullscreenCardId === null
-  const linkCount = useLinkStore((s) => s.countByCardId.get(card.id) ?? 0)
-  const tier = importanceTier(linkCount)
-  const importance = importanceStyle(tier)
+  // 連結越多邊框越黑的分級拿掉了(多米 2026-11-01:醜,而且右下角的反向連結角標已經在講同一件事)
   // 反向連結數 — O(1) 查衍生 Map
   const backlinkCount = useLinkStore((s) => s.inboundCountByCardId.get(card.id) ?? 0)
 
@@ -250,8 +225,6 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         // 邊框外面,框跟卡之間夾著一圈 1px 邊框(草稿卡還是虛線),看起來像裂了一條縫
         // (多米 2026-11-01 回報)。拉線落點那圈 3px 是另一種提示,維持外推
         outlineOffset: isLinkDropTarget ? '3px' : isEditing || isSelected ? '-1px' : undefined,
-        borderColor: importance.borderColor,
-        borderWidth: importance.borderWidth,
         background: cardBg,
         // 給 CSS 讀:toggle(原文區)自己捲動時,sticky 的 summary 要有跟卡片同色的底,
         // 不然底下滾過去的字會透出來

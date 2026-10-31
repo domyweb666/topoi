@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { useCardStore } from '../store/cardStore'
 import { appToast } from './dialogStore'
 import { jumpToCard } from './canvasNav'
+import { firstLineTitle } from '../card/firstLineTitle'
 
 // 時光機:隨機冒出一張很久沒動過的舊卡(CLAUDE.md 原罪 2「沒有偶然性」的解方之一)。
 //
@@ -35,8 +36,9 @@ export function pickTimeMachineCard(now = Date.now()): string | null {
 }
 
 // 時光機的提示卡(TimeMachineHud 顯示):帶插圖的浮層比一行 toast 更像「翻到一張舊卡」。
+// 2026-11-01 多米:要寫出是哪張卡 —— 帶標題,點提示卡可以再跳回那張卡。
 // nonce 讓連按時就算抽到相同天數也會重新計時。
-type TimeMachineNotice = { days: number | null; nonce: number }
+export type TimeMachineNotice = { cardId: string; title: string; days: number | null; nonce: number }
 export const useTimeMachineNotice = create<{ notice: TimeMachineNotice | null; clear: () => void }>(
   (set) => ({ notice: null, clear: () => set({ notice: null }) }),
 )
@@ -50,5 +52,8 @@ export function openTimeMachine(): void {
   const card = useCardStore.getState().cards.get(id)
   jumpToCard(id, true)
   const days = card ? Math.floor((Date.now() - card.updatedAt) / (24 * 60 * 60 * 1000)) : 0
-  useTimeMachineNotice.setState({ notice: { days: days >= 1 ? days : null, nonce: Date.now() } })
+  const title = card ? firstLineTitle(card.md) || '無標題卡片' : '無標題卡片'
+  useTimeMachineNotice.setState({
+    notice: { cardId: id, title, days: days >= 1 ? days : null, nonce: Date.now() },
+  })
 }

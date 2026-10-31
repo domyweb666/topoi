@@ -15,6 +15,8 @@ import { isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { suggestLinks } from '../ai/linkSuggest'
 import { appToast } from '../app/dialogStore'
 import { ColorSwatchRow } from './ColorSwatchRow'
+import { IconAi, IconConnection, IconFit, IconFrame, IconImage, IconInfo, IconTrash } from './icons'
+import { IconDoc } from '../app/toolbarIcons'
 import { SelectionMenu } from '../app/SelectionMenu'
 import { acquireSnapMenuBusy } from '../canvas/snapshotScheduler'
 
@@ -183,16 +185,16 @@ export function CardContextMenu() {
           <div className="cardbox-context-menu-divider" />
           {/* 卡片資訊 — 點開彈出資訊面板(包含標籤、日期、字數、Backlinks) */}
           <button type="button" onClick={onOpenInfo}>
-            <span className="icon">📋</span>
+            <span className="icon"><IconInfo /></span>
             <span className="label">卡片資訊</span>
           </button>
           <div className="cardbox-context-menu-divider" />
           <button type="button" onClick={onDefaultSize}>
-            <span className="icon">▭</span>
+            <span className="icon"><IconFrame /></span>
             <span className="label">預設大小</span>
           </button>
           <button type="button" onClick={onFitToContent}>
-            <span className="icon">⇲</span>
+            <span className="icon"><IconFit /></span>
             <span className="label">貼合內容</span>
           </button>
           <div className="cardbox-context-menu-divider" />
@@ -203,7 +205,7 @@ export function CardContextMenu() {
             title={aiOk ? '送出問題,把回答存成新卡並連回此卡' : aiUnavailableHint()}
             data-ai-button="ask"
           >
-            <span className="icon">✨</span>
+            <span className="icon"><IconAi /></span>
             <span className="label">問 AI…</span>
           </button>
           <button
@@ -213,25 +215,25 @@ export function CardContextMenu() {
             title={aiOk ? '請 AI 從卡片盒裡找出跟這張卡有關的卡,挑好後以 @ 引用寫進筆記' : aiUnavailableHint()}
             data-ai-button="links"
           >
-            <span className="icon">⤷</span>
+            <span className="icon"><IconConnection /></span>
             <span className="label">分析連結…</span>
           </button>
           <div className="cardbox-context-menu-divider" />
           <button type="button" onClick={onExportMd}>
-            <span className="icon">📥</span>
+            <span className="icon"><IconDoc /></span>
             <span className="label">匯出為 .md</span>
           </button>
           <button type="button" onClick={onExportPng}>
-            <span className="icon">🖼</span>
+            <span className="icon"><IconImage /></span>
             <span className="label">匯出為 PNG</span>
           </button>
           <button type="button" onClick={onExportPdf}>
-            <span className="icon">📄</span>
+            <span className="icon"><IconDoc /></span>
             <span className="label">匯出為 PDF</span>
           </button>
           <div className="cardbox-context-menu-divider" />
           <button type="button" className="danger" onClick={() => void onDelete()}>
-            <span className="icon">🗑</span>
+            <span className="icon"><IconTrash /></span>
             <span className="label">刪除卡片</span>
             <span className="shortcut">Del</span>
           </button>

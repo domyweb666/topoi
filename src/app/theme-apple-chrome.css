@@ -267,3 +267,89 @@ html:not([data-perf-hud]) .cardbox-hud {
 
 /* 「最近編輯」區塊 2026-10-29 移除(多米):卡片庫上方被它占掉一塊,
    要找最近改過的卡,清單本來就是按更新時間排的 */
+
+/* ---------- 卡片庫頂部(2026-11-01 多米:按鈕三種高度、英文鈕,跟設定頁不像同一套) ----------
+   主鈕 / 次鈕跟頂部工具列同一組(32 高、8 圓角、藕荷實心 / 灰底);分頁改成跟左欄
+   「標籤 / 所有卡片」同款的分段切換 */
+.cardbox-library-actionbar {
+  gap: 6px;
+  padding: 10px 12px 0;
+}
+.cardbox-library-add-btn,
+.cardbox-library-import-btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--cb-accent);
+  color: #ffffff;
+  transition: background 120ms ease, transform 80ms ease;
+}
+.cardbox-library-add-btn:hover {
+  background: var(--cb-accent-deep);
+}
+.cardbox-library-add-btn.is-question,
+.cardbox-library-import-btn {
+  padding: 0 10px;
+  border: 0;
+  font-weight: 500;
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}
+.cardbox-library-add-btn.is-question:hover,
+.cardbox-library-import-btn:hover {
+  background: var(--ap-fill-hover);
+  color: var(--ap-text);
+}
+.cardbox-library-add-btn:active,
+.cardbox-library-import-btn:active {
+  transform: scale(0.96);
+}
+.cardbox-library-search {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+.cardbox-library-tabs {
+  display: flex;
+  margin: 10px 12px 8px;
+  padding: 2px;
+  gap: 2px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ap-fill);
+}
+.cardbox-library-tab {
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ap-text-2);
+  transition: background 200ms var(--ap-spring), color 160ms ease;
+}
+.cardbox-library-tab:hover {
+  background: transparent;
+  color: var(--ap-text);
+}
+.cardbox-library-tab.is-active {
+  background: #ffffff;
+  color: var(--ap-text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+.cardbox-library-hint {
+  padding: 0 14px 4px;
+}
+.cardbox-library-more-btn {
+  border: 0;
+  border-radius: 10px;
+  background: var(--ap-fill);
+  color: var(--ap-text-2);
+}
+.cardbox-library-more-btn:hover {
+  background: var(--ap-fill-hover);
+  color: var(--ap-text);
+}

@@ -13,7 +13,7 @@ import { useUiStore } from '../store/uiStore'
 // 行為決策(2026-05-10 多米敲定):
 // - 點 tile = 開全螢幕編輯器(useUiStore.setFullscreenCardId)
 // - tile 上顯示 tag chip,只看不能改;改 tag 要去 TagLibraryPane 或進編輯器改 md
-// - 「+ Card」加在最上面:addCardOnly + setFullscreenCardId
+// - 「+ 卡片」加在最上面:addCardOnly + setFullscreenCardId
 // - 不在白板上的 tile 可拖到白板;在白板上的 tile 灰色不可拖
 //
 // 2026-10-31 多米要求加批量選取:checkbox / Ctrl 點加減 / Shift 點一段,
@@ -130,7 +130,7 @@ export function CardLibraryPane() {
           className="cardbox-library-add-btn"
           onClick={() => addCardToLibrary(newCardMd())}
         >
-          + Card
+          + 卡片
         </button>
         <button
           type="button"
@@ -146,7 +146,7 @@ export function CardLibraryPane() {
           onClick={() => useUiStore.getState().setImportOpen(true)}
           title="匯入卡片(從檔案 / 文字)"
         >
-          ⤓ 匯入
+          匯入
         </button>
         <input
           className="cardbox-library-search"
