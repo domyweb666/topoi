@@ -4594,43 +4594,42 @@ body.cardbox-block-dragging * {
   to { transform: rotate(360deg); }
 }
 
-/* ── 問題集卡的問答兩格(2026-10-31 多米選 A 案)──────────────────────────
-   標題帶 / 「問題 n」/ 「已回答 n」。資料仍是一份 markdown,答過的問題由編輯器自動
-   排到後面(questionSetOrder.ts),所以兩條標頭只是畫在「第一條沒答的」與
-   「第一條答過的」上面 —— 編輯中用 ::before 讀 CardEditor 給的變數,預覽直接畫一個 div。
+
+/* ── 問題集卡(2026-10-31 多米第七輪):標題帶 + 問題模組 ──────────────────────
+   標題帶跟筆記卡第一格同一塊色;問題模組是一層平鋪到卡底的暖灰底(跟原文格同色),
+   上緣一條線、一列標頭「問題 · n/m 已回答」,每條問題一列,列與列之間一條細線。
+   問題照編號排,答了也不換位置(順序就是結構),只有左邊的號碼章變成勾。
+   編輯中一張卡只有一個 Slate,模組沒有容器可包:靠「連續的問題 wrap」拼出來 ——
+   第一條畫上緣與標頭(::before),每條鋪底色,最後一條補底部內距;預覽直接畫一個 div。
    兩邊尺寸一樣,進出編輯不跳 */
 .cardbox-card .cardbox-card-body.cardbox-card-editor.is-qa,
 .cardbox-card .cardbox-card-body.is-qa-preview {
   --qa-pad-x: 22px;
+  --qa-bg: #fbfaf8;
   padding: 0;
 }
-/* 標題帶:跟筆記卡第一格同一塊色、同一組內距(工具列也常駐色帶,見下) */
 .cardbox-card .cardbox-card-editor.is-qa > [contenteditable] {
   box-sizing: border-box;
-  padding: 10px var(--qa-pad-x) 16px;
+  padding: 10px var(--qa-pad-x) 0;
 }
-.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child:has(> h1) {
-  margin: -10px calc(-1 * var(--qa-pad-x)) 10px;
-  padding: 2px var(--qa-pad-x) 14px;
-  background: var(--cb-note-band);
-  border-bottom: 1px solid var(--hb-border);
+.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-qa-body {
+  padding: 10px var(--qa-pad-x) 0;
 }
-.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child:has(> h1) > .cardbox-block-handle {
-  left: calc(var(--qa-pad-x) - 24px);
-  top: 2px;
-}
-.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child > h1,
-.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-split-title h1 {
-  margin: 0;
-}
+/* 標題帶 */
+.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child:has(> h1),
 .cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-split-title {
   padding: 2px var(--qa-pad-x) 14px;
   background: var(--cb-note-band);
   border-bottom: 1px solid var(--hb-border);
 }
-.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-qa-body {
-  padding: 10px var(--qa-pad-x) 16px;
+.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child:has(> h1) {
+  margin: -10px calc(-1 * var(--qa-pad-x)) 10px;
 }
+.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child > h1,
+.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-split-title h1 {
+  margin: 0;
+}
+/* 工具列色帶常駐(同筆記卡) */
 .cardbox-card[data-qa] > .cardbox-card-toolbar {
   opacity: 1;
   background: var(--cb-note-band);
@@ -4646,82 +4645,134 @@ body.cardbox-block-dragging * {
   opacity: 1;
 }
 
-/* 兩條標頭。編輯中:第一條沒答的問題上面寫「問題 n」、第一條答過的上面寫「已回答 n」。
-   `:not(X ~ *)` = 前面沒有同類 wrap,就是第一條 */
+/* 模組底色:編輯中鋪在每一條問題(與跟在後面的縮排子項)的 wrap 上,預覽鋪在容器上 */
+.cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-question),
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question)
+  ~ .cardbox-block-wrap:has(> .cardbox-edit-li[style*='margin-left']) {
+  margin: 0 calc(-1 * var(--qa-pad-x, 32px));
+  padding: 0 var(--qa-pad-x, 32px);
+  background: var(--qa-bg, #fbfaf8);
+}
+.cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-question) > .cardbox-block-handle {
+  left: calc(var(--qa-pad-x, 32px) - 24px);
+  top: 4px;
+}
+.cardbox-qa {
+  /* 上緣的 10px 對齊編輯中第一條問題 wrap 的 margin-top */
+  margin: 10px calc(-1 * var(--qa-pad-x, 32px)) 0;
+  padding: 0 var(--qa-pad-x, 32px) 12px;
+  background: var(--qa-bg, #fbfaf8);
+  border-top: 1px solid var(--hb-border);
+}
+/* 第一條:上緣線 + 標頭 */
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *) {
+  margin-top: 10px;
+  border-top: 1px solid var(--hb-border);
+}
 .cardbox-qa-head,
 .cardbox-card-editor.is-qa
   > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question:not(.is-answered)):not(
-    .cardbox-block-wrap:has(> .cardbox-question) ~ *
-  )::before,
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question.is-answered):not(
-    .cardbox-block-wrap:has(> .cardbox-question.is-answered) ~ *
-  )::before {
+  > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)::before {
   display: block;
   font-size: 11px;
   line-height: 16px;
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--cb-accent-deep);
-  padding: 8px 0 4px;
+  padding: 10px 0 4px;
+  white-space: pre;
   user-select: none;
 }
 .cardbox-card-editor.is-qa
   > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question:not(.is-answered)):not(
-    .cardbox-block-wrap:has(> .cardbox-question) ~ *
-  )::before {
-  content: var(--qa-open-label, '問題');
+  > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)::before {
+  content: '問題  ·  ' var(--qa-stat, '');
 }
-.cardbox-qa-head.is-done,
 .cardbox-card-editor.is-qa
   > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question.is-answered):not(
-    .cardbox-block-wrap:has(> .cardbox-question.is-answered) ~ *
-  )::before {
-  content: var(--qa-done-label, '已回答');
-  margin-top: 8px;
-  border-top: 1px solid var(--hb-divider);
-  color: var(--hb-text-muted);
-}
-/* 標頭把那一列往下推了,把手跟著對齊到列上(標頭 28px;已回答那條多 8px 邊距 + 1px 線) */
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question:not(.is-answered)):not(
-    .cardbox-block-wrap:has(> .cardbox-question) ~ *
-  )
+  > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)
   > .cardbox-block-handle {
-  top: 28px;
+  top: 34px;
+}
+/* 最後一條補底部內距(模組通常就是卡片的尾巴) */
+.cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-question):last-child,
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:has(> .cardbox-edit-li[style*='margin-left']):last-child {
+  padding-bottom: 12px;
+}
+
+/* 一條問題:上下各 7px,列與列之間一條細線;號碼章 20px、右邊留位給拉線把手 */
+.is-qa .cardbox-question,
+.cardbox-qa .cardbox-question {
+  margin: 0;
+  padding: 7px 30px 7px 30px;
+  min-height: 22px;
+  font-weight: 500;
 }
 .cardbox-card-editor.is-qa
   > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question.is-answered):not(
-    .cardbox-block-wrap:has(> .cardbox-question.is-answered) ~ *
-  )
-  > .cardbox-block-handle {
-  top: 37px;
-}
-/* 標頭跟問題列是連在一起的,問號章也要跟著列往下走 */
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question:not(.is-answered)):not(
-    .cardbox-block-wrap:has(> .cardbox-question) ~ *
-  )
+  > .cardbox-block-wrap:has(> .cardbox-question)
+  ~ .cardbox-block-wrap:has(> .cardbox-question)
   > .cardbox-question,
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question.is-answered):not(
-    .cardbox-block-wrap:has(> .cardbox-question.is-answered) ~ *
-  )
-  > .cardbox-question {
-  position: relative;
+.cardbox-qa > .cardbox-question ~ .cardbox-question {
+  border-top: 1px solid var(--hb-divider);
 }
-/* 預覽裡答過的問題整列可點 */
+.is-qa .cardbox-question-mark,
+.cardbox-qa .cardbox-question-mark {
+  left: 0;
+  top: 8px;
+  width: 20px;
+  height: 20px;
+  line-height: 17px;
+  font-size: 11px;
+}
+.is-qa .cardbox-question[data-empty='true']::after,
+.cardbox-qa .cardbox-question[data-empty='true']::after {
+  left: 30px;
+  top: 7px;
+}
+/* 縮排的子項也要有一樣的呼吸 */
+.is-qa .cardbox-edit-li[style*='margin-left'],
+.cardbox-qa .cardbox-edit-li[style*='margin-left'] {
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+/* 拉線把手:hover 到那一列才浮出來,按住拖到別張卡上放開 */
+.cardbox-question-link {
+  position: absolute;
+  right: 0;
+  top: 7px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--hb-text-muted);
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+.cardbox-question:hover > .cardbox-question-link {
+  opacity: 0.9;
+}
+.cardbox-question-link:hover {
+  opacity: 1;
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent-deep);
+}
+/* 預覽裡答過的問題整列可點,跳答案卡 */
 .is-qa-preview .cardbox-question.is-answered {
   cursor: pointer;
-  border-radius: 6px;
 }
 .is-qa-preview .cardbox-question.is-answered:hover {
   background: var(--cb-accent-bg);

@@ -18,8 +18,10 @@ import { computeNumberedIndex, mdToSlateReadonly, HIGHLIGHT_BG, HIGHLIGHT_MARK_S
 import { TableView } from './TableView'
 import { CardRefChip } from './CardRefChip'
 import { isSafeUrl, openExternal } from './openExternal'
-import { isAnsweredQuestion, partitionQuestionCard } from './questionSet'
+import { isAnsweredQuestion, questionNumber } from './questionSet'
 import { jumpToCard } from './jumpToCard'
+import { answerQuestionOnCard, startQuestionLinkDraft } from './questionLinkDraft'
+import { IconConnection } from './icons'
 
 type InlineChild = CustomText | CardRefElement | LinkElement
 function isCardRef(c: InlineChild): c is CardRefElement {
@@ -205,6 +207,16 @@ function renderBlock(
         e.preventDefault()
         if (target) jumpToCard(target)
       }
+      // 號碼照順序;右邊的小把手拉線到別張卡 = 把那張卡填成這題的答案(直接改 markdown)
+      const n = questionNumber(blocks, key)
+      const onLinkDown = (e: React.PointerEvent<HTMLSpanElement>) => {
+        if (e.button !== 0) return
+        e.preventDefault()
+        e.stopPropagation()
+        startQuestionLinkDraft(e.currentTarget, (targetId, fromCardId) =>
+          answerQuestionOnCard(fromCardId, n, targetId),
+        )
+      }
       return (
         <div
           key={key}
@@ -216,9 +228,18 @@ function renderBlock(
           title={answered ? '點一下跳到答案卡' : undefined}
         >
           <span className="cardbox-question-mark" aria-hidden>
-            {answered ? '✓' : '?'}
+            {answered ? '✓' : n > 0 ? n : '?'}
           </span>
           {children}
+          {n > 0 && (
+            <span
+              className="cardbox-question-link"
+              title="拖到一張卡上,把它當作這題的答案"
+              onPointerDown={onLinkDown}
+            >
+              <IconConnection width={14} height={14} />
+            </span>
+          )}
         </div>
       )
     }
@@ -258,24 +279,31 @@ function renderBlock(
 // 「編輯前後要一樣」)。編輯器那邊只能用定位把三格排開(一個 Slate 不能拆容器),
 // 預覽的 DOM 是自己畫的,直接包成三個框,版位交給 CSS 的 flex。
 // 「標題」只認第一個 block 是 H1;不是的話標題格留空,版位照樣成立。
-// qa:問題集卡的問答兩格(多米 2026-10-31 選 A 案):標題帶、還沒答的問題、答過的問題。
-// 分區是純函式(questionSet.partitionQuestionCard),編輯器搬節點用同一套判準,
-// 所以預覽畫出來的順序就是 markdown 裡的順序,只多了兩條標頭
+// qa:問題集卡(多米 2026-10-31 第七輪):標題帶、開場段落、問題模組。
+// 模組從第一條問題開始到卡底,順序就是 markdown 的順序(答了不換位置),
+// 標頭寫「問題 · n/m 已回答」。編輯中用 CSS 在連續的問題 wrap 上拼出同一個模組
 function renderQa(blocks: readonly CardboxElement[]): ReactNode {
-  const part = partitionQuestionCard(blocks)
   const rb = (i: number) => renderBlock(blocks[i], i, blocks)
-  const heads = blocks.filter((b) => b.type === 'question-item' && ((b as QuestionItemElement).indent ?? 0) === 0)
+  const hasTitle = blocks[0]?.type === 'heading-1'
+  const firstQ = blocks.findIndex((b) => b.type === 'question-item')
+  const heads = blocks.filter(
+    (b) => b.type === 'question-item' && ((b as QuestionItemElement).indent ?? 0) === 0,
+  )
   const done = heads.filter((b) => isAnsweredQuestion(b)).length
+  const idx = blocks.map((_b, i) => i).filter((i) => !(hasTitle && i === 0))
+  const intro = idx.filter((i) => firstQ < 0 || i < firstQ)
+  const module = idx.filter((i) => firstQ >= 0 && i >= firstQ)
   return (
     <>
-      <div className="cardbox-split-title">{part.title !== null ? rb(part.title) : null}</div>
+      <div className="cardbox-split-title">{hasTitle ? rb(0) : null}</div>
       <div className="cardbox-qa-body">
-        {part.intro.map(rb)}
-        {part.open.length > 0 && <div className="cardbox-qa-head">問題 {heads.length - done}</div>}
-        {part.open.map(rb)}
-        {part.answered.length > 0 && <div className="cardbox-qa-head is-done">已回答 {done}</div>}
-        {part.answered.map(rb)}
-        {part.rest.map(rb)}
+        {intro.map(rb)}
+        {module.length > 0 && (
+          <div className="cardbox-qa">
+            <div className="cardbox-qa-head">{`問題  ·  ${done}/${heads.length} 已回答`}</div>
+            {module.map(rb)}
+          </div>
+        )}
       </div>
     </>
   )

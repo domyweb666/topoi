@@ -23,7 +23,6 @@ import { BlockActionMenu } from './BlockActionMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
 import { useEditorAutoFit, useEditorAutoFocus, SPLIT_CARD_MAX_H } from './useEditorAutoFit'
 import { useSplitPanes, scrollCaretWithinPane } from './useSplitLayout'
-import { useQuestionSetOrder } from './questionSetOrder'
 import { useVoiceInsert } from './useVoiceInsert'
 import { useEditorFind } from './useEditorFind'
 import { EditorFindBar } from './EditorFindBar'
@@ -71,8 +70,8 @@ export function CardEditor({ card }: { card: Card }) {
   const hasSource = sourceNode !== undefined
   const sourceCollapsed =
     sourceNode !== undefined && 'collapsed' in sourceNode && sourceNode.collapsed === true
-  // 有問題 = 問題集卡,走問答兩格(沒答的在上、答過的在下,見 questionSetOrder)。
-  // 兩格的標頭文字(含數量)由 CSS 的 content 讀這兩個變數
+  // 有問題 = 問題集卡,走問題模組版位(標題帶 + 問題清單)。
+  // 模組標頭的統計文字由 CSS 的 content 讀這個變數
   const questions = value.filter(
     (n): n is QuestionItemElement =>
       'type' in n && n.type === 'question-item' && (n.indent ?? 0) === 0,
@@ -86,7 +85,6 @@ export function CardEditor({ card }: { card: Card }) {
   useEditorAutoFocus(editor)
   useEditorAutoFit(card.id, wrapperRef, hasSource ? SPLIT_CARD_MAX_H : undefined)
   useSplitPanes(card.id, wrapperRef, hasSource)
-  useQuestionSetOrder(editor, value, ime.isComposing)
   useVoiceInsert(card.id, editor)
 
   const find = useEditorFind(value)
@@ -194,10 +192,7 @@ export function CardEditor({ card }: { card: Card }) {
         // 不然觸控螢幕使用者在長卡片裡無法用手指捲(2026-07-17)
         touchAction: 'pan-y',
         ...(isQa
-          ? ({
-              '--qa-open-label': `"問題 ${questions.length - answeredCount}"`,
-              '--qa-done-label': `"已回答 ${answeredCount}"`,
-            } as CSSProperties)
+          ? ({ '--qa-stat': `"${answeredCount}/${questions.length} 已回答"` } as CSSProperties)
           : null),
       }}
       onPointerDown={onWrapperPointerDown}

@@ -3,9 +3,8 @@ import {
   isQuestionSet,
   questionStats,
   newQuestionSetMd,
-  questionGroups,
-  firstMisplacedQuestion,
-  partitionQuestionCard,
+  questionNumber,
+  answerQuestionInMd,
 } from './questionSet'
 import { mdToSlate, slateToMd } from './markdown'
 
@@ -49,43 +48,22 @@ describe('question-item round-trip', () => {
   })
 })
 
-describe('問答兩格:分組與排序', () => {
-  const q = (text: string, answered = false, indent = 0) => ({
-    type: 'question-item',
-    indent,
-    children: answered
-      ? [{ text }, { type: 'card-ref', targetId: 'abc123def', children: [{ text: '' }] }, { text: '' }]
-      : [{ text }],
-  })
-  const li = (text: string, indent = 1) => ({ type: 'list-item', indent, children: [{ text }] })
+
+describe('問題模組:編號與拖線作答', () => {
+  const q = (text: string, indent = 0) => ({ type: 'question-item', indent, children: [{ text }] })
   const p = (text: string) => ({ type: 'paragraph', children: [{ text }] })
-  const h1 = { type: 'heading-1', children: [{ text: '主題' }] }
 
-  it('子項跟著父問題同一組', () => {
-    const groups = questionGroups([h1, q('a'), li('a-1'), li('a-2'), q('b', true)])
-    expect(groups).toEqual([
-      { start: 1, end: 4, answered: false },
-      { start: 4, end: 5, answered: true },
-    ])
+  it('編號只數頂層問題,縮排的子問題是 0', () => {
+    const blocks = [p('開場'), q('a'), q('a-1', 1), q('b'), p('x'), q('c')]
+    expect([1, 2, 3, 5].map((i) => questionNumber(blocks, i))).toEqual([1, 0, 2, 3])
+    expect(questionNumber(blocks, 0)).toBe(0)
   })
 
-  it('問題之間夾段落就不搬', () => {
-    expect(questionGroups([q('a', true), p('x'), q('b')])).toBeNull()
-    expect(questionGroups([h1, p('沒有問題')])).toBeNull()
-  })
-
-  it('答過的後面還有沒答的 → 把沒答的搬到答過的前面', () => {
-    const groups = questionGroups([h1, q('a', true), q('b', true), q('c'), li('c-1'), q('d', true)])!
-    expect(firstMisplacedQuestion(groups)).toEqual({
-      from: { start: 3, end: 5, answered: false },
-      toStart: 1,
-    })
-    expect(firstMisplacedQuestion(questionGroups([q('a'), q('b', true)])!)).toBeNull()
-    expect(firstMisplacedQuestion(questionGroups([q('a'), q('b')])!)).toBeNull()
-  })
-
-  it('預覽分區:開場段落、沒答、答過、其餘', () => {
-    const part = partitionQuestionCard([h1, p('開場'), q('a', true), li('a-1'), q('b'), p('尾巴')])
-    expect(part).toEqual({ title: 0, intro: [1], open: [4], answered: [2, 3], rest: [5] })
+  it('answerQuestionInMd 接在第 n 條問題尾巴,已有同一張就不重複', () => {
+    const md = ['# 主題', '- [?] 第一', '  - [?] 子問題', '- [?] 第二', '- 普通子彈'].join('\n')
+    const out = answerQuestionInMd(md, 2, 'abc123def')
+    expect(out.split('\n')[3]).toBe('- [?] 第二 [[abc123def]]')
+    expect(answerQuestionInMd(out, 2, 'abc123def')).toBe(out)
+    expect(answerQuestionInMd(md, 9, 'abc123def')).toBe(md)
   })
 })

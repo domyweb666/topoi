@@ -22,6 +22,9 @@ import { TableVoid } from './TableVoid'
 import { DraggableBlock } from './DraggableBlock'
 import { SourcePaneHead } from './SourcePaneHead'
 import { isSafeUrl, openExternal } from '../openExternal'
+import { questionNumber } from '../questionSet'
+import { startQuestionLinkDraft } from '../questionLinkDraft'
+import { IconConnection } from '../icons'
 
 // 為什麼要傳 editor:numbered-list-item 序號是「同卡內前面連續同 indent 數第幾個」,
 // 必須讀 editor.children 重算,沒法從 element 自己得到。
@@ -105,8 +108,9 @@ function ElementRendererInner({
       )
     }
     case 'question-item': {
-      // 問題集的一條問題。左邊的記號是 chrome 不是內容:行內有指向某張卡的
-      // card-ref 就是「答了」,打勾;沒有就是還掛著的問號
+      // 問題集的一條問題。左邊的號碼章是 chrome 不是內容:編號照順序(順序就是結構,
+      // 答了也不換位置),行內有指向某張卡的 card-ref 就是「答了」,章變成勾。
+      // 右邊的小把手可以拉一條線到白板上的卡,把那張卡當答案(多米 2026-10-31 第七輪)
       const q = element as QuestionItemElement
       const indent = q.indent ?? 0
       const answered = q.children.some((c) => 'type' in c && c.type === 'card-ref')
@@ -115,6 +119,41 @@ function ElementRendererInner({
         q.children.length === 1 &&
         'text' in q.children[0] &&
         q.children[0].text === ''
+      let n = 0
+      try {
+        const path = ReactEditor.findPath(editor, element)
+        const parent = SlateNode.parent(editor, path)
+        n = getNumberedIndex(
+          parent.children as readonly CardboxElement[],
+          path[path.length - 1],
+          questionNumber,
+        )
+      } catch {
+        // findPath 在 element unmount 期間偶爾會丟,沒編號就顯示問號
+      }
+      const onLinkDown = (e: React.PointerEvent<HTMLSpanElement>) => {
+        if (e.button !== 0) return
+        e.preventDefault()
+        e.stopPropagation()
+        startQuestionLinkDraft(e.currentTarget, (targetId) => {
+          try {
+            const path = ReactEditor.findPath(editor, element)
+            const node = SlateNode.get(editor, path) as QuestionItemElement
+            const already = node.children.some(
+              (c) => 'type' in c && c.type === 'card-ref' && c.targetId === targetId,
+            )
+            if (already) return
+            Transforms.insertText(editor, ' ', { at: Editor.end(editor, path) })
+            Transforms.insertNodes(
+              editor,
+              { type: 'card-ref', targetId, children: [{ text: '' }] },
+              { at: Editor.end(editor, path) },
+            )
+          } catch {
+            // 卡片可能已離開編輯,忽略
+          }
+        })
+      }
       return (
         <div
           className={'cardbox-edit-li cardbox-question' + (answered ? ' is-answered' : '')}
@@ -123,9 +162,17 @@ function ElementRendererInner({
           {...attributes}
         >
           <span contentEditable={false} className="cardbox-question-mark" aria-hidden>
-            {answered ? '✓' : '?'}
+            {answered ? '✓' : n > 0 ? n : '?'}
           </span>
           {children}
+          <span
+            contentEditable={false}
+            className="cardbox-question-link"
+            title="拖到一張卡上,把它當作這題的答案"
+            onPointerDown={onLinkDown}
+          >
+            <IconConnection width={14} height={14} />
+          </span>
         </div>
       )
     }

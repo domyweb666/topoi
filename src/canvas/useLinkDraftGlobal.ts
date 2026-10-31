@@ -121,6 +121,11 @@ export function useLinkDraftGlobal(container: HTMLDivElement | null) {
       if (!from) return
       // 沒動過滑鼠直接放開時 hoverTargetId 還沒算過,補算一次
       const target = targetBeforeEnd ?? findDropTarget(e, from, container)
+      // 問題集的「拉線作答」:放在卡片上就交給它(插 [[卡片]]),連線由 wikilink 同步長出來
+      if (from.onDrop) {
+        if (target && target.kind === 'card' && target.id !== from.id) from.onDrop(target.id)
+        return
+      }
       if (target && target.id !== from.id) {
         // 同一對 from→to 已存在就不重複建(避免 hover handle 多按幾次堆成一堆同方向 link)
         const existing = Array.from(useLinkStore.getState().links.values()).some(

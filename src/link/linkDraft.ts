@@ -15,11 +15,14 @@ type LinkDraftState = {
   toY: number
   hoverTargetId: string | null
   hoverTargetKind: LinkEndKind
+  // 有設的話,放開在卡片上時不建一般連線,改交給它處理(問題集的「拉線作答」)
+  onDrop: ((targetId: string) => void) | null
   start: (fromId: string, fromKind: LinkEndKind, x: number, y: number) => void
+  setOnDrop: (fn: ((targetId: string) => void) | null) => void
   move: (x: number, y: number) => void
   setHoverTarget: (id: string | null, kind: LinkEndKind) => void
   // 結束拖線。回傳當下的 fromId + fromKind(供 InfiniteCanvas 決定要不要建 link)
-  end: () => { id: string; kind: LinkEndKind } | null
+  end: () => { id: string; kind: LinkEndKind; onDrop: ((targetId: string) => void) | null } | null
 }
 
 export const useLinkDraft = create<LinkDraftState>((set, get) => ({
@@ -29,7 +32,9 @@ export const useLinkDraft = create<LinkDraftState>((set, get) => ({
   toY: 0,
   hoverTargetId: null,
   hoverTargetKind: 'card',
-  start: (fromId, fromKind, x, y) => set({ fromId, fromKind, toX: x, toY: y }),
+  onDrop: null,
+  start: (fromId, fromKind, x, y) => set({ fromId, fromKind, toX: x, toY: y, onDrop: null }),
+  setOnDrop: (fn) => set({ onDrop: fn }),
   move: (x, y) => set({ toX: x, toY: y }),
   setHoverTarget: (id, kind) => {
     const s = get()
@@ -38,8 +43,8 @@ export const useLinkDraft = create<LinkDraftState>((set, get) => ({
     }
   },
   end: () => {
-    const { fromId, fromKind } = get()
-    if (fromId !== null) set({ fromId: null, hoverTargetId: null })
-    return fromId !== null ? { id: fromId, kind: fromKind } : null
+    const { fromId, fromKind, onDrop } = get()
+    if (fromId !== null) set({ fromId: null, hoverTargetId: null, onDrop: null })
+    return fromId !== null ? { id: fromId, kind: fromKind, onDrop } : null
   },
 }))
