@@ -65,5 +65,7 @@ describe('問題模組:編號與拖線作答', () => {
     expect(out.split('\n')[3]).toBe('- [?] 第二 [[abc123def]]')
     expect(answerQuestionInMd(out, 2, 'abc123def')).toBe(out)
     expect(answerQuestionInMd(md, 9, 'abc123def')).toBe(md)
+    // 連錯了再拉一次:換掉,不是多接一張
+    expect(answerQuestionInMd(out, 2, 'zzz999yyy').split('\n')[3]).toBe('- [?] 第二 [[zzz999yyy]]')
   })
 })

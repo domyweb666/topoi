@@ -19,7 +19,6 @@ import { TableView } from './TableView'
 import { CardRefChip } from './CardRefChip'
 import { isSafeUrl, openExternal } from './openExternal'
 import { isAnsweredQuestion, questionNumber } from './questionSet'
-import { jumpToCard } from './jumpToCard'
 import { answerQuestionOnCard, startQuestionLinkDraft } from './questionLinkDraft'
 import { IconConnection } from './icons'
 
@@ -198,15 +197,8 @@ function renderBlock(
       const q = node as QuestionItemElement
       const indent = q.indent ?? 0
       const answered = q.children.some((c) => 'type' in c && c.type === 'card-ref')
-      // 答過的問題整列可點,直接跳到答案卡(多米 2026-10-31 問答兩格)。
-      // pointer 事件要攔住,不然卡片層會把這一下當成「單擊進編輯」
-      const target = q.children.find(isCardRef)?.targetId
-      const stop = (e: React.SyntheticEvent) => e.stopPropagation()
-      const onJump = (e: React.MouseEvent) => {
-        e.stopPropagation()
-        e.preventDefault()
-        if (target) jumpToCard(target)
-      }
+      // 跳答案卡只靠 chip 自己(CardRefChip 可點);整列不攔,點文字照常進編輯 ——
+      // 不然連錯卡時點哪裡都在跳卡,改不到那條問題(多米第八輪)
       // 號碼照順序;右邊的小把手拉線到別張卡 = 把那張卡填成這題的答案(直接改 markdown)
       const n = questionNumber(blocks, key)
       const onLinkDown = (e: React.PointerEvent<HTMLSpanElement>) => {
@@ -222,10 +214,6 @@ function renderBlock(
           key={key}
           className={'cardbox-edit-li cardbox-question' + (answered ? ' is-answered' : '')}
           style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
-          onPointerDown={answered ? stop : undefined}
-          onPointerUp={answered ? stop : undefined}
-          onClick={answered ? onJump : undefined}
-          title={answered ? '點一下跳到答案卡' : undefined}
         >
           <span className="cardbox-question-mark" aria-hidden>
             {answered ? '✓' : n > 0 ? n : '?'}

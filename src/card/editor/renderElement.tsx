@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Editor, Node as SlateNode, Transforms } from 'slate'
+import { Editor, Element as SlateElement, Node as SlateNode, Transforms } from 'slate'
 import { ReactEditor, useComposing, type RenderElementProps } from 'slate-react'
 import {
   computeNumberedIndex,
@@ -143,6 +143,11 @@ function ElementRendererInner({
               (c) => 'type' in c && c.type === 'card-ref' && c.targetId === targetId,
             )
             if (already) return
+            // 原本接著別張卡就換掉(連錯卡再拉一次就好)
+            Transforms.removeNodes(editor, {
+              at: path,
+              match: (nd) => SlateElement.isElement(nd) && nd.type === 'card-ref',
+            })
             Transforms.insertText(editor, ' ', { at: Editor.end(editor, path) })
             Transforms.insertNodes(
               editor,

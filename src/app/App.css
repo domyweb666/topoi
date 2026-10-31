@@ -4657,7 +4657,7 @@ body.cardbox-block-dragging * {
 }
 .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-question) > .cardbox-block-handle {
   left: calc(var(--qa-pad-x, 32px) - 24px);
-  top: 4px;
+  top: 8px;
 }
 .cardbox-qa {
   /* 上緣的 10px 對齊編輯中第一條問題 wrap 的 margin-top */
@@ -4696,7 +4696,7 @@ body.cardbox-block-dragging * {
   > [contenteditable]
   > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)
   > .cardbox-block-handle {
-  top: 34px;
+  top: 38px;
 }
 /* 最後一條補底部內距(模組通常就是卡片的尾巴) */
 .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-question):last-child,
@@ -4707,12 +4707,19 @@ body.cardbox-block-dragging * {
 }
 
 /* 一條問題:上下各 7px,列與列之間一條細線;號碼章 20px、右邊留位給拉線把手 */
-.is-qa .cardbox-question,
-.cardbox-qa .cardbox-question {
+.is-qa .cardbox-edit-li.cardbox-question,
+.cardbox-qa .cardbox-edit-li.cardbox-question {
   margin: 0;
-  padding: 7px 30px 7px 30px;
+  /* 多米第八輪:上下各 11px(列高約 44px),章與文字之間留 14px,右邊留位給拉線把手 */
+  padding: 11px 36px 11px 36px;
   min-height: 22px;
   font-weight: 500;
+}
+/* 答案 chip 跟問題文字之間留一口氣 */
+.is-qa .cardbox-question .cardbox-card-ref-wrap,
+.is-qa .cardbox-question > .cardbox-card-ref,
+.cardbox-qa .cardbox-question .cardbox-card-ref {
+  margin-left: 8px;
 }
 .cardbox-card-editor.is-qa
   > [contenteditable]
@@ -4725,20 +4732,20 @@ body.cardbox-block-dragging * {
 .is-qa .cardbox-question-mark,
 .cardbox-qa .cardbox-question-mark {
   left: 0;
-  top: 8px;
-  width: 20px;
-  height: 20px;
-  line-height: 17px;
+  top: 12px;
+  width: 22px;
+  height: 22px;
+  line-height: 19px;
   font-size: 11px;
 }
 .is-qa .cardbox-question[data-empty='true']::after,
 .cardbox-qa .cardbox-question[data-empty='true']::after {
-  left: 30px;
-  top: 7px;
+  left: 36px;
+  top: 11px;
 }
 /* 縮排的子項也要有一樣的呼吸 */
-.is-qa .cardbox-edit-li[style*='margin-left'],
-.cardbox-qa .cardbox-edit-li[style*='margin-left'] {
+.cardbox-card .is-qa .cardbox-edit-li[style*='margin-left'],
+.cardbox-card .cardbox-qa .cardbox-edit-li[style*='margin-left'] {
   margin-top: 0;
   margin-bottom: 0;
   padding-top: 3px;
@@ -4748,7 +4755,7 @@ body.cardbox-block-dragging * {
 .cardbox-question-link {
   position: absolute;
   right: 0;
-  top: 7px;
+  top: 11px;
   width: 22px;
   height: 22px;
   display: flex;
@@ -4769,11 +4776,4 @@ body.cardbox-block-dragging * {
   opacity: 1;
   background: var(--cb-accent-bg);
   color: var(--cb-accent-deep);
-}
-/* 預覽裡答過的問題整列可點,跳答案卡 */
-.is-qa-preview .cardbox-question.is-answered {
-  cursor: pointer;
-}
-.is-qa-preview .cardbox-question.is-answered:hover {
-  background: var(--cb-accent-bg);
 }
