@@ -1,70 +1,54 @@
-# Handoff: Heptabase 對齊 UI 打磨大輪 — 聚焦模式 / 拖曳生卡 / 標籤選單 / 加 tag 效能
+# Handoff: Windows UIUX 審查 → 四組修正 → 0.1.10 打包安裝實機驗證
 
-> 產出時間：2026-07-06 18:51
+> 產出時間:2026-10-31 09:08
 > 前一會話的最後狀態,給下一個會話接續用
-> 工作區乾淨,8 個 commit 已進 master(9841c90 → 83ff389),準備 push
 
 ## ✅ 這次完成了什麼
-
-（多米開 tauri:dev 邊用邊逐項回饋,一輪一輪修。全部 tsc 乾淨、vitest 47 過）
-
-- 編輯聚焦模式:進編輯時周圍卡片 / 遠景色塊變暗、該卡「連出去」的線加亮(只 outgoing),退出復原
-- 框選文字拖 BubbleMenu 左側六點把手到卡外 → **剪下**成新卡 + 自動連線,單次 Ctrl+Z 整組復原
-- 修剪下失效 bug:退出編輯延到 setTimeout 0,否則 CardEditor 卸載 flush 用舊值覆寫(表現成只複製)
-- 標籤選單 CardTagPicker(參考 Heptabase Manage tags):固定置中大版面 560px、↑↓ 選、Enter 套用、footer 顯卡片標題 + Select
-- 點「管理標籤」會關掉卡片資訊面板(獨立 cardTagPickerStore,掛 App 根層)
-- 修 tag 存不住 bug:開卡片資訊時 setEditing(null),否則活編輯器 flush 蓋掉外部加的 tag
-- 卡片資訊面板去底部橫向捲軸(overflow-x:hidden)
-- 設定加「新手上路」分頁(操作對照)+ 聯絡作者卡片(取代舊 footer 連結)
-- Tag 庫搜尋(放大鏡)與新增(＋新增標籤 文字鈕)分清楚
-- 純數字 tag 只認手動建立(tagStore 註冊過的);內文 #1 #2 不自動變 tag
-- Tag 不再顯示在卡面,只在卡片資訊看得到
-- **加 tag lag 修復(兩層)**:①內容變動後快照延遲 600ms 才排(debounce);②標籤選單 / 卡片選單開著時暫停快照佇列(menuBusy ref-count 閘門)
-- 重要度視覺:試過「輕外框+陰影」,多米要改回原版灰階外框(維持原版)
-- 收尾 commit:.codex/hooks.json 路徑改 Topoi、啟動器 bat 更名 Cardbox→Topoi
+- 用 domi-windows-control 審查藕記 UI/UX,19 條問題寫進 `.uiux-win/審查紀錄.md`(含做對的 8 條、待驗 10 條)
+- 卡片加鍵盤路:Tab 停卡、Enter 進編輯、Esc 回卡、Space 選取;工具列在焦點與選取時常駐、點擊範圍外擴 32;icon 鈕補 aria-label(ea43568)
+- 刪除一致化:七個入口全改「直接刪 + toast 復原」,庫裡沒 placement 的卡也進 history;history 新增 `undoSpecific`;toast 搬到底部置中(afcee79、b39aeb6)
+- 啟動相機:記住上次位置(localStorage `cardbox.camera`),沒記錄才對齊整板;minimap 可收合、窄於 700 自動收(529b5c8、2dc44fc)
+- 介面文字:右鍵與 slash 選單全中文(slash 留 `keywords` 英文別名)、歡迎卡過時句換掉、Section 改「群組」(ceeaa61、b39aeb6)
+- 升版 0.1.10(五處同步)、`npm run tauri:build` 打出 NSIS + MSI、靜默安裝、用 WebView2 CDP(port 9223)驅動安裝版實機驗證,全部過;資料完整(卡片檔 51、placement 50)
+- 單元測試 187 過;smoke、batch-c e2e 過
 
 ## 🚧 還沒做完 / 待決定
+- 9px / 10px 字級共 18 處 — 卡在「中文最小字級」沒有規範,多米要定數字
+- 加不加選單列、Ctrl+K 要不要兼指令面板 — 書上未判定爭論,多米選
+- 要不要接 Windows 強調色(藕荷目前同時當品牌色與互動訊號)— 多米選
+- 對比佈景主題、系統文字放大、觸控筆電 — 要人在實機上看,Agent 不能代驗
+- 版本紀錄沒有(自動存檔會把改壞的也存進去)— 建議每天開機備份 `cardbox/` 留 7 份,沒動工
+- Tab 在卡片之間的順序照 rbush 查詢順序,不是版面閱讀順序;方向鍵在卡間移動沒有 — 要動 `src/canvas/`,先問
+- e2e `note-template.spec.ts` 第 63、124 行在這批之前就紅(`data-scroll-region` 期望 1、現在 2)— 多米定三格版位時的測試意圖,沒動
+- `CardView.tsx` 377 行貼近 400 上限 — 下次加東西前先把徽章段抽 `CardBadges.tsx`
+- 0.1.10 只是本機測試版,沒簽章、沒上 Store;要發正式版推 `v0.1.10` tag
 
-- **雲端同步「誰最新」→ 決定不做**。多米想通:資料夾既然指到雲端資料夾,存檔就即時上傳、開啟就已同步,新舊問題基本不存在(單人換機器)。收掉。若之後要做,見下方「關鍵決策」的 model B。
-- 標籤選單寬度目前 560px,多米圖看起來想更寬(~660px)可再調;✓ 是否保留(Heptabase 沒有,但能看出哪些已套用)— 都是可微調項,等多米回饋。
-
-## 📌 關鍵決策（這次定下來的,下次別再爭論）
-
-- 拖曳生卡 = **剪下**(不是複製),來源那段消失 + 退出編輯 + 靠單次 Ctrl+Z 復原(多米拍板)
-- 純數字 tag = 只認手動建立(註冊),內文數字不自動抓(多米拍板)
-- tag 不上卡面,只在卡片資訊看(多米拍板)
-- 重要度視覺 = 原版灰階外框(多米試過新版後選回舊版)
-- 雲端同步 = 不在 app 層做仲裁,靠雲端資料夾自己同步(多米認同)。
-  若未來要做,採 model B:資料放本機 + 開啟 pull / 關閉 push + 記住選擇 + 關前「雲端較新?」警告,last-writer-wins
-- 加 tag 效能 = debounce 600ms + 面板開著暫停快照佇列,雙保險(多米建議後者)
+## 📌 關鍵決策(這次定下來的,下次別再爭論)
+- 刪除一律直接刪 + toast 復原,不跳確認框(W2-12:復原比確認框有用);toast 的「復原」走 `undoSpecific` 只撤那一筆
+- 開機相機:記上次位置為主、對齊整板為備;不持久化到 index.json,只存 localStorage
+- Section 對外叫「群組」,程式識別字與資料欄位不改
+- 介面文字繁中,英文只留專有名詞(AI 供應商名);slash 用 `keywords` 保留英文別名
+- 工具列按鈕不改 width/height(會動卡片版面、快照版本號要 +1),點擊範圍用 `::before` 外擴
+- 安裝版驗證走 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9223` + Playwright `connectOverCDP`;computer-use 權限工具認不得 Topoi/藕記,別再試
+- 瀏覽器 dev 版驗證:背景分頁 `getComputedStyle` 會讀到舊值(工具列 opacity 讀 0 其實是 1),改看截圖或 `find`;Vite HMR 曾把 historyStore 快取成空模組、zustand store 變兩份,toast 不出現 → 重啟 dev server
 
 ## 📂 下個會話最重要的檔案
-
-- src/card/editor/useSelectionDragOut.ts ← 拖曳生卡(剪下 + setTimeout 退編輯)
-- src/card/editor/dragOutCard.ts + dragOutCard.test.ts ← 建卡資料層 + dragOutCut history
-- src/card/CardTagPicker.tsx + cardTagPickerStore.ts ← 標籤選單(固定大版面)
-- src/card/CardInfoPanel.tsx ← 卡片資訊(開啟退編輯、管理標籤按鈕)
-- src/card/useCardSnapshot.ts + src/canvas/snapshotScheduler.ts ← 加 tag 效能兩層修復
-- src/card/tags.ts ← 數字 tag 規則 + 快取清除(只數字變動才清)
-- src/link/LinkRenderer.tsx / src/canvas/InfiniteCanvas.tsx / CanvasLayer.tsx ← 聚焦模式
-- PROGRESS.md ← 進度(第三 / 四輪 UI 打磨已記);CLAUDE.md ← 專案鐵則(§5.2 保護檔清單)
+- `.uiux-win/審查紀錄.md` ← 19 條問題、每組修正紀錄、待驗清單,全在這
+- `.uiux-win/lessons.md` ← 本機缺 domi-windows-review/core/tokens 三支 skill 等三條教訓
+- `src/card/cardKeyboard.ts`、`src/card/CardView.tsx` ← 鍵盤路
+- `src/card/deleteCards.ts`、`src/history/historyStore.ts`(`undoSpecific`)、`src/app/dialogStore.ts`(toast action)← 刪除一致化
+- `src/app/cameraMemory.ts`、`src/canvas/fitCamera.ts`、`src/canvas/Minimap.tsx` ← 相機與 minimap
+- `scripts/desktop-e2e.mjs` ← 安裝版 CDP 驅動的範本(驗證腳本在 scratchpad,沒進 repo)
 
 ## ⏭️ 下一步從哪繼續
+1. 先讀 `.vibe/HANDOFF.md`(就是這份)和 `.uiux-win/審查紀錄.md` 的「待驗清單」
+2. 多米決定三件事:中文最小字級的數字、要不要選單列 / 指令面板、要不要接 Windows 強調色
+3. 定了字級就改 `App.css` 的 9px / 10px(18 處),再 +1 `CARD_STYLE_VERSION` 如果動到卡片
+4. 多米自己在實機看對比主題(設定 → 協助工具 → 對比佈景主題)、文字大小 150%,把結果填回審查紀錄待驗表
+5. 要發版:推 `v0.1.10` tag,CI 出 dmg 與 msix
 
-1. 先讀這份 .vibe/HANDOFF.md
-2. 多米會在 tauri:dev 驗這輪四件事:拖曳真的剪下、選 tag 開卡片資訊有存到、標籤選單大版面、連點 tag 不卡
-3. 等他回饋:上面「還沒做完」的微調(選單寬度 / ✓),或新任務
-4. 若他要做雲端同步 → 走 model B(見關鍵決策)
-
-## ⚠️ 環境限制（重要,別浪費時間）
-
-- **這台的瀏覽器自動預覽 proxy 連不上 dev server**(placeholder / chrome-error),UI 無法自動截圖驗。
-  這是 07-05 就記錄的老問題。UI 改動一律靠:tsc + vitest + 多米自己開 tauri:dev 目視。別再花時間跟預覽搏鬥。
-- 此環境無 cargo,tauri build 相關留給多米在他機器跑。
-
-## 🗑️ 這次會話的雜訊（下次別重新討論）
-
-- 「輕外框+陰影」重要度視覺:做了又改回原版,不用再提
-- 純數字 tag 一度「全開放」(內文也抓),後改成「只認手動」— 最終版是只認手動
-- 雲端同步討論很長,結論是「不做」,別再開這個題
-- git 裡 .codex/hooks.json 與 .bat 的更名改動已 commit,不是遺留
+## 🗑️ 這次會話的雜訊(下次別重新討論)
+- 第一次審查說「800×600 開啟時歡迎卡在視口外」是錯的,那是瀏覽器分頁剛開的時序;真正問題是相機不持久化,已解
+- 「對齊整板」在多米 50 張卡的白板上是 8% 鳥瞰,所以才改成記位置;別再把 fit 當預設
+- 驗證期間「無法觀察主體,如何察覺?」那張卡 08:37 被重存一次(多了 manualHeight),內容完整,可能是 Enter/Esc 進出或多米自己拉高度
+- 今天共 10 個 commit(ea43568 → 305fba9),工作區乾淨
