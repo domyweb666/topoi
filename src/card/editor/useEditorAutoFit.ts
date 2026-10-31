@@ -37,7 +37,7 @@ const SPLIT_GAP = 12 // 筆記格與原文格之間
 const SPLIT_BOTTOM = 14 // 原文面板底下的白邊(App.css --split-bottom)
 const SPLIT_COLLAPSED_SRC = 44 // 原文收合後只剩標題列(量不到時的退路)
 
-function splitNaturalHeight(wrapper: HTMLElement, editable: HTMLElement): number {
+function splitNaturalHeight(cardId: string, wrapper: HTMLElement, editable: HTMLElement): number {
   const kids = Array.from(editable.children) as HTMLElement[]
   const isSource = (k: HTMLElement) => k.querySelector(':scope > .cardbox-source') !== null
   const title = kids[0]
@@ -55,8 +55,15 @@ function splitNaturalHeight(wrapper: HTMLElement, editable: HTMLElement): number
     const bar = kids.find(isSource)?.offsetHeight ?? SPLIT_COLLAPSED_SRC
     return titleH + notesH + SPLIT_NOTES_PAD + SPLIT_GAP + bar
   }
-  const srcH = useUiStore.getState().sourcePaneH
+  const srcH = sourcePaneHeightOf(cardId)
   return titleH + notesH + SPLIT_NOTES_PAD + SPLIT_GAP + srcH + SPLIT_BOTTOM
+}
+
+// 原文格的高度:這張卡自己拖出來的值優先,沒有就用全域預設(跟 CSS 的
+// `--cb-source-h` 讀法一致:卡片 inline 變數蓋過 :root 的)
+export function sourcePaneHeightOf(cardId: string): number {
+  const own = useCardStore.getState().cards.get(cardId)?.metadata.sourcePaneH
+  return typeof own === 'number' && own > 0 ? own : useUiStore.getState().sourcePaneH
 }
 
 // 把螢幕座標轉成 DOM Range。WebView2 / Chromium 走 caretRangeFromPoint;
@@ -143,7 +150,7 @@ export function useEditorAutoFit(
       const toolbar = cardEl?.querySelector<HTMLElement>('.cardbox-card-toolbar')
       const toolbarH = toolbar?.offsetHeight ?? 0
       const natural = wrapper.classList.contains('is-split')
-        ? toolbarH + splitNaturalHeight(wrapper, editable)
+        ? toolbarH + splitNaturalHeight(cardId, wrapper, editable)
         : toolbarH + EDITOR_PAD_V + EDITOR_BOTTOM_SLACK + editable.offsetHeight
       const newH = Math.max(AUTOFIT_MIN_H, Math.min(maxHeight, natural))
       const cur = useCardStore.getState().placements.get(cardId)

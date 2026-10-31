@@ -121,7 +121,7 @@ export interface SnapKey {
 // s2 = 2026-10-30 卡片字級折衷版 + 圓角 14(多米核准動此檔)
 // s3 = 2026-10-31 筆記卡三格版位 + 第一格色帶
 // s4 = 2026-10-31 筆記卡原文格平鋪(A 版)、第一格收緊
-const CARD_STYLE_VERSION = 's4'
+const CARD_STYLE_VERSION = 's5'
 
 function keyOf(k: SnapKey): string {
   return `${k.cardId}@${k.updatedAt}@${k.color ?? ''}@${k.collapsed ? 'c' : 'x'}@${Math.round(k.width)}x${Math.round(k.height)}@${CARD_STYLE_VERSION}`

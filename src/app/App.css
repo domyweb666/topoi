@@ -1804,7 +1804,8 @@ body.cardbox-block-dragging * {
   left: auto;
   right: auto;
   bottom: auto;
-  margin-top: var(--split-collapsed-gap);
+  /* 左右吃掉第二格的內距,跟展開時一樣橫滿整張卡(多米第五輪:收合與展開要是同一個東西) */
+  margin: var(--split-collapsed-gap) calc(-1 * var(--split-pad-x)) 0;
   padding: 0;
 }
 
@@ -1838,7 +1839,7 @@ body.cardbox-block-dragging * {
   flex: 1 1 auto;
 }
 .is-split-preview > .cardbox-split-notes > .cardbox-source {
-  margin: var(--split-collapsed-gap) 0 0;
+  margin: var(--split-collapsed-gap) calc(-1 * var(--split-pad-x)) 0;
 }
 .is-split-preview > .cardbox-split-notes > .cardbox-source::before {
   display: none;
@@ -1902,6 +1903,20 @@ body.cardbox-block-dragging * {
 .cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-body,
 .is-split-preview > .cardbox-source[open] > .cardbox-source-body {
   padding: 4px var(--split-pad-x) 14px;
+}
+/* 收合的「▶ 原文」:跟展開時同一條標題列(橫滿、平的、上緣一條線),不再是筆記格裡
+   一塊有框有圓角的小面板(多米第五輪:兩個狀態看起來不像同一個東西) */
+.cardbox-card-editor.is-split.is-source-collapsed .cardbox-source,
+.is-split-preview > .cardbox-split-notes > .cardbox-source {
+  border: 0;
+  border-top: 1px solid var(--hb-border);
+  border-radius: 0;
+  background: transparent;
+}
+.cardbox-card-editor.is-split.is-source-collapsed .cardbox-source-head,
+.is-split-preview > .cardbox-split-notes > .cardbox-source > .cardbox-source-head {
+  border-radius: 0;
+  padding: 8px var(--split-pad-x);
 }
 /* 握把從標題列中間搬到上緣的拖曳帶:整條帶子都能拖,標題列整條只管收合 */
 .cardbox-card-editor.is-split .cardbox-source-grip {
@@ -2614,9 +2629,20 @@ body.cardbox-block-dragging * {
 
 /* 草稿卡(筆記模板三區沒填滿):虛線框 + 右上角「草稿」小字;紙色由 CardView inline 給。
    完成的卡什麼都不加 —— 要區隔的是「哪些還沒做完」,標記未完成比標記完成直接 */
-/* 完成卡:左側 3px 深色條(inset shadow 會跟著圓角裁,border-left 會把圓角拉歪) */
-.cardbox-card[data-note-status='done'] {
-  box-shadow: inset 3px 0 0 #2a2d33, var(--hb-shadow-card);
+/* 完成卡:左側 3px 深色條。第一版用 inset box-shadow,但 inset 陰影畫在子元素的
+   背景底下 —— 三格版位的原文格有自己的底色,整條在原文格那段就被蓋掉,看起來像
+   「邊框只畫到一半」(多米 2026-10-31 第五輪)。改成卡片自己的 ::before 疊在最上面;
+   卡片 overflow:hidden + 圓角,條子一樣跟著圓角裁;border-left 會把圓角拉歪,不用 */
+.cardbox-card[data-note-status='done']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #2a2d33;
+  z-index: 5;
+  pointer-events: none;
 }
 .cardbox-card[data-note-status='draft'] {
   border-style: dashed;

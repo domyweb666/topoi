@@ -32,6 +32,9 @@ export interface CardMetadata {
   tags?: string[]
   color?: string | null
   manualHeight?: boolean
+  // 筆記卡原文格的高度(px)。每張卡各自記:拖一張卡的握把不能連動旁邊的卡
+  // (2026-10-31 多米回報的 bug,推翻同日「全域旋鈕」的決定)。沒有這欄就用 uiStore 的預設
+  sourcePaneH?: number
   // AI 生成卡的溯源欄位(摘要來源卡 / 問答來源卡 / 對話 id / 訊息 id)
   aiSummaryOf?: string[]
   aiSourceCardId?: string

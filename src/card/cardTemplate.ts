@@ -22,6 +22,15 @@ export const DEFAULT_CARD_TEMPLATE = [
   '</details>',
 ].join('\n')
 
+// 空白卡片(2026-10-31 多米):只有標題跟內文兩塊,內文是一般段落不是子彈,
+// 給「一段話自己成一張卡」的內容用(戒律、引文、一段自己的想法)。
+// 不帶原文區,所以不會被當成筆記卡、不套三格版位,也不會被判成草稿。
+export const BLANK_CARD_TEMPLATE = ['# ', ''].join('\n')
+
+export function newBlankCardMd(): string {
+  return BLANK_CARD_TEMPLATE
+}
+
 // 只有「主動開一張新卡」才套模板。
 // 拖曳選取生出的卡(dragOutCard)、AI 摘要卡、匯入的卡都不套 —— 那些卡的內容
 // 一開始就有了,套模板只會多出兩個空區塊要刪。

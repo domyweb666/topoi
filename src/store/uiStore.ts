@@ -78,9 +78,9 @@ type UiState = {
   // 兩側 panel 的寬度(可拖曳調整,LocalStorage 持久化)。給 InfiniteCanvas 跟著移
   leftSidebarWidth: number
   aiPanelWidth: number
-  // 原文區面板的高度(卡片下半部那一格)。一個全域旋鈕,不分卡 —— 多米的流程是
-  // 「上半部寫自己的話、下半部對照原文」,比例調順一次就固定了,每張卡各記一份
-  // 只會多出一堆要同步的 metadata 寫入
+  // 原文區面板的預設高度(卡片下半部那一格)。每張卡自己拖出來的值存在
+  // card.metadata.sourcePaneH(2026-10-31 多米:全域旋鈕會讓拖一張、旁邊那張跟著動);
+  // 這個值只給沒調過的卡用,塞在 :root 的 --cb-source-h,卡片 inline 變數會蓋過它
   sourcePaneH: number
   // minimap 收合(2026-10-31):右下角同時有 minimap、縮放鈕,視窗貼齊到 640 寬時
   // 蓋掉三分之一白板。null = 沒手動設過,照視窗寬度自動決定(Minimap.tsx)

@@ -3,11 +3,13 @@ import type { ComponentType, SVGProps } from 'react'
 import { useCanvasContextMenu } from './canvasContextMenuStore'
 import { createCardAt, createCardWithMd } from '../card/createCard'
 import { newQuestionSetMd } from '../card/questionSet'
+import { newBlankCardMd } from '../card/cardTemplate'
 import { useSectionStore } from '../section/sectionStore'
 import { SECTION_COLORS } from '../section/sectionColors'
 import { pushHistory } from '../history/historyStore'
 import {
   IconAi,
+  IconBlank,
   IconNote,
   IconQuestion,
   IconSection,
@@ -28,7 +30,7 @@ import { useUiStore } from '../store/uiStore'
 const NEW_SECTION_W = 400
 const NEW_SECTION_H = 300
 const MENU_W = 220
-const MENU_H = 276
+const MENU_H = 312
 
 type MenuItem =
   | {
@@ -88,6 +90,12 @@ export function CanvasContextMenu() {
     createCardWithMd(worldX, worldY, newQuestionSetMd())
   }
 
+  // 空白卡片(2026-10-31 多米):只有標題跟一段內文,沒有子彈、沒有原文區
+  const newBlankCardHere = () => {
+    close()
+    createCardWithMd(worldX, worldY, newBlankCardMd())
+  }
+
   const newSectionHere = () => {
     close()
     const id = crypto.randomUUID()
@@ -121,6 +129,7 @@ export function CanvasContextMenu() {
   const items: MenuItem[] = [
     { kind: 'item', label: '新卡片', Icon: IconNote, onClick: newCardHere },
     { kind: 'item', label: '問題集', Icon: IconQuestion, onClick: newQuestionSetHere },
+    { kind: 'item', label: '空白卡片', Icon: IconBlank, onClick: newBlankCardHere },
     { kind: 'item', label: '群組', Icon: IconSection, onClick: newSectionHere, hint: 'Ctrl+G' },
     { kind: 'divider' },
     { kind: 'item', label: 'AI 助理', Icon: IconAi, onClick: openAiPanel, hint: 'Ctrl+Shift+L' },

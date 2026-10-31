@@ -209,6 +209,16 @@ export function DraggableBlock({
   if (!draggable) {
     return <>{children}</>
   }
+  // 原文區是筆記卡的固定區塊,不是一個可以拖走、刪掉、轉換的零件:wrap 保留
+  // (三格版位的 CSS 靠 .cardbox-block-wrap:has(> .cardbox-source) 定位),把手不給
+  // (2026-10-31 多米:hover 浮出 ⠿ 看起來像可刪的零件)
+  if (element.type === 'source') {
+    return (
+      <div ref={setWrapEl} className="cardbox-block-wrap">
+        {children}
+      </div>
+    )
+  }
   return (
     <div
       ref={setWrapEl}

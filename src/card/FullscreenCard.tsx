@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react'
+import type { CSSProperties } from 'react'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { useEditingStore } from '../store/editingStore'
@@ -52,6 +53,12 @@ export function FullscreenCard() {
       <div
         className="cardbox-fullscreen"
         onMouseDown={(e) => e.stopPropagation()}
+        // 原文格高度跟白板上那張卡同一份(metadata.sourcePaneH),沒記過就用全域預設
+        style={
+          typeof card.metadata.sourcePaneH === 'number'
+            ? ({ '--cb-source-h': `${card.metadata.sourcePaneH}px` } as CSSProperties)
+            : undefined
+        }
       >
         <div className="cardbox-fullscreen-main">
           <div className="cardbox-fullscreen-topbar">

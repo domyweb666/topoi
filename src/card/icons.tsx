@@ -167,6 +167,16 @@ export function IconQuestion(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// 空白卡片(一張紙,只有一條標題線)
+export function IconBlank(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...baseProps} {...props}>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <path d="M8 8h8" />
+    </svg>
+  )
+}
+
 // 🗂 Section(框)
 export function IconSection(props: SVGProps<SVGSVGElement>) {
   return (
