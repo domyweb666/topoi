@@ -91,6 +91,25 @@ select {
 .cardbox-card-toolbar-btn:active:not([disabled]) {
   transform: scale(0.92);
 }
+/* 拖曳中「拿起來」:陰影再抬一階(2026-11-01)。不加 scale,放大 1% 吸附線跟卡邊就差幾 px */
+.cardbox-card.is-dragging,
+.cardbox-card.is-dragging:hover {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+/* 新卡入場:從 0.96 彈到 1(newCardFlash,CardView 動畫結束就拿掉 class) */
+.cardbox-card.is-new {
+  animation: cardbox-card-in 160ms var(--ap-spring);
+}
+@keyframes cardbox-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 
 /* ---------- 白板卡片字級(多米 2026-10-31 第五輪,照他慣用的編輯器設定) ----------
    行高 1.6、段距 0、H1 16 / H2 15 / H3 14 / 內文 14 / 表格 14。

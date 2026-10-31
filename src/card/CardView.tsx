@@ -24,6 +24,7 @@ import { SplitCardBody } from './SplitCardBody'
 import { isQuestionSet, questionStats } from './questionSet'
 import { DRAFT_PAPER } from './cardColors'
 import { useCardKeyDown } from './useCardKeyboard'
+import { useNewCardFlash } from './newCardFlash'
 import { useCameraStore } from '../store/cameraStore'
 import { SNAPSHOT_ZOOM_MAX } from '../canvas/snapshotPolicy'
 
@@ -128,6 +129,8 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   // bringToFront 在 useCardDrag.onPointerDown / resize / 進編輯時呼叫(下方各 hook 內處理)。
   // 這裡只訂閱自己的數值,其他卡互動時這個 selector 回傳值不變 → 不會觸發本卡 re-render。
   const touchOrder = useCardZOrderStore((s) => s.order.get(card.id) ?? 0)
+  // 剛建出來的卡彈一下進場(newCardFlash),動畫跑完就 done
+  const isNew = useNewCardFlash((s) => s.ids.has(card.id))
 
   // tag 篩選:不為 null 時,本卡若沒此 tag 就淡化(tag 不再顯示在卡面上,
   // 2026-07-06 多米要求 tag 只在卡片資訊看得到;但白板篩選仍需要知道本卡有哪些 tag)
@@ -261,7 +264,11 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           typeof card.metadata.sourcePaneH === 'number' ? `${card.metadata.sourcePaneH}px` : undefined,
       } as CSSProperties}
       className={
-        'cardbox-card' + (dimmed ? ' is-tag-dimmed' : '') + (isSelected || isEditing ? ' is-lifted' : '')
+        'cardbox-card' +
+        (dimmed ? ' is-tag-dimmed' : '') +
+        (isSelected || isEditing ? ' is-lifted' : '') +
+        (isDragging ? ' is-dragging' : '') +
+        (isNew ? ' is-new' : '')
       }
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -270,6 +277,14 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       onDoubleClick={onDoubleClick}
       onContextMenu={onContextMenu}
       onKeyDown={onKeyDown}
+      onAnimationEnd={
+        isNew
+          ? (e) => {
+              // 只認卡片自己的入場動畫;portal 進來的選單動畫也會冒泡到這裡
+              if (e.target === e.currentTarget) useNewCardFlash.getState().done(card.id)
+            }
+          : undefined
+      }
     >
       {/* 頂部工具列(hover 才出現),編輯時不顯示避免遮擋輸入 */}
       <CardHeaderToolbar

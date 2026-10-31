@@ -19,18 +19,28 @@ const GROUPS: Group[] = [
       isMac
         ? { keys: ['雙指捲動'], desc: '平移畫布(中鍵拖曳也可以)' }
         : { keys: ['中鍵拖曳'], desc: '平移畫布' },
+      { keys: ['Space', '拖曳'], desc: '平移畫布(壓在卡片上也行)' },
       isMac
         ? { keys: ['Pinch'], desc: '縮放(以游標為錨,⌘+捲動也可以)' }
         : { keys: ['滾輪'], desc: '縮放(以游標為錨)' },
+      { keys: [MOD, '='], desc: '放大一步(以可見白板中心為錨)' },
+      { keys: [MOD, '-'], desc: '縮小一步' },
+      { keys: [MOD, '0'], desc: '回到 100%' },
+      { keys: ['Shift', '1'], desc: '整板塞進視口' },
+      { keys: ['Shift', '2'], desc: '選取範圍塞進視口' },
       { keys: ['左鍵拖空白'], desc: '框選多張卡' },
       { keys: ['拖遠景卡'], desc: '縮小成色塊後仍可拖曳移動卡片' },
       { keys: ['Alt', '拖遠景卡'], desc: '縮小後從卡片拉線(近景用工具列連結鈕)' },
+      { keys: ['方向鍵'], desc: '微移選取的卡 1px(Shift 一次 22px,剛好一格點陣)' },
+      { keys: ['Enter'], desc: '選了一張卡時進入編輯' },
+      { keys: [MOD, 'D'], desc: '複製選取的卡(往右下錯開)' },
+      { keys: [MOD, 'A'], desc: '選取視口內所有卡' },
       { keys: [MOD, 'G'], desc: '建群組(有選取時包住選取的卡)' },
       { keys: [MOD, 'Z'], desc: '復原白板操作' },
       { keys: [MOD, 'Shift', 'Z'], desc: `重做(或 ${MOD}+Y)` },
       { keys: [MOD, 'C'], desc: '複製選取卡片的筆記(標題 + 子彈,不含原文區)' },
       { keys: ['Delete'], desc: '刪除選取的卡片或連線' },
-      { keys: ['Esc'], desc: '退出編輯 / 清空選取' },
+      { keys: ['Esc'], desc: '退出編輯(那張卡留在選取);再按一次清空選取' },
     ],
   },
   {

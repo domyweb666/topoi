@@ -4,6 +4,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { IconChevronDown } from '../card/icons'
+import { animateCameraTo, cancelCameraAnimation } from './cameraAnimation'
 
 const MM_W = 240
 const MM_H = 160
@@ -187,6 +188,8 @@ export function Minimap() {
     const p = pendingJumpRef.current
     if (!p) return
     pendingJumpRef.current = null
+    // 拖曳是直接操作,每幀到位;點下去那一刻起飛的動畫(jumpFromEvent)要先取消,不然兩邊搶相機
+    cancelCameraAnimation()
     useCameraStore.getState().panToWorld(p.x, p.y)
   }
 
@@ -196,12 +199,17 @@ export function Minimap() {
     }
   }, [])
 
+  // 點一下 = 飛過去(鏡頭動畫,視口框跟 panToWorld 一樣以整個視窗為中心);拖曳才是每幀到位
   const jumpFromEvent = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     const mx = e.clientX - rect.left
     const my = e.clientY - rect.top
     const w = m2w(mx, my)
-    useCameraStore.getState().panToWorld(w.x, w.y)
+    const { zoom } = useCameraStore.getState()
+    animateCameraTo(
+      { zoom, x: window.innerWidth / 2 - w.x * zoom, y: window.innerHeight / 2 - w.y * zoom },
+      { duration: 'auto' },
+    )
   }
 
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -209,7 +217,6 @@ export function Minimap() {
     e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
     dragRef.current = { pointerId: e.pointerId }
-    // 單擊跳轉不走 rAF:點一下就要立刻到位
     jumpFromEvent(e)
   }
 

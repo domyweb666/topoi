@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useCardStore } from '../store/cardStore'
-import { useCameraStore } from '../store/cameraStore'
+import { jumpToCard } from '../app/canvasNav'
 import { useDialogStore, appToast } from '../app/dialogStore'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { applyLinkSuggestions, suggestLinks, useLinkSuggest } from './linkSuggest'
@@ -37,11 +37,10 @@ export function LinkSuggestPanel() {
     const n = await applyLinkSuggestions()
     if (n > 0) appToast(`已在筆記裡加上 ${n} 個 @ 引用`, 'success')
   }
-  // 點標題:畫布平移到那張卡,面板留著,看完再回來勾
+  // 點標題:畫布飛到那張卡(只看不開編輯),面板留著,看完再回來勾
   const peek = (id: string) => {
-    const p = useCardStore.getState().placements.get(id)
-    if (!p) return
-    useCameraStore.getState().panToWorld(p.x + p.width / 2, p.y + p.height / 2)
+    if (!useCardStore.getState().placements.has(id)) return
+    jumpToCard(id, true)
   }
 
   return (

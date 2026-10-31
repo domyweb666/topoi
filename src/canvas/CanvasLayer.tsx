@@ -275,8 +275,9 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         width: size.w,
         height: size.h,
         pointerEvents: 'none',
-        opacity: focusMode ? 0.28 : 1,
-        transition: 'opacity 0.18s ease',
+        // 聚焦模式調淡、延遲(2026-11-01,跟 App.css 的近景卡同一組數字):0.55、350ms 後才暗,退出立刻亮
+        opacity: focusMode ? 0.55 : 1,
+        transition: focusMode ? 'opacity 240ms ease 350ms' : 'opacity 180ms ease',
       }}
     />
   )

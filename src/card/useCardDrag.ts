@@ -13,6 +13,7 @@ import { queryBounds } from '../store/spatialIndex'
 import { pushHistory } from '../history/historyStore'
 import { setSnapDragBusy } from '../canvas/snapshotScheduler'
 import { roundPlacements } from './roundPlacements'
+import { flushNudgeHistory } from '../canvas/nudgeSelection'
 
 // 從 CardView 抽出 — 遷就 CLAUDE.md 400 行上限。邏輯一字未改,只是搬家。
 
@@ -70,6 +71,8 @@ export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): 
     // 任何 pointer-down 落在這張卡上 → 把它抬到最上層,即使只是點一下沒拖
     // 多選 toggle 也算互動,所以放在 metaKey 分支之前
     useCardZOrderStore.getState().bringToFront(cardId)
+    // 方向鍵微移還沒收進 history 的先收掉,免得它那筆晚於這次拖曳入棧、Ctrl+Z 順序顛倒
+    flushNudgeHistory()
 
     // mac 的 Ctrl+click 是系統右鍵(同時會發 contextmenu),讓給右鍵選單,
     // 多選只認 ⌘+click;不讓路會「toggle 多選 + 彈選單」兩件事疊發(2026-07-17)

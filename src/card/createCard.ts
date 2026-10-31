@@ -2,6 +2,7 @@ import { newCardMd } from './cardTemplate'
 import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { pushHistory } from '../history/historyStore'
+import { useNewCardFlash } from './newCardFlash'
 
 // 建卡的唯一入口:白板右鍵「新卡片」與頂部工具列「新卡片」共用,
 // 兩邊行為(模板、可 undo、建完直接進編輯)必須一致,所以抽到這裡。
@@ -31,6 +32,7 @@ export function createCardWithMd(worldX: number, worldY: number, md: string): st
     height: NEW_CARD_H,
   }
   useCardStore.getState().addCard(card, placement)
+  useNewCardFlash.getState().flash([id])
   pushHistory({ kind: 'addCard', card, placement })
   useEditingStore.getState().setEditingNewCard(id)
   return id

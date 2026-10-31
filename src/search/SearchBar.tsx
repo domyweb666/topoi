@@ -115,18 +115,19 @@ export function SearchBar() {
       return
     }
     if (hits.length === 0) return
+    // 上下鍵預覽:飛行縮短到 160ms,按得快也跟得上
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       const next = Math.min(activeIdx + 1, hits.length - 1)
       setActiveIdx(next)
       const hit = hits[next]
-      if (hit) jumpToCard(hit.id, true)
+      if (hit) jumpToCard(hit.id, true, { duration: 160 })
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       const next = Math.max(activeIdx - 1, 0)
       setActiveIdx(next)
       const hit = hits[next]
-      if (hit) jumpToCard(hit.id, true)
+      if (hit) jumpToCard(hit.id, true, { duration: 160 })
     } else if (e.key === 'Enter') {
       e.preventDefault()
       const hit = hits[activeIdx]

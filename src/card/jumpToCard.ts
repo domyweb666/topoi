@@ -1,7 +1,6 @@
 import { useCardStore } from '../store/cardStore'
-import { useCameraStore } from '../store/cameraStore'
-import { useEditingStore } from '../store/editingStore'
 import { useUiStore } from '../store/uiStore'
+import { jumpToCard as flyToCard } from '../app/canvasNav'
 
 // 跳到某張卡並進入編輯。card-ref chip 與問題集預覽裡的「已回答」列共用。
 // 回傳 false 表示卡不存在或在白板上沒位置(卡片庫裡的卡)。
@@ -15,12 +14,8 @@ export function jumpToCard(targetId: string): boolean {
     useUiStore.getState().setFullscreenCardId(targetId)
     return true
   }
-  const placement = useCardStore.getState().placements.get(targetId)
-  if (!placement) return false
-  useCameraStore.getState().panToWorld(
-    placement.x + placement.width / 2,
-    placement.y + placement.height / 2,
-  )
-  useEditingStore.getState().setEditing(targetId)
+  if (!useCardStore.getState().placements.has(targetId)) return false
+  // 白板上:飛到可見白板中心 + 進編輯(跟搜尋、側欄、卡片庫同一條路)
+  flyToCard(targetId, false)
   return true
 }

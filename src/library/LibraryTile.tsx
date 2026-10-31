@@ -1,8 +1,7 @@
 import { memo } from 'react'
 import { useCardStore } from '../store/cardStore'
-import { useCameraStore } from '../store/cameraStore'
-import { useEditingStore } from '../store/editingStore'
 import { useUiStore } from '../store/uiStore'
+import { jumpToCard } from '../app/canvasNav'
 import { extractCardTags } from '../card/tags'
 import { LIBRARY_DRAG_MIME, LIBRARY_DRAG_IDS_MIME } from './dragToCanvas'
 import { useLibrarySelection } from './librarySelection'
@@ -53,11 +52,8 @@ function LibraryTileImpl({ id, md, inBoard, onContextMenu, onSelectClick }: Prop
       return
     }
     if (inBoard) {
-      // 已在白板上:跳到該卡並進編輯(對齊 RightSidebar 點卡片的行為)
-      const p = useCardStore.getState().placements.get(id)
-      if (!p) return
-      useCameraStore.getState().panToWorld(p.x + p.width / 2, p.y + p.height / 2)
-      useEditingStore.getState().setEditing(id)
+      // 已在白板上:飛到該卡並進編輯(跟側欄、搜尋同一條路:canvasNav.jumpToCard)
+      jumpToCard(id, false)
       return
     }
     // 庫裡卡:開全螢幕編輯器

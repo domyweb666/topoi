@@ -93,6 +93,17 @@ body.cardbox-block-dragging * {
   user-select: none !important;
 }
 
+/* 按著空白鍵(useGestures):整個白板變成「可抓」,壓在卡片上也是;拖的時候握緊 */
+body.cardbox-space-pan .cardbox-canvas,
+body.cardbox-space-pan .cardbox-canvas * {
+  cursor: grab !important;
+}
+body.cardbox-panning .cardbox-canvas,
+body.cardbox-panning .cardbox-canvas * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
 /* 拖曳時自畫的游標圓點:綠底 + 白框 + 陰影,任何背景 / 任何 OS 游標配色都看得見。
    畫在游標精確位置(其 y = 拖放判定基準)。 */
 .cardbox-drag-cursor-dot {
@@ -3907,17 +3918,20 @@ body.cardbox-block-dragging * {
 
 /* 聚焦模式:某張卡進編輯時,周圍卡片 / section 稍微變暗,凸顯編輯中那張。
    用 data-editing 屬性排除編輯卡本身(它 opacity 維持 1)。
-   遠景 canvas 層與連線的變暗 / 加亮各自在元件內處理。 */
+   遠景 canvas 層與連線的變暗 / 加亮各自在元件內處理。
+   2026-11-01 調淡、延遲:單擊就是進編輯,0.28 讓每點一張卡整個白板就暗一次,快速點、看、Esc 的
+   節奏下畫面一直閃。改 0.55,而且 350ms 後才開始暗(真的開始寫才暗);退出立刻亮回來 */
 .cardbox-world.is-focus-mode .cardbox-card:not([data-editing='true']) {
-  opacity: 0.28;
-  transition: opacity 0.18s ease;
+  opacity: 0.55;
+  transition: opacity 240ms ease 350ms;
 }
 .cardbox-world.is-focus-mode [data-section] {
-  opacity: 0.4;
-  transition: opacity 0.18s ease;
+  opacity: 0.6;
+  transition: opacity 240ms ease 350ms;
 }
-.cardbox-card:not([data-editing='true']) {
-  transition: opacity 0.18s ease;
+.cardbox-card:not([data-editing='true']),
+.cardbox-world [data-section] {
+  transition: opacity 180ms ease;
 }
 
 /* ===== 匯入 modal ===== */

@@ -18,6 +18,7 @@ import { useCardContextMenu } from '../card/cardContextMenuStore'
 import { useSectionStore } from '../section/sectionStore'
 import { useSectionContextMenu } from '../section/sectionContextMenuStore'
 import { LIBRARY_DRAG_MIME, readDraggedIds, gridDropPositions } from '../library/dragToCanvas'
+import { useNewCardFlash } from '../card/newCardFlash'
 import { useCanvasKeyboard } from './useCanvasKeyboard'
 import { useLinkDraftGlobal } from './useLinkDraftGlobal'
 import { useCanvasTierPointer } from './useCanvasTierPointer'
@@ -177,6 +178,7 @@ export function InfiniteCanvas() {
       if (!spot) return
       store.addPlacement(id, spot.x, spot.y, W, H)
     })
+    useNewCardFlash.getState().flash(ids)
     // 不推進 history — 拖回庫的反向操作目前還沒設計(留給後續 chunk)
   }
 

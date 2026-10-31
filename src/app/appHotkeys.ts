@@ -6,6 +6,7 @@ import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { copyCombinedCards } from '../persistence/combinedExport'
 import { appToast } from './dialogStore'
+import { ZOOM_STEP, fitAllCardsAnimated, fitSelectionAnimated, zoomAroundCenter, zoomTo } from './canvasNav'
 
 // App 層全域快捷鍵。原本整段住在 App.tsx 的 mount effect 裡,
 // 2026-07-11 因 App.tsx 撞 400 行上限原樣搬出來(邏輯零變動)。
@@ -59,6 +60,31 @@ function onKey(e: KeyboardEvent): void {
     const ui = useUiStore.getState()
     // ? = 開/關設定的「快捷鍵」分頁(2026-07-05:快捷鍵表已收編進設定 modal)
     ui.setSettingsTab(ui.settingsTab === 'shortcuts' ? null : 'shortcuts')
+    return
+  }
+  // 縮放快捷鍵(2026-11-01):Ctrl+= / Ctrl+- 以可見白板中心放大縮小一步、Ctrl+0 回 100%,
+  // 都走鏡頭動畫。打字中也放行(Figma 一樣容許編輯時縮放,Ctrl+= 在編輯器裡沒別的意思)
+  if (mod && (e.key === '=' || e.key === '+' || e.code === 'NumpadAdd')) {
+    e.preventDefault()
+    zoomAroundCenter(ZOOM_STEP)
+    return
+  }
+  if (mod && (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract')) {
+    e.preventDefault()
+    zoomAroundCenter(1 / ZOOM_STEP)
+    return
+  }
+  if (mod && !e.shiftKey && (e.key === '0' || e.code === 'Numpad0')) {
+    e.preventDefault()
+    zoomTo(1)
+    return
+  }
+  // Shift+1 整板塞進視口、Shift+2 選取範圍塞進視口(沒選取就整板)。打字中是在打 ! 跟 @,不接
+  if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'Digit1' || e.code === 'Digit2')) {
+    const tgt = e.target as HTMLElement | null
+    if (tgt?.isContentEditable || tgt?.tagName === 'INPUT' || tgt?.tagName === 'TEXTAREA') return
+    e.preventDefault()
+    if (e.code === 'Digit1' || !fitSelectionAnimated()) fitAllCardsAnimated()
     return
   }
   // Ctrl+Enter:全螢幕 / 退出全螢幕(對齊 Heptabase「Open in new tab」)

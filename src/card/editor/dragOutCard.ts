@@ -10,6 +10,7 @@
 import type { Card, CardPlacement } from '../../store/cardStore'
 import { useCardStore } from '../../store/cardStore'
 import { useLinkStore, type Link } from '../../link/linkStore'
+import { useNewCardFlash } from '../newCardFlash'
 
 export type SpawnCardFromTextArgs = {
   md: string
@@ -46,6 +47,7 @@ export function spawnCardFromText(args: SpawnCardFromTextArgs): {
     height: args.height,
   }
   useCardStore.getState().addCard(card, placement)
+  useNewCardFlash.getState().flash([newId])
 
   const link: Link = {
     id: `dragout_${args.sourceCardId}_${newId}`,

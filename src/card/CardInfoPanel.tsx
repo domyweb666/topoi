@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useCardStore } from '../store/cardStore'
 import { useLinkStore } from '../link/linkStore'
-import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
+import { jumpToCard as flyToCard } from '../app/canvasNav'
 import { useCardInfoStore } from './cardInfoStore'
 import { useCardTagPickerStore } from './cardTagPickerStore'
 import { extractCardTags } from './tags'
@@ -79,10 +79,8 @@ export function CardInfoPanel() {
   const charCount = card.md.replace(/\s+/g, '').length
 
   const onJumpTo = (id: string) => {
-    const p = useCardStore.getState().placements.get(id)
-    if (!p) return
-    useCameraStore.getState().panToWorld(p.x + p.width / 2, p.y + p.height / 2)
-    useEditingStore.getState().setEditing(id)
+    if (!useCardStore.getState().placements.has(id)) return
+    flyToCard(id, false)
     close()
   }
 

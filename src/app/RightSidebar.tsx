@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useLinkStore } from '../link/linkStore'
 import { useUiStore, type SidebarTab } from '../store/uiStore'
 import { useDialogStore } from './dialogStore'
+import { jumpToCard as flyToCard } from './canvasNav'
 import { extractCardTags } from '../card/tags'
 
 // 右側資訊面板(階段 6 chunk A3 + C2)
@@ -112,12 +112,9 @@ function TabBtn({
   )
 }
 
-// 跳到某張卡:平移到中心 + 進編輯
+// 跳到某張卡:飛到可見白板中心 + 進編輯(canvasNav.jumpToCard,九個入口同一條路)
 function jumpToCard(cardId: string): void {
-  const p = useCardStore.getState().placements.get(cardId)
-  if (!p) return
-  useCameraStore.getState().panToWorld(p.x + p.width / 2, p.y + p.height / 2)
-  useEditingStore.getState().setEditing(cardId)
+  flyToCard(cardId, false)
 }
 
 // ───── Backlinks / Outgoing 共用 ─────

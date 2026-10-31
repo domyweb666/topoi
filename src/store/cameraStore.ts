@@ -20,8 +20,8 @@ type CameraState = Camera & {
 
 // MIN_ZOOM 0.05 = 真正鳥瞰能力。當卡片螢幕寬 < 60px 時走 Canvas 2D LOD,
 // 不進 React,因此可以承受 5000+ 張同時可見。見 DECISIONS.md 2026-05-09
-const MIN_ZOOM = 0.05
-const MAX_ZOOM = 4
+export const MIN_ZOOM = 0.05
+export const MAX_ZOOM = 4
 // 2026-11-01:拿掉 0.01 量化(2026-05-11 加的)。量化當初是讓 canvas 文字量測快取
 // 不要每個刻度都 miss,那個快取 2026-07-11 M1 改成跟 zoom 無關之後理由就沒了;副作用卻
 // 一直在:zoom 0.3 以下,觸控板 pinch / 平滑滾輪那種每幀 1-3% 的輸入,量化後跟現值一樣
@@ -31,9 +31,13 @@ const MAX_ZOOM = 4
 function cleanZoom(z: number): number {
   return Math.round(z * 1e4) / 1e4
 }
+export function clampZoom(z: number): number {
+  return cleanZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z)))
+}
 // 100% 磁鐵:連續縮放幾乎不會剛好停在 1,而 useWorldTransform 只有 zoom === 1 才走整數平移
-// (文字最銳利的狀態)。一步跨過 1 就停在 1;從 1 出發的下一步照常離開,連續的小步不會被卡住
-function crossesUnit(from: number, to: number): boolean {
+// (文字最銳利的狀態)。一步跨過 1 就停在 1;從 1 出發的下一步照常離開,連續的小步不會被卡住。
+// 滾輪平滑(cameraAnimation.smoothZoomBy)把同一個磁鐵套在目標 zoom 上,所以也 export
+export function crossesUnit(from: number, to: number): boolean {
   return (from < 1 && to > 1) || (from > 1 && to < 1)
 }
 
@@ -57,9 +61,7 @@ export const useCameraStore = create<CameraState>((set) => ({
     }),
   panToWorld: (wx, wy, targetZoom) =>
     set((s) => {
-      const z = targetZoom !== undefined
-        ? cleanZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, targetZoom)))
-        : s.zoom
+      const z = targetZoom !== undefined ? clampZoom(targetZoom) : s.zoom
       const w = typeof window !== 'undefined' ? window.innerWidth : 1280
       const h = typeof window !== 'undefined' ? window.innerHeight : 720
       return {

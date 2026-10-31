@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { isMac } from '../app/platform'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
+import { cancelCameraAnimation, smoothZoomBy } from './cameraAnimation'
 // editingStore 在 wheel 處理裡用 .getState() 拿即時值,不訂閱(避免 wheel 期間 re-render)
 
-// 滾輪 = 縮放(以游標為錨);左鍵在空白處拖曳 = 平移
+// 滾輪 = 縮放(以游標為錨);中鍵拖曳、空白鍵 + 左鍵拖曳 = 平移
 // mac 例外:觸控板沒有中鍵,雙指捲動 = 平移、pinch / ⌘+滾輪 = 縮放
 // (Figma / Heptabase 同慣例;Windows 行為與手感完全不動,2026-07-17)
-// 卡片上的左鍵之後階段 2 會接編輯,這裡用 data-card 屬性過濾掉
+// 卡片上的左鍵由 CardView 接(單擊進編輯、拖曳搬卡),這裡用 data-card 屬性過濾掉
 // 回傳 isPanning 給 InfiniteCanvas 切游標(只在實際 pan 中才顯示 grabbing)
+// 使用者一有自己的手勢,鏡頭動畫(cameraAnimation)就讓路
 export function useGestures(target: HTMLElement | null) {
   const [isPanning, setIsPanning] = useState(false)
 
@@ -115,25 +117,86 @@ export function useGestures(target: HTMLElement | null) {
       // mac 觸控板:無修飾鍵的雙指捲動 = 平移(觸控板沒中鍵,沒這條就無法移動畫布)。
       // pinch 縮放瀏覽器會合成 ctrlKey=true 的 wheel 事件,會走下面縮放分支。
       if (isMac && !e.ctrlKey && !e.metaKey) {
+        cancelCameraAnimation()
         pendingDx += -dx
         pendingDy += -dy
         if (rafId === null) rafId = requestAnimationFrame(flushPan)
         return
       }
-      // 縮放(rAF 合併)
+      // 縮放。錨點 = 游標在容器裡的位置
       const rect = target.getBoundingClientRect()
-      pendingAnchorX = e.clientX - rect.left
-      pendingAnchorY = e.clientY - rect.top
+      const ax = e.clientX - rect.left
+      const ay = e.clientY - rect.top
       // 0.0015 是手感調出來的,不要動(Windows 滾輪)。
       // mac pinch 的 delta 小一個量級,獨立常數,手感要 mac 實機再調。
-      const k = isMac && e.ctrlKey ? 0.01 : 0.0015
-      pendingFactor *= Math.exp(-dy * k)
+      const pinch = isMac && e.ctrlKey
+      const factor = Math.exp(-dy * (pinch ? 0.01 : 0.0015))
+      // 一格一格的滾輪(像素模式一格 100、或按行 / 按頁模式)走平滑逼近:一格 150ms 內走完,
+      // 不再一跳一跳(2026-11-01);觸控板 / pinch 的 delta 本來就連續,照舊 rAF 合併後直接套
+      const notched = !pinch && (e.deltaMode !== 0 || Math.abs(e.deltaY) >= 50)
+      if (notched) {
+        smoothZoomBy(factor, ax, ay)
+        return
+      }
+      cancelCameraAnimation()
+      pendingAnchorX = ax
+      pendingAnchorY = ay
+      pendingFactor *= factor
       if (zoomRafId === null) zoomRafId = requestAnimationFrame(flushZoom)
     }
 
     let dragging = false
     let lastX = 0
     let lastY = 0
+
+    const beginPan = (e: PointerEvent) => {
+      cancelCameraAnimation()
+      dragging = true
+      lastX = e.clientX
+      lastY = e.clientY
+      target.setPointerCapture(e.pointerId)
+      document.body.classList.add('cardbox-panning')
+      setIsPanning(true)
+    }
+
+    // 空白鍵 + 左鍵拖曳 = 平移(2026-11-01)。Figma / Heptabase / Miro 都是這個手勢;沒有中鍵的人
+    // (筆電滑鼠、觸控板)以前在 Windows 只能靠小地圖移。按著空白鍵時 pointerdown 在 capture 階段
+    // 先接手並 stopImmediatePropagation:框選(useBoxSelect)、遠景拖卡(useCanvasTierPointer)、
+    // 卡片拖曳(CardView 的 React handler 掛在 root,事件冒不上去)都收不到,壓在卡片上也一樣平移。
+    // 游標靠 body 的 .cardbox-space-pan / .cardbox-panning 兩個 class 換成 grab / grabbing(App.css)
+    let spaceHeld = false
+    const setSpaceHeld = (v: boolean) => {
+      if (spaceHeld === v) return
+      spaceHeld = v
+      document.body.classList.toggle('cardbox-space-pan', v)
+    }
+    // 打字、焦點在按鈕 / 下拉上時空白鍵有自己的意思,不接手也不擋
+    const spaceBelongsToTarget = (t: EventTarget | null): boolean => {
+      if (!(t instanceof HTMLElement)) return false
+      return (
+        t.isContentEditable ||
+        t.tagName === 'INPUT' ||
+        t.tagName === 'TEXTAREA' ||
+        t.tagName === 'SELECT' ||
+        t.tagName === 'BUTTON'
+      )
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || spaceBelongsToTarget(e.target)) return
+      setSpaceHeld(true)
+      // body 焦點下空白鍵的預設是捲頁面(頁面本來就捲不動,擋掉只是保險)
+      e.preventDefault()
+    }
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') setSpaceHeld(false)
+    }
+    const onWindowBlur = () => setSpaceHeld(false)
+    const onPointerDownCapture = (e: PointerEvent) => {
+      if (!spaceHeld || e.button !== 0 || e.pointerType === 'touch') return
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      beginPan(e)
+    }
 
     // 觸控螢幕(2026-07-17):平移原本只綁中鍵、縮放只綁 wheel,而容器又是
     // touch-action:none(自寫手勢),純觸控筆電對白板完全無計可施。
@@ -144,22 +207,19 @@ export function useGestures(target: HTMLElement | null) {
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.pointerType === 'touch') {
+        cancelCameraAnimation()
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
         pinchDist = null // 指頭數變了,pinch 距離重新起算
         target.setPointerCapture(e.pointerId)
         setIsPanning(true)
         return
       }
-      // Heptabase 風:中鍵 = 平移;左鍵不平移(空白左鍵 = 框選由 InfiniteCanvas 接)
-      const isMiddle = e.button === 1
-      if (!isMiddle) return
+      // Heptabase 風:中鍵 = 平移;左鍵不平移(空白左鍵 = 框選由 InfiniteCanvas 接;
+      // 按著空白鍵的左鍵在上面的 capture 階段已經接走了)
+      if (e.button !== 1) return
       // 阻止瀏覽器中鍵 auto-scroll 預設行為
-      if (isMiddle) e.preventDefault()
-      dragging = true
-      lastX = e.clientX
-      lastY = e.clientY
-      target.setPointerCapture(e.pointerId)
-      setIsPanning(true)
+      e.preventDefault()
+      beginPan(e)
     }
 
     const onPointerMove = (e: PointerEvent) => {
@@ -222,21 +282,32 @@ export function useGestures(target: HTMLElement | null) {
         rafId = null
         flushPan()
       }
+      document.body.classList.remove('cardbox-panning')
       setIsPanning(false)
     }
 
     target.addEventListener('wheel', onWheel, { passive: false })
+    target.addEventListener('pointerdown', onPointerDownCapture, true)
     target.addEventListener('pointerdown', onPointerDown)
     target.addEventListener('pointermove', onPointerMove)
     target.addEventListener('pointerup', onPointerUp)
     target.addEventListener('pointercancel', onPointerUp)
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onWindowBlur)
 
     return () => {
       target.removeEventListener('wheel', onWheel)
+      target.removeEventListener('pointerdown', onPointerDownCapture, true)
       target.removeEventListener('pointerdown', onPointerDown)
       target.removeEventListener('pointermove', onPointerMove)
       target.removeEventListener('pointerup', onPointerUp)
       target.removeEventListener('pointercancel', onPointerUp)
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onWindowBlur)
+      setSpaceHeld(false)
+      document.body.classList.remove('cardbox-panning')
       if (rafId !== null) cancelAnimationFrame(rafId)
       if (zoomRafId !== null) cancelAnimationFrame(zoomRafId)
     }

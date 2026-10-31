@@ -41,6 +41,8 @@ export type HistoryAction =
   // AI 生成卡(M4):建卡 + 對源卡的連線收成一筆,Ctrl+Z 一次撤掉整組
   // (摘要卡 / 對話存卡都走 spawnAiCard,以前完全不進 history)
   | { kind: 'spawnAiCard'; card: Card; placement: CardPlacement; links: Link[] }
+  // 複製卡片(2026-11-01 Ctrl+D):N 張複本收成一筆;反向就是 removeCards 那套,連線一起清
+  | { kind: 'addCards'; entries: { card: Card; placement: CardPlacement }[] }
   // 整張卡的 md 被程式改寫(AI 分析連結把 @ 引用寫進筆記):undo 回到改寫前
   | { kind: 'setMd'; id: string; beforeMd: string; afterMd: string }
   // 框選拖出生卡(剪下版):一次動作同時改來源 md + 建新卡 + 連線,
@@ -177,6 +179,14 @@ function applyInverse(a: HistoryAction): void {
       useLinkStore.getState().removeLinksForCard(a.card.id)
       useCardStore.getState().removeCard(a.card.id)
       return
+    case 'addCards': {
+      const ids = a.entries.map((e) => e.card.id)
+      const editingId = useEditingStore.getState().editingCardId
+      if (editingId !== null && ids.includes(editingId)) useEditingStore.getState().setEditing(null)
+      useLinkStore.getState().removeLinksForCards(ids)
+      useCardStore.getState().removeCards(ids)
+      return
+    }
     case 'setMd':
       setMdAndSyncLinks(a.id, a.beforeMd)
       return
@@ -240,6 +250,10 @@ function applyForward(a: HistoryAction): void {
       useCardStore.getState().addCard(a.card, a.placement)
       useLinkStore.getState().addLinks(a.links)
       return
+    case 'addCards':
+      useCardStore.getState().addCardsWithPlacements(a.entries)
+      for (const e of a.entries) syncWikilinks(e.card.id, e.card.md)
+      return
     case 'setMd':
       setMdAndSyncLinks(a.id, a.afterMd)
       return
@@ -252,12 +266,17 @@ function applyForward(a: HistoryAction): void {
   }
 }
 
-// setMd 的兩個方向都要把 [[id]] 同步進 linkStore,不然 undo 完連線還掛在那
-function setMdAndSyncLinks(cardId: string, md: string): void {
+// 把一張卡內文裡的 [[id]] 同步進 linkStore(複製卡片、redo 建卡也用)
+export function syncWikilinks(cardId: string, md: string): void {
   const cards = useCardStore.getState().cards
-  useCardStore.getState().updateMd(cardId, md)
   const targets = extractWikilinkTargets(md).filter((t) => t !== cardId && cards.has(t))
   useLinkStore.getState().replaceWikilinks(cardId, targets)
+}
+
+// setMd 的兩個方向都要把 [[id]] 同步進 linkStore,不然 undo 完連線還掛在那
+function setMdAndSyncLinks(cardId: string, md: string): void {
+  useCardStore.getState().updateMd(cardId, md)
+  syncWikilinks(cardId, md)
 }
 
 // 對外 helpers,呼叫端少打字

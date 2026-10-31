@@ -1,17 +1,29 @@
 import { useEffect } from 'react'
 import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
+import { useCardStore } from '../store/cardStore'
+import { useCardZOrderStore } from '../store/cardZOrderStore'
 import { useLinkStore } from '../link/linkStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useLinkSelection } from '../link/linkSelection'
 import { pushHistory } from '../history/historyStore'
 import { createSectionFromSelectionOrCenter } from '../section/createSection'
 import { deleteCards } from '../card/deleteCards'
+import { duplicateCards } from '../card/duplicateCards'
+import { visibleCardIds } from '../app/canvasNav'
+import { NUDGE_BIG_STEP, NUDGE_STEP, nudgeSelection } from './nudgeSelection'
 
-// Esc:退出編輯 / 取消拖線 / 取消 link 選中 / 取消多選
+// 白板層的鍵盤(焦點不在輸入框 / 編輯器時):
+// Esc:分兩層(2026-11-01)。編輯中 → 退出編輯、這張卡留在選取,接著 Delete / 方向鍵 / Ctrl+D
+//      都對得上它;沒在編輯 → 清掉拖線 / 連線選取 / 多選。以前一個 Esc 全清,編輯完什麼都沒選,
+//      想刪剛才那張卡還得再去點它的工具列
+// Enter:恰好選了一張卡 → 進編輯(框選完的卡沒有鍵盤焦點,cardKeyboard 那條路接不到)
+// 方向鍵:微移選取的卡 1px,Shift 22px(點陣一格);焦點在卡片根節點上時 ← → 歸 cardKeyboard
+//      (進工具列,2026-10-31 的鍵盤路),↑ ↓ 仍是微移
 // Del/Backspace:多選優先刪卡,否則刪 link
+// Ctrl+D:複製選取的卡;Ctrl+A:選取視口內所有卡(5000 張的白板全選整板太危險)
 // Ctrl+G:建 Section(2026-07-02 從沒掛載的 Toolbar.tsx 搬來,原 handler 是死碼)
-// 編輯中不接管,讓 Slate 自己處理刪字
+// 編輯中不接管,讓 Slate 自己處理
 export function useCanvasKeyboard() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -26,22 +38,76 @@ export function useCanvasKeyboard() {
       const tgt = e.target as HTMLElement | null
       const inTextInput = !!tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA')
       const inEditable = inTextInput || !!tgt?.isContentEditable
+      // 焦點在按鈕 / 連結上:Enter、空白鍵是它們自己的
+      const onControl = !!tgt && (tgt.tagName === 'BUTTON' || tgt.tagName === 'A' || tgt.tagName === 'SELECT')
+      const mod = (e.ctrlKey || e.metaKey) && !e.altKey
 
       // !altKey:AltGr(=Ctrl+Alt)組出的字元不當快捷鍵
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'g') {
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'g') {
         if (inEditable) return
         e.preventDefault()
         createSectionFromSelectionOrCenter()
+        return
+      }
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'd') {
+        if (inEditable) return
+        const ids = Array.from(useSelectionStore.getState().selectedIds)
+        if (ids.length === 0) return
+        e.preventDefault()
+        const newIds = duplicateCards(ids)
+        if (newIds.length > 0) useSelectionStore.getState().set(newIds)
+        return
+      }
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'a') {
+        if (inEditable) return
+        e.preventDefault()
+        useSelectionStore.getState().set(visibleCardIds())
         return
       }
       if (e.key === 'Escape') {
         // 輸入框裡按 Esc 是要關輸入框(SearchBar / tag picker 自己處理),
         // 不該順帶清掉白板的編輯 / 選取狀態
         if (inTextInput) return
-        useEditingStore.getState().setEditing(null)
+        const editingId = useEditingStore.getState().editingCardId
+        if (editingId !== null) {
+          useEditingStore.getState().setEditing(null)
+          useLinkDraft.getState().end()
+          useSelectionStore.getState().set([editingId])
+          return
+        }
         useLinkDraft.getState().end()
         useLinkSelection.getState().select(null)
         useSelectionStore.getState().clear()
+        return
+      }
+      if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+        if (inEditable || onControl) return
+        if (useEditingStore.getState().editingCardId !== null) return
+        const sel = useSelectionStore.getState().selectedIds
+        if (sel.size !== 1) return
+        const id = sel.values().next().value
+        if (!id) return
+        const p = useCardStore.getState().placements.get(id)
+        if (!p) return
+        e.preventDefault()
+        if (p.collapsed) {
+          useCardStore.getState().setCollapsed(id, false)
+          return
+        }
+        useCardZOrderStore.getState().bringToFront(id)
+        useEditingStore.getState().setEditing(id)
+        return
+      }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (inEditable || onControl || e.ctrlKey || e.metaKey || e.altKey) return
+        if (useEditingStore.getState().editingCardId !== null) return
+        if (useSelectionStore.getState().selectedIds.size === 0) return
+        e.preventDefault()
+        const step = e.shiftKey ? NUDGE_BIG_STEP : NUDGE_STEP
+        nudgeSelection(
+          e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0,
+          e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0,
+        )
         return
       }
       if (e.key === 'Delete' || e.key === 'Backspace') {
