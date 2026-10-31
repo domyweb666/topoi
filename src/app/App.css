@@ -138,8 +138,11 @@ body.cardbox-panning .cardbox-canvas * {
   transition: border-color 140ms ease, box-shadow 140ms ease;
   display: flex;
   flex-direction: column;
-  /* 2026-05-11 拿掉 content-visibility:跟 html-to-image snapshot 互衝
-     (off-viewport 邊緣卡會被 skip render → snap 抓到空白) */
+  /* 卡片裡的版面與繪製關在卡片框內:打字、摺疊動畫的 layout / paint 不往外擴散。卡片本來就
+     overflow: hidden,裡面會浮出來的選單(格式列、斜線選單、標籤)都 portal 到 body,關起來長相不變。
+     2026-05-11 為了 html-to-image 快照拿掉 content-visibility;2026-11-01 快照管線刪掉後加這行。
+     content-visibility 不用加回:視口外的卡根本沒有 mount */
+  contain: layout paint style;
 }
 
 /* Heptabase 風格不浮起,只給輕微 border-color hover */
