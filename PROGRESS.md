@@ -13,7 +13,17 @@
 編輯中的卡上轉滾輪捲不動就放給白板、中景 canvas 字級對齊白板卡(跨 0.4 不再換一種長相)、Ctrl+Enter 只留 appHotkeys 一處、
 放手座標取整、浮動格式列中文、右鍵選單從游標角長出、工具列鈕按下回饋。細節與數字見 DECISIONS.md 同日條目。
 
-驗證:tsc / eslint / vitest 191 / smoke e2e 全過;Playwright 無頭實測每一條。第二批(鏡頭飛行、滾輪平滑、Esc 分層、微移、空白鍵平移)等多米點頭。
+驗證:tsc / eslint / vitest 191 / smoke e2e 全過;Playwright 無頭實測每一條。
+
+### 2026-11-01 手感第二批
+
+同日接著做第二批(多米說「做第二批」):鏡頭飛行(新檔 `canvas/cameraAnimation.ts`,九個跳卡入口統一走 `canvasNav.jumpToCard`,置中到可見白板區)、
+一格滾輪平滑逼近(時間常數 50ms,觸控板不動)、鍵盤縮放(Ctrl+= / Ctrl+- / Ctrl+0 / Shift+1 / Shift+2)、空白鍵 + 左鍵拖曳平移、
+Esc 分兩層、Enter 進編輯、方向鍵微移(1px / Shift 22px,合併成一筆 history)、Ctrl+D 複製、Ctrl+A 選視口內、拖曳陰影、新卡入場動畫
+(六個建卡入口都接了)、聚焦模式調淡延遲(0.55 / 350ms,多米沒拍板過這三個數字,先照清單建議值)。細節與選項見 DECISIONS.md 同日第二條。
+
+驗證:tsc / eslint / vitest 191 / smoke e2e 15 全過;`scripts/feel-probes/verify-batch2.mjs` 無頭實測每一條(先 `npm run dev`,
+port 不是 5173 就 `TOPOI_PORT=xxxx`)。第三批(觸控板判斷、邊緣自動平移、框選即時亮、遠近景三條…)各自要先量或先拍板,等多米。
 
 ### 2026-10-31 多米五項需求批次
 

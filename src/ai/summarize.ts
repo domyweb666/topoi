@@ -7,6 +7,7 @@ import { useCardStore } from '../store/cardStore'
 import { useLinkStore, type Link } from '../link/linkStore'
 import { useEditingStore } from '../store/editingStore'
 import { pushHistory } from '../history/historyStore'
+import { useNewCardFlash } from '../card/newCardFlash'
 
 // 對齊畫布雙擊新建的卡片尺寸(InfiniteCanvas 的 NEW_CARD_WIDTH / HEIGHT)
 const NEW_CARD_W = 480
@@ -42,6 +43,7 @@ export function spawnAiCard(args: SpawnAiCardArgs): string {
     height: args.placement.height ?? NEW_CARD_H,
   }
   useCardStore.getState().addCard(card, placement)
+  useNewCardFlash.getState().flash([newId])
 
   // 為每張源卡建一條 manual 連線
   const linkStore = useLinkStore.getState()

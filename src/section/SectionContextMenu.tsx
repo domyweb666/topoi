@@ -5,6 +5,7 @@ import { useLinkStore, linksForNode } from '../link/linkStore'
 import { newCardMd } from '../card/cardTemplate'
 import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
+import { useNewCardFlash } from '../card/newCardFlash'
 import { SectionEditor } from './SectionEditor'
 import { SECTION_COLORS } from './sectionColors'
 import { pushHistory, useHistoryStore, type HistoryAction } from '../history/historyStore'
@@ -82,6 +83,7 @@ export function SectionContextMenu() {
       height: NEW_CARD_H,
     }
     useCardStore.getState().addCard(card, placement)
+    useNewCardFlash.getState().flash([id])
     pushHistory({ kind: 'addCard', card, placement })
     useEditingStore.getState().setEditingNewCard(id)
   }

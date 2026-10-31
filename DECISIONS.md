@@ -1110,3 +1110,51 @@ Ctrl+Enter 滑鼠不在卡上、浮動格式列中文、拖曳後座標是整數
 
 **何時推翻**:100% 磁鐵若讓人覺得滾輪在 100% 附近「卡一下」,改成只在鍵盤 / 縮放鈕的路徑吸,滾輪不吸。
 
+## 2026-11-01 — 手感第二批:鏡頭飛行、滾輪平滑、空白鍵平移、Esc 分層、微移、複製、入場動畫
+
+**背景**:docs/feel-audit-2026-10-31.md 的第二批(A1 / A2 / A3 / A4、B1、C1、D2 / D3 / D4、E1、E5),多米說「做第二批」,含動到 canvas/ 的部分。
+
+**做了什麼**:
+- 鏡頭飛行(新檔 `canvas/cameraAnimation.ts`):`animateCameraTo` 用 `--ap-spring` 那組 bezier、zoom 走對數插值、畫面中心底下的世界點走直線,
+  時長照距離 240–420ms,`prefers-reduced-motion` 直接到位。九個跳卡入口(搜尋、小地圖點一下、card-ref chip、卡片庫、側欄、標籤庫、
+  卡片資訊、AI 對話、分析連結)全部走 `app/canvasNav.ts` 的 `jumpToCard`:置中到「可見白板區」(扣掉側欄與工具列),不是整個視窗;
+  搜尋上下鍵預覽 160ms。小地圖拖曳仍即時,拖曳一開始先 cancel 動畫。
+- 滾輪平滑(`smoothZoomBy`):一格滾輪以前在下一幀直接套 14% 的跳變,改成「目標 zoom」每幀逼近,時間常數 50ms,150ms 內走完 95%;
+  只對一格一格的輸入(`deltaMode ≠ 0` 或 `|deltaY| ≥ 50`),觸控板 / pinch 的連續 delta 照舊每幀直接套。100% 磁鐵套在目標上,
+  `cameraStore.crossesUnit` 兩邊共用。使用者一有自己的手勢(滾輪、平移、小地圖拖曳)就 `cancelCameraAnimation()`。
+- 鍵盤縮放(`appHotkeys`):Ctrl+= / Ctrl+- 一步 1.25、Ctrl+0 回 100%、Shift+1 整板、Shift+2 選取範圍(沒選取退回整板);
+  縮放鈕三顆改走 `zoomAroundCenter` / `zoomTo`(180ms),以可見白板中心為錨,畫面不會往旁邊跑。
+- 空白鍵 + 左鍵拖曳平移(`useGestures`):window keydown 記 `spaceHeld`,容器 capture 階段的 pointerdown 接手並 `stopImmediatePropagation`,
+  框選、遠景拖卡、卡片拖曳都收不到,壓在卡片上也平移。游標靠 body 的 `.cardbox-space-pan` / `.cardbox-panning`。
+- `useCanvasKeyboard` 重寫:Esc 兩層(編輯中 → 退出並把那張卡留在選取;沒編輯 → 清拖線 / 連線選取 / 多選)、Enter 恰好選一張 → 進編輯
+  (摺疊的先展開)、方向鍵微移(新檔 `canvas/nudgeSelection.ts`,1px / Shift 22px = 點陣一格,400ms 內合併成一筆 `movePlacements`,
+  `useCardDrag` 開拖前先 `flushNudgeHistory`)、Ctrl+D 複製(新檔 `card/duplicateCards.ts`,往右下 +24,不抄 AI 溯源欄位與盧曼編號,
+  history 新 kind `addCards`)、Ctrl+A 選視口內。焦點在卡片根節點上時 ← → 仍是「進工具列」(2026-10-31 的鍵盤路),只有 ↑ ↓ 微移;
+  焦點在 body(框選後)四個方向都微移。
+- 拖曳陰影:CardView 加 `is-dragging`,`theme-apple.css` 補一階陰影,不加 scale(放大 1% 吸附線跟卡邊就差幾 px)。
+- 新卡入場(新檔 `card/newCardFlash.ts` + CardView `is-new` + keyframes `cardbox-card-in`,160ms 從 0.96 彈到 1):接了 createCard、
+  卡片庫拖進白板、框選拖出生卡、Ctrl+D、群組右鍵新卡、AI 摘要卡。動畫沒跑完卡就 unmount 的話集合 1 秒後自清,之後再 mount 不會再彈。
+- 聚焦模式調淡、延遲(`App.css` / `CanvasLayer`):0.28 → 0.55、350ms 後才暗(真的開始寫才暗)、退出 180ms 亮回來;群組 0.4 → 0.6。
+  清單上這條寫「多米先說要不要」,多米只說「做第二批」,照建議值做了;不喜歡就把這三個數字改回去。
+- ShortcutsSettings / GettingStartedSettings 補新快捷鍵的列。
+
+**選項**:
+- 鏡頭動畫放哪:A 塞進 `cameraStore.animateTo`;B 獨立檔 `cameraAnimation.ts`,store 只管狀態。選 B:store 不碰 rAF,測試不用假時鐘;
+  飛行與滾輪平滑兩種動態互相取消的邏輯集中一處。
+- 滾輪平滑的範圍:A 全部輸入都平滑;B 只對一格一格的輸入。選 B:觸控板本來就是連續的,再平滑一層會覺得「跟不上手」。
+- Ctrl+A:A 整板;B 視口內。選 B:5000 張的白板全選整板一個 Delete 就是事故。
+- 方向鍵在卡片根節點上:A 四個方向都微移,工具列改別的鍵進;B ← → 留給工具列。選 B:2026-10-31 的鍵盤路才剛定,要改先問多米。
+
+**代價**:新入口不能再直接 `setCamera` / `panToWorld`(測試鉤子 `__cardboxTest.panToWorld` 跟小地圖拖曳例外),得走 `cameraAnimation` 或 `canvasNav`;
+`?seed=` 的假 placement 高度(200–360)跟真實內容高度差很多,第一次跳到沒 mount 過的卡,置中會偏(mount 後 fit 了才準),真實資料沒這問題。
+`cardCanvasRenderer.ts` 396 行貼著上限的提醒仍在。
+
+**驗證**:tsc、eslint、vitest 191 過、smoke e2e 15 過;`scripts/feel-probes/verify-batch2.mjs` 無頭對 dev server 實測每一條:
+搜尋 Enter 第一幀 zoom 0.12(起點 0.1、終點 1)、600ms 後 zoom 1 且卡片中心 (641, 427) 對上可見白板中心 (640, 426);一格滾輪下一幀 0.5229、
+250ms 後 0.5809 = 目標;0.93 滾一格停 1、再一格 1.1618;空白鍵在空白處與卡片上拖曳相機各動 (40, 30) / (−50, 20)、卡片沒動、
+放開後 class 消失;Esc 兩層、Enter 進編輯;↓ +1、Shift+↓ +22、→ 在卡片根節點上進工具列、在 body 上 +1,一次 Ctrl+Z 回原位;
+Ctrl+D 新卡 +24/+24 帶 is-new、選取換新卡、Ctrl+Z 整批消失;Ctrl+A 選到 20 = 視口內 20;拖曳中 is-dragging;右鍵新卡 is-new 400ms 後消失;
+進編輯 100ms 時其他卡 opacity 1、700ms 後 0.55、Esc 250ms 內回 1。verify-batch1 重跑也過(磁鐵那項改成等平滑走完再讀)。
+
+**何時推翻**:飛行時長若多米覺得慢,`autoDuration` 的 240–420 縮到 180–320;滾輪平滑若在 180Hz 螢幕上覺得「黏」,時間常數 50 → 35。
+聚焦模式三個數字(0.55 / 350ms / 0.6)等多米實際用過再定。

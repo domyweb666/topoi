@@ -1,5 +1,6 @@
 import { useCardStore, type Card, type CardMetadata, type CardPlacement } from '../store/cardStore'
 import { pushHistory, syncWikilinks } from '../history/historyStore'
+import { useNewCardFlash } from './newCardFlash'
 
 // Ctrl+D 複製選取的卡(2026-11-01,docs/feel-audit-2026-10-31.md D4)。
 // 複本往右下錯開 24px、新 id、內容與 metadata 照抄;AI 溯源欄位不抄(複本不是 AI 生的),
@@ -35,5 +36,7 @@ export function duplicateCards(ids: readonly string[]): string[] {
   // 內文裡的 [[卡片]] 要長出連線,跟手打的一樣
   for (const e of entries) syncWikilinks(e.card.id, e.card.md)
   pushHistory({ kind: 'addCards', entries })
-  return entries.map((e) => e.card.id)
+  const newIds = entries.map((e) => e.card.id)
+  useNewCardFlash.getState().flash(newIds)
+  return newIds
 }

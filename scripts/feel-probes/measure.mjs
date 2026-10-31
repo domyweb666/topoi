@@ -4,7 +4,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-await page.goto('http://localhost:5173/?seed=40')
+await page.goto(`http://localhost:${process.env.TOPOI_PORT ?? 5173}/?seed=40`)
 await page.waitForSelector('.cardbox-hud')
 await page.evaluate(() => window.__cardboxTest.panToWorld(162, 129, 1))
 await page.waitForTimeout(900)
