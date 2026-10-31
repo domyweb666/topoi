@@ -6,6 +6,7 @@ import { useSelectionStore } from '../store/selectionStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { queryBounds } from '../store/spatialIndex'
 import { pushHistory } from '../history/historyStore'
+import { roundPlacements } from '../card/roundPlacements'
 import { setSnapDragBusy } from './snapshotScheduler'
 import { screenToWorld } from './Viewport'
 
@@ -104,11 +105,13 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
         drag.rafId = null
         if (drag.moved) flush()
       }
-      const { moved, startPositions, hitId } = drag
+      const { moved, startPositions, hitId, ids } = drag
       drag = null
       setSnapDragBusy(false)
       document.body.classList.remove('cardbox-dragging')
       if (moved) {
+        // 放手才取整(理由見 card/roundPlacements.ts),history 記的就是取整後的終點
+        roundPlacements(ids)
         const placementsNow = useCardStore.getState().placements
         const records = startPositions
           .map((s) => {

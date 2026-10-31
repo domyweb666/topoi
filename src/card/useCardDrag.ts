@@ -12,6 +12,7 @@ import { useSnapStore } from '../store/snapStore'
 import { queryBounds } from '../store/spatialIndex'
 import { pushHistory } from '../history/historyStore'
 import { setSnapDragBusy } from '../canvas/snapshotScheduler'
+import { roundPlacements } from './roundPlacements'
 
 // 從 CardView 抽出 — 遷就 CLAUDE.md 400 行上限。邏輯一字未改,只是搬家。
 
@@ -226,6 +227,8 @@ export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): 
     document.body.classList.remove('cardbox-dragging')
     useSnapStore.getState().clear()
     if (!wasClick) {
+      // 放手才取整(理由見 roundPlacements.ts),history 記的就是取整後的終點
+      roundPlacements(drag.ids)
       const placementsNow = useCardStore.getState().placements
       const records = startPositions
         .map((s) => {

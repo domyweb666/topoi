@@ -10,6 +10,7 @@
 // 所有可見卡,一格一頓。
 
 import type { Card } from '../store/cardStore'
+import { CARD_HEADER_H } from './cardHeaderH'
 import {
   getParsedLines,
   type InlineSpan,
@@ -17,35 +18,35 @@ import {
   type ParsedLine,
 } from './cardMarkdownParse'
 
-// 對齊 App.css 字級 / 行高 / 顏色(2026-07-07:內文 15→16、行高 25→28 對齊 .cardbox-card-body p
-// 的 font-size:16px / line-height:1.75,縮小 DOM↔canvas 切換時的文字跳動)
-// heading 本來就對齊:h1 28/1.3、h2 22/1.3、h3 18/1.3
+// 對齊白板卡的字級(2026-11-01 照 theme-apple.css 2026-10-31 第五輪那組,並在 Chromium 量過
+// computed style:h1 16/25.6、h2 15/24、h3 14/22.4、內文 14/22.4、行高 1.6、段距 0)。
+// 之前還停在 2026-07-07 的 16/28、h1 28/36,跨過 zoom 0.4 整張卡的字會換一種長相
+// (docs/feel-audit-2026-10-31.md 實測第 3 條)
 const STYLES: Record<LineKind, { fontPx: number; weight: number; lineHeight: number; color: string }> = {
-  h1: { fontPx: 28, weight: 700, lineHeight: 36, color: '#0d0d0d' },
-  h2: { fontPx: 22, weight: 700, lineHeight: 29, color: '#0d0d0d' },
-  h3: { fontPx: 18, weight: 700, lineHeight: 23, color: '#0d0d0d' },
-  p: { fontPx: 16, weight: 400, lineHeight: 28, color: '#2a2d33' },
-  list: { fontPx: 16, weight: 400, lineHeight: 28, color: '#2a2d33' },
-  numbered: { fontPx: 16, weight: 400, lineHeight: 28, color: '#2a2d33' },
-  todo: { fontPx: 16, weight: 400, lineHeight: 28, color: '#2a2d33' },
-  quote: { fontPx: 16, weight: 400, lineHeight: 28, color: '#5b5b6b' },
+  h1: { fontPx: 16, weight: 700, lineHeight: 25.6, color: '#1d1d1f' },
+  h2: { fontPx: 15, weight: 700, lineHeight: 24, color: '#1d1d1f' },
+  h3: { fontPx: 14, weight: 700, lineHeight: 22.4, color: '#1d1d1f' },
+  p: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#3a3a3c' },
+  list: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#3a3a3c' },
+  numbered: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#3a3a3c' },
+  todo: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#3a3a3c' },
+  quote: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#5b5b6b' },
   // divider 沒有文字,fontPx 只用來過「縮太遠就不畫」的門檻
-  divider: { fontPx: 16, weight: 400, lineHeight: 24, color: '#c9cdd4' },
+  divider: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#c9cdd4' },
 }
 
-const FONT_FAMILY = '-apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif'
+// 跟 theme-apple.css 的 --ap-font 同一串,斷行點才會跟 DOM 落在同一個字
+const FONT_FAMILY =
+  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Segoe UI Variable Text", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif'
 const MONO_FAMILY = '"SF Mono", Consolas, "Courier New", monospace'
-// 對齊 .cardbox-card-body 的 padding: 20px 32px 24px(上 20 / 右 32 / 下 24 / 左 32)
-const PADDING_TOP = 20
-const PADDING_BOTTOM = 24
-const PADDING_LEFT = 32
-const PADDING_RIGHT = 32
+// 對齊 .cardbox-card .cardbox-card-body 的 padding: 18px 22px 20px
+const PADDING_TOP = 18
+const PADDING_BOTTOM = 20
+const PADDING_LEFT = 22
+const PADDING_RIGHT = 22
 
-// DOM 卡頂部工具列(.cardbox-card-toolbar)的預留高度 = 8+26+8 ≈ 42px(= COLLAPSED_HEIGHT)。
-// 工具列 position:relative + flex-shrink:0,即使 hover 才顯示,空間永遠佔著把內文往下推。
-// canvas 沒這塊 chrome,若不補這段偏移,拉遠(canvas tier)時內文會整體上移 42px(跟 DOM 對不上)。
-export const CARD_HEADER_H = 42
-const INDENT_PX = 22 // 每層 indent 縮排(對齊 .cardbox-edit-li margin-left)
+// 工具列佔的高度在 cardHeaderH.ts(一般卡 43 / 筆記卡 31),內文從它下面才開始
+const INDENT_PX = 19.6 // 每層 indent 縮排(對齊 .cardbox-edit-li 的 margin-left: 1.4em,14px 字)
 
 // measureText 結果快取:key = `${font}|${text}` → width。
 // 量測一律在設計座標(fontPx 是 STYLES 的固定字級,不乘 zoom),key 與 zoom 無關,
@@ -69,24 +70,35 @@ function measure(ctx: CanvasRenderingContext2D, text: string, font: string): num
   return w
 }
 
-// 對齊 DOM CSS:.cardbox-card-body h1 { margin-bottom: 14px } / h2,h3 { margin-bottom: 0.3em }
-// 段落 margin 在 CSS 是 0.5em(會 collapse),簡化只給 heading 加底部間距
+// 對齊 DOM CSS(theme-apple.css):h1 margin 0 0 4px;h2 / h3 margin 0.4em 0 0;段落 0;
+// blockquote 是 App.css 的 margin 0.5em 0 + padding 2px 0,量出來上下各 9px
+function topMargin(kind: LineKind): number {
+  switch (kind) {
+    case 'h2':
+      return 6
+    case 'h3':
+      return 5.6
+    case 'quote':
+      return 9
+    default:
+      return 0
+  }
+}
 function bottomMargin(kind: LineKind): number {
   switch (kind) {
     case 'h1':
-      return 14
-    case 'h2':
-      return 8
-    case 'h3':
-      return 6
+      return 4
+    case 'quote':
+      return 9
     default:
       return 0
   }
 }
 
-// 用 measureText 算 span 在指定 font 下的真實寬度
+// 用 measureText 算 span 在指定 font 下的真實寬度。
+// 粗體在 DOM 是 strong { font-weight: 600 }(量過),標題本身 700 就維持 700
 function spanFont(span: InlineSpan, baseWeight: number, fontPx: number): string {
-  const weight = span.bold ? 700 : baseWeight
+  const weight = span.bold ? Math.max(600, baseWeight) : baseWeight
   const family = span.code ? MONO_FAMILY : FONT_FAMILY
   const italic = span.italic ? 'italic ' : ''
   return `${italic}${weight} ${fontPx}px ${family}`
@@ -159,20 +171,23 @@ const wrapCache = new WeakMap<Card, CardWraps>()
 // layout 靠它決定每行的斷行寬度
 function prefixWidth(ctx: CanvasRenderingContext2D, line: ParsedLine, fontPx: number): number {
   switch (line.kind) {
+    // 清單三種在 DOM 都是 .cardbox-edit-li 的 padding-left: 22px,文字一律從 22 起
     case 'list':
-      return 14
+    case 'todo':
+      return LIST_PREFIX_W
     case 'numbered': {
       const marker = `${line.numberedIndex ?? 1}.`
-      return measure(ctx, marker, `400 ${fontPx}px ${FONT_FAMILY}`) + 4
+      return Math.max(LIST_PREFIX_W, measure(ctx, marker, `400 ${fontPx}px ${FONT_FAMILY}`) + 4)
     }
-    case 'todo':
-      return fontPx * 0.85 + 6
     case 'quote':
-      return 3 + 8
+      // blockquote:border-left 2px + padding-left 12px
+      return QUOTE_PREFIX_W
     default:
       return 0
   }
 }
+const LIST_PREFIX_W = 22
+const QUOTE_PREFIX_W = 14
 
 // 對每個 parsed line 算斷行後的 visual lines(索引對齊 getParsedLines 的結果)
 function layoutCard(ctx: CanvasRenderingContext2D, card: Card, contentW: number): InlineSpan[][][] {
@@ -191,6 +206,7 @@ function layoutCard(ctx: CanvasRenderingContext2D, card: Card, contentW: number)
 
 // 主繪圖:在 (sx, sy) 起始點、給定 sw × sh 的卡片區域內畫 markdown
 // zoom = 螢幕縮放。量測 / 斷行全在設計座標(見檔頭註解),繪製用 ctx transform 縮放
+// headerH = 這張卡 DOM 工具列佔的高度(cardHeaderH),內文從它下面才開始
 export function drawCardContent(
   ctx: CanvasRenderingContext2D,
   card: Card,
@@ -199,6 +215,7 @@ export function drawCardContent(
   sw: number,
   sh: number,
   zoom: number,
+  headerH: number = CARD_HEADER_H,
 ): void {
   if (!card.md) return
   // 設計座標尺寸。designW 四捨五入消掉 sw/zoom 的浮點雜訊(sw = p.width * zoom
@@ -206,7 +223,7 @@ export function drawCardContent(
   const designW = Math.round(sw / zoom)
   const designH = sh / zoom
   const contentW = designW - PADDING_LEFT - PADDING_RIGHT
-  const usableH = designH - CARD_HEADER_H - PADDING_TOP - PADDING_BOTTOM
+  const usableH = designH - headerH - PADDING_TOP - PADDING_BOTTOM
   if (contentW * zoom < 20 || usableH < STYLES.p.lineHeight) return
 
   const lines = getParsedLines(card)
@@ -218,15 +235,17 @@ export function drawCardContent(
   ctx.translate(sx, sy)
   ctx.scale(zoom, zoom)
 
-  let cy = CARD_HEADER_H + PADDING_TOP // 頂部工具列預留(對齊 DOM,內文從這下面才開始)
+  let cy = headerH + PADDING_TOP // 頂部工具列預留(對齊 DOM,內文從這下面才開始)
   const yLimit = designH - PADDING_BOTTOM
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     const style = STYLES[line.kind]
+    // 區塊上緣的 margin(h2 / h3 / quote),跟 DOM 一樣先佔掉
+    cy += topMargin(line.kind)
     // 跳畫門檻仍以「螢幕字級」判斷:縮太遠字太小不畫,但仍佔行高位置(避免後面行錯位)
     if (style.fontPx * zoom < 4) {
-      cy += style.lineHeight
+      cy += style.lineHeight + bottomMargin(line.kind)
       if (cy > yLimit) break
       continue
     }
@@ -290,20 +309,21 @@ function drawLinePrefix(
 ): number {
   switch (line.kind) {
     case 'list': {
-      // 對齊 .cardbox-edit-li::before:9×9px 品牌綠圓點;第一層實心、子層空心(多米 2026-09-11)
+      // 對齊 .cardbox-edit-li::before(theme-apple.css):8×8 藕荷圓點,left 5 / top 7,
+      // 也就是圓心在 (9, 11);第一層實心、子層 2px 空心環(多米 2026-09-11)
       ctx.beginPath()
       if (line.indent > 0) {
         ctx.strokeStyle = '#8b5a71'
         ctx.lineWidth = 2
-        ctx.arc(x + 4.5, y + lineHeight / 2, 3.5, 0, Math.PI * 2)
+        ctx.arc(x + 9, y + 11, 3, 0, Math.PI * 2)
         ctx.stroke()
       } else {
         ctx.fillStyle = '#8b5a71'
-        ctx.arc(x + 4.5, y + lineHeight / 2, 4.5, 0, Math.PI * 2)
+        ctx.arc(x + 9, y + 11, 4, 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.fillStyle = textColor
-      return 18
+      return LIST_PREFIX_W
     }
     case 'numbered': {
       const marker = `${line.numberedIndex ?? 1}.`
@@ -312,7 +332,7 @@ function drawLinePrefix(
       ctx.fillStyle = textColor
       ctx.textBaseline = 'top'
       ctx.fillText(marker, x, y)
-      return measure(ctx, marker, font) + 4
+      return Math.max(LIST_PREFIX_W, measure(ctx, marker, font) + 4)
     }
     case 'todo': {
       const boxSize = fontPx * 0.85
@@ -320,22 +340,23 @@ function drawLinePrefix(
       ctx.strokeStyle = '#9ca3af'
       // 線寬會被 scale(zoom) 放大縮小,除回去維持螢幕 1px(跟改設計座標前一致)
       ctx.lineWidth = 1 / zoom
-      ctx.strokeRect(x, boxY, boxSize, boxSize)
+      ctx.strokeRect(x + 2, boxY, boxSize, boxSize)
       if (line.checked) {
-        ctx.fillStyle = '#2a2d33'
+        ctx.fillStyle = '#3a3a3c'
         ctx.font = `${fontPx * 0.9}px ${FONT_FAMILY}`
         ctx.textBaseline = 'top'
-        ctx.fillText('✓', x + 1, boxY - 2)
+        ctx.fillText('✓', x + 3, boxY - 2)
       }
       ctx.fillStyle = textColor
-      return boxSize + 6
+      return LIST_PREFIX_W
     }
     case 'quote': {
-      // 左側 3px 灰條
-      ctx.fillStyle = '#d1d5db'
-      ctx.fillRect(x, y + 3, 3, lineHeight - 6)
+      // 對齊 .cardbox-card-body blockquote:左側 2px 灰條(#c8c8d0),上下 padding 2px 已算進
+      // topMargin / bottomMargin,條子就畫滿整行外加那 2px
+      ctx.fillStyle = '#c8c8d0'
+      ctx.fillRect(x, y - 2, 2, lineHeight + 4)
       ctx.fillStyle = textColor
-      return 3 + 8
+      return QUOTE_PREFIX_W
     }
     default:
       return 0

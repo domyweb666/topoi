@@ -22,10 +22,11 @@ export function createCardWithMd(worldX: number, worldY: number, md: string): st
   const id = crypto.randomUUID()
   const now = Date.now()
   const card: Card = { id, md, metadata: {}, createdAt: now, updatedAt: now }
+  // 中心點是從螢幕座標換算來的小數,取整後 zoom 1 的字才銳利(理由見 roundPlacements.ts)
   const placement: CardPlacement = {
     cardId: id,
-    x: worldX - NEW_CARD_W / 2,
-    y: worldY - NEW_CARD_H / 2,
+    x: Math.round(worldX - NEW_CARD_W / 2),
+    y: Math.round(worldY - NEW_CARD_H / 2),
     width: NEW_CARD_W,
     height: NEW_CARD_H,
   }

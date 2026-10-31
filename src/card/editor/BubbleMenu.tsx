@@ -25,16 +25,25 @@ type BlockOption = {
   label: string
 }
 
+// 名字跟 slash 選單(slashItems.ts)同一套,介面不中英混用(2026-10-31 定的規矩,這裡漏掉了)
 const BLOCK_OPTIONS: BlockOption[] = [
-  { type: 'paragraph', label: 'Paragraph' },
-  { type: 'heading-1', label: 'Heading 1' },
-  { type: 'heading-2', label: 'Heading 2' },
-  { type: 'heading-3', label: 'Heading 3' },
-  { type: 'list-item', label: 'Bullet list' },
-  { type: 'numbered-list-item', label: 'Numbered list' },
-  { type: 'todo-item', label: 'Todo list' },
-  { type: 'block-quote', label: 'Quote' },
+  { type: 'paragraph', label: '文字' },
+  { type: 'heading-1', label: '標題 1' },
+  { type: 'heading-2', label: '標題 2' },
+  { type: 'heading-3', label: '標題 3' },
+  { type: 'list-item', label: '項目清單' },
+  { type: 'numbered-list-item', label: '編號清單' },
+  { type: 'todo-item', label: '待辦清單' },
+  { type: 'block-quote', label: '引言' },
 ]
+
+const HIGHLIGHT_NAME: Record<HighlightColor, string> = {
+  green: '綠',
+  yellow: '黃',
+  blue: '藍',
+  pink: '粉紅',
+  orange: '橘',
+}
 
 // 取目前選區所在的最近 block 類型(用第一個 block 為準)
 function currentBlockType(editor: Editor): CardboxBlockType | null {
@@ -99,7 +108,10 @@ export function BubbleMenu() {
       setPos((prev) => (prev === null ? prev : null))
       return
     }
-    const top = rect.top - 48
+    // 放在選取上方 48px;選到卡片頂端那幾行時上方會撞進頂部工具列(52px),
+    // 被下面的 clamp 壓到視窗上緣就蓋在工具列跟選取文字上,改放到選取下方
+    const above = rect.top - 48
+    const top = above < 60 ? rect.bottom + 8 : above
     const left = rect.left + rect.width / 2
     setPos((prev) =>
       prev && prev.top === top && prev.left === left ? prev : { top, left },
@@ -206,7 +218,7 @@ export function BubbleMenu() {
 
   const blockType = currentBlockType(editor)
   const blockLabel =
-    BLOCK_OPTIONS.find((b) => b.type === blockType)?.label ?? 'Paragraph'
+    BLOCK_OPTIONS.find((b) => b.type === blockType)?.label ?? '文字'
 
   const onPickBlock = (type: CardboxBlockType) => (e: ReactMouseEvent) => {
     e.preventDefault()
@@ -277,7 +289,7 @@ export function BubbleMenu() {
           type="button"
           className={`cardbox-bubble-btn cardbox-bubble-h-main${currentHighlight ? ' is-active' : ''}`}
           onClick={onToggleHighlight}
-          title={`螢光底色(目前色:${currentHighlight ?? lastUsedHighlight})`}
+          title={`螢光底色(目前:${HIGHLIGHT_NAME[currentHighlight ?? lastUsedHighlight]})`}
           style={
             currentHighlight
               ? { background: HIGHLIGHT_BG[currentHighlight], color: '#1f1f1f' }
@@ -304,8 +316,8 @@ export function BubbleMenu() {
                 className={`cardbox-bubble-swatch${currentHighlight === color ? ' is-active' : ''}`}
                 style={{ background: HIGHLIGHT_BG[color] }}
                 onClick={onApplyHighlight(color)}
-                title={color}
-                aria-label={`Highlight ${color}`}
+                title={HIGHLIGHT_NAME[color]}
+                aria-label={`螢光底色:${HIGHLIGHT_NAME[color]}`}
               >
                 A
               </button>
@@ -314,8 +326,8 @@ export function BubbleMenu() {
               type="button"
               className="cardbox-bubble-swatch is-clear"
               onClick={onClearHighlight}
-              title="清除"
-              aria-label="Clear highlight"
+              title="清除螢光"
+              aria-label="清除螢光底色"
             >
               ×
             </button>
@@ -344,8 +356,8 @@ const MARK_LABEL: Record<Mark, string> = {
 const MARK_TITLE: Record<Mark, string> = {
   bold: `粗體 (${isMac ? '⌘' : 'Ctrl'}+B)`,
   italic: `斜體 (${isMac ? '⌘' : 'Ctrl'}+I)`,
-  underline: '底線(僅編輯期,序列化會丟失)',
-  strikethrough: '刪除線 ~~xxx~~',
-  code: '行內程式碼',
-  highlight: '螢光底色 ==xxx==',
+  underline: '底線(只在編輯時看得到,存成 markdown 會掉)',
+  strikethrough: '刪除線(~~文字~~)',
+  code: '行內程式碼(`文字`)',
+  highlight: '螢光底色(==文字==)',
 }

@@ -44,8 +44,8 @@ export function fitCamera(bounds: Bounds, vp: ViewportRect, opts: FitOptions = {
   const availW = Math.max(1, vp.width - padding * 2)
   const availH = Math.max(1, vp.height - padding * 2)
   const raw = Math.min(availW / worldW, availH / worldH)
-  // 跟 cameraStore 的 ZOOM_STEP 0.01 對齊,不然第一次滾輪縮放會先被 snap 吃掉
-  const zoom = Math.round(Math.min(maxZoom, Math.max(minZoom, raw)) * 100) / 100
+  // 浮點清理就好(cameraStore 2026-11-01 起不再量化);四位小數讓 1200/4000 算出來就是 0.3
+  const zoom = Math.round(Math.min(maxZoom, Math.max(minZoom, raw)) * 1e4) / 1e4
   const cx = (bounds.minX + bounds.maxX) / 2
   const cy = (bounds.minY + bounds.maxY) / 2
   return {

@@ -84,6 +84,13 @@ select {
 .cardbox-card.is-lifted:hover {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
 }
+/* 卡片工具列的鈕按下去要縮一下:頂部工具列有這個回饋,這排沒有(2026-11-01) */
+.cardbox-card-toolbar-btn {
+  transition: background 120ms ease, color 120ms ease, transform 80ms ease;
+}
+.cardbox-card-toolbar-btn:active:not([disabled]) {
+  transform: scale(0.92);
+}
 
 /* ---------- 白板卡片字級(多米 2026-10-31 第五輪,照他慣用的編輯器設定) ----------
    行高 1.6、段距 0、H1 16 / H2 15 / H3 14 / 內文 14 / 表格 14。

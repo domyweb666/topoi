@@ -110,13 +110,15 @@ export function SectionContextMenu() {
   // 視口邊界保護:超出右/下邊就往內推
   const safeX = Math.min(screenX, window.innerWidth - MENU_W - 8)
   const safeY = Math.min(screenY, window.innerHeight - MENU_H - 8)
+  // 展開動畫從游標那個角長出來;被邊緣推回來的就換成靠游標的那個角
+  const origin = `${safeY < screenY ? 'bottom' : 'top'} ${safeX < screenX ? 'right' : 'left'}`
 
   return (
     <>
       <div
         ref={ref}
         className="cardbox-canvas-menu"
-        style={{ left: safeX, top: safeY, width: MENU_W }}
+        style={{ left: safeX, top: safeY, width: MENU_W, transformOrigin: origin }}
         onContextMenu={(e) => e.preventDefault()}
       >
         <button type="button" className="cardbox-canvas-menu-item" onClick={newCardInside}>

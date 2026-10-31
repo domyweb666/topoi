@@ -87,8 +87,11 @@ export function MultiSelectToolbar() {
     moves.forEach((to, id) => {
       const p = cardStore.placements.get(id)
       if (!p) return
-      if (p.x === to.x && p.y === to.y) return
-      records.push({ id, fromX: p.x, fromY: p.y, toX: to.x, toY: to.y })
+      // 置中 / 均分會算出 .5,寫回前取整(理由見 card/roundPlacements.ts)
+      const tx = Math.round(to.x)
+      const ty = Math.round(to.y)
+      if (p.x === tx && p.y === ty) return
+      records.push({ id, fromX: p.x, fromY: p.y, toX: tx, toY: ty })
     })
     if (records.length === 0) return
     // 一次 set 整批移動(M3),不逐張 movePlacement 造成 N 次 Map 拷貝 + N 次通知

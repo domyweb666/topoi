@@ -49,30 +49,38 @@ export function useGestures(target: HTMLElement | null) {
       useCameraStore.getState().panBy(dx, dy)
     }
 
-    // 找滑鼠底下「還捲得動」的卡內捲動區(目前是 toggle 的 body,也就是收原文的那區)。
+    // 這個方向還有沒有捲動空間;捲到底 / 頂就交棒出去(回到白板縮放 / 平移),不要卡住手感
+    const hasScrollRoom = (el: HTMLElement, dy: number): boolean =>
+      dy > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop > 1 : el.scrollTop > 1
+
+    // 找滑鼠底下「還捲得動」的卡內捲動區(筆記格、原文格)。
     // 為什麼用座標命中而不是從 e.target 往上找:預覽狀態的卡片內容是 pointer-events:none
-    // (滑鼠事件要穿透給畫布手勢),e.target 永遠是畫布本身,closest() 一輩子找不到卡。
-    // 用 rect 比對不吃 pointer-events,編輯中與預覽兩種狀態共用同一條路。
-    // querySelectorAll 的範圍只有掛在 DOM 上的卡(視口內那幾十張),量很小。
-    const scrollRegionAtPoint = (x: number, y: number, dy: number): HTMLElement | null => {
-      const regions = document.querySelectorAll<HTMLElement>('[data-scroll-region]')
+    // (滑鼠事件要穿透給畫布手勢),e.target 落在哪一格看不出來,rect 比對不吃 pointer-events,
+    // 編輯中與預覽兩種狀態共用同一條路。
+    // scope 是游標底下那張卡(2026-11-01):捲動區一定在它自己的卡裡,只掃那張卡的兩三個框,
+    // 不必每個 wheel 事件對整個 document 的區塊逐一 getBoundingClientRect;
+    // 找不到卡才退回全頁掃(保險,行為跟以前一樣)
+    const scrollRegionAtPoint = (
+      scope: ParentNode,
+      x: number,
+      y: number,
+      dy: number,
+    ): HTMLElement | null => {
+      const regions = scope.querySelectorAll<HTMLElement>('[data-scroll-region]')
       // 由後往前找:DOM 後面的卡通常疊在上面
       for (let i = regions.length - 1; i >= 0; i--) {
         const el = regions[i]
         const r = el.getBoundingClientRect()
         if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue
-        // 已經捲到底/頂就交棒出去(回到卡片捲動 / 畫布縮放),不要卡住手感
-        const room =
-          dy > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop > 1 : el.scrollTop > 1
-        return room ? el : null
+        return hasScrollRoom(el, dy) ? el : null
       }
       return null
     }
 
     const onWheel = (e: WheelEvent) => {
       // 滾輪語意:
-      // - 編輯中卡片內 = 卡片內容捲動(吃掉,不縮放畫布)
-      // - 預覽卡 / 白板 / Canvas tier = 縮放(以游標為錨)
+      // - 卡內捲動區 / 編輯中卡片的外框,還捲得動 = 捲它(吃掉,不縮放畫布)
+      // - 其餘(預覽卡、捲到底的框、白板、Canvas tier)= 縮放(以游標為錨)
       e.preventDefault()
       // 單位正規化:Windows 滾輪可設成「按行 / 按頁」捲動,此時 deltaY 是
       // 行數 / 頁數(個位數),不換算成像素的話縮放形同失效(2026-07-17)。
@@ -84,7 +92,7 @@ export function useGestures(target: HTMLElement | null) {
       const cardDiv = t?.closest('[data-card]') as HTMLElement | null
       // 卡片內部的獨立捲動區:滑鼠停在原文區就捲它,不動卡片本體、也不縮放畫布 ——
       // 「下面滑原文、上面寫筆記」可以各滑各的(2026-08-26 多米需求)
-      const region = scrollRegionAtPoint(e.clientX, e.clientY, dy)
+      const region = scrollRegionAtPoint(cardDiv ?? document, e.clientX, e.clientY, dy)
       if (region) {
         region.scrollTop += dy
         return
@@ -93,11 +101,16 @@ export function useGestures(target: HTMLElement | null) {
         const editingId = useEditingStore.getState().editingCardId
         const cardId = cardDiv.getAttribute('data-card')
         if (cardId === editingId) {
+          // 編輯中的卡:外框捲得動才吃掉(手動高度、overflow:auto 的卡)。自動貼合高度的卡
+          // 外框根本捲不動,以前照樣 return,滾輪就這樣被吃掉,寫到一半想拉遠看旁邊的卡
+          // 會覺得「卡住」(2026-11-01 實測);現在捲不動就放給白板縮放 / 平移
           const editorEl = cardDiv.querySelector('[data-card-editor]') as HTMLElement | null
-          if (editorEl) editorEl.scrollTop += dy
-          return
+          if (editorEl && hasScrollRoom(editorEl, dy)) {
+            editorEl.scrollTop += dy
+            return
+          }
         }
-        // 非編輯卡:穿透,fall through 到下面的縮放/平移
+        // 非編輯卡、或編輯卡捲不動:穿透,fall through 到下面的縮放/平移
       }
       // mac 觸控板:無修飾鍵的雙指捲動 = 平移(觸控板沒中鍵,沒這條就無法移動畫布)。
       // pinch 縮放瀏覽器會合成 ctrlKey=true 的 wheel 事件,會走下面縮放分支。

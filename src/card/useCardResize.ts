@@ -99,6 +99,21 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
     setIsResizing(false)
     // 放開:恢復背景快照佇列(閘門 false 會立刻 pump,補拍最終尺寸)
     setSnapDragBusy(false)
+    // 真的拉過才取整(理由見 roundPlacements.ts):點一下就放開的不動,
+    // 不然舊資料裡本來就是小數的卡會被當成「改過高度」而永久關掉自動貼合
+    const cur = useCardStore.getState().placements.get(cardId)
+    if (
+      cur &&
+      (cur.x !== r.startX || cur.y !== r.startY || cur.width !== r.startW || cur.height !== r.startH)
+    ) {
+      const rx = Math.round(cur.x)
+      const ry = Math.round(cur.y)
+      const rw = Math.round(cur.width)
+      const rh = Math.round(cur.height)
+      if (rx !== cur.x || ry !== cur.y || rw !== cur.width || rh !== cur.height) {
+        useCardStore.getState().setPlacementBox(cardId, rx, ry, rw, rh)
+      }
+    }
     const after = useCardStore.getState().placements.get(cardId)
     const heightChanged = !!after && after.height !== r.startH
     // 按住上下把手但沒真的改高度(點一下就放開):還原 manualHeight,

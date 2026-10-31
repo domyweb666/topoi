@@ -21,6 +21,12 @@
   color: var(--ap-text);
   animation: ap-pop 180ms var(--ap-spring);
 }
+/* 右鍵選單從游標那個角長出來(macOS 慣例),不是從中心放大;
+   被視窗邊緣推回來的,元件用 inline style 把原點換到對應的角 */
+.cardbox-context-menu,
+.cardbox-canvas-menu {
+  transform-origin: top left;
+}
 .cardbox-context-menu button,
 .cardbox-canvas-menu-item {
   border-radius: 7px;

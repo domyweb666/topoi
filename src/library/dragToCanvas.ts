@@ -40,9 +40,10 @@ export function gridDropPositions(
   const originY = centerY - ((rows - 1) * stepY + NEW_CARD_H) / 2
   const out: { x: number; y: number }[] = []
   for (let i = 0; i < count; i++) {
+    // 落點是從螢幕座標換算來的小數,取整後 zoom 1 的字才銳利(理由見 card/roundPlacements.ts)
     out.push({
-      x: originX + (i % cols) * stepX,
-      y: originY + Math.floor(i / cols) * stepY,
+      x: Math.round(originX + (i % cols) * stepX),
+      y: Math.round(originY + Math.floor(i / cols) * stepY),
     })
   }
   return out

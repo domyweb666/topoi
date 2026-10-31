@@ -5,7 +5,6 @@ import type { Descendant } from 'slate'
 import { Editable, ReactEditor, Slate } from 'slate-react'
 import type { RenderElementProps } from 'slate-react'
 import type { Card } from '../../store/cardStore'
-import { useEditingStore } from '../../store/editingStore'
 import { mdToSlate } from '../markdown'
 import type { QuestionItemElement } from '../markdown'
 import { useImeGuard } from '../ime'
@@ -115,11 +114,9 @@ export function CardEditor({ card }: { card: Card }) {
 
       // !altKey:歐洲鍵盤 AltGr = Ctrl+Alt,組合出的字元不能被當快捷鍵吞掉
       const mod = (e.metaKey || e.ctrlKey) && !e.altKey
-      if (mod && e.key === 'Enter') {
-        e.preventDefault()
-        useEditingStore.getState().setEditing(null)
-        return
-      }
+      // Ctrl+Enter 不在這裡接:它是全域的「放大編輯 / 退出」(appHotkeys)。以前這裡先把
+      // editing 清掉再讓事件冒到 window,appHotkeys 讀不到編輯卡就改抓滑鼠底下那張開放大編輯,
+      // 同一個鍵看滑鼠在不在卡上決定結果,中間還閃一幀預覽(2026-11-01 實測,改成只留一處)
       // Cmd+S / Ctrl+S:擋掉瀏覽器存頁面,改成立即 flush 編輯內容
       if (mod && (e.key === 's' || e.key === 'S')) {
         e.preventDefault()

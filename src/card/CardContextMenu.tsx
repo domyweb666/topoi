@@ -158,12 +158,14 @@ export function CardContextMenu() {
   const MENU_H = 420
   const safeX = Math.min(x, window.innerWidth - MENU_W - 8)
   const safeY = Math.min(y, window.innerHeight - MENU_H - 8)
+  // 展開動畫從游標那個角長出來;被邊緣推回來的就換成靠游標的那個角
+  const origin = `${safeY < y ? 'bottom' : 'top'} ${safeX < x ? 'right' : 'left'}`
 
   return (
     <div
       ref={ref}
       className="cardbox-context-menu"
-      style={{ left: safeX, top: safeY }}
+      style={{ left: safeX, top: safeY, transformOrigin: origin }}
       onContextMenu={(e) => e.preventDefault()}
     >
       {/* 多選聚合操作:選中 ≥2 張卡時優先顯示 */}

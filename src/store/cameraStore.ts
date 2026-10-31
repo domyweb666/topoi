@@ -22,14 +22,19 @@ type CameraState = Camera & {
 // 不進 React,因此可以承受 5000+ 張同時可見。見 DECISIONS.md 2026-05-09
 const MIN_ZOOM = 0.05
 const MAX_ZOOM = 4
-// 2026-05-11 多米:zoom 量化避免連續縮放導致 tier 邊界頻繁切換 + snap 重拍
-// step 改 0.01:原本 0.05 在低 zoom(<0.2)時遠大於滾輪一格的乘法增量(~16%),
-// 會被 snap 拉回原值 → early-return → 滾輪整個失效。0.01 仍能對齊 tier 邊界 0.2/0.5
-const ZOOM_STEP = 0.01
-function snapZoom(z: number): number {
-  const snapped = Math.round(z / ZOOM_STEP) * ZOOM_STEP
-  // round 後 fix float 精度(0.1 + 0.05 = 0.15000...001 之類)
-  return Math.round(snapped * 100) / 100
+// 2026-11-01:拿掉 0.01 量化(2026-05-11 加的)。量化當初是讓 canvas 文字量測快取
+// 不要每個刻度都 miss,那個快取 2026-07-11 M1 改成跟 zoom 無關之後理由就沒了;副作用卻
+// 一直在:zoom 0.3 以下,觸控板 pinch / 平滑滾輪那種每幀 1-3% 的輸入,量化後跟現值一樣
+// 就被 zoomAt 退回,而 useGestures 的累積 factor 每幀歸零,退回的那份直接遺失,縮到鳥瞰
+// 就捏不回來(實測 zoom 0.1 連送 20 個 3% 的事件一動也不動,docs/feel-audit-2026-10-31.md)。
+// 只留浮點清理,免得 0.1 × 1.16 乘出 0.11600000000000002 這種尾巴
+function cleanZoom(z: number): number {
+  return Math.round(z * 1e4) / 1e4
+}
+// 100% 磁鐵:連續縮放幾乎不會剛好停在 1,而 useWorldTransform 只有 zoom === 1 才走整數平移
+// (文字最銳利的狀態)。一步跨過 1 就停在 1;從 1 出發的下一步照常離開,連續的小步不會被卡住
+function crossesUnit(from: number, to: number): boolean {
+  return (from < 1 && to > 1) || (from > 1 && to < 1)
 }
 
 export const useCameraStore = create<CameraState>((set) => ({
@@ -41,7 +46,7 @@ export const useCameraStore = create<CameraState>((set) => ({
   zoomAt: (screenX, screenY, factor) =>
     set((s) => {
       const rawZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, s.zoom * factor))
-      const newZoom = snapZoom(rawZoom)
+      const newZoom = crossesUnit(s.zoom, rawZoom) ? 1 : cleanZoom(rawZoom)
       if (newZoom === s.zoom) return s
       const realFactor = newZoom / s.zoom
       return {
@@ -53,7 +58,7 @@ export const useCameraStore = create<CameraState>((set) => ({
   panToWorld: (wx, wy, targetZoom) =>
     set((s) => {
       const z = targetZoom !== undefined
-        ? snapZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, targetZoom)))
+        ? cleanZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, targetZoom)))
         : s.zoom
       const w = typeof window !== 'undefined' ? window.innerWidth : 1280
       const h = typeof window !== 'undefined' ? window.innerHeight : 720
