@@ -22,7 +22,6 @@ import { TableVoid } from './TableVoid'
 import { DraggableBlock } from './DraggableBlock'
 import { SourcePaneHead } from './SourcePaneHead'
 import { isSafeUrl, openExternal } from '../openExternal'
-import { questionNumber } from '../questionSet'
 import { startQuestionLinkDraft } from '../questionLinkDraft'
 import { IconConnection } from '../icons'
 
@@ -109,7 +108,9 @@ function ElementRendererInner({
     }
     case 'question-item': {
       // 問題集的一條問題。左邊的號碼章是 chrome 不是內容:編號照順序(順序就是結構,
-      // 答了也不換位置),行內有指向某張卡的 card-ref 就是「答了」,章變實心(號碼留著)。
+      // 答了也不換位置),號碼由 CSS counter 畫 —— 這裡的 element 是 memo,拖曳換順序時
+      // 節點沒變、不會重 render,React 算的號碼會留在舊值(多米第十二輪)。
+      // 行內有指向某張卡的 card-ref 就是「答了」,章變實心(號碼留著)。
       // 右邊的小把手可以拉一條線到白板上的卡,把那張卡當答案(多米 2026-10-31 第七輪)
       const q = element as QuestionItemElement
       const indent = q.indent ?? 0
@@ -119,18 +120,6 @@ function ElementRendererInner({
         q.children.length === 1 &&
         'text' in q.children[0] &&
         q.children[0].text === ''
-      let n = 0
-      try {
-        const path = ReactEditor.findPath(editor, element)
-        const parent = SlateNode.parent(editor, path)
-        n = getNumberedIndex(
-          parent.children as readonly CardboxElement[],
-          path[path.length - 1],
-          questionNumber,
-        )
-      } catch {
-        // findPath 在 element unmount 期間偶爾會丟,沒編號就顯示問號
-      }
       const onLinkDown = (e: React.PointerEvent<HTMLSpanElement>) => {
         if (e.button !== 0) return
         e.preventDefault()
@@ -161,9 +150,7 @@ function ElementRendererInner({
           style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
           {...attributes}
         >
-          <span contentEditable={false} className="cardbox-question-mark" aria-hidden>
-            {n > 0 ? n : '?'}
-          </span>
+          <span contentEditable={false} className="cardbox-question-mark" aria-hidden />
           {children}
           <span
             contentEditable={false}

@@ -204,7 +204,8 @@ function renderBlock(
       const answered = q.children.some((c) => 'type' in c && c.type === 'card-ref')
       // 跳答案卡只靠 chip 自己(CardRefChip 可點);整列不攔,點文字照常進編輯 ——
       // 不然連錯卡時點哪裡都在跳卡,改不到那條問題(多米第八輪)
-      // 號碼照順序;右邊的小把手拉線到別張卡 = 把那張卡填成這題的答案(直接改 markdown)
+      // 號碼由 CSS counter 畫(跟編輯中同一套);這裡算 n 是給拉線作答用的 ——
+      // 右邊的小把手拉線到別張卡 = 把那張卡填成這題的答案(直接改 markdown)
       const n = questionNumber(blocks, key)
       const onLinkDown = (e: React.PointerEvent<HTMLSpanElement>) => {
         if (e.button !== 0) return
@@ -220,9 +221,7 @@ function renderBlock(
           className={'cardbox-edit-li cardbox-question' + (answered ? ' is-answered' : '')}
           style={indent > 0 ? { marginLeft: `${indent * 1.4}em` } : undefined}
         >
-          <span className="cardbox-question-mark" aria-hidden>
-            {n > 0 ? n : '?'}
-          </span>
+          <span className="cardbox-question-mark" aria-hidden />
           {children}
           {n > 0 && (
             <span

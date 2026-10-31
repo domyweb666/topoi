@@ -2263,6 +2263,24 @@ body.cardbox-block-dragging * {
   border-color: var(--cb-accent);
   color: #ffffff;
 }
+/* 號碼用 CSS counter 畫,不由 React 算(多米第十二輪:拖曳換順序後號碼不跟著變)。
+   Slate 的 element 是 memo,搬動節點時節點本身沒變、不會重 render,React 算出來的
+   號碼就留在舊值;counter 是瀏覽器排版時算的,順序一變就對。只數頂層問題,
+   縮排的子問題畫問號 */
+.cardbox-card-editor > [contenteditable],
+.cardbox-card-body:not(.cardbox-card-editor),
+.cardbox-qa {
+  counter-reset: qnum;
+}
+.cardbox-question:not([style*='margin-left']) {
+  counter-increment: qnum;
+}
+.cardbox-question-mark::before {
+  content: counter(qnum);
+}
+.cardbox-question[style*='margin-left'] > .cardbox-question-mark::before {
+  content: '?';
+}
 /* 還沒答的問題字重一點:掃一眼就知道哪幾條還掛著 */
 .cardbox-question {
   font-weight: 500;
@@ -4715,6 +4733,18 @@ body.cardbox-block-dragging * {
   margin-top: 10px;
   border-top: 1px solid var(--hb-border);
 }
+/* 標題下面直接就是問題(沒有開場段落):模組貼著標題帶,不留一塊白、線也不畫兩條
+   (多米第十二輪)。編輯中是第二個 wrap 就是問題;預覽是 qa-body 的第一個孩子就是模組 */
+.cardbox-card-editor.is-qa
+  > [contenteditable]
+  > .cardbox-block-wrap:nth-child(2):has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *) {
+  margin-top: -10px;
+  border-top: 0;
+}
+.cardbox-card-body.is-qa-preview > .cardbox-qa-body > .cardbox-qa:first-child {
+  margin-top: -10px;
+  border-top: 0;
+}
 /* 標頭:左邊「問題」,右邊一條細進度條 + 「n / m」(多米第十輪:原本一行小字
    「問題 · 1/4 已回答」沒有份量)。編輯中沒有容器,標頭是第一條 wrap 的 ::before
    (文字,進度條當背景圖畫在右側)與 ::after(計數);預覽是真的 div,尺寸規則一樣 */
@@ -4807,6 +4837,9 @@ body.cardbox-block-dragging * {
 .is-qa .cardbox-question.is-answered > .cardbox-question-mark,
 .cardbox-qa .cardbox-question.is-answered > .cardbox-question-mark {
   left: 8px;
+  border-color: var(--cb-accent);
+  background: var(--cb-accent);
+  color: #ffffff;
 }
 .is-qa .cardbox-question.is-answered > .cardbox-question-link,
 .cardbox-qa .cardbox-question.is-answered > .cardbox-question-link {
