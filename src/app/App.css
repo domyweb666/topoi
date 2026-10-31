@@ -156,7 +156,12 @@ body.cardbox-block-dragging * {
 }
 
 /* hover 卡片 / 編輯中卡片才顯示頂部選單;空間預留所以內容不跳動 */
+/* 工具列不能只靠 hover 出現(2026-10-31 Windows UIUX 審查第 11 條):
+   鍵盤焦點在卡上或工具列裡(focus-within)、觸控點選後(is-lifted = 選取中)也要常駐,
+   不然觸控筆電與純鍵盤拿不到這排功能 */
 .cardbox-card:hover > .cardbox-card-toolbar,
+.cardbox-card:focus-within > .cardbox-card-toolbar,
+.cardbox-card.is-lifted > .cardbox-card-toolbar,
 .cardbox-card[data-editing='true'] > .cardbox-card-toolbar {
   opacity: 1;
   pointer-events: auto;
@@ -188,6 +193,9 @@ body.cardbox-block-dragging * {
 .cardbox-card-toolbar-btn {
   width: 26px;
   height: 26px;
+  /* 視覺維持 26,點擊範圍用 ::before 外擴到 32(W2-3 下限 24,觸控建議 40 但會撐高工具列);
+     不改 width/height 是為了不動卡片版面,免得快照 CARD_STYLE_VERSION 又要 +1 */
+  position: relative;
   border: none;
   background: transparent;
   border-radius: 4px;
@@ -200,6 +208,12 @@ body.cardbox-block-dragging * {
   padding: 0;
   user-select: none;
   transition: background 120ms ease, color 120ms ease;
+}
+
+.cardbox-card-toolbar-btn::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
 }
 
 .cardbox-card-toolbar-btn:hover {
@@ -362,6 +376,9 @@ body.cardbox-block-dragging * {
   position: absolute;
   right: 10px;
   bottom: 8px;
+  /* 改成 <button> 後要壓掉瀏覽器預設的框與字型 */
+  border: 0;
+  font-family: inherit;
   padding: 2px 8px;
   background: rgba(139, 90, 113, 0.10);
   color: var(--cb-accent-deep);

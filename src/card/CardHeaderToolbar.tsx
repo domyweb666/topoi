@@ -104,6 +104,8 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
           type="button"
           className="cardbox-card-toolbar-btn"
           title={collapsed ? '展開卡片 (Ctrl+Shift+Enter)' : '摺疊只顯示標題 (Ctrl+Shift+Enter)'}
+          aria-label={collapsed ? '展開卡片' : '摺疊只顯示標題'}
+          aria-expanded={!collapsed}
           onPointerDown={stop}
           onClick={onCollapseClick}
         >
@@ -114,6 +116,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
             type="button"
             className="cardbox-card-toolbar-btn"
             title="開啟為全螢幕 (Ctrl+Enter)"
+            aria-label="開啟為全螢幕"
             onPointerDown={stop}
             onClick={onFocusClick}
           >
@@ -141,6 +144,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
             type="button"
             className={'cardbox-card-toolbar-btn' + (recordingHere ? ' is-recording' : '')}
             title={recordingHere ? '停止並轉文字' : '語音輸入:講完自動轉成文字放進這張卡'}
+            aria-label={recordingHere ? '停止錄音並轉成文字' : '語音輸入'}
             aria-pressed={recordingHere}
             onPointerDown={stop}
             onClick={onMicClick}
@@ -151,6 +155,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
             type="button"
             className="cardbox-card-toolbar-btn"
             title={aiOk ? '問 AI(以此卡為背景)' : 'AI 功能僅在 Tauri 桌面版提供'}
+            aria-label="問 AI"
             onPointerDown={stop}
             onClick={onAskAi}
             disabled={!aiOk}
@@ -161,6 +166,8 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
             type="button"
             className="cardbox-card-toolbar-btn"
             title="更多動作 …"
+            aria-label="更多動作"
+            aria-haspopup="menu"
             onPointerDown={stop}
             onMouseDown={(e) => e.stopPropagation()}
             onClick={onMoreClick}
@@ -171,6 +178,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
             type="button"
             className="cardbox-card-toolbar-btn"
             title="拖到別張卡建立連線"
+            aria-label="拖到別張卡建立連線"
             onPointerDown={onConnectionDown}
           >
             <IconConnection />
