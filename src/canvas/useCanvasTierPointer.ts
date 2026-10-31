@@ -9,6 +9,9 @@ import { pushHistory } from '../history/historyStore'
 import { roundPlacements } from '../card/roundPlacements'
 import { setSnapDragBusy } from './snapshotScheduler'
 import { screenToWorld } from './Viewport'
+import { startEdgeAutoPan, type EdgeAutoPan } from './edgeAutoPan'
+import { useSectionStore } from '../section/sectionStore'
+import { sectionAtPoint, useDropTarget } from '../section/dropTargetStore'
 
 // 遠景(Canvas tier)互動層。
 //
@@ -29,14 +32,21 @@ type DragState = {
   pointerId: number
   startClientX: number
   startClientY: number
-  lastClientX: number
-  lastClientY: number
   pendingX: number
   pendingY: number
   moved: boolean
   ids: string[]
   hitId: string
+  // 被抓那張卡的起點與尺寸:算「放開會進哪個群組」(C3)
+  hitBox: { x: number; y: number; width: number; height: number }
   startPositions: { id: string; x: number; y: number }[]
+  // 目前已套到整組身上的位移(從起點算),每幀只補差額
+  appliedDx: number
+  appliedDy: number
+  // 邊緣自動平移累積推了幾個螢幕 px(B2),卡片要跟著補
+  panDx: number
+  panDy: number
+  autoPan: EdgeAutoPan | null
   rafId: number | null
 }
 
@@ -70,11 +80,17 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
       if (!drag) return
       drag.rafId = null
       const zoom = useCameraStore.getState().zoom
-      const dx = (drag.pendingX - drag.lastClientX) / zoom
-      const dy = (drag.pendingY - drag.lastClientY) / zoom
-      drag.lastClientX = drag.pendingX
-      drag.lastClientY = drag.pendingY
+      // 相機被自動平移推過的份也算進去,卡片才一直在游標底下
+      const wantDx = (drag.pendingX - drag.startClientX - drag.panDx) / zoom
+      const wantDy = (drag.pendingY - drag.startClientY - drag.panDy) / zoom
+      const dx = wantDx - drag.appliedDx
+      const dy = wantDy - drag.appliedDy
       if (dx !== 0 || dy !== 0) useCardStore.getState().batchMove(drag.ids, dx, dy)
+      drag.appliedDx = wantDx
+      drag.appliedDy = wantDy
+      const cx = drag.hitBox.x + wantDx + drag.hitBox.width / 2
+      const cy = drag.hitBox.y + wantDy + drag.hitBox.height / 2
+      useDropTarget.getState().set(sectionAtPoint(cx, cy, useSectionStore.getState().sections))
     }
 
     const onMove = (e: PointerEvent) => {
@@ -89,9 +105,16 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
         // 拖曳期間暫停背景快照生成,別跟 60fps 搶主執行緒(對齊 useCardDrag)
         setSnapDragBusy(true)
         document.body.classList.add('cardbox-dragging')
+        drag.autoPan = startEdgeAutoPan((dx, dy) => {
+          if (!drag) return
+          drag.panDx += dx
+          drag.panDy += dy
+          if (drag.rafId === null) drag.rafId = requestAnimationFrame(flush)
+        })
       }
       drag.pendingX = e.clientX
       drag.pendingY = e.clientY
+      drag.autoPan?.update(e.clientX, e.clientY)
       if (drag.rafId === null) drag.rafId = requestAnimationFrame(flush)
     }
 
@@ -100,6 +123,7 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
+      drag.autoPan?.stop()
       if (drag.rafId !== null) {
         cancelAnimationFrame(drag.rafId)
         drag.rafId = null
@@ -109,6 +133,7 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
       drag = null
       setSnapDragBusy(false)
       document.body.classList.remove('cardbox-dragging')
+      useDropTarget.getState().set(null)
       if (moved) {
         // 放手才取整(理由見 card/roundPlacements.ts),history 記的就是取整後的終點
         roundPlacements(ids)
@@ -185,14 +210,18 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
         pointerId: e.pointerId,
         startClientX: e.clientX,
         startClientY: e.clientY,
-        lastClientX: e.clientX,
-        lastClientY: e.clientY,
         pendingX: e.clientX,
         pendingY: e.clientY,
         moved: false,
         ids,
         hitId,
+        hitBox: { x: p.x, y: p.y, width: p.width, height: p.height },
         startPositions,
+        appliedDx: 0,
+        appliedDy: 0,
+        panDx: 0,
+        panDy: 0,
+        autoPan: null,
         rafId: null,
       }
       // window listener 而非 setPointerCapture:React 19 + Chromium mouse emulation

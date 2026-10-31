@@ -7,7 +7,7 @@ import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { DONE_EDGE, DONE_EDGE_W, DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '../card/cardColors'
 import { noteStatus } from '../card/noteStatus'
-import { drawCardContent } from './cardCanvasRenderer'
+import { drawCard } from './cardCanvasNote'
 import { CARD_HEADER_H, cardHeaderH } from './cardHeaderH'
 import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
 import { noteCanvasDrawMs } from './snapshotPolicy'
@@ -88,7 +88,12 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       const camY = cam.y
       const sizeW = size.w
       const sizeH = size.h
-      const tierIsContent = camZoom >= 0.2 && camZoom < 0.5  // 唯一畫 markdown/snapshot 的區間
+      // 畫 markdown / snapshot 的門檻:0.2 以下純色塊。上限 0.5 拿掉了(2026-11-01 G1):zoom ≥ 0.5 時
+      // 還沒 mount 的卡(每幀最多進幾張)以前是純白塊,平移時邊緣進來的卡「白塊 → 隔幾幀才有字」;
+      // 已有 DOM 的卡下面就 continue 掉了,多畫的只有排隊中那幾張
+      const tierIsContent = camZoom >= 0.2
+      // 原文格的預設高度(沒自己調過的卡用這個),三格版位要算筆記格跟原文格怎麼分
+      const sourcePaneH = useUiStore.getState().sourcePaneH
       // 草稿卡的螢幕矩形(x, y, w, h 攤平),迴圈結束後統一補虛線框
       const draftRects: number[] = []
       // 完成卡的螢幕矩形,迴圈後補左側色條(同樣要畫在內容之上,不然被快照蓋掉)
@@ -131,12 +136,10 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           else ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1)
         }
 
-        // 三段 tier 策略:
+        // tier 策略:
         // 1. zoom < 0.2 → 純白塊(LOW),省 CPU 不畫文字
-        // 2. zoom ≥ 0.5 且這卡走 DOM → 純白塊(content 由 DOM 蓋上去)
-        // 3. zoom ≥ 0.5 但這卡不在 domIds(視口外 / cap 外)→ 純白塊
-        //    → 等同於「zoom ≥ 0.5 一律只畫白塊」,DOM 負責 content
-        // 4. 0.2 ≤ zoom < 0.5 → snapshot / markdown render(medium tier)
+        // 2. 這卡走 DOM → 上面已經 continue,canvas 完全不畫
+        // 3. 其餘(0.2 以上、沒 DOM 的卡:中景全部、近景排隊中的)→ snapshot / markdown render
         if (!tierIsContent) {
           if (dimmed) ctx.globalAlpha = 1
           continue
@@ -181,7 +184,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           const bodyH = sh - headerOffset
           if (bodyH > 1) ctx.drawImage(snap, sx, sy + headerOffset, sw, bodyH)
         } else if (card) {
-          drawCardContent(ctx, card, sx, sy, sw, sh, camZoom, cardHeaderH(card))
+          const paneH = typeof card.metadata.sourcePaneH === 'number' ? card.metadata.sourcePaneH : sourcePaneH
+          drawCard(ctx, card, sx, sy, sw, sh, camZoom, cardHeaderH(card), paneH)
         }
 
         if (dimmed) ctx.globalAlpha = 1

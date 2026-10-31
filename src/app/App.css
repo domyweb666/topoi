@@ -772,6 +772,33 @@ body.cardbox-panning .cardbox-canvas * {
 .cardbox-resize-ne { top: -4px; right: -4px; width: 12px; height: 12px; }
 .cardbox-resize-sw { bottom: -4px; left: -4px; width: 12px; height: 12px; }
 .cardbox-resize-se { bottom: -4px; right: -4px; width: 12px; height: 12px; }
+/* 選中的卡露出四個角把手(2026-11-01 D5):resize 熱區本來看不見,新使用者不知道卡可以拉大。
+   圓點中心對準卡角(熱區外推 4px,圓點 8px);編輯中、拖曳中不露 */
+.cardbox-card.is-lifted:not([data-editing='true']):not(.is-dragging) > .cardbox-resize-nw::after,
+.cardbox-card.is-lifted:not([data-editing='true']):not(.is-dragging) > .cardbox-resize-ne::after,
+.cardbox-card.is-lifted:not([data-editing='true']):not(.is-dragging) > .cardbox-resize-sw::after,
+.cardbox-card.is-lifted:not([data-editing='true']):not(.is-dragging) > .cardbox-resize-se::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #fff;
+  border: 1.5px solid var(--cb-accent);
+  pointer-events: none;
+}
+.cardbox-resize-nw::after { left: 0; top: 0; }
+.cardbox-resize-ne::after { right: 0; top: 0; }
+.cardbox-resize-sw::after { left: 0; bottom: 0; }
+.cardbox-resize-se::after { right: 0; bottom: 0; }
+
+/* 連線滑過加粗變藕荷(2026-11-01 D6):知道這條線可以點、可以右鍵。命中區是第一條透明粗線,
+   視覺線是最後一條 */
+g[data-link]:hover > path:last-child {
+  stroke: var(--cb-accent);
+  stroke-width: 2.2;
+}
 
 
 .cardbox-box-select {

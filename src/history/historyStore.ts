@@ -37,6 +37,8 @@ export type HistoryAction =
   | { kind: 'removeSection'; section: Section; affectedLinks: Link[] }
   | { kind: 'addLink'; link: Link }
   | { kind: 'removeLink'; link: Link }
+  // 連線反轉方向(2026-11-01 D6):同一個 id,from / to 對調,一筆 Ctrl+Z 轉回來
+  | { kind: 'reverseLink'; before: Link; after: Link }
   | { kind: 'setCollapsed'; id: string; from: boolean; to: boolean }
   // AI 生成卡(M4):建卡 + 對源卡的連線收成一筆,Ctrl+Z 一次撤掉整組
   // (摘要卡 / 對話存卡都走 spawnAiCard,以前完全不進 history)
@@ -168,6 +170,10 @@ function applyInverse(a: HistoryAction): void {
     case 'removeLink':
       useLinkStore.getState().addLink(a.link)
       return
+    case 'reverseLink':
+      useLinkStore.getState().removeLink(a.after.id)
+      useLinkStore.getState().addLink(a.before)
+      return
     case 'setCollapsed':
       useCardStore.getState().setCollapsed(a.id, a.from)
       return
@@ -242,6 +248,10 @@ function applyForward(a: HistoryAction): void {
       return
     case 'removeLink':
       useLinkStore.getState().removeLink(a.link.id)
+      return
+    case 'reverseLink':
+      useLinkStore.getState().removeLink(a.before.id)
+      useLinkStore.getState().addLink(a.after)
       return
     case 'setCollapsed':
       useCardStore.getState().setCollapsed(a.id, a.to)

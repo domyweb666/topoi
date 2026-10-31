@@ -2,9 +2,12 @@
 // 繪製半邊在 cardCanvasRenderer.ts。拆開是守 CLAUDE.md §2.1 的 400 行上限
 
 import type { Card } from '../store/cardStore'
+import { detailsIsSource } from '../card/markdown/parser'
 
+// sourceHead:原文區(筆記卡第三格)的標題列。不是文字行,cardCanvasNote 自己畫成一條帶子;
+// 它後面的行就是原文內容(收合時沒有後面的行)
 export type LineKind =
-  | 'h1' | 'h2' | 'h3' | 'p' | 'list' | 'numbered' | 'todo' | 'quote' | 'divider'
+  | 'h1' | 'h2' | 'h3' | 'p' | 'list' | 'numbered' | 'todo' | 'quote' | 'divider' | 'sourceHead'
 export interface InlineSpan {
   text: string
   bold?: boolean
@@ -18,6 +21,8 @@ export interface ParsedLine {
   indent: number
   checked?: boolean
   numberedIndex?: number
+  // 只給 sourceHead:原文區收著(DOM 是「▶ 原文」一條小面板,內容看不見)
+  collapsed?: boolean
 }
 
 // 行內 marks:***both***, **bold**, `code`, *italic*, ==highlight==, [[wikilink|alias]]
@@ -84,7 +89,11 @@ function parseLines(md: string): ParsedLine[] {
   // 收合中的 toggle:body 在近景 DOM 是看不見的,遠景也要跟著藏,
   // 不然「原文收起來、卡片只剩子彈」的卡在遠景會整片都是原文
   let skipDepth = 0
-  for (const raw of md.split('\n')) {
+  // 原文區的 summary(「原文」)不當內文畫:標題列由 cardCanvasNote 畫成帶子(2026-11-01 3b)
+  let swallowSummary = false
+  const rawLines = md.split('\n')
+  for (let li = 0; li < rawLines.length; li++) {
+    const raw = rawLines[li]
     if (skipDepth > 0) {
       if (DETAILS_OPEN_RE.test(raw)) skipDepth++
       else if (DETAILS_CLOSE_RE.test(raw)) skipDepth--
@@ -92,12 +101,27 @@ function parseLines(md: string): ParsedLine[] {
     }
     const detailsOpen = DETAILS_OPEN_RE.exec(raw)
     if (detailsOpen) {
-      if (!/\bopen\b/i.test(detailsOpen[1] ?? '')) skipDepth = 1 // 沒有 open 屬性 = 收合
+      const isOpen = /\bopen\b/i.test(detailsOpen[1] ?? '')
+      // 往下找 summary(中間容許空行)判斷是不是原文區
+      let j = li + 1
+      while (j < rawLines.length && rawLines[j].trim() === '') j++
+      const sm = j < rawLines.length ? SUMMARY_LINE_RE.exec(rawLines[j]) : null
+      if (detailsIsSource(detailsOpen[1] ?? '', sm?.[1] ?? '')) {
+        out.push({ kind: 'sourceHead', indent: 0, spans: [], collapsed: !isOpen })
+        numbered = 0
+        swallowSummary = sm !== null && isOpen
+      }
+      if (!isOpen) skipDepth = 1 // 沒有 open 屬性 = 收合
       continue
     }
     if (DETAILS_CLOSE_RE.test(raw)) continue
+    if (swallowSummary && raw.trim() === '') continue
     const summary = SUMMARY_LINE_RE.exec(raw)
     if (summary) {
+      if (swallowSummary) {
+        swallowSummary = false
+        continue
+      }
       // summary 那行照畫(它就是收合後看得到的標題,例如「原文」)
       out.push({ kind: 'p', indent: 0, spans: parseInline(summary[1].trim()) })
       numbered = 0

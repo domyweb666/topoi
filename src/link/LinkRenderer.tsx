@@ -6,6 +6,7 @@ import { useSectionStore } from '../section/sectionStore'
 import { useEditingStore } from '../store/editingStore'
 import { useLinkDraft } from './linkDraft'
 import { useLinkSelection } from './linkSelection'
+import { useLinkContextMenu } from './linkContextMenuStore'
 import { useLinkStore } from './linkStore'
 import { fromKindOf, toKindOf } from './linkStore'
 import type { LinkEndKind } from './linkStore'
@@ -166,6 +167,13 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
     e.stopPropagation()
     useLinkSelection.getState().select(id)
   }
+  // 右鍵:選起來並開連線選單(刪除 / 反轉 / 選兩端),2026-11-01 D6
+  const onLinkContextMenu = (id: string) => (e: ReactMouseEvent<SVGElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    useLinkSelection.getState().select(id)
+    useLinkContextMenu.getState().show(id, e.clientX, e.clientY)
+  }
 
   return (
     <svg
@@ -227,6 +235,7 @@ function LinkRendererImpl({ visibleCardIds }: Props) {
             key={l.id}
             data-link={l.id}
             onClick={onLinkClick(l.id)}
+            onContextMenu={onLinkContextMenu(l.id)}
             style={{ opacity: dimLink ? 0.12 : 1, transition: 'opacity 0.18s ease' }}
           >
             {/* 隱形粗線給點擊用,變大命中區避免細線難按。

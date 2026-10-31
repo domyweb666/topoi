@@ -27,6 +27,7 @@ import { useCardKeyDown } from './useCardKeyboard'
 import { useNewCardFlash } from './newCardFlash'
 import { useCameraStore } from '../store/cameraStore'
 import { SNAPSHOT_ZOOM_MAX } from '../canvas/snapshotPolicy'
+import { useCollapseAnimation } from './useCollapseAnimation'
 
 // collapsed 卡高(只夠塞一行標題)
 const COLLAPSED_HEIGHT = 42
@@ -213,6 +214,8 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
 
   // collapsed 時鎖卡高 = 36px;展開恢復 placement.height
   const renderHeight = collapsed ? COLLAPSED_HEIGHT : placement.height
+  // 摺疊 / 展開那一下的高度動畫(F3)
+  useCollapseAnimation(rootRef, collapsed, renderHeight)
 
   return (
     <div

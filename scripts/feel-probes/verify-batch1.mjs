@@ -9,7 +9,9 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 await page.goto(`http://localhost:${process.env.TOPOI_PORT ?? 5173}/?seed=40`)
 await page.waitForSelector('.cardbox-hud')
 const zoomOf = () => page.evaluate(() => { const m = /scale\(([\d.]+)\)/.exec(document.querySelector('.cardbox-world').style.transform); return m ? Number(m[1]) : 1 })
-const wheel = (x, y, dy) => page.evaluate(([x, y, dy]) => { const el = document.elementFromPoint(x, y); el.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, deltaMode: 0, clientX: x, clientY: y, bubbles: true, cancelable: true })); return el.tagName + '.' + el.className }, [x, y, dy])
+// ctrl 可選:模擬 pinch(瀏覽器把 pinch 合成 ctrlKey=true 的 wheel)。2026-11-01 A5 起小 delta 的無修飾鍵 wheel 會被當觸控板捲動 = 平移,
+// 第一批那個「連送 20 個 3% 的縮放」情境改用 pinch 來送
+const wheel = (x, y, dy, ctrl = false) => page.evaluate(([x, y, dy, ctrl]) => { const el = document.elementFromPoint(x, y); el.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, deltaMode: 0, clientX: x, clientY: y, ctrlKey: ctrl, bubbles: true, cancelable: true })); return el.tagName + '.' + el.className }, [x, y, dy, ctrl])
 const frame = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => r())))
 const hud = () => page.evaluate(() => document.querySelector('.cardbox-hud').textContent)
 const out = {}
@@ -17,7 +19,7 @@ const out = {}
 // a. low zoom, 20 small (3%) wheel events
 await page.evaluate(() => window.__cardboxTest.panToWorld(300, 180, 0.1)); await frame(); await frame()
 const z0 = await zoomOf()
-for (let i = 0; i < 20; i++) { await wheel(200, 600, 20); await frame() }
+for (let i = 0; i < 20; i++) { await wheel(200, 600, 20, true); await frame() }
 await frame()
 out.lowZoomSmallSteps = { before: z0, after: await zoomOf(), expectedIfNoLoss: +(0.1 * Math.pow(Math.exp(-20 * 0.0015), 20)).toFixed(4) }
 

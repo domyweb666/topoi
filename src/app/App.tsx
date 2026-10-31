@@ -6,6 +6,7 @@ import { CardContextMenu } from '../card/CardContextMenu'
 import { CardInfoPanel } from '../card/CardInfoPanel'
 import { CardTagPicker } from '../card/CardTagPicker'
 import { CanvasContextMenu } from '../canvas/CanvasContextMenu'
+import { LinkContextMenu } from '../link/LinkContextMenu'
 import { SectionContextMenu } from '../section/SectionContextMenu'
 import { FullscreenCard } from '../card/FullscreenCard'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
@@ -37,6 +38,7 @@ import { loadEmbeddingCache } from '../search/semantic'
 import { seedProgressFromDisk } from '../canvas/cardSnapshotCache'
 import { pushHistory } from '../history/historyStore'
 import { useCameraStore } from '../store/cameraStore'
+import { currentMountBudget } from '../canvas/foveaIds'
 import { generateFakeData, generateWelcomeData } from './fakeData'
 import { installCameraMemory, restoreOrFitCamera } from './cameraMemory'
 
@@ -110,6 +112,10 @@ function initApp(): Promise<void> {
       ;(window as unknown as { __cardboxTest?: unknown }).__cardboxTest = {
         panToWorld: (wx: number, wy: number, zoom?: number) =>
           useCameraStore.getState().panToWorld(wx, wy, zoom),
+        // 幀時間探針(scripts/feel-probes/perf-probe.mjs)每幀推一點,量平移時的 mount 尖峰
+        panBy: (dx: number, dy: number) => useCameraStore.getState().panBy(dx, dy),
+        // 每幀 mount 預算(foveaIds G3)現在調到多少
+        mountBudget: () => currentMountBudget(),
         linkCount: () => useLinkStore.getState().links.size,
         timeAddLink: () => {
           const t0 = performance.now()
@@ -325,6 +331,7 @@ export default function App() {
       <CardInfoPanel />
       <CardTagPicker />
       <CanvasContextMenu />
+      <LinkContextMenu />
       <SectionContextMenu />
       <FullscreenCard />
       <RightSidebar />

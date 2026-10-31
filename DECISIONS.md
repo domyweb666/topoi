@@ -1158,3 +1158,68 @@ Ctrl+D 新卡 +24/+24 帶 is-new、選取換新卡、Ctrl+Z 整批消失;Ctrl+A 
 
 **何時推翻**:飛行時長若多米覺得慢,`autoDuration` 的 240–420 縮到 180–320;滾輪平滑若在 180Hz 螢幕上覺得「黏」,時間常數 50 → 35。
 聚焦模式三個數字(0.55 / 350ms / 0.6)等多米實際用過再定。
+
+## 2026-11-01 — 手感第三批:觸控板平移、邊緣自動平移、框選即時亮、群組亮框、遠近景三條、筆記卡遠景三格
+
+**背景**:docs/feel-audit-2026-10-31.md 的第三批(A5、A6、B2、C3、C4、C5、D1、D5、D6、F3、G1、G2、G3、3b),清單上寫「各自要先量或先拍板」,
+多米說「開第三批」。要量的(A6、G3)寫了幀時間探針量過才定數字;要拍板的(A5 改 Windows 預設行為)做了但附設定可切回,等多米實際用過再說。
+含動到 canvas/ 的部分。
+
+**做了什麼**:
+- A5 滾輪來源(`useGestures.wheelIsPan`):以前只有 mac 把無修飾鍵的 wheel 當平移,Windows 筆電的精準觸控板雙指一滑是縮放,跟 Windows 上每個 app
+  的慣例相反。改成看事件本身:`deltaMode ≠ 0`、或 `deltaX = 0` 且(`wheelDeltaY` 是 120 的倍數、或 `|deltaY| ≥ 50`)= 滑鼠滾輪 → 縮放;其餘 = 觸控板 → 平移;
+  pinch(ctrlKey)照舊縮放;mac 不變。平滑滾輪的滑鼠(自由滾動模式)會被當成觸控板,設定頁「快捷鍵」分頁頂上加「滾輪動作:自動 / 一律縮放 / 一律平移」
+  (`uiStore.wheelMode`,localStorage `cardbox.wheel.mode`),mac 不顯示。
+- B2 邊緣自動平移(新檔 `canvas/edgeAutoPan.ts`):拖卡、遠景拖卡、框選時游標進到可見白板區(扣側欄與工具列)邊緣 28px 內就啟動 rAF 迴圈,越貼邊越快,
+  最快每 16ms 推 14px,時間基準不吃螢幕更新率。helper 只管相機,位移補償各自做:`useCardDrag` / `useCanvasTierPointer` 把累積的 panDx 算進
+  「從起點算的總位移」,卡片一直在游標底下;`useBoxSelect` 的起點改記世界座標,相機動了框自己跟著長。
+- D1 框選邊拖邊亮(`useBoxSelect` 重寫):move 時每幀(rAF 合併)查一次 rbush,集合變了才 `selectionStore.set`;按著 Shift 開始框選 = 跟原本的選取取聯集。
+- C3 拖進群組時框框亮(新檔 `section/dropTargetStore.ts`):拖曳每幀算完位置,拿被抓那張卡的中心掃群組(重疊取面積最小),變了才 set;
+  `SectionFrame` 只訂閱「是不是我」,outline 換成 `2px solid` 自己的顏色;放開清掉。遠景拖曳同一套。
+- C4 多選拖曳也吸附(`useCardDrag`):整組當一個外包框去 `computeSnap`,`others` 排除組員,算出的位移套給全組(每幀只補跟上一幀的差額,
+  不再走「相對上一個 pointermove」的累加)。
+- C5 群組拖曳改 rAF 合併(`SectionFrame.beginDrag`):只記最新座標,一幀套一次 shiftSection + batchMove,放開前把最後一格套上。
+- D5 選中的卡露出四個角把手(App.css):`::after` 掛在四角 resize 熱區上,8px 白底藕荷邊圓點,圓心對準卡角;編輯中、拖曳中不露。
+- D6 連線 hover 與右鍵:`g[data-link]:hover` 視覺線加粗 2.2、變藕荷;`g` 接 `onContextMenu` 開三項小選單(新檔 `link/LinkContextMenu.tsx` +
+  `linkContextMenuStore.ts`):刪除、反轉方向(history 新 kind `reverseLink`,一筆 Ctrl+Z 轉回來;`[[卡片]]` 引用生的線跟著內文走,反轉停用)、選取兩端的卡。
+- F3 摺疊 / 展開高度動畫(新檔 `card/useCollapseAnimation.ts`):只在 collapsed 切換那一下用 Web Animations 從舊高度跑到新高度 200ms,
+  不常駐 CSS transition(編輯中 auto-fit 每打一行就改高度,常駐會讓打字跟著晃);動畫期間 overflow hidden 裁掉先 mount 進來的內容。
+- G1(`CanvasLayer`):畫 markdown 的上限 0.5 拿掉,zoom ≥ 0.5 還沒 mount 的卡(每幀只放幾張)也畫字,不再「白塊 → 隔幾幀才有字」;
+  已有 DOM 的卡本來就 continue 掉,多畫的只有排隊中那幾張。
+- G2(`foveaIds`):0.4 那條線加遲滯,進 DOM 層要 ≥ 0.42、離開要 < 0.38,中間維持上一幀的 tier。
+- G3(`foveaIds` + `useCanvasTiers`):每幀最多 mount 幾張從固定 2 改成 1–6 自動調。`useCanvasTiers` 在 rAF 裡 setState 之後排一個 `setTimeout(0)`,
+  它在這幀的 style / layout / paint 之後才跑,跟 rAF 開始的時間差就是這幀主執行緒的工作量;沒用到半幀就多放一張,超過八成五就少放一張。
+  幀長從連續 rAF 的間隔估(60Hz 收斂到 16.7、180Hz 到 5.6),兩種螢幕都是「剛好填滿一幀」。
+- 3b 筆記卡遠景三格(新檔 `canvas/cardCanvasNote.ts`):`cardMarkdownParse` 遇到原文區(`data-topoi="source"` 或 summary 是「原文」)吐一個
+  `sourceHead` 行,後面的行是原文內容;繪製照 SplitCardBody 的 flex 版位重算:標題帶(工具列到標題格底同一塊色帶 + 底線)、筆記格(padding 10 22 14,可縮)、
+  原文格(`flex: 1 0 min(sourcePaneH, 55%)`,標題列 38.8 + 內文 padding 4 22 14,空段落 11.2);收合時「▶ 原文」是筆記最後一條圓角小面板。
+  數字是 Chromium 量到的(`scripts/feel-probes/measure-note.mjs`)。`cardCanvasRenderer.ts` 396 行貼著上限,常數、量測、margin 拆到 `cardCanvasStyles.ts`,
+  繪製迴圈抽成 `drawLines` / `measureLines` 給三格共用。
+- A6 閒置時間(`useWorldTransform.IDLE_MS`):量過,**維持 200**。探針(`perf-probe.mjs`,250 張假卡、關 vsync)把 200 跟 350 各跑兩次:
+  每 280ms 一格的滾輪(介於兩個數字之間,200 時每格都付「拿掉 will-change 重光柵 + 掛回去」)p90 分別是 17.5 / 17.1 跟 17.2 / 17.0,
+  p50 7.9 / 5.1 跟 5.1 / 4.9,差在樣本雜訊裡;每 400ms 一格、快轉、平移四個情境也都一樣。假卡的重光柵本來就便宜,量不出清單上說的那兩次;
+  數字沒差就不付「停手後晚 150ms 才銳利」的代價。多米的機器(180Hz、真卡)若覺得慢轉會頓,再拿同一支探針對真資料量一次。
+
+**選項**:
+- A5 怎麼判斷:A 看平台(現狀,Windows 一律縮放);B 看事件(wheelDeltaY 是不是 120 的倍數)。選 B 加設定:判斷會錯的只有平滑滾輪的滑鼠,
+  給它一個開關比讓所有 Windows 觸控板使用者的雙指捲動跟系統慣例相反划算。合成事件(e2e / 探針)的 wheelDeltaY 不是 120 的倍數,所以補 `|deltaY| ≥ 50`。
+- G3 怎麼量「這幀花了多久」:A 從 rAF 到下一個 rAF(vsync 鎖著,60Hz 永遠量到 16.7,看不出便宜);B rAF 到 `setTimeout(0)`(render 之後的第一個 task)。選 B。
+- F3 怎麼動:A 常駐 `transition: height`(編輯中 auto-fit 會晃);B 切換那一下加 class(class 在高度改完之後才加上,transition 接不到);
+  C Web Animations 從舊高度跑到新高度。選 C。
+- 3b 原文格高度:照 DOM 的 flex 規則算(基底 min(sourcePaneH, 55%),筆記格自然高度放不下就讓原文格長),不另存。
+- 幀時間探針:無頭 Chromium 的 rAF 鎖 60Hz,一幀 5ms 跟 15ms 都量成 16.7;關掉 vsync(`--disable-frame-rate-limit --disable-gpu-vsync`)
+  幀間隔才是每幀工作量。`?seed=` 超過 300 張會跑背景快照生成,把最慢幀撐到 600ms,量測用 250 張。
+
+**代價**:A5 在 Windows 改了預設行為,多米的滾輪若被判成觸控板(滾一格畫面平移而不是縮放),去設定頁改「一律縮放」;
+G3 的預算是全域單例,多視窗 / 多白板時會互相影響(目前只有一張白板);3b 只畫 DOM 預覽版位的樣子,編輯中那張卡本來就是 DOM 不受影響;
+`cardMarkdownParse` 的 `LineKind` 多了 `sourceHead`,STYLES 那張表跟著補一筆。
+
+**驗證**:tsc、eslint、vitest 191 過;`scripts/feel-probes/verify-batch3.mjs` 無頭實測:觸控板樣的事件(deltaY 12、deltaX 3)×5 相機移 (−15, −60)、zoom 不變,
+一格 100 才縮放;框選拖到一半已選到卡、放開數量相同、Shift 再框一塊是聯集;拖卡貼右緣 400ms 相機 x 往左 281、離開邊緣就停、卡片左緣離游標 43px(抓的點)
+;拖進群組時 outline 變 `2px solid` 群組色、放開回 1px;Ctrl+點第二張後整組拖曳、吸附線出現、左緣對到下一排那張;選中的卡四角 `::after` 8px 圓點、
+沒選是 none;連線 hover stroke-width 2.2、右鍵三項、反轉後路徑頭尾對調、Ctrl+Z 回來、選兩端 2 張、刪除後 Ctrl+Z 回來;摺疊 80ms 時高度在中間、
+300ms 後 46(42 + 邊框);0.5 → 0.39 仍 40 張 DOM、0.37 → 0、回 0.41 仍 0、0.43 → 35;mount 預算平移後在 1–6 之間;筆記卡 0.45(DOM)與 0.36(canvas)
+截圖三格位置對得上(`verify-note-tier.mjs`)。第一、二批探針重跑也過。
+
+**何時推翻**:A5 若多米自己的滾輪被判錯,先看是不是 wheelDeltaY 不是 120 倍數的滑鼠,是的話門檻 `|deltaY| ≥ 50` 降到 30;
+G3 若 180Hz 機器上拉遠時卡片填入變慢,預算下限 1 → 2;B2 速度覺得太衝,`MAX_PX` 14 → 10。

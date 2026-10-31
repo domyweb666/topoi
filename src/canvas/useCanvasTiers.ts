@@ -3,7 +3,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { queryBounds } from '../store/spatialIndex'
 import { getVisibleBounds } from './Viewport'
-import { computeFoveaIds } from './foveaIds'
+import { computeFoveaIds, reportMountFrame } from './foveaIds'
 
 // 視口內卡片(visibleIds)與 DOM tier 卡片(closeIds)的計算,整段搬出 React render
 // (2026-10-31,DECISIONS 同日條目「C」)。
@@ -39,13 +39,23 @@ export function useCanvasTiers({ effectiveW, sizeH, editingId }: Args) {
     }
     let rafId: number | null = null
     let current: string[] = []
+    // 幀長估計(G3):連續兩次 rAF 的間隔,夾在 4–20ms(背景分頁回來的那一下不算)。
+    // 預設 16.7 = 60Hz;180Hz 的機器跑幾幀就會收斂到 5.6
+    let frameMs = 16.7
+    let lastRafTs = 0
 
     const schedule = () => {
       if (rafId !== null) return
       rafId = requestAnimationFrame(recompute)
     }
-    const recompute = () => {
+    const recompute = (ts?: number) => {
       rafId = null
+      const now = ts ?? performance.now()
+      if (lastRafTs > 0) {
+        const dt = now - lastRafTs
+        if (dt >= 4 && dt <= 20) frameMs = frameMs * 0.8 + dt * 0.2
+      }
+      lastRafTs = now
       const cam = useCameraStore.getState()
       const next = queryBounds(getVisibleBounds(cam, effectiveW, sizeH))
       // membership 比較:穩態平移 id 集合不變,保留舊陣列(含舊排序),不付 sort
@@ -75,7 +85,13 @@ export function useCanvasTiers({ effectiveW, sizeH, editingId }: Args) {
       // computeFoveaIds 同集合回同 ref → setState 同值 → React 不 render
       setCloseIds(fovea.closeIds)
       setFarCount(fovea.farCount)
-      // 每幀最多放兩張新卡進 DOM,還有卡在排隊就下一幀再算一次
+      if (fovea.fresh > 0) {
+        // 這幀 mount 了幾張卡:setTimeout(0) 在這幀的 style / layout / paint 之後才跑,
+        // 跟 rAF 開始的時間差就是這幀主執行緒的工作量,拿去調下一幀的 mount 預算(G3)
+        const mounted = fovea.fresh
+        window.setTimeout(() => reportMountFrame(performance.now() - now, mounted, frameMs), 0)
+      }
+      // 這幀放不下的新卡還在排隊,下一幀再算一次
       if (fovea.pending) schedule()
     }
 

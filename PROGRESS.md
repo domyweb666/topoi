@@ -23,7 +23,19 @@ Esc 分兩層、Enter 進編輯、方向鍵微移(1px / Shift 22px,合併成一�
 (六個建卡入口都接了)、聚焦模式調淡延遲(0.55 / 350ms,多米沒拍板過這三個數字,先照清單建議值)。細節與選項見 DECISIONS.md 同日第二條。
 
 驗證:tsc / eslint / vitest 191 / smoke e2e 15 全過;`scripts/feel-probes/verify-batch2.mjs` 無頭實測每一條(先 `npm run dev`,
-port 不是 5173 就 `TOPOI_PORT=xxxx`)。第三批(觸控板判斷、邊緣自動平移、框選即時亮、遠近景三條…)各自要先量或先拍板,等多米。
+port 不是 5173 就 `TOPOI_PORT=xxxx`)。
+
+### 2026-11-01 手感第三批
+
+多米說「開第三批」,十二條全做:Windows 觸控板雙指捲動改成平移(從事件判斷來源,設定頁可強制縮放 / 平移)、拖卡 / 框選到視口邊緣自動平移
+(新檔 `canvas/edgeAutoPan.ts`)、框選邊拖邊亮 + Shift 加選、拖進群組時框框亮(新檔 `section/dropTargetStore.ts`)、多選拖曳整組吸附、
+群組拖曳 rAF 合併、選中的卡露出四個角把手、連線 hover 加粗 + 右鍵選單(刪除 / 反轉 / 選兩端,新檔 `link/LinkContextMenu.tsx`,history 新 kind `reverseLink`)、
+摺疊 / 展開高度動畫(新檔 `card/useCollapseAnimation.ts`)、遠景三條(G1 zoom ≥ 0.5 排隊中的卡也畫字、G2 0.4 門檻加遲滯 0.38 / 0.42、
+G3 每幀 mount 數改成照上一幀耗時自動調 1–6)、筆記卡在遠景畫出三格(新檔 `canvas/cardCanvasNote.ts`,`cardCanvasRenderer.ts` 的常數拆到
+`cardCanvasStyles.ts`)、A6 閒置時間用探針量過再定(`scripts/feel-probes/perf-probe.mjs`,關 vsync 量每幀工作量)。細節與數字見 DECISIONS.md 同日第三條。
+
+驗證:tsc / eslint / vitest 191 全過;`scripts/feel-probes/verify-batch3.mjs` 無頭實測每一條、`verify-note-tier.mjs` 截圖對照三格,第一、二批探針重跑也過
+(第一批「連送 20 個 3% 縮放」改用 pinch 送:A5 之後小 delta 的無修飾鍵 wheel 是觸控板平移)。
 
 ### 2026-10-31 多米五項需求批次
 

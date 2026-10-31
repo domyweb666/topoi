@@ -7,8 +7,10 @@
 > 標記:**P0** 實測到的 bug 或明顯斷手感;**P1** 做了手感明顯升一級;**P2** 細節打磨。
 > 寫「canvas/」的條目會動到 CLAUDE.md §5.2 的保護檔案,動之前要多米點頭。
 >
-> 進度:第一批 2026-11-01 做完(實測四件事、C2、E3、E4、F1、F2);第二批同日做完(A1、A2、A3、A4、B1、C1、D2、D3、D4、E1、E5),
-> 細節見 DECISIONS.md 同日兩條,無頭驗證在 `scripts/feel-probes/verify-batch1.mjs` / `verify-batch2.mjs`。第三批還沒動,各自要先量或先拍板。
+> 進度:第一批 2026-11-01 做完(實測四件事、C2、E3、E4、F1、F2);第二批同日做完(A1、A2、A3、A4、B1、C1、D2、D3、D4、E1、E5);
+> 第三批同日做完(A5、A6、B2、C3、C4、C5、D1、D5、D6、F3、G1、G2、G3、3b)。細節見 DECISIONS.md 同日三條,
+> 無頭驗證在 `scripts/feel-probes/verify-batch1/2/3.mjs`、三格對照 `verify-note-tier.mjs`、幀時間 `perf-probe.mjs`。
+> 沒排進任何一批的 B3、C6、C7、F4 還沒動。
 
 ---
 

@@ -85,6 +85,9 @@ type UiState = {
   // minimap 收合(2026-10-31):右下角同時有 minimap、縮放鈕,視窗貼齊到 640 寬時
   // 蓋掉三分之一白板。null = 沒手動設過,照視窗寬度自動決定(Minimap.tsx)
   minimapCollapsed: boolean | null
+  // 滾輪動作(2026-11-01 A5):auto = 滑鼠滾輪縮放、觸控板雙指平移(useGestures 從事件判斷);
+  // 平滑滾輪的滑鼠會被當成觸控板,所以留 zoom / pan 兩個強制選項
+  wheelMode: WheelMode
   toggleSidebar: () => void
   setSidebarOpen: (v: boolean) => void
   setSidebarTab: (t: SidebarTab) => void
@@ -103,6 +106,14 @@ type UiState = {
   setAiPanelWidth: (n: number) => void
   setSourcePaneH: (n: number) => void
   setMinimapCollapsed: (v: boolean) => void
+  setWheelMode: (m: WheelMode) => void
+}
+
+export type WheelMode = 'auto' | 'zoom' | 'pan'
+function readWheelMode(): WheelMode {
+  if (typeof window === 'undefined') return 'auto'
+  const v = window.localStorage.getItem('cardbox.wheel.mode')
+  return v === 'zoom' || v === 'pan' ? v : 'auto'
 }
 
 function readMinimapCollapsed(): boolean | null {
@@ -131,6 +142,11 @@ export const useUiStore = create<UiState>((set) => ({
   setMinimapCollapsed: (v) => {
     writeLsDebounced('cardbox.minimap.collapsed', v ? '1' : '0')
     set({ minimapCollapsed: v })
+  },
+  wheelMode: readWheelMode(),
+  setWheelMode: (m) => {
+    writeLsDebounced('cardbox.wheel.mode', m)
+    set({ wheelMode: m })
   },
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarOpen: (v) => set({ sidebarOpen: v }),

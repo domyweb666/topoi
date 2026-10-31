@@ -13,6 +13,7 @@ import { applyResize, cursorFor, type ResizeDir } from '../card/resizeHandles'
 import { SectionHeader } from './SectionHeader'
 import { useLinkDraft } from '../link/linkDraft'
 import { pushHistory } from '../history/historyStore'
+import { useDropTarget } from './dropTargetStore'
 
 // 拖曳前的位移門檻(螢幕 px):小於這距離不算拖曳,避免點一下就漂移
 const DRAG_THRESHOLD = 4
@@ -58,6 +59,8 @@ export function SectionFrame({
   const [isDragging, setIsDragging] = useState(false)
   // 拖線中且游標貼近本框 → 高亮「放開就連到我」(對齊 CardView 的行為)
   const isLinkDropTarget = useLinkDraft((s) => s.hoverTargetId === section.id)
+  // 拖卡時中心落在本框 → 邊框換成自己的顏色,「放開就進這個群組」(2026-11-01 C3)
+  const isDropTarget = useDropTarget((s) => s.sectionId === section.id)
   // 標題反向縮放要用 zoom。父層每次相機變動都會重建 visible 陣列重繪本元件,
   // 這裡訂 zoom 不會增加 re-render 次數
   const zoom = useCameraStore((s) => s.zoom)
@@ -142,6 +145,28 @@ export function SectionFrame({
     const insideIds = useSectionStore.getState().beginMoveSection(section.id)
     let totalDx = 0
     let totalDy = 0
+    // rAF 合併(2026-11-01 C5):1000Hz 回報率的滑鼠一秒打一千次 pointermove,以前每次都做兩次
+    // store set(shiftSection + batchMove);現在只記最新座標,一幀套一次(對齊 useCardDrag)
+    let pendingX = 0
+    let pendingY = 0
+    let rafId: number | null = null
+    const flush = () => {
+      rafId = null
+      const d = dragRef.current
+      if (!d) return
+      const zoom = useCameraStore.getState().zoom
+      const dx = (pendingX - d.lastClientX) / zoom
+      const dy = (pendingY - d.lastClientY) / zoom
+      if (dx === 0 && dy === 0) return
+      d.lastClientX = pendingX
+      d.lastClientY = pendingY
+      totalDx += dx
+      totalDy += dy
+      useSectionStore.getState().shiftSection(section.id, dx, dy)
+      if (insideIds.length > 0) {
+        useCardStore.getState().batchMove(insideIds, dx, dy)
+      }
+    }
     const onMove = (e: PointerEvent) => {
       const d = dragRef.current
       if (!d) return
@@ -152,17 +177,9 @@ export function SectionFrame({
         d.moved = true
         setIsDragging(true)
       }
-      const zoom = useCameraStore.getState().zoom
-      const dx = (e.clientX - d.lastClientX) / zoom
-      const dy = (e.clientY - d.lastClientY) / zoom
-      d.lastClientX = e.clientX
-      d.lastClientY = e.clientY
-      totalDx += dx
-      totalDy += dy
-      useSectionStore.getState().shiftSection(section.id, dx, dy)
-      if (insideIds.length > 0) {
-        useCardStore.getState().batchMove(insideIds, dx, dy)
-      }
+      pendingX = e.clientX
+      pendingY = e.clientY
+      if (rafId === null) rafId = requestAnimationFrame(flush)
     }
     const onUp = () => {
       const d = dragRef.current
@@ -170,6 +187,11 @@ export function SectionFrame({
       window.removeEventListener('pointermove', d.onMove)
       window.removeEventListener('pointerup', d.onUp)
       window.removeEventListener('pointercancel', d.onUp)
+      // 最後一格也要套上
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId)
+        flush()
+      }
       dragRef.current = null
       setIsDragging(false)
       if (totalDx !== 0 || totalDy !== 0) {
@@ -219,8 +241,12 @@ export function SectionFrame({
         height: section.height,
         // 設計稿的 section 是一片淡色底、沒有實線框(2026-10-29)。保留 1px 淡框:
         // 空的 section 只靠 8% 底色,在淺灰白板上邊界會糊掉
-        outline: isLinkDropTarget ? '3px solid #8b5a71' : `1px solid ${hexWithAlpha(section.color, 0.3)}`,
-        outlineOffset: isLinkDropTarget ? 2 : 0,
+        outline: isLinkDropTarget
+          ? '3px solid #8b5a71'
+          : isDropTarget
+            ? `2px solid ${section.color}`
+            : `1px solid ${hexWithAlpha(section.color, 0.3)}`,
+        outlineOffset: isLinkDropTarget || isDropTarget ? 2 : 0,
         background: hexWithAlpha(section.color, 0.08),
         borderRadius: 18,
         // 不接收 pointer event,讓中央能穿透到底下卡片;邊框 / label 由子元素接

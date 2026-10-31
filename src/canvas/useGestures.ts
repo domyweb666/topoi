@@ -2,7 +2,26 @@ import { useEffect, useState } from 'react'
 import { isMac } from '../app/platform'
 import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
+import { useUiStore } from '../store/uiStore'
 import { cancelCameraAnimation, smoothZoomBy } from './cameraAnimation'
+
+// 無修飾鍵的 wheel 是「平移」還是「縮放」(2026-11-01 A5)。
+// 以前只有 mac 把它當平移;Windows 筆電的精準觸控板雙指一滑是縮放,跟 Windows 上每個 app 的
+// 慣例相反。改成看事件本身:滑鼠滾輪一格在 Chromium 是 wheelDeltaY = ±120 的倍數(或非像素模式),
+// 觸控板是任意小數、常帶 deltaX。平滑滾輪的滑鼠(自由滾動模式)會被當成觸控板,
+// 設定頁的「滾輪動作」可以強制。mac 維持原樣:無修飾鍵一律平移(系統慣例,滑鼠滾輪也是)
+function wheelIsPan(e: WheelEvent): boolean {
+  const mode = useUiStore.getState().wheelMode
+  if (mode === 'pan') return true
+  if (mode === 'zoom') return false
+  if (isMac) return true
+  if (e.deltaMode !== 0) return false
+  if (e.deltaX !== 0) return true
+  // 合成事件(e2e / 探針)的 wheelDeltaY 不是 120 的倍數,用 |deltaY| ≥ 50 補一道:一格是 100,觸控板通常是個位數到二三十
+  const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0
+  const fromMouse = (legacy !== 0 && legacy % 120 === 0) || Math.abs(e.deltaY) >= 50
+  return !fromMouse
+}
 // editingStore 在 wheel 處理裡用 .getState() 拿即時值,不訂閱(避免 wheel 期間 re-render)
 
 // 滾輪 = 縮放(以游標為錨);中鍵拖曳、空白鍵 + 左鍵拖曳 = 平移
@@ -116,7 +135,8 @@ export function useGestures(target: HTMLElement | null) {
       }
       // mac 觸控板:無修飾鍵的雙指捲動 = 平移(觸控板沒中鍵,沒這條就無法移動畫布)。
       // pinch 縮放瀏覽器會合成 ctrlKey=true 的 wheel 事件,會走下面縮放分支。
-      if (isMac && !e.ctrlKey && !e.metaKey) {
+      // 2026-11-01 A5:不只 mac,Windows 觸控板的雙指捲動也走這裡(判斷在 wheelIsPan)
+      if (!e.ctrlKey && !e.metaKey && wheelIsPan(e)) {
         cancelCameraAnimation()
         pendingDx += -dx
         pendingDy += -dy

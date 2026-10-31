@@ -4,6 +4,7 @@
 // 不知道的人永遠不會知道。這裡是唯一一份「全部列出來」的地方,新增快捷鍵時記得同步加進 GROUPS。
 
 import { isMac } from './platform'
+import { useUiStore, type WheelMode } from '../store/uiStore'
 
 type Row = { keys: string[]; desc: string }
 type Group = { title: string; rows: Row[] }
@@ -80,9 +81,37 @@ const GROUPS: Group[] = [
   },
 ]
 
+// 滾輪動作(2026-11-01 A5):自動判斷滑鼠 / 觸控板;平滑滾輪的滑鼠會被當成觸控板,這裡可以強制
+const WHEEL_MODES: { value: WheelMode; label: string }[] = [
+  { value: 'auto', label: '自動(滑鼠滾輪縮放、觸控板雙指平移)' },
+  { value: 'zoom', label: '一律縮放' },
+  { value: 'pan', label: '一律平移' },
+]
+
 export function ShortcutsSettings() {
+  const wheelMode = useUiStore((s) => s.wheelMode)
   return (
     <div className="cardbox-shortcuts-body">
+      {!isMac && (
+        <section className="cardbox-shortcuts-group">
+          <h3>滾輪動作</h3>
+          <div className="cardbox-shortcuts-row">
+            <span className="desc">
+              <select
+                value={wheelMode}
+                onChange={(e) => useUiStore.getState().setWheelMode(e.target.value as WheelMode)}
+                aria-label="滾輪動作"
+              >
+                {WHEEL_MODES.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </span>
+          </div>
+        </section>
+      )}
       {GROUPS.map((g) => (
         <section key={g.title} className="cardbox-shortcuts-group">
           <h3>{g.title}</h3>

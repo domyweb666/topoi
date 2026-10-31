@@ -16,7 +16,11 @@ const LOW_DOM_ZOOM_THRESHOLD = 0.5
 // zoom < 此閾值時,所有卡走 medium tier(snap),不給任何 DOM(編輯中那張例外)
 // 設計:卡片夠大才值得花 React mount 成本;縮太遠看不清細節用 snap 就夠
 // 2026-05-11:0.5 → 0.4,讓 0.2 ≤ zoom < 0.4 都走 medium,擴大 snap 涵蓋範圍
-const HIGH_TIER_ZOOM_THRESHOLD = 0.4
+// 2026-11-01(G2):單一門檻 0.4 在 0.39 ↔ 0.41 來回時整層 DOM 一起 mount / unmount,
+// 改成遲滯:進 DOM 要 ≥ 0.42、離開要 < 0.38,中間維持上一幀的 tier
+const HIGH_TIER_ENTER_ZOOM = 0.42
+const HIGH_TIER_EXIT_ZOOM = 0.38
+let highTier = true
 
 // Hysteresis(2026-05-11):用「進入半徑」「離開半徑」兩個閾值避免邊界震盪。
 // 卡片中心離視口中心:
@@ -28,10 +32,27 @@ const ENTER_BUFFER_PX = 200
 const EXIT_BUFFER_PX = 600
 
 // 一次(一幀)最多讓幾張新卡進 DOM。mount 一張真實卡片約 4-5ms(React 建 90 個節點 +
-// layout + 首次光柵),平移或縮小時一幀同時進三四張就撞 20ms;改成每幀最多放兩張進來,
+// layout + 首次光柵),平移或縮小時一幀同時進三四張就撞 20ms;每幀只放幾張進來,
 // 剩下的下一幀再進(呼叫端看到 pending 會再排一幀)。縮放拉遠時卡片會分幾幀陸續出現,
 // 180Hz 下無感、60Hz 下也只是幾十 ms 的填入(docs/perf-audit-2026-10-31.md)
-const MAX_MOUNT_PER_FRAME = 2
+//
+// 2026-11-01(G3):固定 2 是在 180Hz 螢幕上調的;60Hz 一幀 16ms 可以放四五張。改成照
+// 「上一個有 mount 的幀花了多久」調:沒用到半幀就多放一張,超過八成五就少放一張,
+// 兩種螢幕都是剛好填滿一幀。幀長由 useCanvasTiers 從連續 rAF 的間隔估
+const MOUNT_BUDGET_MIN = 1
+const MOUNT_BUDGET_MAX = 6
+let mountBudget = 2
+export function reportMountFrame(costMs: number, mounted: number, frameMs: number): void {
+  if (costMs < frameMs * 0.5 && mounted >= mountBudget) {
+    mountBudget = Math.min(MOUNT_BUDGET_MAX, mountBudget + 1)
+  } else if (costMs > frameMs * 0.85) {
+    mountBudget = Math.max(MOUNT_BUDGET_MIN, mountBudget - 1)
+  }
+}
+// HUD / 探針看目前的預算
+export function currentMountBudget(): number {
+  return mountBudget
+}
 
 // 上幀的 DOM 卡 ID。模組級 cache,跨 hook 呼叫保留(單例 InfiniteCanvas 前提下安全)
 let lastCloseIds = new Set<string>()
@@ -68,15 +89,18 @@ export function computeFoveaIds({
   effectiveW,
   sizeH,
   editingId,
-}: Args): { closeIds: string[]; farCount: number; pending: boolean } {
+}: Args): { closeIds: string[]; farCount: number; pending: boolean; fresh: number } {
   const placements = useCardStore.getState().placements
-  // zoom < 0.4 → 全部走 medium tier(snap),只有編輯中的卡保留 DOM
-  if (cam.zoom < HIGH_TIER_ZOOM_THRESHOLD) {
+  // 遲滯(G2):跨過 0.42 才進 DOM 層、跌破 0.38 才整層離開
+  if (!highTier && cam.zoom >= HIGH_TIER_ENTER_ZOOM) highTier = true
+  else if (highTier && cam.zoom < HIGH_TIER_EXIT_ZOOM) highTier = false
+  // 中景 → 全部走 medium tier(snap),只有編輯中的卡保留 DOM
+  if (!highTier) {
     const closeIds = editingId && visibleIds.includes(editingId) ? [editingId] : []
     lastCloseIds = new Set(closeIds)
     const stable = reuseIfSame(closeIds)
     lastReturnedCloseIds = stable
-    return { closeIds: stable, farCount: visibleIds.length - stable.length, pending: false }
+    return { closeIds: stable, farCount: visibleIds.length - stable.length, pending: false, fresh: 0 }
   }
 
   // 進/離開半徑(以視口中心為原點的螢幕距離平方)。視口越大,半徑越大
@@ -120,7 +144,7 @@ export function computeFoveaIds({
     closeIds = scored.slice(0, cap).map((s) => s.id)
   }
 
-  // 新進來的卡每幀最多放 MAX_MOUNT_PER_FRAME 張(離視口中心近的先),其餘留到下一幀
+  // 新進來的卡每幀最多放 mountBudget 張(離視口中心近的先),其餘留到下一幀
   let pending = false
   let fresh = 0
   const admitted: string[] = []
@@ -133,10 +157,10 @@ export function computeFoveaIds({
       deferred.push(s)
     }
   }
-  if (deferred.length > MAX_MOUNT_PER_FRAME) {
+  if (deferred.length > mountBudget) {
     deferred.sort((a, b) => a.d2 - b.d2)
     for (const s of deferred) {
-      if (fresh < MAX_MOUNT_PER_FRAME) {
+      if (fresh < mountBudget) {
         admitted.push(s.id)
         fresh++
       } else {
@@ -144,6 +168,8 @@ export function computeFoveaIds({
       }
     }
     closeIds = admitted
+  } else {
+    fresh = deferred.length
   }
 
   // editingId 強制保留(編輯期間不能 unmount)
@@ -158,5 +184,5 @@ export function computeFoveaIds({
   lastCloseIds = new Set(closeIds)
   const stable = reuseIfSame(closeIds)
   lastReturnedCloseIds = stable
-  return { closeIds: stable, farCount: visibleIds.length - stable.length, pending }
+  return { closeIds: stable, farCount: visibleIds.length - stable.length, pending, fresh }
 }
