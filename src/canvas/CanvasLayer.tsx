@@ -13,18 +13,16 @@ import { DONE_EDGE, DONE_EDGE_W, DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '.
 import { noteStatus } from '../card/noteStatus'
 import { drawCard } from './cardCanvasNote'
 import { WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
-import { CARD_HEADER_H, cardHeaderH } from './cardHeaderH'
-import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
+import { cardHeaderH } from './cardHeaderH'
+import { noteCanvasDrawMs } from './canvasDrawStats'
 import { highTierAt } from './foveaIds'
 import { drawLinks } from './linkCanvas'
-import { noteCanvasDrawMs } from './snapshotPolicy'
 
 interface Props {
   // 視口內所有卡片 ID。tier 策略由 zoom 決定(見 draw 函式內部註解)
   allIds: string[]
-  // 走 DOM tier 的卡片 ID。CanvasLayer 對這些卡只畫白底邊框,
-  // 內容讓上層 DOM 蓋過去 — 不然 medium tier(zoom 0.2-0.5)會在 DOM 卡下面
-  // 多畫一層 snapshot,pan 時兩層不同步看起來像有殘影
+  // 走 DOM tier 的卡片 ID。CanvasLayer 對這些卡什麼都不畫,讓上層 DOM 自己畫:
+  // canvas 要是在 DOM 卡下面多畫一層內容,pan 時兩層不同步看起來像有殘影
   domIds: Set<string>
   size: { w: number; h: number }
   // 聚焦模式:有卡片正在編輯時,遠景色塊層整體變暗(編輯卡一定是 DOM tier,不在此層)
@@ -107,7 +105,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       const sourcePaneH = useUiStore.getState().sourcePaneH
       // 草稿卡的螢幕矩形(x, y, w, h 攤平),迴圈結束後統一補虛線框
       const draftRects: number[] = []
-      // 完成卡的螢幕矩形,迴圈後補左側色條(同樣要畫在內容之上,不然被快照蓋掉)
+      // 完成卡的螢幕矩形,迴圈後補左側色條(要畫在內容之上,不然被標題色帶蓋掉)
       const doneRects: number[] = []
 
       const n = allIds.length
@@ -134,8 +132,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         if (dimmed) ctx.globalAlpha = 0.18
 
         // 卡片底色跟著 metadata.color 走(對齊 DOM 卡的淡染),拉遠到 canvas 層也看得到顏色。
-        // 草稿卡(筆記三區沒填滿)紙色灰一點,虛線框留到迴圈後補畫 —— 快照會蓋掉邊線,
-        // 現在畫等於白畫;鳥瞰時草稿是空心框、完成的是實心塊,一眼看出哪裡做完了
+        // 草稿卡(筆記三區沒填滿)紙色灰一點,虛線框留到迴圈後補畫(內容會蓋掉邊線);
+        // 鳥瞰時草稿是空心框、完成的是實心塊,一眼看出哪裡做完了
         const status = card !== undefined ? noteStatus(card.md) : null
         const isDraft = status === 'draft'
         if (status === 'done') doneRects.push(sx, sy, sw, sh)
@@ -150,15 +148,14 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         // tier 策略:
         // 1. zoom < 0.2 → 純白塊(LOW),省 CPU 不畫文字
         // 2. 這卡走 DOM → 上面已經 continue,canvas 完全不畫
-        // 3. 其餘(0.2 以上、沒 DOM 的卡:中景全部、近景排隊中的)→ snapshot / markdown render
+        // 3. 其餘(0.2 以上、沒 DOM 的卡:中景全部、近景排隊中的)→ markdown render
         if (!tierIsContent) {
           if (dimmed) ctx.globalAlpha = 1
           continue
         }
 
-        // 摺疊卡專屬畫法:只畫首行標題,不走 snapshot/markdown
-        // (snapshot 是展開狀態拍的,塞進 42px 矮框會擠成一團原文,跟 DOM CardView
-        // 的摺疊行為不一致)
+        // 摺疊卡專屬畫法:只畫首行標題,不走 markdown(42px 的矮框塞內文會擠成一團,
+        // DOM CardView 摺疊時也只露標題)
         if (p.collapsed && card) {
           if (wayfinding) {
             drawCardWayfinding(ctx, card, sx, sy, sw, sh, camZoom, cardHeaderH(card), sourcePaneH, dpr, true)
@@ -181,43 +178,16 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           continue
         }
 
-        if (wayfinding) {
-          // 找路層不貼快照:快照是整張卡的等比縮圖,跟這層要的「標題讀得到」正好相反
-          if (card) {
-            const paneH = typeof card.metadata.sourcePaneH === 'number' ? card.metadata.sourcePaneH : sourcePaneH
-            drawCardWayfinding(ctx, card, sx, sy, sw, sh, camZoom, cardHeaderH(card), paneH, dpr, false)
-          }
-          if (dimmed) ctx.globalAlpha = 1
-          continue
-        }
-
-        const colorAccent = card?.metadata.color ?? null
-        const snap = card
-          ? getSnapshot({
-              cardId: card.id,
-              updatedAt: card.updatedAt,
-              color: colorAccent,
-              collapsed: false,
-              width: p.width,
-              height: p.height,
-            })
-          : null
-        if (snap && snap.width > 0 && snap.height > 0) {
-          // 快照只拍 .cardbox-card-body(不含工具列,一般卡 43px、筆記卡 31px)。畫進「跳過工具列」
-          // 的區域,讓內文位置對齊 DOM(工具列空間留白 = 上面已填的卡片底色),同時因為 body 快照
-          // 本來就矮那一截,畫進 sh-header 的高度是 1:1 不再被硬撐拉伸(修掉舊的垂直變形)。
-          const headerOffset = (card ? cardHeaderH(card) : CARD_HEADER_H) * camZoom
-          const bodyH = sh - headerOffset
-          if (bodyH > 1) ctx.drawImage(snap, sx, sy + headerOffset, sw, bodyH)
-        } else if (card) {
+        if (card) {
           const paneH = typeof card.metadata.sourcePaneH === 'number' ? card.metadata.sourcePaneH : sourcePaneH
-          drawCard(ctx, card, sx, sy, sw, sh, camZoom, cardHeaderH(card), paneH)
+          if (wayfinding) drawCardWayfinding(ctx, card, sx, sy, sw, sh, camZoom, cardHeaderH(card), paneH, dpr, false)
+          else drawCard(ctx, card, sx, sy, sw, sh, camZoom, cardHeaderH(card), paneH)
         }
 
         if (dimmed) ctx.globalAlpha = 1
       }
 
-      // 草稿卡的虛線框(在內容之後畫,才不會被快照蓋掉;對齊 DOM 卡的 dashed border)
+      // 完成卡的左側色條、草稿卡的虛線框(在內容之後畫,才不會被內容蓋掉;對齊 DOM 卡的 dashed border)
       if (doneRects.length > 0) {
         ctx.globalAlpha = 1
         ctx.fillStyle = DONE_EDGE
@@ -288,14 +258,13 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     }
     scheduleRef.current = schedule
 
-    // 初始畫 + cardStore / cameraStore / snapshot 載入完成事件 → 排程 rAF
+    // 初始畫 + cardStore / cameraStore 變動 → 排程 rAF
     // 不依賴 useEffect deps 觸發 — cam 每幀變化會讓 effect 每幀重執行,代價是
     // cancel rAF + 重 subscribe x2,60Hz 累計幾 ms/sec。改成 store subscribe
     // 就能讓 effect 只在 mount/size/tagFilter 變動時重執行
     schedule()
     const unsubCard = useCardStore.subscribe(schedule)
     const unsubCam = useCameraStore.subscribe(schedule)
-    const unsubSnap = onSnapshotLoaded(schedule)
     const unsubSelection = useSelectionStore.subscribe(schedule)
     // 找路層的連線 / 角標 / 拉線落點框都畫在這張 canvas 上(第 2 期):連線增刪、選中哪條線、
     // 拉線中的落點、聚焦模式換卡都要重畫。拉線中每個 pointermove 都會排一次,rAF 合併成每幀一次
@@ -308,7 +277,6 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       if (rafId !== null) cancelAnimationFrame(rafId)
       unsubCard()
       unsubCam()
-      unsubSnap()
       unsubSelection()
       unsubLinks()
       unsubLinkSel()

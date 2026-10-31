@@ -17,7 +17,6 @@ import { cursorFor, type ResizeDir } from './resizeHandles'
 import { EditorErrorBoundary } from './EditorErrorBoundary'
 import { useCardDrag } from './useCardDrag'
 import { useCardResize } from './useCardResize'
-import { useCardSnapshot } from './useCardSnapshot'
 import { firstLineTitle } from './firstLineTitle'
 import { noteStatus } from './noteStatus'
 import { cardLayout } from './cardLayout'
@@ -26,8 +25,6 @@ import { questionStats } from './questionSet'
 import { DRAFT_PAPER } from './cardColors'
 import { useCardKeyDown } from './useCardKeyboard'
 import { useNewCardFlash } from './newCardFlash'
-import { useCameraStore } from '../store/cameraStore'
-import { SNAPSHOT_ZOOM_MAX } from '../canvas/snapshotPolicy'
 import { useCollapseAnimation } from './useCollapseAnimation'
 
 // collapsed 卡高(只夠塞一行標題)
@@ -132,21 +129,6 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     card.id,
     placement,
   )
-
-  // zoom 接近中景才允許烤快照(高 zoom 不顯示快照)。boolean selector 只在跨門檻時 re-render
-  const snapZoomActive = useCameraStore((s) => s.zoom < SNAPSHOT_ZOOM_MAX)
-
-  useCardSnapshot({
-    cardId: card.id,
-    updatedAt: card.updatedAt,
-    color: colorAccent,
-    collapsed,
-    isEditing,
-    dimmed,
-    width: placement.width,
-    height: placement.height,
-    zoomActive: snapZoomActive,
-  })
 
   const onDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
     e.stopPropagation()

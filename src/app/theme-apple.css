@@ -3,7 +3,7 @@
    這層只「蓋」外觀(材質、字體、圓角、間距、動態),不動任何版面位置與行為;
    要退回舊外觀,把 main.tsx 的 import 拿掉即可。
    原則:主色只用藕荷,其餘全中性灰;浮在白板上的 chrome 用毛玻璃,卡片保持實心
-   (卡片會被 html-to-image 拍快照給遠景用,backdrop-filter 拍不出來)。 */
+   (拉遠之後卡片是 canvas 畫的實心色塊,近景也實心,拉遠拉近才看得出是同一張卡)。 */
 
 :root {
   --ap-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC',

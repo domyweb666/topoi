@@ -13,7 +13,6 @@ import {
   f32ToB64,
   b64ToF32,
 } from './cardFileCodec'
-import { createFsSnapshots } from './fsSnapshots'
 import { createDataSafety, CURRENT_SCHEMA_VERSION } from './dataSafety'
 import { readCardFiles } from './cardLoader'
 import { appToast } from '../app/dialogStore'
@@ -40,10 +39,8 @@ export const ROOT = 'cardbox'
 const CARDS_DIR = `${ROOT}/cards`
 const INDEX_PATH = `${ROOT}/index.json`
 const EMB_PATH = `${ROOT}/embeddings.json`
-// LOD snapshot 持久化(2026-05-11):每張卡一個資料夾,裡面放 PNG。
-// 結構:cardbox/snapshots/<cardId>/<encoded-key-suffix>.png
-// key 是 `cardId@updatedAt@color@collapsed@WxH`,suffix = encodeURIComponent(@ 之後的部分)
-const SNAPSHOTS_DIR = `${ROOT}/snapshots`
+// 舊版 LOD 快照(2026-05-11 起,每張卡一個資料夾放 PNG)。2026-11-01 快照管線刪掉後只剩開機清理會碰它
+const LEGACY_SNAPSHOTS_DIR = `${ROOT}/snapshots`
 
 // Win 上 BaseDirectory.AppData + 相對路徑會接出混合分隔符。改用絕對路徑,
 // 並把 rel 的 / 換成原生分隔符,組出乾淨的 `C:\Users\<你>\Topoi\cardbox\index.json`。
@@ -74,8 +71,15 @@ export function cardboxPath(rel: string): Promise<string> {
   return abs(rel)
 }
 
-// snapshot 的 fs 讀寫拆到 fsSnapshots.ts(§2.1),這裡只把 abs + snapshots 根目錄餵進去。
-const fsSnapshots = createFsSnapshots(abs, SNAPSHOTS_DIR)
+// 舊版留下的 cardbox/snapshots/:裡面只有可重生的縮圖 PNG(dataSafety 與資料夾搬移都不帶它),
+// 新版完全不讀,目標 10000 張時可以佔到幾 GB。App 開機後背景呼叫一次;回傳有沒有真的刪
+export async function removeLegacySnapshots(): Promise<boolean> {
+  const dir = await abs(LEGACY_SNAPSHOTS_DIR)
+  if (!(await exists(dir))) return false
+  await remove(dir, { recursive: true })
+  return true
+}
+
 // 資料安全網(2026-06-28):備份壞檔 / 升級前整包備份。詳見 dataSafety.ts。
 const dataSafety = createDataSafety(abs)
 
@@ -357,10 +361,6 @@ export const fsAdapter: StorageAdapter = {
         await remove(await abs(`${CARDS_DIR}/${entry.name}`))
       }
     }
-    // snapshots/ 整個刪掉(每張卡 dir 連同 PNG)
-    if (await exists(await abs(SNAPSHOTS_DIR))) {
-      await remove(await abs(SNAPSHOTS_DIR), { recursive: true })
-    }
     indexCache = emptyIndex()
     indexCacheLoaded = true
     embCache = new Map()
@@ -371,7 +371,4 @@ export const fsAdapter: StorageAdapter = {
     await scheduleIndexWrite()
     await embWriter.schedule()
   },
-
-  // snapshot 的 6 個方法在 fsSnapshots.ts,直接展開進來
-  ...fsSnapshots,
 }

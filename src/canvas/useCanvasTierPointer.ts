@@ -7,7 +7,6 @@ import { useLinkDraft } from '../link/linkDraft'
 import { queryBounds } from '../store/spatialIndex'
 import { pushHistory } from '../history/historyStore'
 import { roundPlacements } from '../card/roundPlacements'
-import { setSnapDragBusy } from './snapshotScheduler'
 import { screenToWorld } from './Viewport'
 import { startEdgeAutoPan, type EdgeAutoPan } from './edgeAutoPan'
 import { useSectionStore } from '../section/sectionStore'
@@ -108,8 +107,6 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
         )
           return
         drag.moved = true
-        // 拖曳期間暫停背景快照生成,別跟 60fps 搶主執行緒(對齊 useCardDrag)
-        setSnapDragBusy(true)
         document.body.classList.add('cardbox-dragging')
         drag.autoPan = startEdgeAutoPan((dx, dy) => {
           if (!drag) return
@@ -137,7 +134,6 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
       }
       const { moved, startPositions, hitId, ids } = drag
       drag = null
-      setSnapDragBusy(false)
       document.body.classList.remove('cardbox-dragging')
       useDropTarget.getState().set(null)
       if (moved) {

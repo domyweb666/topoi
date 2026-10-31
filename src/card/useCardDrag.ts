@@ -11,7 +11,6 @@ import { computeSnap, type Box } from '../canvas/snap'
 import { useSnapStore } from '../store/snapStore'
 import { queryBounds } from '../store/spatialIndex'
 import { pushHistory } from '../history/historyStore'
-import { setSnapDragBusy } from '../canvas/snapshotScheduler'
 import { roundPlacements } from './roundPlacements'
 import { flushNudgeHistory } from '../canvas/nudgeSelection'
 import { startEdgeAutoPan, type EdgeAutoPan } from '../canvas/edgeAutoPan'
@@ -231,8 +230,6 @@ export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): 
       if (Math.abs(totalDx) < DRAG_THRESHOLD && Math.abs(totalDy) < DRAG_THRESHOLD) return
       drag.moved = true
       setIsDragging(true)
-      // 拖曳期間暫停背景快照生成,別跟 60fps 搶主執行緒
-      setSnapDragBusy(true)
       // 全域鎖游標:Pointer capture 只把事件導向被拖的元素,
       // 不會強制 cursor 圖案,游標跑出卡片邊界就掉回箭頭。
       // 改 body 的 cursor + 加 .cardbox-dragging class 統一蓋掉所有元素 cursor。
@@ -270,7 +267,6 @@ export function useCardDrag({ cardId, placement, isEditing, collapsed }: Args): 
     const startPositions = drag.startPositions
     dragRef.current = null
     setIsDragging(false)
-    setSnapDragBusy(false)
     document.body.classList.remove('cardbox-dragging')
     useSnapStore.getState().clear()
     useDropTarget.getState().set(null)

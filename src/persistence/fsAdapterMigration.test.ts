@@ -76,12 +76,6 @@ vi.mock('@tauri-apps/plugin-fs', () => {
         for (const d of [...mem.dirs]) if (d.startsWith(p + '/')) mem.dirs.delete(d)
       }
     },
-    // fsSnapshots 也 import 這幾支;本測試不會走到
-    readFile: async () => {
-      throw new Error('not used in this test')
-    },
-    writeFile: async () => {},
-    stat: async () => ({ mtime: new Date() }),
   }
 })
 vi.mock('@tauri-apps/api/path', () => ({
@@ -220,5 +214,43 @@ describe('fsAdapter schema v1 → v2 migration(H10)', () => {
     await second.fsAdapter.loadAll()
     const rows = await second.fsAdapter.loadEmbeddings()
     expect(rows.map((r) => r.cardId)).toEqual(['good'])
+  })
+})
+
+// 2026-11-01 快照管線刪掉:開機時清舊版的 cardbox/snapshots/。recursive 刪資料夾,路徑一錯就是
+// 2026-09-04 那種事故,所以鎖住「只動 snapshots/,卡片、index.json、備份一個都不碰」
+describe('removeLegacySnapshots', () => {
+  const CARD = '/home/Topoi/cardbox/cards/c1.md'
+  const BACKUP = '/home/Topoi/cardbox/backups/upgrade-x/index.json'
+  const SNAP_DIR = '/home/Topoi/cardbox/snapshots'
+  const SNAP = `${SNAP_DIR}/c1/1715%40null%40false%40480x320.png`
+
+  beforeEach(() => {
+    mem.reset()
+    mem.files.set(IDX, v1Index(false).replace('"schemaVersion":1', '"schemaVersion":2'))
+    mem.files.set(CARD, '# 卡片一')
+    mem.files.set(BACKUP, '{}')
+  })
+
+  it('整個 snapshots/ 刪掉,旁邊的資料原封不動', async () => {
+    mem.dirs.add(SNAP_DIR)
+    mem.dirs.add(`${SNAP_DIR}/c1`)
+    mem.files.set(SNAP, 'png')
+    const { removeLegacySnapshots } = await freshAdapter()
+
+    expect(await removeLegacySnapshots()).toBe(true)
+    expect(mem.files.has(SNAP)).toBe(false)
+    expect([...mem.dirs].filter((d) => d.startsWith(SNAP_DIR))).toEqual([])
+    expect(mem.files.get(CARD)).toBe('# 卡片一')
+    expect(mem.files.has(IDX)).toBe(true)
+    expect(mem.files.has(BACKUP)).toBe(true)
+  })
+
+  it('沒有舊資料夾就什麼都不做', async () => {
+    const before = new Map(mem.files)
+    const { removeLegacySnapshots } = await freshAdapter()
+
+    expect(await removeLegacySnapshots()).toBe(false)
+    expect(mem.files).toEqual(before)
   })
 })

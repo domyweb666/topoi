@@ -1,5 +1,5 @@
 // 這個 app 的真相是 Tauri 桌面版,儲存走 fsAdapter(寫純 markdown / index.json /
-// snapshot PNG 到 $APPDATA/cardbox/)。
+// embeddings.json 到資料夾的 cardbox/ 底下)。
 //
 // 2026-06-27 加回輕量瀏覽器 fallback:純 `npm run dev`(壓測 / 緊急預覽 / e2e)偵測
 // 不到 Tauri runtime 時,改走 browserAdapter(全記憶體,不跨重整保留)。這不是要

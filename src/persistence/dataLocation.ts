@@ -42,8 +42,8 @@ export function isUsingCustomDir(): boolean {
   return getDataDirOverride() !== null
 }
 
-// 把 srcBase/cardbox 底下的 cards/*.md、index.json、embeddings.json 複製到 dstBase/cardbox。
-// snapshots/ 不複製 — 那是 LOD 快取,新位置開啟時會自動重生,省時間 / 省空間。
+// 把 srcBase/cardbox 底下的 cards/*.md、index.json、embeddings.json 複製到 dstBase/cardbox,其他一律不帶
+// (backups/、舊版留下的 snapshots/ 縮圖快取)。
 // embeddings.json 雖也是可重生快取,但體積小、重算很慢(5000 卡要跑很久),帶著走。
 async function copyCardboxData(srcBase: string, dstBase: string): Promise<void> {
   const { exists, mkdir, readDir, readTextFile, writeTextFile } = await import(

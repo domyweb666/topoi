@@ -25,8 +25,7 @@ import { useCanvasTierPointer } from './useCanvasTierPointer'
 import { useBoxSelect } from './useBoxSelect'
 import { useCanvasTiers } from './useCanvasTiers'
 import { useWorldTransform } from './useWorldTransform'
-import { useSnapshotProgressStore } from './snapshotProgressStore'
-import { recordCardCount, getCanvasDrawMs, snapshotsWanted } from './snapshotPolicy'
+import { getCanvasDrawMs } from './canvasDrawStats'
 
 // 右側 sidebar 寬度,開啟時要從可見邊界扣掉這麼多 px
 // 為什麼在這裡 hardcode 而不從 RightSidebar export:避免 InfiniteCanvas → app/ 的反向依賴
@@ -54,14 +53,6 @@ export function InfiniteCanvas() {
   const cardsCount = useCardStore((s) => s.cards.size)
   // 不訂閱 placements:movePlacement 觸發的整個 Map ref 變動會把 InfiniteCanvas
   // 整棵子樹拉去 re-render;useCanvasTiers 做結構性比較,只有 id 集合真的變才更新
-
-  // snapshot 進度同步:total = 卡片總數
-  const progressTotal = useSnapshotProgressStore((s) => s.total)
-  const progressDone = useSnapshotProgressStore((s) => s.done)
-  useEffect(() => {
-    useSnapshotProgressStore.getState().setTotal(cardsCount)
-    recordCardCount(cardsCount)
-  }, [cardsCount])
 
   // HUD 用的 draw-ms 儀表:每 500ms 抓一次(不進渲染熱路徑)
   const [drawMs, setDrawMs] = useState(0)
@@ -204,7 +195,7 @@ export function InfiniteCanvas() {
     sizeH: size.h,
     editingId,
   })
-  // closeIds → Set 給 CanvasLayer 用(in DOM = 不畫 snapshot)
+  // closeIds → Set 給 CanvasLayer 用(有 DOM 的卡 canvas 不畫)
   const domIdsSet = useMemo(() => new Set(closeIds), [closeIds])
 
   return (
@@ -283,29 +274,12 @@ export function InfiniteCanvas() {
         />
       )}
 
-      {/* snapshotsWanted():卡片數不到快照門檻時預生管線不會跑,done 永遠追不上
-          total,不加這個條件進度條會永久掛在畫面上(H3) */}
-      {snapshotsWanted() && progressTotal > 0 && progressDone < progressTotal && (
-        <div className="cardbox-hud-progress">
-          <div>
-            預覽快取 {progressDone} / {progressTotal}{' '}
-            ({Math.round((progressDone / progressTotal) * 100)}%)
-          </div>
-          <div className="cardbox-hud-progress-bar">
-            <div
-              className="cardbox-hud-progress-bar-fill"
-              style={{ width: `${(progressDone / progressTotal) * 100}%` }}
-            />
-          </div>
-        </div>
-      )}
       <div className="cardbox-hud">
         <span>cards: {cardsCount}</span>
         <span>DOM: {closeIds.length}</span>
         <span>canvas: {farCount}</span>
         <span>zoom: {zoomPct}%</span>
         <span>draw: {drawMs.toFixed(1)}ms</span>
-        <span>snap: {snapshotsWanted() ? 'on' : 'off'}</span>
       </div>
     </div>
   )

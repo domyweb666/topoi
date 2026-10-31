@@ -5,7 +5,7 @@ import { cardLayout } from '../card/cardLayout'
 // 筆記卡 / 問題集卡 / 標題帶卡的工具列收成 4+26+0 + 1 = 31(App.css 的 [data-note-status] / [data-qa] / [data-titled],
 // 2026-11-01 在 Chromium 量 offsetHeight 得到的數字)。工具列 position:relative + flex-shrink:0,
 // 即使 hover 才顯示,空間永遠佔著把內文往下推。
-// canvas 層沒這塊 chrome:畫內文、貼快照都要先跳過這一截,不然拉遠時內文整體上移,跟 DOM 對不上。
+// canvas 層沒這塊 chrome:畫內文要先跳過這一截,不然拉遠時內文整體上移,跟 DOM 對不上。
 // 獨立成檔是守 CLAUDE.md §2.1:cardCanvasRenderer.ts 貼著 400 行上限。
 export const CARD_HEADER_H = 43
 const CARD_HEADER_H_NOTE = 31

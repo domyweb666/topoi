@@ -65,7 +65,7 @@ export function createDataSafety(abs: Abs) {
   }
 
   // 防線 C:整包備份 cards/*.md + index.json 到 cardbox/backups/<label>-<時間戳>/。
-  // 不備份 snapshots/(那是可重生的 LOD 快取,備了只是浪費空間)。
+  // 只備份卡片與 index.json:embeddings.json 可重算,舊版留下的 snapshots/ 縮圖快取開機時就清掉了。
   // 回傳備份資料夾名稱;失敗回 null(失敗不該擋住正常啟動)。
   async function backupData(label: string): Promise<string | null> {
     const dirName = `${label}-${backupStamp()}`

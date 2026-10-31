@@ -18,7 +18,6 @@ import { ColorSwatchRow } from './ColorSwatchRow'
 import { IconAi, IconConnection, IconFit, IconFrame, IconImage, IconInfo, IconTrash } from './icons'
 import { IconDoc } from '../app/toolbarIcons'
 import { SelectionMenu } from '../app/SelectionMenu'
-import { acquireSnapMenuBusy } from '../canvas/snapshotScheduler'
 
 // 單一全域選單(放在 App 裡 mount 一次)
 // 點空白 / Esc / 點選項都會關
@@ -31,8 +30,6 @@ export function CardContextMenu() {
 
   useEffect(() => {
     if (!cardId) return
-    // 卡片選單開著期間暫停快照(換色 / Default size / Fit to content 這些會改 md/尺寸)
-    const releaseSnap = acquireSnapMenuBusy()
     const onOutside = (e: MouseEvent) => {
       if (!ref.current) return
       if (!ref.current.contains(e.target as Node)) close()
@@ -46,7 +43,6 @@ export function CardContextMenu() {
       window.addEventListener('keydown', onKey)
     }, 0)
     return () => {
-      releaseSnap()
       clearTimeout(tid)
       window.removeEventListener('mousedown', onOutside)
       window.removeEventListener('keydown', onKey)

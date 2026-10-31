@@ -20,8 +20,6 @@ let placements: CardPlacement[] = []
 let links: Link[] = []
 let sections: Section[] = []
 const embeddings = new Map<string, EmbeddingRow>()
-const snapshots = new Map<string, Blob>() // key → blob
-const snapshotCardKeys = new Map<string, Set<string>>() // cardId → set of keys
 
 export const browserAdapter: StorageAdapter = {
   async loadAll(): Promise<LoadAllResult> {
@@ -74,47 +72,5 @@ export const browserAdapter: StorageAdapter = {
     links = []
     sections = []
     embeddings.clear()
-    snapshots.clear()
-    snapshotCardKeys.clear()
-  },
-
-  async getSnapshot(key: string): Promise<Blob | null> {
-    return snapshots.get(key) ?? null
-  },
-
-  async putSnapshot(key: string, cardId: string, blob: Blob): Promise<void> {
-    snapshots.set(key, blob)
-    let keys = snapshotCardKeys.get(cardId)
-    if (!keys) {
-      keys = new Set()
-      snapshotCardKeys.set(cardId, keys)
-    }
-    keys.add(key)
-  },
-
-  async deleteSnapshotsByCardExcept(cardId: string, keepKey: string): Promise<void> {
-    const keys = snapshotCardKeys.get(cardId)
-    if (!keys) return
-    for (const k of Array.from(keys)) {
-      if (k === keepKey) continue
-      snapshots.delete(k)
-      keys.delete(k)
-    }
-  },
-
-  async deleteSnapshotsByCard(cardId: string): Promise<void> {
-    const keys = snapshotCardKeys.get(cardId)
-    if (!keys) return
-    for (const k of keys) snapshots.delete(k)
-    snapshotCardKeys.delete(cardId)
-  },
-
-  async listSnapshotCardIds(): Promise<string[]> {
-    return Array.from(snapshotCardKeys.keys())
-  },
-
-  // 記憶體版不設磁碟上限(重整就清空了),no-op
-  async enforceSnapshotBudget(): Promise<{ deletedCards: number; freedBytes: number }> {
-    return { deletedCards: 0, freedBytes: 0 }
   },
 }

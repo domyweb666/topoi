@@ -11,7 +11,6 @@ import { SectionContextMenu } from '../section/SectionContextMenu'
 import { FullscreenCard } from '../card/FullscreenCard'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { Minimap } from '../canvas/Minimap'
-import { SnapshotPreloader } from '../canvas/SnapshotPreloader'
 import { LeftSidebar } from './LeftSidebar'
 import { TopToolbar } from './TopToolbar'
 import { ZoomControl } from './ZoomControl'
@@ -35,7 +34,6 @@ import { installCloseGuard } from './closeGuard'
 import { installAppHotkeys } from './appHotkeys'
 import { InitErrorScreen } from './InitErrorScreen'
 import { loadEmbeddingCache } from '../search/semantic'
-import { seedProgressFromDisk } from '../canvas/cardSnapshotCache'
 import { pushHistory } from '../history/historyStore'
 import { useCameraStore } from '../store/cameraStore'
 import { currentMountBudget } from '../canvas/foveaIds'
@@ -75,10 +73,6 @@ function hydrateAll(data: {
   useLinkStore.getState().hydrate(data.links)
   useSectionStore.getState().hydrate(data.sections ?? [])
 }
-
-// snapshot PNG 磁碟上限(2026-06-27)。snapshot 是可重生的快取,刪了只是冷啟動慢一點,
-// 所以設個上限避免無限長大(目標 10000 張卡時可達 ~3GB)。開機 GC 超標就 LRU 淘汰。
-const SNAPSHOT_BUDGET_BYTES = 1.5 * 1024 * 1024 * 1024 // 1.5GB
 
 // Module 級 init promise — useEffect cleanup 不會中斷它,
 // StrictMode 雙 mount 兩邊都 await 同一份結果
@@ -190,44 +184,18 @@ function initApp(): Promise<void> {
       })()
     }
 
-    // HUD 進度 seed:掃 disk 上已有 snapshot 的 cardId,filter 到當前卡 id,
-    // 加到 done counter,讓 HUD 一開就反映「F5 不必重生」,而不是從 0 開始
-    // 跑在 startAutosave 後面當背景作業,不阻塞 ready
-    void (async () => {
-      try {
-        const adapter = await getStorageAdapter()
-        const diskCardIds = await adapter.listSnapshotCardIds()
-        const currentCardIds = new Set(useCardStore.getState().cards.keys())
-        const valid = diskCardIds.filter((id) => currentCardIds.has(id))
-        seedProgressFromDisk(valid)
-
-        // 孤兒 GC:disk 上有 snapshot 但卡片已不存在(刪卡時漏清、或舊版殘留)→ 整個
-        // cardId 資料夾刪掉,免得磁碟堆滿再也用不到的 PNG。複用同一次掃描的補集,零額外成本。
-        // hydrateAll 已先跑完,currentCardIds 是完整集合,不會誤刪剛載入的卡。
-        // 背景作業,刪失敗無所謂(下次開機再試),不阻塞 ready。
-        const orphans = diskCardIds.filter((id) => !currentCardIds.has(id))
-        for (const id of orphans) {
-          try {
-            await adapter.deleteSnapshotsByCard(id)
-          } catch (err) {
-            console.warn('[snapshot] gc orphan failed', id, err)
-          }
+    // 舊版的 LOD 快照資料夾(2026-11-01 找路層第 3 期刪掉快照管線):裡面只有可重生的縮圖 PNG,
+    // 新版不再讀。背景清一次,失敗就下次開機再試,不阻塞 ready
+    if ('__TAURI_INTERNALS__' in window) {
+      void (async () => {
+        try {
+          const { removeLegacySnapshots } = await import('../persistence/fsAdapter')
+          if (await removeLegacySnapshots()) console.info('[startup] 清掉舊版的 cardbox/snapshots/')
+        } catch (err) {
+          console.warn('[startup] 清舊版快照資料夾失敗', err)
         }
-        if (orphans.length > 0) {
-          console.info(`[snapshot] gc 清掉 ${orphans.length} 張孤兒卡的快照`)
-        }
-
-        // 磁碟容量上限:孤兒清完後,若 snapshot 總量仍超過上限(目標 10000 張可達 ~3GB),
-        // 刪掉最久沒更新的整張卡快照(可重生的快取,刪了只是冷啟動慢一點)。
-        const res = await adapter.enforceSnapshotBudget(SNAPSHOT_BUDGET_BYTES)
-        if (res.deletedCards > 0) {
-          const mb = Math.round(res.freedBytes / (1024 * 1024))
-          console.info(`[snapshot] 磁碟超標,LRU 刪 ${res.deletedCards} 張卡快照(釋出 ~${mb}MB)`)
-        }
-      } catch (err) {
-        console.warn('[snapshot] seed progress from disk failed', err)
-      }
-    })()
+      })()
+    }
 
     startAutosave()
   })()
@@ -339,8 +307,6 @@ export default function App() {
       <LinkSuggestPanel />
       <AppDialogs />
       <VersionBadge />
-{/* 背景預生 snapshot:跑在看不見的角落,跑完所有卡就自動停止 */}
-      <SnapshotPreloader />
     </div>
   )
 }

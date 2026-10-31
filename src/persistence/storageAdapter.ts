@@ -36,24 +36,7 @@ export interface StorageAdapter {
   saveEmbeddings(rows: EmbeddingRow[], deletedIds: string[]): Promise<void>
   loadEmbeddings(): Promise<EmbeddingRow[]>
   clearAll(): Promise<void>
-
-  // LOD snapshot 持久化(2026-05-11):high-tier DOM 拍下來的 PNG 跨重啟保留,
-  // 免去每次冷啟動都得重生 1000+ 張快照。
-  // Tauri 走 fs(寫進 $APPDATA/cardbox/snapshots/<cardId>/<rest>.png);
-  // web fallback 存記憶體 Map(不跨重整)。
-  getSnapshot(key: string): Promise<Blob | null>
-  putSnapshot(key: string, cardId: string, blob: Blob): Promise<void>
-  // 同卡新版本進來時,刪掉這張卡其他 key 的 record(只動單一 cardId 範圍)
-  deleteSnapshotsByCardExcept(cardId: string, keepKey: string): Promise<void>
-  // 整張卡的 snapshot 全刪(開機孤兒 GC 用:卡片已不存在,連資料夾一起清掉)
-  deleteSnapshotsByCard(cardId: string): Promise<void>
-  // 列出所有有 snapshot record 的 cardId(啟動時 HUD seed 用,告訴使用者
-  // 「這些卡 disk 上已經有,F5 不必重生」)
-  listSnapshotCardIds(): Promise<string[]>
-
-  // 磁碟容量上限(2026-06-27):snapshot PNG 是「可重生的快取」,卡多時(目標 10000 張
-  // ≈ 3GB)需要上限避免無限長大。超過 maxBytes 時刪掉最久沒更新的整張卡快照,
-  // LRU 以資料夾 mtime 為準。回傳實際刪掉幾張卡、釋出多少 bytes。
-  // 開機背景跑一次即可,不阻塞 ready。
-  enforceSnapshotBudget(maxBytes: number): Promise<{ deletedCards: number; freedBytes: number }>
+  // 2026-11-01 拿掉 LOD 快照的 6 個方法(getSnapshot / putSnapshot / … / enforceSnapshotBudget):
+  // 找路層第 3 期刪掉整套快照管線,遠景改用 canvas 即時畫。桌面版舊的 cardbox/snapshots/ 由
+  // fsAdapter.removeLegacySnapshots 在開機時清掉
 }

@@ -2907,39 +2907,6 @@ g[data-link]:hover > path:last-child {
   background: var(--cb-accent-deep);
 }
 
-/* snapshot 進度條:疊在 .cardbox-hud 上方(bottom 比 hud 多一行高度) */
-.cardbox-hud-progress {
-  position: absolute;
-  bottom: 44px;
-  left: 12px;
-  min-width: 240px;
-  padding: 6px 10px;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid #e8e8ed;
-  border-radius: 4px;
-  font-size: 12px;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  color: #7d7d8c;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.cardbox-hud-progress-bar {
-  width: 100%;
-  height: 4px;
-  background: #e8e8ed;
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.cardbox-hud-progress-bar-fill {
-  height: 100%;
-  background: var(--cb-accent);
-  transition: width 120ms linear;
-}
-
 
 .cardbox-searchbar {
   position: fixed;
