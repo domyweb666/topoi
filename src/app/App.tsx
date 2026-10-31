@@ -38,6 +38,7 @@ import { seedProgressFromDisk } from '../canvas/cardSnapshotCache'
 import { pushHistory } from '../history/historyStore'
 import { useCameraStore } from '../store/cameraStore'
 import { generateFakeData, generateWelcomeData } from './fakeData'
+import { fitCameraToAllCards } from './canvasNav'
 
 // seed 完直接寫進儲存,讓 startAutosave 的 baseline 一致
 // (只有 initApp 用;不 export,App.tsx 保持只 export 元件讓 fast refresh 生效)
@@ -140,6 +141,8 @@ function initApp(): Promise<void> {
       } else {
         hydrateAll(loaded)
       }
+      // 相機對齊卡片範圍。只在真實載入這條做:?seed= 壓測與 e2e 靠相機停在原點
+      fitCameraToAllCards()
       // e2e 測試鉤子(?e2e=1 才掛):prod build 不 serve /src/ 原始檔,
       // 測試沒辦法 dynamic import store,改從這裡拿。正常使用不暴露。
       if (params.get('e2e') === '1') {

@@ -233,8 +233,12 @@ html:not([data-perf-hud]) .cardbox-hud {
   box-shadow: var(--ap-shadow-float);
   z-index: var(--z-minimap);
 }
-.cardbox-minimap ~ .cardbox-zoom {
+/* minimap 展開時縮放鈕讓到上面;收合時只剩一顆鈕,縮放鈕退回 16px 上方一點 */
+.cardbox-minimap-wrap[data-collapsed='false'] ~ .cardbox-zoom {
   bottom: 202px;
+}
+.cardbox-minimap-wrap[data-collapsed='true'] ~ .cardbox-zoom {
+  bottom: 58px;
 }
 .cardbox-zoom button {
   height: 28px;

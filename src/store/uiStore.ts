@@ -82,6 +82,9 @@ type UiState = {
   // 「上半部寫自己的話、下半部對照原文」,比例調順一次就固定了,每張卡各記一份
   // 只會多出一堆要同步的 metadata 寫入
   sourcePaneH: number
+  // minimap 收合(2026-10-31):右下角同時有 minimap、縮放鈕,視窗貼齊到 640 寬時
+  // 蓋掉三分之一白板。null = 沒手動設過,照視窗寬度自動決定(Minimap.tsx)
+  minimapCollapsed: boolean | null
   toggleSidebar: () => void
   setSidebarOpen: (v: boolean) => void
   setSidebarTab: (t: SidebarTab) => void
@@ -99,6 +102,13 @@ type UiState = {
   setLeftSidebarWidth: (n: number) => void
   setAiPanelWidth: (n: number) => void
   setSourcePaneH: (n: number) => void
+  setMinimapCollapsed: (v: boolean) => void
+}
+
+function readMinimapCollapsed(): boolean | null {
+  if (typeof window === 'undefined') return null
+  const v = window.localStorage.getItem('cardbox.minimap.collapsed')
+  return v === '1' ? true : v === '0' ? false : null
 }
 
 export const useUiStore = create<UiState>((set) => ({
@@ -117,6 +127,11 @@ export const useUiStore = create<UiState>((set) => ({
   leftSidebarWidth: readNumLs('cardbox.leftSidebar.width', 360),
   aiPanelWidth: readNumLs('cardbox.aiPanel.width', 360),
   sourcePaneH: readNumLs('cardbox.sourcePane.h', SOURCE_PANE_DEFAULT_H),
+  minimapCollapsed: readMinimapCollapsed(),
+  setMinimapCollapsed: (v) => {
+    writeLsDebounced('cardbox.minimap.collapsed', v ? '1' : '0')
+    set({ minimapCollapsed: v })
+  },
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarOpen: (v) => set({ sidebarOpen: v }),
   setSidebarTab: (t) => set({ sidebarTab: t }),

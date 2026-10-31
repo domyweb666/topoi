@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { PointerEvent as ReactPointerEvent, SVGProps } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
+import { useUiStore } from '../store/uiStore'
+import { IconChevronDown } from '../card/icons'
 
 const MM_W = 240
 const MM_H = 160
 const MARGIN = 100 // 世界邊距,讓最邊緣的卡片不貼著 minimap 邊框
+const AUTO_COLLAPSE_BELOW = 700 // 視窗窄於這個寬度且沒手動設過 → 預設收合
 
 // 整片白板的鳥瞰圖。CLAUDE.md §6 原罪 1(空間記憶)解方:
 // 隨時看到所有卡片位置 + 當前視口在哪裡,點擊 minimap 跳轉
@@ -18,6 +21,7 @@ export function Minimap() {
   const camX = useCameraStore((s) => s.x)
   const camY = useCameraStore((s) => s.y)
   const camZoom = useCameraStore((s) => s.zoom)
+  const collapsedPref = useUiStore((s) => s.minimapCollapsed)
 
   // 用 tick 節流 cardStore 變動;**用 100ms setTimeout,不是 16ms rAF**。
   // Minimap 是鳥瞰圖,使用者不需要 60Hz 即時跟拍游標 — 10Hz(每 100ms 更新一次)
@@ -241,15 +245,56 @@ export function Minimap() {
     realWorldH > vh * SHOW_RATIO
   if (!shouldShow) return null
 
+  // 收合(2026-10-31 Windows UIUX 審查第 3 條):沒手動設過就看視窗寬度,
+  // 貼齊到一半 / 三分之一(< 700)時預設收起來,只留一顆「地圖」鈕
+  const collapsed = collapsedPref ?? vw < AUTO_COLLAPSE_BELOW
+  if (collapsed) {
+    return (
+      <div className="cardbox-minimap-wrap" data-collapsed="true">
+        <button
+          type="button"
+          className="cardbox-minimap-toggle"
+          aria-label="展開鳥瞰圖"
+          title="展開鳥瞰圖"
+          onClick={() => useUiStore.getState().setMinimapCollapsed(false)}
+        >
+          <IconMap />
+        </button>
+      </div>
+    )
+  }
+
   return (
-    <canvas
-      ref={canvasRef}
-      className="cardbox-minimap"
-      style={{ width: MM_W, height: MM_H }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-    />
+    <div className="cardbox-minimap-wrap" data-collapsed="false">
+      <canvas
+        ref={canvasRef}
+        className="cardbox-minimap"
+        role="img"
+        aria-label="鳥瞰圖:整個白板與目前視口,點擊跳轉"
+        style={{ width: MM_W, height: MM_H }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      />
+      <button
+        type="button"
+        className="cardbox-minimap-toggle is-on-map"
+        aria-label="收合鳥瞰圖"
+        title="收合鳥瞰圖"
+        onClick={() => useUiStore.getState().setMinimapCollapsed(true)}
+      >
+        <IconChevronDown width={14} height={14} />
+      </button>
+    </div>
+  )
+}
+
+function IconMap(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} {...props}>
+      <path d="M1.5 3.5v10l4-1.5 5 1.5 4-1.5v-10l-4 1.5-5-1.5z" />
+      <path d="M5.5 2v10M10.5 3.5v10" />
+    </svg>
   )
 }

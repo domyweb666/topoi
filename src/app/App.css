@@ -3175,16 +3175,46 @@ body.cardbox-block-dragging * {
   text-overflow: ellipsis;
 }
 
-.cardbox-minimap {
+.cardbox-minimap-wrap {
   position: absolute;
   bottom: 12px;
   right: 12px;
+  z-index: var(--z-minimap);
+}
+.cardbox-minimap {
+  display: block;
   background: rgba(255, 255, 255, 0.95);
   border: 1px solid #e8e8ed;
   border-radius: 6px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   cursor: pointer;
-  z-index: var(--z-minimap);
+}
+/* 收合鈕:展開時貼在 minimap 右上角,收合時自己就是整個 wrap 的內容 */
+.cardbox-minimap-toggle {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--hb-text-muted);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+.cardbox-minimap-toggle:hover {
+  color: var(--hb-text);
+}
+.cardbox-minimap-toggle.is-on-map {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow: none;
+  background: transparent;
 }
 
 .cardbox-minimap:hover {

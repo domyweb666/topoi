@@ -319,9 +319,11 @@ select {
 }
 
 /* ---------- 小地圖 ---------- */
-.cardbox-minimap {
+.cardbox-minimap-wrap {
   bottom: 16px;
   right: 16px;
+}
+.cardbox-minimap {
   border: 0;
   border-radius: 12px;
   background: var(--ap-material);
