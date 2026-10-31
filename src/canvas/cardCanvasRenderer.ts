@@ -115,7 +115,8 @@ export type DrawLinesOptions = {
   compactEmpty?: boolean
 }
 
-function lineHeightOf(line: ParsedLine, wrap: InlineSpan[][], compactEmpty: boolean): number {
+// export 給 cardCanvasGreek:灰線模型跟這裡用同一套行高,改一邊要改兩邊
+export function lineHeightOf(line: ParsedLine, wrap: InlineSpan[][], compactEmpty: boolean): number {
   const style = STYLES[line.kind]
   if (line.kind === 'divider') return style.lineHeight
   if (line.spans.length === 0) return compactEmpty && line.kind === 'p' ? COMPACT_EMPTY_H : style.lineHeight

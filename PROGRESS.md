@@ -67,6 +67,16 @@ AI 圖示統一成對話框星火、時光機提示帶卡片標題且可點、�
 
 驗證:tsc / eslint / vitest 194 全過;瀏覽器 `?seed=6&links=1` 逐項實測。
 
+### 2026-11-01 找路層第 1 期(中景標題固定字級)
+
+多米拿三張截圖問外、中、近三層合不合理,分析寫成 [docs/lod-redesign-2026-11-01.md](./docs/lod-redesign-2026-11-01.md)(五期),
+多米說「做第 1 期」:zoom 0.42 以下的 canvas 層改成地圖式畫法,框與色帶等比縮、標題固定 12px(新檔 `canvas/cardCanvasWayfinding.ts`)、
+內文換灰線(新檔 `canvas/cardCanvasGreek.ts`),部件各自看螢幕尺寸決定畫不畫,沒有 0.2 那條硬邊界;`?lodold=1` 退回舊畫法對照。
+細節與數字見 DECISIONS.md 同日條目。第 2 期(DOM 門檻 0.42 → 0.75、連線下沉 canvas、雙擊飛入編輯)與第 3 期(刪快照管線)等多米拍板。
+
+驗證:tsc / eslint / vitest 全過(新增 cardCanvasGreek / cardCanvasWayfinding 兩支);`scripts/feel-probes/lod-shots.mjs`(seed=400)與
+`lod-real-shots.mjs`(多米的 50 張卡,只進瀏覽器記憶體)截圖對照,`lod-perf.mjs` / `lod-real-perf.mjs` 幀時間新舊各跑多輪。
+
 ### 2026-10-31 多米五項需求批次
 
 | 需求 | 做了什麼 |

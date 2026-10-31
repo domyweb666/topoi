@@ -21,6 +21,13 @@ const LOW_DOM_ZOOM_THRESHOLD = 0.5
 const HIGH_TIER_ENTER_ZOOM = 0.42
 const HIGH_TIER_EXIT_ZOOM = 0.38
 let highTier = true
+// 套遲滯後「這個 zoom 整層是不是 DOM 層」。computeFoveaIds 跟 CanvasLayer 都從這裡問:同一幀兩邊各自
+// 的 rAF 誰先跑不一定,同一個 zoom 問兩次答案一樣,所以 canvas 畫法跟 DOM 有沒有 mount 永遠同一幀對齊
+export function highTierAt(zoom: number): boolean {
+  if (!highTier && zoom >= HIGH_TIER_ENTER_ZOOM) highTier = true
+  else if (highTier && zoom < HIGH_TIER_EXIT_ZOOM) highTier = false
+  return highTier
+}
 
 // Hysteresis(2026-05-11):用「進入半徑」「離開半徑」兩個閾值避免邊界震盪。
 // 卡片中心離視口中心:
@@ -92,10 +99,8 @@ export function computeFoveaIds({
 }: Args): { closeIds: string[]; farCount: number; pending: boolean; fresh: number } {
   const placements = useCardStore.getState().placements
   // 遲滯(G2):跨過 0.42 才進 DOM 層、跌破 0.38 才整層離開
-  if (!highTier && cam.zoom >= HIGH_TIER_ENTER_ZOOM) highTier = true
-  else if (highTier && cam.zoom < HIGH_TIER_EXIT_ZOOM) highTier = false
-  // 中景 → 全部走 medium tier(snap),只有編輯中的卡保留 DOM
-  if (!highTier) {
+  // 中景 → 全部走 canvas 找路層,只有編輯中的卡保留 DOM
+  if (!highTierAt(cam.zoom)) {
     const closeIds = editingId && visibleIds.includes(editingId) ? [editingId] : []
     lastCloseIds = new Set(closeIds)
     const stable = reuseIfSame(closeIds)

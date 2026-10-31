@@ -8,8 +8,10 @@ import { firstLineTitle } from '../card/firstLineTitle'
 import { DONE_EDGE, DONE_EDGE_W, DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '../card/cardColors'
 import { noteStatus } from '../card/noteStatus'
 import { drawCard } from './cardCanvasNote'
+import { WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
 import { CARD_HEADER_H, cardHeaderH } from './cardHeaderH'
 import { getSnapshot, onSnapshotLoaded } from './cardSnapshotCache'
+import { highTierAt } from './foveaIds'
 import { noteCanvasDrawMs } from './snapshotPolicy'
 
 interface Props {
@@ -88,10 +90,12 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       const camY = cam.y
       const sizeW = size.w
       const sizeH = size.h
-      // 畫 markdown / snapshot 的門檻:0.2 以下純色塊。上限 0.5 拿掉了(2026-11-01 G1):zoom ≥ 0.5 時
-      // 還沒 mount 的卡(每幀最多進幾張)以前是純白塊,平移時邊緣進來的卡「白塊 → 隔幾幀才有字」;
-      // 已有 DOM 的卡下面就 continue 掉了,多畫的只有排隊中那幾張
-      const tierIsContent = camZoom >= 0.2
+      // 找路層(2026-11-01,docs/lod-redesign-2026-11-01.md 第 1 期):zoom 跌破 DOM 門檻後整層 canvas
+      // 改畫固定 12px 標題 + 灰線內文(cardCanvasWayfinding),各部件自己看「螢幕上夠不夠大」,
+      // 0.2 那條硬邊界只留給舊畫法。舊畫法仍服務 DOM 層裡還沒 mount 的卡(G1):它們下一幀就會變成
+      // DOM,canvas 這一幀要長得跟 DOM 一樣。?lodold=1 整層退回舊畫法(量測與對照用)
+      const wayfinding = !WAYFINDING_OFF && !highTierAt(camZoom)
+      const tierIsContent = wayfinding || camZoom >= 0.2
       // 原文格的預設高度(沒自己調過的卡用這個),三格版位要算筆記格跟原文格怎麼分
       const sourcePaneH = useUiStore.getState().sourcePaneH
       // 草稿卡的螢幕矩形(x, y, w, h 攤平),迴圈結束後統一補虛線框
@@ -149,6 +153,11 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         // (snapshot 是展開狀態拍的,塞進 42px 矮框會擠成一團原文,跟 DOM CardView
         // 的摺疊行為不一致)
         if (p.collapsed && card) {
+          if (wayfinding) {
+            drawCardWayfinding(ctx, card, sx, sy, sw, sh, camZoom, cardHeaderH(card), sourcePaneH, dpr, true)
+            if (dimmed) ctx.globalAlpha = 1
+            continue
+          }
           const fontPx = Math.max(8, Math.min(14, 14 * camZoom))
           ctx.fillStyle = '#1a1a1f'
           ctx.font = `${fontPx}px ui-sans-serif, system-ui, -apple-system, sans-serif`
@@ -161,6 +170,16 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           ctx.clip()
           ctx.fillText(title, sx + 8, sy + sh / 2)
           ctx.restore()
+          if (dimmed) ctx.globalAlpha = 1
+          continue
+        }
+
+        if (wayfinding) {
+          // 找路層不貼快照:快照是整張卡的等比縮圖,跟這層要的「標題讀得到」正好相反
+          if (card) {
+            const paneH = typeof card.metadata.sourcePaneH === 'number' ? card.metadata.sourcePaneH : sourcePaneH
+            drawCardWayfinding(ctx, card, sx, sy, sw, sh, camZoom, cardHeaderH(card), paneH, dpr, false)
+          }
           if (dimmed) ctx.globalAlpha = 1
           continue
         }

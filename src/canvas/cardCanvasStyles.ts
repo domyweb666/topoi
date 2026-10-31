@@ -42,7 +42,9 @@ export const COMPACT_EMPTY_H = 11.2
 // 量測一律在設計座標(fontPx 是 STYLES 的固定字級,不乘 zoom),key 與 zoom 無關,
 // 縮放期間全部命中;font 變體只有 kind × bold/italic/code 幾種組合
 const measureCache = new Map<string, number>()
-const MAX_MEASURE_CACHE = 5000
+// 2026-11-01 5000 → 20000:找路層的標題(cardCanvasWayfinding)逐字量 12px 的字,幾千張卡的
+// 中文字集也進這張表;5000 會跟內文的量測互相擠掉,縮放時一直重量。一筆約百位元組,2 MB 以內
+const MAX_MEASURE_CACHE = 20000
 export function measure(ctx: CanvasRenderingContext2D, text: string, font: string): number {
   const key = `${font}|${text}`
   const cached = measureCache.get(key)
@@ -58,6 +60,12 @@ export function measure(ctx: CanvasRenderingContext2D, text: string, font: strin
   }
   measureCache.set(key, w)
   return w
+}
+
+// 只查不量:灰線模型(cardCanvasGreek)要的寬度幾乎都是 wrapSpans 量過的字串,查不到的呼叫端退回
+// 逐字加總(那些字也都量過),第一次進視口就不會為了灰線再開幾千次 measureText
+export function measureCached(text: string, font: string): number | undefined {
+  return measureCache.get(`${font}|${text}`)
 }
 
 // 段距:p 的 margin 0.6em × 14px(theme-apple.css 的 --cb-para-gap)
