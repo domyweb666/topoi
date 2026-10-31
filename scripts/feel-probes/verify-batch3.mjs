@@ -51,37 +51,60 @@ await wheel(640, 420, -100); await page.waitForTimeout(250)
 const c2 = await cam()
 out.wheelSource = { touchpadDelta: [c1.x - c0.x, c1.y - c0.y], zoomAfterTouchpad: c1.zoom, zoomAfterNotch: c2.zoom, ok: c1.zoom === c0.zoom && near(c1.x - c0.x, -15, 0.01) && near(c1.y - c0.y, -60, 0.01) && c2.zoom > c1.zoom }
 
-// ---- D1 框選邊拖邊亮 + Shift 加選 ----
-await goto(300, 180, 0.5)
-const empty = await page.evaluate(() => {
-  for (let y = 100; y < 760; y += 20) for (let x = 40; x < 1240; x += 20) {
-    const el = document.elementFromPoint(x, y)
-    if (el && el.classList.contains('cardbox-canvas')) return { x, y }
-  }
-  return null
-})
-await page.mouse.move(empty.x, empty.y); await page.mouse.down()
-// 框要蓋到卡片區:seed-0 在螢幕中央偏左上(world 0,0 → 約 490,310)
-await page.mouse.move(720, 520, { steps: 6 }); await page.waitForTimeout(80)
-const midSel = await selectedIds()
-const midBox = await page.evaluate(() => { const b = document.querySelector('.cardbox-box-select'); return b ? { w: parseFloat(b.style.width), h: parseFloat(b.style.height) } : null })
-await page.mouse.up(); await page.waitForTimeout(100)
-const endSel = await selectedIds()
-// Shift 框選另一塊:聯集
-const empty2 = await page.evaluate(() => {
-  for (let y = 700; y > 100; y -= 20) for (let x = 1240; x > 40; x -= 20) {
-    const el = document.elementFromPoint(x, y)
-    if (el && el.classList.contains('cardbox-canvas')) return { x, y }
-  }
-  return null
-})
-await page.keyboard.down('Shift')
-await page.mouse.move(empty2.x, empty2.y); await page.mouse.down()
-await page.mouse.move(empty2.x - 300, empty2.y - 200, { steps: 6 }); await page.waitForTimeout(80)
-await page.mouse.up(); await page.keyboard.up('Shift'); await page.waitForTimeout(100)
-const unionSel = await selectedIds()
-out.boxSelectLive = { midBox, midSelected: midSel.length, endSelected: endSel.length, afterShiftBox: unionSel.length, keptFirst: endSel.every((id) => unionSel.includes(id)), ok: midSel.length > 0 && midSel.length === endSel.length && unionSel.length >= endSel.length && endSel.every((id) => unionSel.includes(id)) }
-await esc(2)
+// ---- D1 框選邊拖邊亮 + Shift 加選:DOM 層(0.85)看卡片的 .is-lifted;找路層(0.5,沒有 DOM 卡,
+// 選取框是 canvas 畫的)直接讀 selectionStore。dev server 的模組實例跟 app 同一份,前提是這兩個 store 沒被 HMR 換過
+// (換過的話 placements 讀到 0 張,下面的 ok 會是 false,不會假綠) ----
+const storeSelectedIds = () =>
+  page.evaluate(async () => Array.from((await import('/src/store/selectionStore.ts')).useSelectionStore.getState().selectedIds))
+// 起手點:白板空白處 = elementFromPoint 是 canvas(沒有群組框、HUD 之類的 DOM 蓋著),而且不在任何卡片的螢幕矩形裡。
+// 找路層的卡沒有 DOM,只看 elementFromPoint 會把卡片當空白,按下去變成拖卡
+const emptyPoint = (fromBottomRight) =>
+  page.evaluate(async (fromBottomRight) => {
+    const { placements } = (await import('/src/store/cardStore.ts')).useCardStore.getState()
+    const t = document.querySelector('.cardbox-world').style.transform
+    const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)(?: scale\(([\d.]+)\))?/.exec(t)
+    const cx = Number(m[1]), cy = Number(m[2]), z = m[3] ? Number(m[3]) : 1
+    const rect = document.querySelector('.cardbox-world').parentElement.getBoundingClientRect()
+    const onCard = (x, y) => {
+      for (const p of placements.values()) {
+        const sx = rect.left + p.x * z + cx, sy = rect.top + p.y * z + cy
+        if (x >= sx - 4 && x <= sx + p.width * z + 4 && y >= sy - 4 && y <= sy + (p.collapsed ? 42 : p.height) * z + 4) return true
+      }
+      return false
+    }
+    const ys = [], xs = []
+    for (let y = 100; y < 760; y += 20) ys.push(y)
+    for (let x = 40; x < 1240; x += 20) xs.push(x)
+    if (fromBottomRight) { ys.reverse(); xs.reverse() }
+    for (const y of ys) for (const x of xs) {
+      const el = document.elementFromPoint(x, y)
+      if (el && el.classList.contains('cardbox-canvas') && !onCard(x, y)) return { x, y, cards: placements.size }
+    }
+    return null
+  }, fromBottomRight)
+const boxSelect = async (zoom, readSel) => {
+  await goto(300, 180, zoom)
+  const empty = await emptyPoint(false)
+  await page.mouse.move(empty.x, empty.y); await page.mouse.down()
+  // 框要蓋到卡片區:seed-0(world 0,0)在畫面中央偏左上
+  await page.mouse.move(720, 520, { steps: 6 }); await page.waitForTimeout(80)
+  const midSel = await readSel()
+  const midBox = await page.evaluate(() => { const b = document.querySelector('.cardbox-box-select'); return b ? { w: parseFloat(b.style.width), h: parseFloat(b.style.height) } : null })
+  await page.mouse.up(); await page.waitForTimeout(100)
+  const endSel = await readSel()
+  // Shift 框選另一塊:聯集
+  const empty2 = await emptyPoint(true)
+  await page.keyboard.down('Shift')
+  await page.mouse.move(empty2.x, empty2.y); await page.mouse.down()
+  await page.mouse.move(empty2.x - 300, empty2.y - 200, { steps: 6 }); await page.waitForTimeout(80)
+  await page.mouse.up(); await page.keyboard.up('Shift'); await page.waitForTimeout(100)
+  const unionSel = await readSel()
+  await esc(2)
+  const keptFirst = endSel.every((id) => unionSel.includes(id))
+  return { tier: await hud().then((h) => /DOM: (\d+)/.exec(h)[1] === '0' ? 'canvas' : 'dom'), start: empty, midBox, midSelected: midSel.length, endSelected: endSel.length, afterShiftBox: unionSel.length, keptFirst, ok: empty.cards > 0 && midSel.length > 0 && midSel.length === endSel.length && unionSel.length >= endSel.length && keptFirst }
+}
+out.boxSelectLive = await boxSelect(0.85, selectedIds)
+out.boxSelectLiveWayfinding = await boxSelect(0.5, storeSelectedIds)
 
 // ---- B2 拖卡到右緣自動平移:相機往左捲、卡片一直在游標底下 ----
 await goto(162, 129, 1)
@@ -157,7 +180,8 @@ const handleIdle = await page.evaluate(() => { const el = document.querySelector
 out.cornerHandles = { selected: handle, unselectedContent: handleIdle, ok: handle.content === '""' && handle.w === '8px' && handleIdle === 'none' }
 
 // ---- D6 連線 hover 與右鍵選單(反轉 / 選兩端 / 刪除) ----
-await goto(300, 180, 0.6)
+// 第 2 期之後只有 DOM 層(0.78 以上)掛 SVG 連線,找路層的線不給點,所以在 0.85 測
+await goto(300, 180, 0.85)
 // 挑一條「中點在畫面上、而且沒被卡片蓋住」的線(連線畫在卡片底下,蓋住的點 hover 不到)
 const linkPt = await page.evaluate(() => {
   for (const g of document.querySelectorAll('g[data-link]')) {
@@ -175,7 +199,8 @@ const linkPt = await page.evaluate(() => {
   }
   return null
 })
-let linkOut = { found: !!linkPt }
+// 找不到可以 hover 的線算失敗:以前回 found: false 不帶 ok,整項被靜默跳過
+let linkOut = { found: !!linkPt, ok: false }
 if (linkPt) {
   await page.mouse.move(linkPt.x, linkPt.y); await page.waitForTimeout(100)
   const hovered = await page.evaluate((id) => { const g = document.querySelector(`g[data-link="${id}"]`); const vis = g.querySelector('path:last-child'); return { strokeWidth: getComputedStyle(vis).strokeWidth, stroke: getComputedStyle(vis).stroke, at: document.elementFromPoint(window.__px ?? 0, 0)?.tagName } }, linkPt.id)
@@ -190,7 +215,8 @@ if (linkPt) {
   await page.mouse.click(linkPt.x, linkPt.y, { button: 'right' }); await page.waitForTimeout(250)
   await page.evaluate(() => { Array.from(document.querySelectorAll('.cardbox-link-menu button')).find((b) => b.textContent.includes('兩端'))?.click() })
   await page.waitForTimeout(150)
-  const ends = await selectedIds()
+  // 讀 store 不讀 .is-lifted:另一端的卡可能在視口外或還沒 mount
+  const ends = await storeSelectedIds()
   await esc(1)
   await page.mouse.click(linkPt.x, linkPt.y, { button: 'right' }); await page.waitForTimeout(250)
   await page.evaluate(() => { Array.from(document.querySelectorAll('.cardbox-link-menu button')).find((b) => b.textContent.includes('刪除'))?.click() })
