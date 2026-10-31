@@ -89,6 +89,16 @@ AI 圖示統一成對話框星火、時光機提示帶卡片標題且可點、�
 `lod-shots.mjs`(連線)、`lod-real-shots.mjs`(0.7 / 0.8 交界)、`lod-dblclick.mjs`(雙擊與 Enter 飛入)無頭實測;
 `verify-batch3.mjs` 的 G1–G3 門檻數字跟著改。
 
+### 2026-11-01 找路層收尾(交界處標題、探針、鳥瞰色塊實測)
+
+多米說「讀 handoff,繼續往下做」,接第 2 期留下的小事:找路層標題的內距跟著幾何版位走、行高字重照 h1、基線照 CSS 的半行距排,
+交界處 0.73–0.77 同一張卡 canvas 跟 DOM 的標題差在 1px 內(改前高 22px、左 7px;新探針 `scripts/feel-probes/lod-seam.mjs`);
+`verify-batch3.mjs` 的框選與連線兩項、`verify-tier.mjs` 跟上 0.78 門檻(連線那項之前一直被靜默跳過)。
+鳥瞰色塊照顏色收成 path,實測每幀反而慢 3ms,退回;profile 結果與下一刀候選(連線幾何快取、第 4 期)寫在 DECISIONS.md 同日條目。
+第 3 期(刪快照管線)、第 4 期(鳥瞰地標、跨群組連線)仍等多米拍板。
+
+驗證:tsc / eslint / vitest 220 全過;`lod-seam.mjs` 三個倍率、`verify-batch3.mjs` 十二項、`verify-tier.mjs` 無頭實測。
+
 ### 2026-10-31 多米五項需求批次
 
 | 需求 | 做了什麼 |

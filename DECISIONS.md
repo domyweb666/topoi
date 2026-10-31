@@ -1438,3 +1438,58 @@ seed=5000&links=1 實測 p50 184 / p90 332);找路層的卡沒有 DOM,沒有地�
 
 **何時推翻**:多米覺得 0.72–0.78 之間少了 hover 工具列不順手 → 把 `HIGH_TIER_EXIT_ZOOM` / `ENTER` 降回 0.6 / 0.66,
 標題 12px 會跟 DOM 的 9.6–10.6px 差一截,要一起把 `TITLE_PX` 想清楚;鳥瞰連線太吵 → 第 4 期的「只畫跨群組」做成設定。
+
+---
+
+## 2026-11-01 — 找路層收尾:交界處標題對齊 DOM、兩支探針跟上門檻、鳥瞰色塊批次實測變慢退回
+
+**背景**:第 2 期 handoff 留下四件小事,多米說「讀 handoff,繼續往下做」。
+
+**交界處標題**:zoom 0.72–0.78 之間同一張卡,canvas 標題比 DOM 的 h1 高 21–22px、左 7px(多米真資料 6 張卡,新探針
+`lod-seam.mjs` 量)。兩個原因:內距被夾在 padT 4–8 / padL 6–10,0.75 的幾何值是 24.75 / 16.5;標題用 textBaseline 'top'
+貼著行框頂畫,DOM 的字在行框裡還有半行距。改法(`cardCanvasWayfinding.ts`):
+- 內距跟著幾何版位走,只留下限 4 / 6。上限拿掉:找路層只在 zoom < 0.78 出現,幾何值最大 47.6(一般卡的 padT),碰不到
+- 行高與字重照 h1:`TITLE_LINE_H = TITLE_PX × 25.6 / 16 = 19.2`、700。`TITLE_PX` 改 13 時行高自動跟著算
+- 基線照 CSS 排一行字的算法:半行距 + 主字型 ascent(`measureText` 的 fontBoundingBox,DOM 的 line box 也是用主字型的度量),
+  畫 textBaseline 'alphabetic'。換平台字型時兩邊用同一份度量,理論上一樣對得上(Mac 沒實測)
+- 摺疊卡的標題改置中:DOM 的 `.cardbox-card-collapsed-title` 是 text-align: center,以前 canvas 靠左,交界處會從中間跳到左邊
+
+`lod-seam.mjs` 的量法:遲滯讓同一個 zoom 兩種畫法都拍得到(從 0.6 上來是 canvas、從 0.9 下來是 DOM),相機一樣,卡片在螢幕上
+的位置完全一樣;逐卡比標題的墨水框(max(r, g, b) < 110 的像素)。改後 0.73 / 0.75 / 0.77 三個倍率、6 張卡的左緣、字頂、字底
+全部在 1px 內。拉遠的副作用:中景(0.3–0.6)標題跟著幾何往下移到色帶中段,色帶比以前高幾 px(0.45 時約 6px),兩行標題的
+行距從 15 變 19.2。截圖目視 0.6 / 0.45 / 0.3 / 0.15 都正常。
+
+**探針**:門檻上移到 0.78 之後,`verify-batch3.mjs` 在 0.5 / 0.6 測的兩項其實已經失效:
+- boxSelectLive:0.5 沒有 DOM 卡,數 `.is-lifted` 永遠 0。改成 DOM 層(0.85)與找路層(0.5)各測一次,找路層讀 selectionStore;
+  起手點除了 elementFromPoint 是 canvas,還要避開卡片的螢幕矩形(找路層的卡沒有 DOM,按下去會變拖卡)
+- linkInteractions:0.6 沒有 SVG 線,回 `found: false` 又不帶 ok,整項被靜默跳過,第 2 期提交時沒有人發現。改在 0.85 測,
+  找不到算失敗;「選取兩端」改讀 store,另一端的卡可能在視口外沒 mount
+- `verify-tier.mjs` 的「從 0.3 上來停在 0.41、第一幀 canvas」改成 G1 情境:遠處停好再跳到 0.8,第一幀排隊中的卡由 canvas 畫
+
+verify-batch3 十二項全過;verify-tier 第一幀 DOM 2 / canvas 13,穩定後 DOM 14 / canvas 1。
+
+**鳥瞰色塊批次:做了、量了、退回**。第 2 期估「5000 次 fillRect + strokeRect 約 9ms」,建議照顏色收成一條 path。實作後交錯
+A/B(seed=5000、zoom 0.05 平移、無連線,改前改後輪流跑兩回、每回 3 輪):
+
+| 畫法 | p50 / p90(ms) |
+|---|---|
+| 改前:每張 fillRect + strokeRect | 7.1–7.8 / 10.2–10.8 |
+| 批次:每色一條 path fill、外框一條 path stroke | 10.4–10.7 / 14.2–15.4 |
+
+每幀慢 3ms。CPU profile(新探針 `lod-profile.mjs`,CDP Profiler 錄 148 幀)說明了原因:fillRect + strokeRect 在 JS 端每幀合計只有 0.4ms,光柵在 native 那邊;
+一條塞了幾千個矩形的 path,Skia 光柵起來比幾千個獨立的 rect 貴。第 2 期估的 9ms 是整幀的時間,色塊只佔其中一小塊。
+
+同一份 profile 裡每幀的大項(無連線,p50 約 7.8ms):native(光柵、合成)3.2ms;React dev 模式的 JSX 與屬性 diff 1.7ms
+(鳥瞰平移時板子邊緣的卡一直進出視口,可見集合每幀都變,InfiniteCanvas / LinkRenderer / Minimap 每幀 render;正式版少掉
+dev 那份開銷);CanvasLayer 迴圈 1.3ms(noteStatus 用 md 字串查表佔 0.4ms);recompute 的排序 0.5ms。
+
+加連線(8600 條,p50 約 20ms)多出來的:native 8.5ms(8600 條 0.6px 髮絲線的軟體光柵),JS 3ms(每幀對每條線重算
+`resolveNodeBox` + `linkCurve`)。無頭 Chromium 是軟體光柵;多米的 WebView2 有 GPU,光柵不在主執行緒,所以鳥瞰的無頭數字偏悲觀。
+
+**下一刀的候選**(都沒做,等多米):
+- 連線世界座標幾何快取:平移、縮放時 placements / sections / links 的 ref 都沒變,每條線的貝茲曲線記住就好,ref 換掉才重算。
+  5000 張 + 8600 條時 JS 端每幀省 2–3ms;拖卡時每幀照樣重算,不會比現在慢
+- 第 4 期「鳥瞰只畫跨群組連線」:光柵那 8.5ms 只有少畫線才省得掉
+
+**何時推翻**:多米覺得中景標題太低、色帶太厚 → `padT` 加回上限(例如 `Math.min(幾何值, 12)`),交界處會差回幾 px;
+Windows DPR 1 覺得 12px / 700 太粗或太細 → 只改 `TITLE_PX` 或 `STYLES.h1.weight`,行高跟著算。
