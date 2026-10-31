@@ -1,4 +1,4 @@
-// 找路層:zoom 跌破 DOM 門檻(foveaIds 的遲滯 0.38 / 0.42)之後,canvas 畫一張卡的方式
+// 找路層:zoom 跌破 DOM 門檻(foveaIds 的遲滯 0.72 / 0.78)之後,canvas 畫一張卡的方式
 // (2026-11-01,docs/lod-redesign-2026-11-01.md 第 1 期)。
 //
 // 多米找卡靠標題跟位置。以前中景整張卡等比縮小,標題 16 × 0.3 ≈ 5px 讀不到;這裡改成地圖的做法:
@@ -42,8 +42,10 @@ import {
 } from './cardCanvasBadges'
 
 export const TITLE_PX = 12
-export const TITLE_LINE_H = 15
-export const TITLE_FONT = `600 ${TITLE_PX}px ${FONT_FAMILY}`
+// 行高與字重照 DOM 的 h1(25.6 / 16、700):交界處 zoom 0.75 兩邊的行框一樣高,兩行標題的行距也接得上。
+// TITLE_PX 改 13 時行高自動跟著變
+export const TITLE_LINE_H = TITLE_PX * (STYLES.h1.lineHeight / STYLES.h1.fontPx)
+export const TITLE_FONT = `${STYLES.h1.weight} ${TITLE_PX}px ${FONT_FAMILY}`
 const TITLE_COLOR = '#1d1d1f'
 const TITLE_MAX_LINES = 2
 const ELLIPSIS = '…'
@@ -62,10 +64,6 @@ const EMPTY_WRAPS: InlineSpan[][][] = []
 // 也給多米並排比較;桌面版沒有 query string,永遠是新畫法
 export const WAYFINDING_OFF =
   typeof location !== 'undefined' && new URLSearchParams(location.search).has('lodold')
-
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.min(hi, Math.max(lo, v))
-}
 
 type MeasureText = (text: string) => number
 
@@ -172,15 +170,31 @@ function titleLinesFor(
   return lines
 }
 
-// 標題畫在螢幕座標、起點取整到裝置像素:canvas 的字不跟卡片一起做次像素平移,平移中也銳利
+// 基線在行框裡的位置,照 CSS 排一行字的方式:半行距 + 主字型的 ascent(fontBoundingBox 跟 DOM 的
+// line box 用同一份字型度量)。以前用 textBaseline 'top' 貼行框頂,交界處字比 DOM 的 h1 高好幾 px,
+// 而且高多少看平台字型。字級固定,算一次就好
+let titleBaseline = -1
+function titleBaselineOffset(ctx: CanvasRenderingContext2D): number {
+  if (titleBaseline >= 0) return titleBaseline
+  ctx.font = TITLE_FONT
+  const m = ctx.measureText('字')
+  // 沒有 fontBoundingBox 的環境(測試的假 canvas)退回常見的 ascent 0.9em / descent 0.25em
+  const ascent = Number.isFinite(m.fontBoundingBoxAscent) ? m.fontBoundingBoxAscent : TITLE_PX * 0.9
+  const descent = Number.isFinite(m.fontBoundingBoxDescent) ? m.fontBoundingBoxDescent : TITLE_PX * 0.25
+  titleBaseline = (TITLE_LINE_H - ascent - descent) / 2 + ascent
+  return titleBaseline
+}
+
+// 標題畫在螢幕座標,y 是第一行行框的頂;基線取整到裝置像素:canvas 的字不跟卡片一起做次像素平移,平移中也銳利
 function drawTitleLines(ctx: CanvasRenderingContext2D, lines: string[], x: number, y: number, dpr: number): void {
+  const base = titleBaselineOffset(ctx)
   ctx.font = TITLE_FONT
   ctx.fillStyle = TITLE_COLOR
-  ctx.textBaseline = 'top'
+  ctx.textBaseline = 'alphabetic'
   const rx = Math.round(x * dpr) / dpr
   for (let i = 0; i < lines.length; i++) {
-    const ry = Math.round((y + i * TITLE_LINE_H) * dpr) / dpr
-    ctx.fillText(lines[i], rx, ry + 1)
+    const ry = Math.round((y + i * TITLE_LINE_H + base) * dpr) / dpr
+    ctx.fillText(lines[i], rx, ry)
   }
 }
 
@@ -210,9 +224,13 @@ export function drawCardWayfinding(
   if (collapsed) {
     if (sw < TITLE_MIN_CARD_W || sh < TITLE_PX) return
     const { text } = wayfindingTitle(card)
-    const padL = clamp(PADDING_LEFT * zoom, 6, 10)
+    const padL = Math.max(6, PADDING_LEFT * zoom)
     const lines = titleLinesFor(ctx, card, text, sw - padL * 2, 1)
-    if (lines.length > 0) drawTitleLines(ctx, lines, sx + padL, sy + (sh - TITLE_PX) / 2 - 1, dpr)
+    if (lines.length === 0) return
+    // 置中:DOM 的摺疊標題在工具列中段、text-align: center,交界處才不會從中間跳到左邊
+    let w = 0
+    for (const ch of lines[0]) w += titleMeasure(ctx, ch)
+    drawTitleLines(ctx, lines, sx + (sw - w) / 2, sy + (sh - TITLE_LINE_H) / 2, dpr)
     return
   }
   if (sw < PANES_MIN_W || sh < PANES_MIN_H) return
@@ -222,9 +240,10 @@ export function drawCardWayfinding(
   const lines = getParsedLines(card)
   const hasH1 = lines[0]?.kind === 'h1'
 
-  // 標題(螢幕 px)。內距跟著幾何版位走,但夾在 4–10 之間,縮再遠標題也不貼邊
-  const padL = clamp(PADDING_LEFT * zoom, 6, 10)
-  const padT = clamp((banded ? headerH + TITLE_PAD_TOP : headerH + PADDING_TOP) * zoom, 4, 8)
+  // 標題(螢幕 px)的行框跟著幾何版位走:交界處 zoom 0.75 跟 DOM 的 h1 落在同一格(lod-seam.mjs 量),
+  // 拉遠時跟著卡片等比往左上角收;下限讓縮再遠標題也不貼邊
+  const padL = Math.max(6, PADDING_LEFT * zoom)
+  const padT = Math.max(4, (banded ? headerH + TITLE_PAD_TOP : headerH + PADDING_TOP) * zoom)
   // 角標(第 2 期):右上「問題集 N/M」或「草稿」、右下「↩ n」,卡片夠大才放;標題讓開右上角那顆
   const withBadges = sw >= BADGE_MIN_W && sh >= BADGE_MIN_H
   const topBadge = withBadges ? topBadgeFor(card) : null
