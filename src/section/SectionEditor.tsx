@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSectionStore } from './sectionStore'
 import { useLinkStore, linksForNode } from '../link/linkStore'
-import { pushHistory } from '../history/historyStore'
-import { appConfirm } from '../app/dialogStore'
+import { pushHistory, useHistoryStore, type HistoryAction } from '../history/historyStore'
+import { appToast } from '../app/dialogStore'
 import { SECTION_COLORS } from './sectionColors'
 
 // Section 的「重新命名 / 換色 / 刪除」彈窗,雙擊 label 或右鍵框觸發
@@ -46,15 +46,20 @@ export function SectionEditor({
     useSectionStore.getState().updateSection(sectionId, { color: c })
   }
 
-  const remove = async () => {
-    if (!(await appConfirm('刪除這個 Section?(框內卡片不會被刪)', { title: '刪除 Section', danger: true }))) return
+  // 不跳確認框(2026-10-31 刪除一致化,跟 SectionContextMenu 同一條路):直接刪,toast 有「復原」
+  const remove = () => {
     const section = useSectionStore.getState().sections.get(sectionId)
     // 先收 section 的連線快照,再級聯清線 + 刪框,一起推 history 供整組 undo
     const affectedLinks = linksForNode(sectionId)
     useLinkStore.getState().removeLinksForSection(sectionId)
     useSectionStore.getState().removeSection(sectionId)
-    if (section) pushHistory({ kind: 'removeSection', section, affectedLinks })
     onClose()
+    if (!section) return
+    const action: HistoryAction = { kind: 'removeSection', section, affectedLinks }
+    pushHistory(action)
+    appToast('已刪除群組(框內卡片還在)', 'info', {
+      action: { label: '復原', onClick: () => void useHistoryStore.getState().undoSpecific(action) },
+    })
   }
 
   return (
@@ -76,7 +81,7 @@ export function SectionEditor({
       onPointerDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <div style={{ fontSize: 12, color: '#9b9bab', marginBottom: 6 }}>Section 名稱</div>
+      <div style={{ fontSize: 12, color: '#9b9bab', marginBottom: 6 }}>群組名稱</div>
       <input
         ref={inputRef}
         type="text"

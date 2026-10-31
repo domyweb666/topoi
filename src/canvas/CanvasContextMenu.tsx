@@ -93,7 +93,7 @@ export function CanvasContextMenu() {
     const id = crypto.randomUUID()
     const section = {
       id,
-      label: 'Section',
+      label: '群組',
       x: worldX - NEW_SECTION_W / 2,
       y: worldY - NEW_SECTION_H / 2,
       width: NEW_SECTION_W,
@@ -121,7 +121,7 @@ export function CanvasContextMenu() {
   const items: MenuItem[] = [
     { kind: 'item', label: '新卡片', Icon: IconNote, onClick: newCardHere },
     { kind: 'item', label: '問題集', Icon: IconQuestion, onClick: newQuestionSetHere },
-    { kind: 'item', label: 'Section', Icon: IconSection, onClick: newSectionHere, hint: 'Ctrl+G' },
+    { kind: 'item', label: '群組', Icon: IconSection, onClick: newSectionHere, hint: 'Ctrl+G' },
     { kind: 'divider' },
     { kind: 'item', label: 'AI 助理', Icon: IconAi, onClick: openAiPanel, hint: 'Ctrl+Shift+L' },
     { kind: 'item', label: '搜尋', Icon: IconSearch, onClick: focusSearch, hint: 'Ctrl+K' },

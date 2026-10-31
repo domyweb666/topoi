@@ -102,7 +102,7 @@ export function SectionContextMenu() {
     if (!sec) return
     const action: HistoryAction = { kind: 'removeSection', section: sec, affectedLinks }
     pushHistory(action)
-    appToast('已刪除 Section(框內卡片還在)', 'info', {
+    appToast('已刪除群組(框內卡片還在)', 'info', {
       action: { label: '復原', onClick: () => void useHistoryStore.getState().undoSpecific(action) },
     })
   }
@@ -125,7 +125,7 @@ export function SectionContextMenu() {
         </button>
         <button type="button" className="cardbox-canvas-menu-item" onClick={editSection}>
           <IconSection width={16} height={16} />
-          <span className="label">編輯 Section…</span>
+          <span className="label">編輯群組…</span>
         </button>
         <div className="cardbox-canvas-menu-divider" />
         <div style={{ padding: '6px 10px', fontSize: 11, color: '#9b9bab' }}>顏色</div>
@@ -155,7 +155,7 @@ export function SectionContextMenu() {
           onClick={() => void removeSection()}
           style={{ color: '#c44' }}
         >
-          <span className="label">刪除 Section</span>
+          <span className="label">刪除群組</span>
         </button>
       </div>
       {editorOpen && editorTarget && (

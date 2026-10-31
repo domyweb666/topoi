@@ -210,7 +210,7 @@ export function orderCardIdsAsChapters(ids: string[]): ExportUnit[] {
       const sec = sections.get(key.slice(2))
       return {
         sectionId: key.slice(2),
-        label: sec?.label || '未命名 Section',
+        label: sec?.label || '未命名群組',
         cardIds: orderCardIdsByLinks(members),
       }
     }

@@ -31,7 +31,7 @@ export function createSectionFromSelectionOrCenter(): void {
   const id = crypto.randomUUID()
   const section = {
     id,
-    label: 'Section',
+    label: '群組',
     x: frame.x,
     y: frame.y,
     width: frame.width,

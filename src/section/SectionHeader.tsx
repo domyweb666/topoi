@@ -68,7 +68,7 @@ export function SectionHeader({
           onLabelDoubleClick()
         }}
         onContextMenu={onContextMenu}
-        title="拖曳移動 Section,雙擊改名"
+        title="拖曳移動群組,雙擊改名"
         style={{
           padding: '3px 10px',
           background: color,
@@ -88,11 +88,11 @@ export function SectionHeader({
           boxShadow: '0 1px 2px rgba(0, 0, 0, 0.08)',
         }}
       >
-        {label || '未命名 Section'}
+        {label || '未命名群組'}
       </div>
       <button
         type="button"
-        title="拖到卡片或別的 Section 建立連線"
+        title="拖到卡片或別的群組建立連線"
         onPointerDown={onConnectionDown}
         style={{
           flex: 'none',

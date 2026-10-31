@@ -15,7 +15,7 @@ const GROUPS: Group[] = [
   {
     title: '白板',
     rows: [
-      { keys: ['右鍵空白'], desc: '新卡片 / Section 選單' },
+      { keys: ['右鍵空白'], desc: '新卡片 / 群組選單' },
       isMac
         ? { keys: ['雙指捲動'], desc: '平移畫布(中鍵拖曳也可以)' }
         : { keys: ['中鍵拖曳'], desc: '平移畫布' },
@@ -25,7 +25,7 @@ const GROUPS: Group[] = [
       { keys: ['左鍵拖空白'], desc: '框選多張卡' },
       { keys: ['拖遠景卡'], desc: '縮小成色塊後仍可拖曳移動卡片' },
       { keys: ['Alt', '拖遠景卡'], desc: '縮小後從卡片拉線(近景用工具列連結鈕)' },
-      { keys: [MOD, 'G'], desc: '建 Section(有選取時包住選取的卡)' },
+      { keys: [MOD, 'G'], desc: '建群組(有選取時包住選取的卡)' },
       { keys: [MOD, 'Z'], desc: '復原白板操作' },
       { keys: [MOD, 'Shift', 'Z'], desc: `重做(或 ${MOD}+Y)` },
       { keys: [MOD, 'C'], desc: '複製選取卡片的筆記(標題 + 子彈,不含原文區)' },

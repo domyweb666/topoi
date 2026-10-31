@@ -142,7 +142,7 @@ export function generateWelcomeData(): { cards: Card[]; placements: CardPlacemen
       0,
     ],
     [
-      '# 連結與整理\n\n- 拖卡片工具列的連結鈕到另一張卡 = 建連結\n- 編輯中打 `[[` = 引用其他卡片\n- 內文打 `#標籤` = 自動變 tag\n- 框選多卡按 Ctrl+G = 包成 Section',
+      '# 連結與整理\n\n- 拖卡片工具列的連結鈕到另一張卡 = 建連結\n- 編輯中打 `[[` = 引用其他卡片\n- 內文打 `#標籤` = 自動變 tag\n- 框選多卡按 Ctrl+G = 包成群組',
       0,
       400,
     ],
