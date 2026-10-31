@@ -23,9 +23,10 @@ test('批次 A1:hover 卡片頂部工具列 + 摺疊 + focus', async ({ page }) 
   // 工具列出現
   const toolbar = card.locator('[data-card-toolbar]')
   await expect(toolbar).toBeVisible()
-  // 左群 2 (Fold/Fullscreen) + 右群 3 (AI/More/Connection) = 5
-  // (Palette 已移到右鍵選單,對應 L17 刪掉的 .cardbox-card-toolbar-color)
-  await expect(toolbar.locator('button')).toHaveCount(5)
+  // 左群 2 (Fold/Fullscreen) + 右群 4 (Mic/AI/More/Connection) = 6
+  // (Palette 已移到右鍵選單,對應 L17 刪掉的 .cardbox-card-toolbar-color;
+  //  麥克風 2026-10-31 語音輸入加進來)
+  await expect(toolbar.locator('button')).toHaveCount(6)
   await page.screenshot({ path: path.join(SHOTS, 'a1-toolbar.png'), fullPage: false })
 
   // 點 v 摺疊(直接 dispatch click 事件繞過 Toolbar 遮擋)
