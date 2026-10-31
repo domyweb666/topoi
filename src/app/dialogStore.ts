@@ -20,10 +20,13 @@ export type ConfirmRequest = {
 }
 
 export type ToastKind = 'info' | 'error' | 'success'
+export type ToastAction = { label: string; onClick: () => void }
 export type ToastItem = {
   id: number
   message: string
   kind: ToastKind
+  // 可選的一顆動作鈕(「復原」)。刪除這類動作不跳確認框,靠這顆回得去(W2-12)
+  action?: ToastAction
 }
 
 type DialogState = {
@@ -75,11 +78,17 @@ export function appConfirm(message: string, opts: ConfirmOptions = {}): Promise<
   })
 }
 
+export type ToastOptions = {
+  action?: ToastAction
+  // 帶動作鈕的 toast 預設留 6 秒,讓人來得及看到、移過去按
+  durationMs?: number
+}
+
 // 取代 window.alert — 非阻塞 toast,預設 3.5 秒自動消失
-export function appToast(message: string, kind: ToastKind = 'info'): void {
+export function appToast(message: string, kind: ToastKind = 'info', opts: ToastOptions = {}): void {
   const id = nextId++
-  useDialogStore.getState()._pushToast({ id, message, kind })
-  window.setTimeout(() => {
+  useDialogStore.getState()._pushToast({ id, message, kind, action: opts.action })
+  setTimeout(() => {
     useDialogStore.getState()._dismissToast(id)
-  }, 3500)
+  }, opts.durationMs ?? (opts.action ? 6000 : 3500))
 }

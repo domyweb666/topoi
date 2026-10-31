@@ -122,10 +122,9 @@ export function SelectionMenu({ ids, onClose }: Props) {
     onClose()
   }
 
-  const remove = async () => {
+  const remove = () => {
     onClose()
-    if (!(await appConfirm(`刪除 ${n} 張卡片?`, { title: '刪除卡片', danger: true }))) return
-    // 共用 helper:一筆複合 history,Ctrl+Z 一次整批復原
+    // 共用 helper:一筆複合 history,Ctrl+Z 或 toast 的「復原」一次整批回來;不跳確認框
     deleteCards(ids)
     useSelectionStore.getState().clear()
   }

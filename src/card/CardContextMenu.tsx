@@ -13,7 +13,7 @@ import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { suggestLinks } from '../ai/linkSuggest'
-import { appConfirm, appToast } from '../app/dialogStore'
+import { appToast } from '../app/dialogStore'
 import { ColorSwatchRow } from './ColorSwatchRow'
 import { SelectionMenu } from '../app/SelectionMenu'
 import { acquireSnapMenuBusy } from '../canvas/snapshotScheduler'
@@ -147,11 +147,9 @@ export function CardContextMenu() {
   const selectedIds = useSelectionStore.getState().selectedIds
   const isMultiSelect = selectedIds.size >= 2 && selectedIds.has(cardId)
 
-  const onDelete = async () => {
-    const firstLine = card.md.split('\n')[0]?.trim() || '(空白卡)'
-    const preview = firstLine.length > 30 ? firstLine.slice(0, 30) + '…' : firstLine
+  // 不跳確認框:跟白板 Delete 鍵一樣直接刪,toast 有「復原」(2026-10-31 刪除一致化)
+  const onDelete = () => {
     close()
-    if (!(await appConfirm(`刪除這張卡片?\n${preview}`, { title: '刪除卡片', danger: true }))) return
     deleteCards([cardId])
   }
 

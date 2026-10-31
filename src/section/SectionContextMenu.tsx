@@ -7,9 +7,9 @@ import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { SectionEditor } from './SectionEditor'
 import { SECTION_COLORS } from './sectionColors'
-import { pushHistory } from '../history/historyStore'
+import { pushHistory, useHistoryStore, type HistoryAction } from '../history/historyStore'
 import { IconNote, IconSection } from '../card/icons'
-import { appConfirm } from '../app/dialogStore'
+import { appToast } from '../app/dialogStore'
 
 // Section 右鍵選單。位置跟著滑鼠,而不是固定在某個角落
 // 跟 CanvasContextMenu / CardContextMenu 一致風格,共用 .cardbox-canvas-menu CSS
@@ -91,15 +91,20 @@ export function SectionContextMenu() {
     close()
   }
 
-  const removeSection = async () => {
+  const removeSection = () => {
     close()
-    if (!(await appConfirm('刪除這個 Section?(框內卡片不會被刪)', { title: '刪除 Section', danger: true }))) return
     const sec = useSectionStore.getState().sections.get(sectionId)
-    // 先收 section 的連線快照,再級聯清線 + 刪框,一起推 history 供整組 undo
+    // 先收 section 的連線快照,再級聯清線 + 刪框,一起推 history 供整組 undo。
+    // 不跳確認框(2026-10-31 刪除一致化):跟刪卡一樣直接刪,toast 有「復原」
     const affectedLinks = linksForNode(sectionId)
     useLinkStore.getState().removeLinksForSection(sectionId)
     useSectionStore.getState().removeSection(sectionId)
-    if (sec) pushHistory({ kind: 'removeSection', section: sec, affectedLinks })
+    if (!sec) return
+    const action: HistoryAction = { kind: 'removeSection', section: sec, affectedLinks }
+    pushHistory(action)
+    appToast('已刪除 Section(框內卡片還在)', 'info', {
+      action: { label: '復原', onClick: () => void useHistoryStore.getState().undoSpecific(action) },
+    })
   }
 
   // 視口邊界保護:超出右/下邊就往內推

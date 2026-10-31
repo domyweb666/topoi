@@ -100,3 +100,40 @@ describe('applyMetadataBatch(setMetadataBatch undo/redo)', () => {
     expect(useHistoryStore.getState().past).toHaveLength(0)
   })
 })
+
+// 2026-10-31 刪除一致化:確認框拿掉,靠 toast 的「復原」回得去。
+// 鎖兩件事:沒 placement 的卡(卡片庫)也進 history;undoSpecific 只撤「那一筆」。
+describe('deleteCards(刪除一致化)', () => {
+  beforeEach(() => {
+    seed()
+    useEditingStore.getState().setEditing(null)
+    useHistoryStore.getState().clear()
+  })
+
+  it('沒放上白板的卡刪了也能復原(回到庫裡,沒有 placement)', () => {
+    const now = Date.now()
+    useCardStore.getState().addCardOnly({ id: 'lib', md: '庫卡', metadata: {}, createdAt: now, updatedAt: now })
+
+    deleteCards(['lib'])
+    expect(useCardStore.getState().cards.has('lib')).toBe(false)
+    expect(useHistoryStore.getState().past).toHaveLength(1)
+
+    useHistoryStore.getState().undo()
+    expect(useCardStore.getState().cards.get('lib')?.md).toBe('庫卡')
+    expect(useCardStore.getState().placements.has('lib')).toBe(false)
+  })
+
+  it('undoSpecific 只撤指定那筆:中間做了別的事也不會撤錯', () => {
+    deleteCards(['a'])
+    const removeA = useHistoryStore.getState().past[0]
+    deleteCards(['b'])
+    expect(useHistoryStore.getState().past).toHaveLength(2)
+
+    expect(useHistoryStore.getState().undoSpecific(removeA)).toBe(true)
+    expect(useCardStore.getState().cards.has('a')).toBe(true)
+    expect(useCardStore.getState().cards.has('b')).toBe(false)
+    expect(useHistoryStore.getState().past).toHaveLength(1)
+    // 同一筆再按一次「復原」是 no-op
+    expect(useHistoryStore.getState().undoSpecific(removeA)).toBe(false)
+  })
+})

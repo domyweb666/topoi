@@ -2,7 +2,8 @@ import type { Card, CardPlacement } from '../store/cardStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useLinkStore, type Link } from '../link/linkStore'
-import { pushHistory } from '../history/historyStore'
+import { pushHistory, useHistoryStore, type HistoryAction } from '../history/historyStore'
+import { appToast } from '../app/dialogStore'
 
 // 刪卡的唯一入口(H4 + M18)。之前 Del 鍵 / 多選工具列 / 右鍵選單各複製一份
 // 「收集 affectedLinks → 逐張 removeLinksForCard → 逐張 removeCard → 逐張 push history」,
@@ -11,13 +12,15 @@ import { pushHistory } from '../history/historyStore'
 // - affectedLinks 走 linkIdsByNodeId 索引:O(命中 link 數),不 O(N×L) 全掃
 // - 卡片與 link 各一次批次 set(一次 Map 拷貝、一次索引重建、一次通知)
 // - history 只推一筆複合 removeCards,Ctrl+Z 一次整批復原
-// confirm 對話框與 selection 清理留在呼叫端(各入口的 UX 不同)。
+// 2026-10-31 刪除一致化(Windows UIUX 審查第 5 條):五個入口原本各自決定要不要跳
+// 確認框、庫裡的卡刪了還回不來。現在一律「直接刪 + toast 裡一顆復原」,toast 也在
+// 這裡發,呼叫端只剩 selection 清理。沒 placement 的卡一樣進 history。
 export function deleteCards(ids: readonly string[]): void {
   if (ids.length === 0) return
   const cardStore = useCardStore.getState()
   const linkStore = useLinkStore.getState()
 
-  const entries: { card: Card; placement: CardPlacement }[] = []
+  const entries: { card: Card; placement?: CardPlacement }[] = []
   const affectedLinks: Link[] = []
   const seenLinkIds = new Set<string>() // 一條 link 兩端都被刪時只收一次
   const doomed: string[] = []
@@ -30,8 +33,7 @@ export function deleteCards(ids: readonly string[]): void {
     if (useEditingStore.getState().editingCardId === id) {
       useEditingStore.getState().setEditing(null)
     }
-    const placement = cardStore.placements.get(id)
-    if (placement) entries.push({ card, placement })
+    entries.push({ card, placement: cardStore.placements.get(id) })
     const linkIds = linkStore.linkIdsByNodeId.get(id)
     if (linkIds) {
       for (const linkId of linkIds) {
@@ -46,9 +48,9 @@ export function deleteCards(ids: readonly string[]): void {
 
   linkStore.removeLinksForCards(doomed)
   cardStore.removeCards(doomed)
-  // 沒 placement 的卡(理論上不會出現在白板選取)不進 entries,
-  // 跟舊行為一致:照刪,但不可 undo
-  if (entries.length > 0) {
-    pushHistory({ kind: 'removeCards', entries, affectedLinks })
-  }
+  const action: HistoryAction = { kind: 'removeCards', entries, affectedLinks }
+  pushHistory(action)
+  appToast(`已刪除 ${doomed.length} 張卡片`, 'info', {
+    action: { label: '復原', onClick: () => void useHistoryStore.getState().undoSpecific(action) },
+  })
 }

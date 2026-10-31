@@ -25,7 +25,8 @@ export type HistoryAction =
   | { kind: 'addCard'; card: Card; placement: CardPlacement }
   // 批次刪卡的複合動作(H4):N 張卡 + 受影響 link 收成一筆,Ctrl+Z 一次整批復原,
   // 也不會 N 筆灌爆 STACK_LIMIT。單卡刪除同樣走這個(entries 一筆)。
-  | { kind: 'removeCards'; entries: { card: Card; placement: CardPlacement }[]; affectedLinks: Link[] }
+  // placement 可缺:卡片庫裡沒放上白板的卡也要能復原(2026-10-31 刪除一致化)
+  | { kind: 'removeCards'; entries: { card: Card; placement?: CardPlacement }[]; affectedLinks: Link[] }
   // 批次 metadata 變更(M6):批次染色 / 批次加 tag / tag 改名 / tag 刪除。
   // before 用 merge 語意還原:key 原本不存在就寫回 undefined,讀取端都容忍
   | { kind: 'setMetadataBatch'; entries: { id: string; before: Partial<CardMetadata>; after: Partial<CardMetadata> }[] }
@@ -63,6 +64,9 @@ type HistoryState = {
   undo: () => void
   redo: () => void
   clear: () => void
+  // 復原「這一筆」而不是最上面那筆:給 toast 的「復原」鈕用。使用者按下去之前可能
+  // 又做了別的事,直接 undo() 會撤錯東西。還在 past 裡才復原;已經被 Ctrl+Z 撤掉就不重做
+  undoSpecific: (a: HistoryAction) => boolean
   canUndo: () => boolean
   canRedo: () => boolean
 }
@@ -96,6 +100,18 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
   },
 
   clear: () => set({ past: [], future: [] }),
+  undoSpecific: (a) => {
+    const { past } = get()
+    const idx = past.lastIndexOf(a)
+    if (idx === -1) return false
+    if (idx === past.length - 1) {
+      get().undo()
+      return true
+    }
+    applyInverse(a)
+    set((s) => ({ past: s.past.filter((x) => x !== a) }))
+    return true
+  },
   canUndo: () => get().past.length > 0,
   canRedo: () => get().future.length > 0,
 }))
@@ -117,10 +133,16 @@ function applyInverse(a: HistoryAction): void {
       useCardStore.getState().removeCard(a.card.id)
       useLinkStore.getState().removeLinksForCard(a.card.id)
       return
-    case 'removeCards':
-      useCardStore.getState().addCardsWithPlacements(a.entries)
+    case 'removeCards': {
+      const withPlacement: { card: Card; placement: CardPlacement }[] = []
+      for (const e of a.entries) {
+        if (e.placement) withPlacement.push({ card: e.card, placement: e.placement })
+        else useCardStore.getState().addCardOnly(e.card)
+      }
+      if (withPlacement.length > 0) useCardStore.getState().addCardsWithPlacements(withPlacement)
       useLinkStore.getState().addLinks(a.affectedLinks)
       return
+    }
     case 'setMetadataBatch':
       useCardStore.getState().setMetadataMany(a.entries.map((e) => ({ id: e.id, partial: e.before })))
       return

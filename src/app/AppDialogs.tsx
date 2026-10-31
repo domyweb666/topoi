@@ -61,11 +61,24 @@ export function AppDialogs() {
           {toasts.map((t) => (
             <div
               key={t.id}
-              className={'cardbox-toast is-' + t.kind}
+              className={'cardbox-toast is-' + t.kind + (t.action ? ' has-action' : '')}
               onClick={() => dismissToast(t.id)}
               role="status"
             >
-              {t.message}
+              <span className="cardbox-toast-msg">{t.message}</span>
+              {t.action && (
+                <button
+                  type="button"
+                  className="cardbox-toast-action"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    t.action?.onClick()
+                    dismissToast(t.id)
+                  }}
+                >
+                  {t.action.label}
+                </button>
+              )}
             </div>
           ))}
         </div>

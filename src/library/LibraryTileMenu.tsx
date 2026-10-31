@@ -1,8 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { deleteCards } from '../card/deleteCards'
-import { appConfirm } from '../app/dialogStore'
-import { firstLineTitle } from '../card/firstLineTitle'
-import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 
 // 卡片庫 tile 的右鍵選單(2026-10-29 多米要求)。
@@ -47,15 +44,9 @@ export function LibraryTileMenu({ menu, onClose }: { menu: TileMenu; onClose: ()
     useUiStore.getState().setFullscreenCardId(menu.id)
   }
 
-  const remove = async () => {
+  // 不跳確認框(2026-10-31 刪除一致化):庫裡的卡現在也進 history,toast 有「復原」
+  const remove = () => {
     onClose()
-    const card = useCardStore.getState().cards.get(menu.id)
-    if (!card) return
-    const title = firstLineTitle(card.md) || '(空白卡片)'
-    const onBoard = useCardStore.getState().placements.has(menu.id)
-    const note = onBoard ? '這張卡也會從白板上消失,連線一起清掉。' : '庫裡的卡刪掉後無法復原。'
-    const ok = await appConfirm(`刪除「${title}」?\n${note}`, { title: '刪除卡片', danger: true })
-    if (!ok) return
     deleteCards([menu.id])
   }
 
