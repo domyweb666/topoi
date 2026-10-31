@@ -112,15 +112,24 @@ select {
 }
 
 /* ---------- 白板卡片字級(多米 2026-10-31 第五輪,照他慣用的編輯器設定) ----------
-   行高 1.6、段距 0、H1 16 / H2 15 / H3 14 / 內文 14 / 表格 14。
+   H1 16 / H2 15 / H3 14 / 內文 14 / 表格 14。
    前一版是 20 / 14(10-30 的折衷),多米看了還是要跟他每天在用的字級一致。
    只限白板上的卡(.cardbox-card 底下);放大編輯(.cardbox-fullscreen-body)
    維持原本的大字。預覽與編輯(.cardbox-card-editor 同時帶 .cardbox-card-body)共用
-   同一組數值,進出編輯零跳動 */
+   同一組數值,進出編輯零跳動。
+   2026-11-01 多米回報整張卡讀起來像一面牆,行距與段距改照中文排版慣例:
+   內文行高 1.6 → 1.7(《中文排版需求》行間半字到一字,即 1.5–2.0),段距 0 → 0.6em
+   (14px 下 8.4px,約半行;網頁常規是半行到一行),卡片字距 -0.005em → 0(負字距只會
+   讓中文擠在一起)。標題行高維持 1.6。改這裡要同步 cardCanvasStyles.ts,不然跨 zoom 0.4 換長相 */
+.cardbox-card {
+  letter-spacing: 0;
+}
 .cardbox-card .cardbox-card-body {
+  --cb-para-gap: 0.6em;
+  --split-pad-x: 22px;
   padding: 18px 22px 20px;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 .cardbox-card .cardbox-card-body h1 {
   font-size: 16px;
@@ -150,29 +159,49 @@ select {
 }
 .cardbox-card .cardbox-card-body p {
   font-size: 14px;
-  line-height: 1.6;
-  margin: 0;
+  line-height: 1.7;
+  margin: var(--cb-para-gap) 0;
 }
 .cardbox-card .cardbox-card-body table {
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 /* 原文格的段落也走同一套,不再比筆記小半號 */
 .cardbox-card .cardbox-source-body p {
   font-size: 14px;
-  line-height: 1.6;
-  margin: 0;
+  line-height: 1.7;
+  margin: var(--cb-para-gap) 0;
+}
+/* 段距只留在段與段之間:每一格的第一塊不留上距、最後一塊不留下距,不然格子上下多一截空白,
+   useSplitLayout / useEditorAutoFit 量內容高也量不到那截。預覽的區塊直接排在格子裡
+   (一般卡包在 translateY 的 div 裡);編輯中每塊包在 .cardbox-block-wrap,margin 會穿過去
+   合併,所以從 wrap 往下點 */
+.cardbox-card .cardbox-card-body > div > :first-child,
+.cardbox-card .cardbox-split-notes > :first-child,
+.cardbox-card .cardbox-source-body > :first-child,
+.cardbox-card .cardbox-qa-list > :first-child,
+.cardbox-card [contenteditable] > .cardbox-block-wrap:first-child > *,
+.cardbox-card .is-split > [contenteditable] > .cardbox-block-wrap:nth-child(2) > *,
+.cardbox-card .is-qa > [contenteditable] > .cardbox-block-wrap:nth-child(2) > * {
+  margin-top: 0;
+}
+.cardbox-card .cardbox-card-body > div > :last-child,
+.cardbox-card .cardbox-split-notes > :last-child,
+.cardbox-card .cardbox-source-body > :last-child,
+.cardbox-card [contenteditable] > .cardbox-block-wrap:last-child > *,
+.cardbox-card .is-split > [contenteditable] > .cardbox-block-wrap:has(+ .cardbox-block-wrap > :is(.cardbox-source, .cardbox-qa)) > * {
+  margin-bottom: 0;
 }
 .cardbox-card .cardbox-edit-li {
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.7;
   margin: 0;
   padding-left: 22px;
 }
-/* 圓點跟著行高重新置中:14px × 1.6 ≈ 22.4px 行盒,8px 圓點 → top 7 */
+/* 圓點跟著行高重新置中:14px × 1.7 ≈ 23.8px 行盒,8px 圓點 → top 8 */
 .cardbox-card .cardbox-edit-li::before {
   left: 5px;
-  top: 7px;
+  top: 8px;
   width: 8px;
   height: 8px;
 }

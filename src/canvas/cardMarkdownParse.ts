@@ -3,6 +3,8 @@
 
 import type { Card } from '../store/cardStore'
 import { detailsIsSource } from '../card/markdown/parser'
+import { HIGHLIGHT_FROM_CODE } from '../card/markdown/highlightColors'
+import type { HighlightColor } from '../card/markdown/types'
 
 // sourceHead:原文區(筆記卡第三格)的標題列。不是文字行,cardCanvasNote 自己畫成一條帶子;
 // 它後面的行就是原文內容(收合時沒有後面的行)
@@ -14,6 +16,8 @@ export interface InlineSpan {
   italic?: boolean
   code?: boolean
   highlight?: boolean
+  // 螢光色碼(g/y/b/p/o),沒寫就是預設綠;跟近景 DOM 查同一張 HIGHLIGHT_BG 表
+  highlightColor?: HighlightColor
 }
 export interface ParsedLine {
   kind: LineKind
@@ -32,7 +36,7 @@ const MAX_MARK_DEPTH = 6
 
 // 帶 g 旗標的 RegExp 有 lastIndex 狀態,遞迴不能共用同一個實例
 function inlineRe(): RegExp {
-  return /(\*\*\*([^\n]+?)\*\*\*|\*\*([^\n]+?)\*\*|`([^`\n]+?)`|\*([^*\n]+?)\*|==(?:\[[gybpo]\])?([^=\n]+?)==|\[\[([a-zA-Z0-9_-]+)(?:\|([^\]]+))?\]\])/g
+  return /(\*\*\*([^\n]+?)\*\*\*|\*\*([^\n]+?)\*\*|`([^`\n]+?)`|\*([^*\n]+?)\*|==(?:\[([gybpo])\])?([^=\n]+?)==|\[\[([a-zA-Z0-9_-]+)(?:\|([^\]]+))?\]\])/g
 }
 
 type SpanMarks = Omit<InlineSpan, 'text'>
@@ -52,8 +56,11 @@ function parseInlineInto(out: InlineSpan[], text: string, marks: SpanMarks, dept
     else if (m[3] !== undefined) parseInlineInto(out, m[3], { ...marks, bold: true }, depth + 1)
     else if (m[4] !== undefined) out.push({ ...marks, text: m[4], code: true })
     else if (m[5] !== undefined) parseInlineInto(out, m[5], { ...marks, italic: true }, depth + 1)
-    else if (m[6] !== undefined) parseInlineInto(out, m[6], { ...marks, highlight: true }, depth + 1)
-    else if (m[7] !== undefined) out.push({ ...marks, text: m[8] || m[7] }) // wikilink alias 或 id
+    else if (m[7] !== undefined) {
+      // 色碼群組 m[6] 可選;沒寫 = 預設綠(跟 card/markdown/parser.ts 同一條規則)
+      const highlightColor = m[6] !== undefined ? HIGHLIGHT_FROM_CODE[m[6]] : undefined
+      parseInlineInto(out, m[7], { ...marks, highlight: true, highlightColor }, depth + 1)
+    } else if (m[8] !== undefined) out.push({ ...marks, text: m[9] || m[8] }) // wikilink alias 或 id
     last = m.index + m[0].length
   }
   if (last < text.length) {

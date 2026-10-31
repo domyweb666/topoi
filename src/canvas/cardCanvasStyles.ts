@@ -4,18 +4,19 @@ import type { InlineSpan, LineKind, ParsedLine } from './cardMarkdownParse'
 // 它貼著 400 行上限)。數字全部對齊 theme-apple.css / App.css 在 Chromium 量到的 computed style,
 // 改 DOM 的字級 / 內距時這裡要跟著改,不然跨過 zoom 0.4 整張卡會換一種長相。
 
-// 白板卡字級(2026-10-31 第五輪):h1 16/25.6、h2 15/24、h3 14/22.4、內文 14/22.4、行高 1.6、段距 0
+// 白板卡字級(2026-10-31 第五輪):h1 16/25.6、h2 15/24、h3 14/22.4;
+// 內文 14/23.8(2026-11-01 行高 1.6 → 1.7,段距 0 → 8.4,見 theme-apple.css 同日註解)
 export const STYLES: Record<LineKind, { fontPx: number; weight: number; lineHeight: number; color: string }> = {
   h1: { fontPx: 16, weight: 700, lineHeight: 25.6, color: '#1d1d1f' },
   h2: { fontPx: 15, weight: 700, lineHeight: 24, color: '#1d1d1f' },
   h3: { fontPx: 14, weight: 700, lineHeight: 22.4, color: '#1d1d1f' },
-  p: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#3a3a3c' },
-  list: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#3a3a3c' },
-  numbered: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#3a3a3c' },
-  todo: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#3a3a3c' },
-  quote: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#5b5b6b' },
+  p: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#3a3a3c' },
+  list: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#3a3a3c' },
+  numbered: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#3a3a3c' },
+  todo: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#3a3a3c' },
+  quote: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#5b5b6b' },
   // divider 沒有文字,fontPx 只用來過「縮太遠就不畫」的門檻
-  divider: { fontPx: 14, weight: 400, lineHeight: 22.4, color: '#c9cdd4' },
+  divider: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#c9cdd4' },
   // 原文區的標題列:不走一般行的繪製,cardCanvasNote 自己畫;這裡只是讓 Record 完整
   sourceHead: { fontPx: 13, weight: 600, lineHeight: 20.8, color: '#6e4459' },
 }
@@ -59,29 +60,34 @@ export function measure(ctx: CanvasRenderingContext2D, text: string, font: strin
   return w
 }
 
-// 對齊 DOM CSS(theme-apple.css):h1 margin 0 0 4px;h2 / h3 margin 0.4em 0 0;段落 0;
-// blockquote 是 App.css 的 margin 0.5em 0 + padding 2px 0,量出來上下各 9px
-export function topMargin(kind: LineKind): number {
-  switch (kind) {
+// 段距:p 的 margin 0.6em × 14px(theme-apple.css 的 --cb-para-gap)
+export const PARA_GAP = 8.4
+
+// 每個區塊的上下 margin,對齊 DOM CSS(theme-apple.css):h1 margin 0 0 4px;h2 / h3 margin 0.4em 0 0;
+// 段落上下各 PARA_GAP;blockquote 是 App.css 的 margin 0.5em 0 + padding 2px 0,量出來上下各 9px。
+// 原文格的空段落(compactEmpty)margin 是負的段距,跟相鄰段落的正段距抵銷成 0
+export function blockMargins(line: ParsedLine, compactEmpty: boolean): { top: number; bottom: number } {
+  switch (line.kind) {
+    case 'h1':
+      return { top: 0, bottom: 4 }
     case 'h2':
-      return 6
+      return { top: 6, bottom: 0 }
     case 'h3':
-      return 5.6
+      return { top: 5.6, bottom: 0 }
     case 'quote':
-      return 9
+      return { top: 9, bottom: 9 }
+    case 'p':
+      if (compactEmpty && line.spans.length === 0) return { top: -PARA_GAP, bottom: -PARA_GAP }
+      return { top: PARA_GAP, bottom: PARA_GAP }
     default:
-      return 0
+      return { top: 0, bottom: 0 }
   }
 }
-export function bottomMargin(kind: LineKind): number {
-  switch (kind) {
-    case 'h1':
-      return 4
-    case 'quote':
-      return 9
-    default:
-      return 0
-  }
+
+// CSS 的 margin 合併:相鄰兩個垂直 margin 不相加,取正的最大加負的最小。
+// 格子裡第一塊的上距、最後一塊的下距 DOM 都歸零,呼叫端不會對它們呼叫這個
+export function collapseMargins(a: number, b: number): number {
+  return Math.max(a, b, 0) + Math.min(a, b, 0)
 }
 
 // 用 measureText 算 span 在指定 font 下的真實寬度。

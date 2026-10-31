@@ -1261,3 +1261,36 @@ verify-batch3 重跑也過(第一次 linkInteractions 紅,是挑 hover 點那段
 **何時推翻**:B3 的 40px 若覺得太小,改 `useCanvasKeyboard.ts` 的 `PAN_STEP`(Figma 是 1 視口的 1/10 左右,也可以考慮改成視口比例);
 C7 顏色純口味,想回紅虛線改 `SnapGuides.tsx` 的 `GUIDE` 一行;C6 若有人想「拖著卡同時縮放找位置」(Heptabase 不行、Miro 可以),
 要做就得把 flushDrag 改成累積相對位移,不是解鎖滾輪就好。
+
+## 2026-11-01 — 多米六項回饋:空白卡標題帶、選取框貼邊、遠景螢光同色、編輯中鎖滾輪、問題集三格、中文段距
+
+**背景**:多米親手用了手感三批之後的版本,截了六張圖回饋。六項都是看得到的東西,一起做。
+
+**1. 空白卡片 = 新卡片的前兩格(標題帶 + 內文)**。新檔 `card/cardLayout.ts` 把白板卡分成四種版位:`note`(有原文區)、`qa`(有問題)、`titled`(第一行是 H1、沒原文沒問題)、`flat`(其餘)。titled 走筆記卡那套三格版位少掉第三格(`is-split is-split-plain`),預覽同樣是 `SplitCardBody`;遠景 canvas 也畫色帶。
+- 判定只看第一行是不是 `# `,所以匯入的、AI 生的卡只要第一行是標題也會套。多米核准這個範圍。
+- 第一塊是 H1 的卡,標題一律是固定區塊、沒有 ⠿ 把手(以前只限筆記卡與問題集卡)
+- 工具列也收成 31px 的色帶(`[data-titled]`,跟 `[data-note-status]` 同一組規則);`cardHeaderH` 改讀 `cardLayout`
+
+**2. 選取框跟卡片之間的縫**:選取框畫在卡片邊框外面,中間夾著卡片自己那 1px 邊框(新筆記卡是草稿、邊框還是虛線,看起來一格一格)。編輯中與選取時 `outline-offset` 改成 -1px,框往內蓋住邊框。拉線落點那圈 3px 維持外推,那是另一種提示。
+
+**3. 中景黃、拉近變綠**:`cardCanvasRenderer` 把螢光底色寫死成 `#fef3c7`,近景 DOM 查的是 `HIGHLIGHT_BG`、預設綠。`cardMarkdownParse` 的行內 regex 補抓色碼 `[gybpo]`,渲染端查同一張表、同一個預設,五色對齊。
+
+**4. 編輯中的卡上滾輪不再縮放**:推翻同日第一批「捲不動就放給白板」。多米實際用了說打字時滾輪一動整張卡就變大變小。現在滑鼠停在編輯中的卡上,滾輪只捲它,捲到底就不動;移到白板空白處照舊縮放。只改 `useGestures.ts` 那一個分支。
+
+**5. 問題集改三格:標題帶 / 開場 / 問題模組,模組標頭是拖桿**
+- 10-31 第七到十二輪用「連續的問題 wrap 靠 CSS 拼成模組」,沒有容器,第三格就沒辦法自己捲、也沒地方掛拖桿。這輪 Slate 加 `question-set` 容器節點(`markdown/types.ts`),跟原文區同一個做法
+- **markdown 落地不變**:容器沒有自己的語法。parser 把第一條頂層 `- [?]` 起到卡尾的區塊(原文區除外)收進容器,serializer 把 children 攤平寫回;round-trip 一字不差(`markdown/questionSet.test.ts`)。details 裡的問題行不包容器
+- 結構由 `createCardEditor` 的 normalizeNode 維持:頂層問題一律搬進容器(沒有就就地包一個)、容器永遠是最後一塊(原文區除外,排在它後面的區塊搬進去)、容器裡一條問題都不剩就拆掉、容器裡不准再放容器 / 原文區
+- 版位直接沿用三格:`is-qa` 時第三格的 wrap 從 `:has(> .cardbox-source)` 換成 `:has(> .cardbox-qa)`,高度共用同一個旋鈕 `metadata.sourcePaneH` / `--cb-source-h`(一張卡只會有一種第三格)。拖桿邏輯從 `SourcePaneHead` 抽成 `usePaneDrag`,問題模組的標頭(`QuestionSetBlock` / `QaHead`)也用它
+- 有原文區的卡模組不當第三格,照一般區塊排在筆記格裡(margin 負值橫滿、不捲)
+- 刪掉 `useQaLayout.ts`(--qa-top 漸層鋪底)、CardEditor 的 `--qa-stat / --qa-pct`、MarkdownView 的 `qa` 模式與 `renderQa`;標頭的計數現在直接從容器 children 算
+- 第三格模式下進編輯卡片會長到「標題 + 開場 + 第三格高度」(跟筆記卡一樣,有第三格就封頂 720)
+- **未做**:遠景 canvas 還不畫模組(標頭、底色),問題集卡遠景先畫成標題帶 + 內文,問題行是一般子彈
+
+**6. 中文段距**:白板卡內文行高 1.6 → 1.7,段距 0 → 0.6em(14px 下 8.4px,約半行),卡片字距 -0.005em → 0;標題行高維持 1.6。依據:W3C《中文排版需求》行間建議半字到一字(行高 1.5–2.0),段距網頁常規半行到一行;負字距對中文沒有好處。備案「段距 0 + 首行縮排兩字」多米沒選。
+- 段距只留在段與段之間:每一格的第一塊不留上距、最後一塊不留下距(theme-apple.css 一組 `:first-child / :last-child` 規則,預覽與編輯中的 wrap 都點到),不然 `useSplitLayout` / `useEditorAutoFit` 量內容高會少算那截
+- 原文格的空段落 margin 改成負的段距:貼進來的原文空行前後各帶一個段距、空行自己再佔一截就太開;負 margin 跟相鄰的正 margin 合併成 0,空行只佔它自己那 0.8 行
+- 遠景 canvas 同步:`cardCanvasStyles` 內文行高 23.8、`blockMargins` + `collapseMargins` 模擬 CSS 的 margin 合併(第一塊上距歸零、相鄰取大、負的抵銷),`measureLines` / `drawLines` 改走這套
+- 快照版號 s5 → s6
+
+**驗證**:tsc / eslint / vitest 194 全過;瀏覽器(`?seed=6`,用 `import('/src/store/cardStore.ts')` 灌四張測試卡)實測:空白卡預覽與編輯中都是色帶 + 段落;編輯中選取框貼邊;編輯中的卡上送三次滾輪 zoom 不動;問題集卡進編輯 `is-split is-qa`、拖模組標頭 `--cb-source-h` 360 → 455 並寫進 metadata、預覽與編輯標頭位置差 1px 內;遠景 0.39 四張卡都畫出色帶;`cardMarkdownParse` 解出三種螢光色碼。

@@ -196,7 +196,23 @@ function codeBlock(buffer: string[], lang: string): CodeBlockElement {
   return el
 }
 
+// 問題模組:從第一條頂層問題起到文件尾的區塊(原文區除外)收進一個 question-set 容器,
+// 原文區留在頂層、排在容器後面(2026-11-01)。只在頂層做,details 裡的問題行就只是一條問題。
+// 「到文件尾」是刻意的:模組是卡片的第三格,後面不該再有東西;有的話就當成模組的一部分
+export function groupQuestionSet(blocks: CardboxElement[]): CardboxElement[] {
+  const q = blocks.findIndex((b) => b.type === 'question-item')
+  if (q < 0) return blocks
+  const tail = blocks.slice(q)
+  const inside = tail.filter((b) => b.type !== 'source')
+  const sources = tail.filter((b) => b.type === 'source')
+  return [...blocks.slice(0, q), { type: 'question-set', children: inside }, ...sources]
+}
+
 export function parse(md: string): CardboxElement[] {
+  return groupQuestionSet(parseBlocks(md))
+}
+
+function parseBlocks(md: string): CardboxElement[] {
   const lines = md.length === 0 ? [''] : md.split('\n')
   const result: CardboxElement[] = []
   let inCode = false
@@ -256,7 +272,7 @@ export function parse(md: string): CardboxElement[] {
       // trim 內容前後空行,避免變成多餘空 paragraph
       while (innerLines.length && innerLines[0].trim() === '') innerLines.shift()
       while (innerLines.length && innerLines[innerLines.length - 1].trim() === '') innerLines.pop()
-      const innerBlocks = innerLines.length > 0 ? parse(innerLines.join('\n')) : []
+      const innerBlocks = innerLines.length > 0 ? parseBlocks(innerLines.join('\n')) : []
       // 過濾掉內層的 toggle / 原文區(防呆;不允許巢狀,塞進去就降級為 paragraph)
       const safeChildren: CardboxElement[] = innerBlocks.map((b) =>
         b.type === 'toggle' || b.type === 'source'

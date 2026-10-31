@@ -39,7 +39,8 @@ const SPLIT_COLLAPSED_SRC = 44 // 原文收合後只剩標題列(量不到時的
 
 function splitNaturalHeight(cardId: string, wrapper: HTMLElement, editable: HTMLElement): number {
   const kids = Array.from(editable.children) as HTMLElement[]
-  const isSource = (k: HTMLElement) => k.querySelector(':scope > .cardbox-source') !== null
+  // 第三格:原文區或問題模組(2026-11-01),兩者的高度共用 metadata.sourcePaneH
+  const isSource = (k: HTMLElement) => k.querySelector(':scope > .cardbox-source, :scope > .cardbox-qa') !== null
   const title = kids[0]
   const notes = kids.slice(1).filter((k) => !isSource(k))
   const titleH = title?.offsetHeight ?? 0
@@ -49,6 +50,8 @@ function splitNaturalHeight(cardId: string, wrapper: HTMLElement, editable: HTML
     const last = notes[notes.length - 1]
     notesH = last.offsetTop + last.offsetHeight - first.offsetTop
   }
+  // 標題帶卡(is-split-plain)沒有第三格:標題格 + 內文就是全部
+  if (wrapper.classList.contains('is-split-plain')) return titleH + notesH + SPLIT_NOTES_PAD
   // 收合時「▶ 原文」那條排在筆記格裡面(接在筆記後面),直接量它;
   // 展開時原文格用設定的高度,外加面板底下那圈白邊
   if (wrapper.classList.contains('is-source-collapsed')) {
@@ -114,10 +117,10 @@ export function useEditorAutoFocus(editor: FullEditor) {
           return
         }
         if (!editor.selection) {
-          // 筆記卡的文件最末在原文區裡面;沒指定落點時停在筆記區最後一行,
-          // 不要一進編輯(從搜尋、卡片庫跳過來)就開始在原文裡打字
+          // 筆記卡的文件最末在原文區(問題集卡是問題模組)裡面;沒指定落點時停在第二格最後一行,
+          // 不要一進編輯(從搜尋、卡片庫跳過來)就開始在第三格裡打字
           const srcIdx = editor.children.findIndex(
-            (n) => SlateElement.isElement(n) && n.type === 'source',
+            (n) => SlateElement.isElement(n) && (n.type === 'source' || n.type === 'question-set'),
           )
           Transforms.select(editor, Editor.end(editor, srcIdx > 0 ? [srcIdx - 1] : []))
         }

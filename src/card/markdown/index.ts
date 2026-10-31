@@ -18,6 +18,7 @@ export type {
   NumberedListItemElement,
   TodoItemElement,
   QuestionItemElement,
+  QuestionSetElement,
   TableElement,
   CardRefElement,
   LinkElement,

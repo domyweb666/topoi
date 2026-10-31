@@ -42,9 +42,11 @@ describe('question-item round-trip', () => {
     expect(slateToMd(mdToSlate(md))).toBe(md)
   })
 
-  it('解析出來的是 question-item 不是 todo', () => {
+  it('解析出來的是 question-item 不是 todo(包在 question-set 容器裡,2026-11-01)', () => {
     const nodes = mdToSlate('- [?] 問題')
-    expect(nodes[0].type).toBe('question-item')
+    expect(nodes[0].type).toBe('question-set')
+    const set = nodes[0] as { children: { type: string }[] }
+    expect(set.children[0].type).toBe('question-item')
   })
 })
 

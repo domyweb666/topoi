@@ -13,6 +13,7 @@
 import type { Card } from '../store/cardStore'
 import { CARD_HEADER_H } from './cardHeaderH'
 import { getParsedLines, type InlineSpan, type ParsedLine } from './cardMarkdownParse'
+import { DEFAULT_HIGHLIGHT_COLOR, HIGHLIGHT_BG } from '../card/markdown/highlightColors'
 import {
   COMPACT_EMPTY_H,
   FONT_FAMILY,
@@ -24,11 +25,11 @@ import {
   PADDING_TOP,
   QUOTE_PREFIX_W,
   STYLES,
-  bottomMargin,
+  blockMargins,
+  collapseMargins,
   measure,
   prefixWidth,
   spanFont,
-  topMargin,
 } from './cardCanvasStyles'
 
 // 把 span 流按 max width 切成多個 visual line(每行各自一組 span)
@@ -129,11 +130,17 @@ export function measureLines(
   to: number,
   opts: DrawLinesOptions = {},
 ): number {
+  const compactEmpty = opts.compactEmpty === true
   let h = 0
+  let prevBottom: number | null = null
   for (let i = from; i < to; i++) {
     const line = lines[i]
     if (line.kind === 'sourceHead') continue
-    h += topMargin(line.kind) + lineHeightOf(line, wraps[i], opts.compactEmpty === true) + bottomMargin(line.kind)
+    const m = blockMargins(line, compactEmpty)
+    // 第一塊的上距 DOM 歸零;之後每塊跟前一塊的 margin 合併
+    if (prevBottom !== null) h += collapseMargins(prevBottom, m.top)
+    h += lineHeightOf(line, wraps[i], compactEmpty)
+    prevBottom = m.bottom
   }
   return h
 }
@@ -154,15 +161,19 @@ export function drawLines(
 ): number {
   const compactEmpty = opts.compactEmpty === true
   let cy = startY
+  let prevBottom: number | null = null
   for (let i = from; i < to; i++) {
     const line = lines[i]
     if (line.kind === 'sourceHead') continue
     const style = STYLES[line.kind]
-    // 區塊上緣的 margin(h2 / h3 / quote),跟 DOM 一樣先佔掉
-    cy += topMargin(line.kind)
+    // 區塊之間的 margin(段距、h2 / h3 / quote 的上下距)跟 DOM 一樣合併後先佔掉;
+    // 第一塊的上距歸零、最後一塊的下距不佔(measureLines 同一套規則)
+    const m = blockMargins(line, compactEmpty)
+    if (prevBottom !== null) cy += collapseMargins(prevBottom, m.top)
+    prevBottom = m.bottom
     // 跳畫門檻仍以「螢幕字級」判斷:縮太遠字太小不畫,但仍佔行高位置(避免後面行錯位)
     if (style.fontPx * zoom < 4) {
-      cy += lineHeightOf(line, wraps[i], compactEmpty) + bottomMargin(line.kind)
+      cy += lineHeightOf(line, wraps[i], compactEmpty)
       if (cy > yLimit) break
       continue
     }
@@ -204,8 +215,6 @@ export function drawLines(
       drawSpans(ctx, vl, textStartX, cy, style.fontPx, style)
       cy += style.lineHeight
     }
-    // heading 之後加底部 margin,模擬 DOM CSS 的 margin-bottom
-    cy += bottomMargin(line.kind)
     if (cy > yLimit) break
   }
   return cy
@@ -331,7 +340,8 @@ function drawSpans(
 
     // background(highlight / code)
     if (span.highlight) {
-      ctx.fillStyle = '#fef3c7'
+      // 跟近景 DOM 同一張色表、同一個預設(綠):之前寫死黃色,中景黃、拉近變綠(多米 2026-11-01)
+      ctx.fillStyle = HIGHLIGHT_BG[span.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR]
       ctx.fillRect(x, y + 2, w, fontPx + 4)
     }
     if (span.code) {

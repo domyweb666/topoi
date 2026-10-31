@@ -1,12 +1,11 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Editor, Transforms } from 'slate'
 import type { Descendant } from 'slate'
 import { Editable, ReactEditor, Slate } from 'slate-react'
 import type { RenderElementProps } from 'slate-react'
 import type { Card } from '../../store/cardStore'
 import { mdToSlate } from '../markdown'
-import type { QuestionItemElement } from '../markdown'
 import { useImeGuard } from '../ime'
 import { SlashMenu } from '../SlashMenu'
 import { CardRefMenu } from '../CardRefMenu'
@@ -22,11 +21,9 @@ import { BlockActionMenu } from './BlockActionMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
 import { useEditorAutoFit, useEditorAutoFocus, SPLIT_CARD_MAX_H } from './useEditorAutoFit'
 import { useSplitPanes, scrollCaretWithinPane } from './useSplitLayout'
-import { useQaLayout } from './useQaLayout'
 import { useVoiceInsert } from './useVoiceInsert'
 import { useEditorFind } from './useEditorFind'
 import { EditorFindBar } from './EditorFindBar'
-import { isAnsweredQuestion } from '../questionSet'
 import {
   handleListTab,
   handleToggleBackspace,
@@ -70,22 +67,23 @@ export function CardEditor({ card }: { card: Card }) {
   const hasSource = sourceNode !== undefined
   const sourceCollapsed =
     sourceNode !== undefined && 'collapsed' in sourceNode && sourceNode.collapsed === true
-  // 有問題 = 問題集卡,走問題模組版位(標題帶 + 問題清單)。
-  // 模組標頭的計數文字與進度條由 CSS 讀 --qa-stat / --qa-pct 兩個變數
-  const questions = value.filter(
-    (n): n is QuestionItemElement =>
-      'type' in n && n.type === 'question-item' && (n.indent ?? 0) === 0,
-  )
-  const isQa = questions.length > 0
-  const answeredCount = questions.filter(isAnsweredQuestion).length
+  // 有問題模組、沒有原文 = 問題集卡:模組是第三格(多米 2026-11-01 三區版),版位跟筆記卡同一套。
+  // 有原文的卡,模組照一般區塊排在筆記格裡
+  const hasQaSet = value.some((n) => 'type' in n && n.type === 'question-set')
+  const isQa = hasQaSet && !hasSource
+  // 第一行是 H1、沒原文也沒問題 = 標題帶卡(空白卡片):跟筆記卡同一套版位,只是沒有第三格
+  // (多米 2026-11-01)。標題釘在上面,內文是第二格自己捲
+  const first = value[0]
+  const isTitled = !hasSource && !hasQaSet && first !== undefined && 'type' in first && first.type === 'heading-1'
+  const splitLayout = hasSource || isQa || isTitled
 
   const wrapperRef = useRef<HTMLDivElement>(null)
-  useCardScrollMemory(card.id, wrapperRef, hasSource)
+  useCardScrollMemory(card.id, wrapperRef, splitLayout)
   // 進編輯立即 place caret + 邊打字邊把卡高貼合內容(抽到 hook,見 useEditorAutoFit.ts)
   useEditorAutoFocus(editor)
-  useEditorAutoFit(card.id, wrapperRef, hasSource ? SPLIT_CARD_MAX_H : undefined)
-  useSplitPanes(card.id, wrapperRef, hasSource)
-  useQaLayout(wrapperRef, isQa)
+  // 有第三格的卡高度封頂(不封頂第三格會被推出視線);標題帶卡沒有第三格,照內容長高
+  useEditorAutoFit(card.id, wrapperRef, hasSource || isQa ? SPLIT_CARD_MAX_H : undefined)
+  useSplitPanes(card.id, wrapperRef, splitLayout)
   useVoiceInsert(card.id, editor)
 
   const find = useEditorFind(value)
@@ -175,7 +173,8 @@ export function CardEditor({ card }: { card: Card }) {
       data-card-editor
       className={
         'cardbox-card-body cardbox-card-editor' +
-        (hasSource ? ' is-split' : '') +
+        (splitLayout ? ' is-split' : '') +
+        (isTitled ? ' is-split-plain' : '') +
         (sourceCollapsed ? ' is-source-collapsed' : '') +
         (isQa ? ' is-qa' : '')
       }
@@ -185,17 +184,11 @@ export function CardEditor({ card }: { card: Card }) {
         // 自動高度:不捲動,卡片隨內容長高(Heptabase 模式),不冒右側捲軸。
         // 手動高度(使用者拉過上下把手):尊重使用者設的高度,內容超出時卡內可捲動。
         // 筆記卡外框本身不捲:捲的是裡面的第二格(筆記)與第三格(原文)
-        overflow: !hasSource && card.metadata.manualHeight ? 'auto' : 'hidden',
+        overflow: !splitLayout && card.metadata.manualHeight ? 'auto' : 'hidden',
         position: 'relative',
         // 畫布容器是 touch-action:none(自寫手勢),編輯器內要放行單指直向捲動,
         // 不然觸控螢幕使用者在長卡片裡無法用手指捲(2026-07-17)
         touchAction: 'pan-y',
-        ...(isQa
-          ? ({
-              '--qa-stat': `"${answeredCount} / ${questions.length}"`,
-              '--qa-pct': `${Math.round((answeredCount / questions.length) * 100)}%`,
-            } as CSSProperties)
-          : null),
       }}
       onPointerDown={onWrapperPointerDown}
       onKeyDown={onKeyDown}
@@ -207,9 +200,9 @@ export function CardEditor({ card }: { card: Card }) {
           renderElement={renderElement}
           renderLeaf={RenderLeaf}
           decorate={find.decorate}
-          scrollSelectionIntoView={hasSource ? scrollCaretWithinPane : undefined}
+          scrollSelectionIntoView={splitLayout ? scrollCaretWithinPane : undefined}
           // 第二格自己捲:白板的滾輪處理只會捲標了 data-scroll-region 的框
-          data-scroll-region={hasSource ? '' : undefined}
+          data-scroll-region={splitLayout ? '' : undefined}
           onCompositionStart={ime.handlers.onCompositionStart}
           onCompositionEnd={ime.handlers.onCompositionEnd}
           style={{

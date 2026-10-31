@@ -20,8 +20,9 @@ import { useCardResize } from './useCardResize'
 import { useCardSnapshot } from './useCardSnapshot'
 import { firstLineTitle } from './firstLineTitle'
 import { noteStatus } from './noteStatus'
+import { cardLayout } from './cardLayout'
 import { SplitCardBody } from './SplitCardBody'
-import { isQuestionSet, questionStats } from './questionSet'
+import { questionStats } from './questionSet'
 import { DRAFT_PAPER } from './cardColors'
 import { useCardKeyDown } from './useCardKeyboard'
 import { useNewCardFlash } from './newCardFlash'
@@ -77,16 +78,9 @@ function importanceStyle(tier: ImportanceTier): { borderColor?: string; borderWi
 // 靜態預覽 body:非編輯狀態與「等 Slate chunk 載入中」的 Suspense fallback 共用,
 // 兩邊畫面 100% 相同,進編輯的瞬間才不會跳
 function StaticCardBody({ card }: { card: Card }) {
-  // 筆記卡(有原文區)走三格版位,跟編輯中長一樣
-  if (noteStatus(card.md) !== null) return <SplitCardBody card={card} />
-  // 問題集卡走問答兩格(標題帶 / 問題 / 已回答),同樣跟編輯中長一樣
-  if (isQuestionSet(card.md)) {
-    return (
-      <div className="cardbox-card-body is-qa-preview">
-        <MarkdownView md={card.md} qa />
-      </div>
-    )
-  }
+  // 筆記卡(原文區是第三格)、問題集卡(問題模組是第三格)、標題帶卡(第一行是 H1,沒有第三格)
+  // 都走三格版位,跟編輯中長一樣;只有第一行不是標題的卡平鋪
+  if (cardLayout(card) !== 'flat') return <SplitCardBody card={card} />
   const scroll = getCardScroll(card.id)
   return (
     <div className="cardbox-card-body">
@@ -228,6 +222,8 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       data-editing={isEditing ? 'true' : 'false'}
       data-note-status={status ?? undefined}
       data-qa={questions.total > 0 ? 'true' : undefined}
+      // 標題帶卡(空白卡片等第一行是 H1 的卡):工具列跟標題合成一塊色帶,同筆記卡
+      data-titled={cardLayout(card) === 'titled' ? 'true' : undefined}
       style={{
         position: 'absolute',
         left: placement.x,
@@ -250,11 +246,10 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
               ? '2px solid #8b5a71'
               // 不寫 'none':留給 theme-apple.css 的全域 :focus-visible 畫鍵盤焦點框
               : undefined,
-        outlineOffset: isLinkDropTarget
-          ? '3px'
-          : isSelected && !isEditing
-            ? '2px'
-            : undefined,
+        // 選取 / 編輯中的框往內貼 1px、蓋住卡片自己的邊框:之前選取時外推 2px、編輯中貼在
+        // 邊框外面,框跟卡之間夾著一圈 1px 邊框(草稿卡還是虛線),看起來像裂了一條縫
+        // (多米 2026-11-01 回報)。拉線落點那圈 3px 是另一種提示,維持外推
+        outlineOffset: isLinkDropTarget ? '3px' : isEditing || isSelected ? '-1px' : undefined,
         borderColor: importance.borderColor,
         borderWidth: importance.borderWidth,
         background: cardBg,

@@ -23,8 +23,9 @@ import { getCardScroll, saveCardScroll } from '../cardScrollMemory'
 const NOTES_PAD = 24 // 第二格上下內距(App.css:10px + 14px)
 const NOTES_MIN = 44 // 一條筆記都沒有時,至少留一行讓游標放得進去
 
-function isSourceWrap(el: Element): boolean {
-  return el.querySelector(':scope > .cardbox-source') !== null
+// 第三格的 wrap:原文區,或問題集卡的問題模組(2026-11-01)
+function isPaneWrap(el: Element): boolean {
+  return el.querySelector(':scope > .cardbox-source, :scope > .cardbox-qa') !== null
 }
 
 export function useSplitMeasure(
@@ -43,7 +44,7 @@ export function useSplitMeasure(
       if (title) wrapper.style.setProperty('--split-title-h', `${title.offsetHeight}px`)
       // 筆記 = 標題與原文以外的頂層 block。offsetTop 不受捲動影響,
       // 頭尾相減就是內容高(兩端的 margin 用內距常數一起涵蓋)
-      const notes = kids.slice(1).filter((k) => !isSourceWrap(k))
+      const notes = kids.slice(1).filter((k) => !isPaneWrap(k))
       let h = 0
       if (notes.length > 0) {
         const first = notes[0]
@@ -77,7 +78,7 @@ export function useSourceScrollMemory(
   useEffect(() => {
     const wrapper = wrapperRef.current
     if (!wrapper || !enabled) return
-    const body = wrapper.querySelector<HTMLElement>('.cardbox-source-body')
+    const body = wrapper.querySelector<HTMLElement>('.cardbox-source-body, .cardbox-qa-list')
     if (!body) return
     const key = sourceScrollKey(cardId)
     const saved = getCardScroll(key)
@@ -113,7 +114,7 @@ export function scrollCaretWithinPane(_editor: unknown, domRange: globalThis.Ran
   const editable = el.closest<HTMLElement>('[contenteditable="true"]')
   if (!editable) return
   if (editable.firstElementChild?.contains(el)) return
-  const pane = el.closest<HTMLElement>('.cardbox-source-body') ?? editable
+  const pane = el.closest<HTMLElement>('.cardbox-source-body, .cardbox-qa-list') ?? editable
   let rect = domRange.getBoundingClientRect()
   // 空行上的游標拿不到矩形(全是 0),退回用所在元素
   if (rect.height === 0 && rect.top === 0) rect = el.getBoundingClientRect()

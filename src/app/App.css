@@ -1700,10 +1700,13 @@ g[data-link]:hover > path:last-child {
   margin: 0.55em 0;
 }
 /* 空段落壓矮:貼進來的原文常帶空行,不要每個空行都撐一整行(游標落進去仍看得到)。
-   預覽的空段落是 <p><br></p>,編輯狀態是 Slate 的 zero-width span */
+   預覽的空段落是 <p><br></p>,編輯狀態是 Slate 的 zero-width span。
+   margin 是負的段距:貼進來的原文空行前後的段落各帶一個段距,空行自己再佔一截就太開;
+   負 margin 跟相鄰的正 margin 合併成 0,空行就只佔它自己那 0.8 行(白板卡的段距在
+   theme-apple.css 的 --cb-para-gap) */
 .cardbox-source-body > p:has(> br:only-child),
 .cardbox-source-body > p:has([data-slate-zero-width]) {
-  margin: 0;
+  margin: calc(-1 * var(--cb-para-gap, 0.55em)) 0;
   line-height: 0.8;
 }
 .cardbox-source.is-collapsed .cardbox-source-body {
@@ -1773,17 +1776,21 @@ g[data-link]:hover > path:last-child {
 
 /* 第一格的色帶從工具列開始:工具列平常是透明的(hover 才出現),筆記卡改成色帶常駐,
    只有按鈕本身 hover 才出現,色帶跟標題接成一整塊 */
-.cardbox-card[data-note-status] > .cardbox-card-toolbar {
+.cardbox-card[data-note-status] > .cardbox-card-toolbar,
+.cardbox-card[data-titled] > .cardbox-card-toolbar {
   opacity: 1;
   background: var(--cb-note-band);
   border-bottom-color: transparent !important;
 }
-.cardbox-card[data-note-status] > .cardbox-card-toolbar > * {
+.cardbox-card[data-note-status] > .cardbox-card-toolbar > *,
+.cardbox-card[data-titled] > .cardbox-card-toolbar > * {
   opacity: 0;
   transition: opacity 120ms ease;
 }
 .cardbox-card[data-note-status]:hover > .cardbox-card-toolbar > *,
-.cardbox-card[data-note-status][data-editing='true'] > .cardbox-card-toolbar > * {
+.cardbox-card[data-note-status][data-editing='true'] > .cardbox-card-toolbar > *,
+.cardbox-card[data-titled]:hover > .cardbox-card-toolbar > *,
+.cardbox-card[data-titled][data-editing='true'] > .cardbox-card-toolbar > * {
   opacity: 1;
 }
 
@@ -1818,7 +1825,8 @@ g[data-link]:hover > path:last-child {
   background: var(--cb-note-band);
   border-bottom: 1px solid var(--hb-border);
 }
-.cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-source) {
+.cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-source),
+.cardbox-card-editor.is-split.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-qa) {
   position: absolute;
   left: 0;
   right: 0;
@@ -1828,8 +1836,11 @@ g[data-link]:hover > path:last-child {
   box-sizing: border-box;
   padding: 0;
 }
-/* 收合原文:第二格吃滿到卡片底,「▶ 原文」那條回到正常排版,接在筆記後面 */
-.cardbox-card-editor.is-split.is-source-collapsed > [contenteditable] {
+/* 收合原文:第二格吃滿到卡片底,「▶ 原文」那條回到正常排版,接在筆記後面。
+   標題帶卡(is-split-plain,2026-11-01:第一行是 H1、沒原文沒問題的卡,空白卡片就是)
+   根本沒有第三格,第二格同樣吃滿 */
+.cardbox-card-editor.is-split.is-source-collapsed > [contenteditable],
+.cardbox-card-editor.is-split.is-split-plain > [contenteditable] {
   height: calc(100% - var(--split-title-h, 64px));
 }
 .cardbox-card-editor.is-split.is-source-collapsed
@@ -1865,7 +1876,8 @@ g[data-link]:hover > path:last-child {
   padding: 10px var(--split-pad-x) 14px;
   scrollbar-width: thin;
 }
-.is-split-preview > .cardbox-source {
+.is-split-preview > .cardbox-source,
+.is-split-preview.is-qa-preview > .cardbox-qa {
   flex: 1 0 var(--split-src);
   min-height: 0;
   margin: 0;
@@ -1894,7 +1906,8 @@ g[data-link]:hover > path:last-child {
   flex-direction: column;
   box-sizing: border-box;
 }
-.cardbox-card-editor.is-split .cardbox-source {
+.cardbox-card-editor.is-split .cardbox-source,
+.cardbox-card-editor.is-split.is-qa .cardbox-qa {
   height: 100%;
   margin: 0;
 }
@@ -2006,7 +2019,8 @@ g[data-link]:hover > path:last-child {
 
 /* 第一格再收緊(第四輪):工具列只留按鈕的高度,標題貼著它、底下多留一點,
    標題與筆記的左緣對齊。只限白板卡,放大編輯沒有工具列色帶 */
-.cardbox-card[data-note-status] > .cardbox-card-toolbar {
+.cardbox-card[data-note-status] > .cardbox-card-toolbar,
+.cardbox-card[data-titled] > .cardbox-card-toolbar {
   padding: 4px 10px 0;
 }
 .cardbox-card .cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:first-child,
@@ -4697,32 +4711,12 @@ g[data-link]:hover > path:last-child {
    第一條畫上緣與標頭(::before),每條鋪底色,最後一條補底部內距;預覽直接畫一個 div。
    兩邊尺寸一樣,進出編輯不跳 */
 .cardbox-card .cardbox-card-body.cardbox-card-editor.is-qa,
-.cardbox-card .cardbox-card-body.is-qa-preview {
-  --qa-pad-x: 22px;
-  --qa-bg: #fbfaf8;
-  padding: 0;
-}
-.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] {
-  box-sizing: border-box;
-  padding: 10px var(--qa-pad-x) 0;
-}
-.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-qa-body {
-  padding: 10px var(--qa-pad-x) 0;
-}
-/* 標題帶 */
-.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child:has(> h1),
-.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-split-title {
-  padding: 2px var(--qa-pad-x) 14px;
-  background: var(--cb-note-band);
-  border-bottom: 1px solid var(--hb-border);
-}
-.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child:has(> h1) {
-  margin: -10px calc(-1 * var(--qa-pad-x)) 10px;
-}
-.cardbox-card .cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:first-child > h1,
-.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-split-title h1 {
-  margin: 0;
-}
+/* ===== 問題集卡(多米 2026-11-01 三區版):標題帶 / 開場 / 問題模組 =====
+   模組是一個真的容器(Slate 的 question-set,markdown/types.ts),標頭 + 自己捲的清單;
+   版位跟筆記卡的原文格同一套(上面三格段落的 .is-qa / .is-qa-preview 分支),高度也用同一個旋鈕
+   (metadata.sourcePaneH / --cb-source-h),標頭就是拖桿。卡片有原文區時模組不當第三格,
+   照一般區塊排在筆記格裡(margin 負值橫滿、不捲)。
+   10-31 第七到十二輪那套「連續的問題 wrap 用 CSS 拼成模組」的規則已拆掉 */
 /* 工具列色帶常駐(同筆記卡) */
 .cardbox-card[data-qa] > .cardbox-card-toolbar {
   opacity: 1;
@@ -4756,85 +4750,30 @@ g[data-link]:hover > path:last-child {
   pointer-events: none;
 }
 
-/* 模組底色:編輯中鋪在每一條問題(與跟在後面的縮排子項)的 wrap 上,預覽鋪在容器上 */
-.cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-question),
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question)
-  ~ .cardbox-block-wrap:has(> .cardbox-edit-li[style*='margin-left']) {
-  margin: 0 calc(-1 * var(--qa-pad-x, 32px));
-  padding: 0 var(--qa-pad-x, 32px);
-  background: var(--qa-bg, #fbfaf8);
-}
-.cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-question) > .cardbox-block-handle {
-  left: calc(var(--qa-pad-x, 32px) - 24px);
-  top: 8px;
-}
+/* 模組容器 */
 .cardbox-qa {
-  /* 上緣的 10px 對齊編輯中第一條問題 wrap 的 margin-top */
-  margin: 10px calc(-1 * var(--qa-pad-x, 32px)) 0;
-  padding: 0 var(--qa-pad-x, 32px) 12px;
-  background: var(--qa-bg, #fbfaf8);
+  --qa-bg: #fbfaf8;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 10px calc(-1 * var(--split-pad-x, 32px)) 0;
+  background: var(--qa-bg);
   border-top: 1px solid var(--hb-border);
 }
-/* 第一條:上緣線 + 標頭 */
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *) {
-  margin-top: 10px;
-  border-top: 1px solid var(--hb-border);
-}
-/* 標題下面直接就是問題(沒有開場段落):模組貼著標題帶,不留一塊白、線也不畫兩條
-   (多米第十二輪)。編輯中是第二個 wrap 就是問題;預覽是 qa-body 的第一個孩子就是模組 */
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:nth-child(2):has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *) {
-  margin-top: -10px;
-  border-top: 0;
-}
-.cardbox-card-body.is-qa-preview > .cardbox-qa-body > .cardbox-qa:first-child {
-  margin-top: -10px;
-  border-top: 0;
-}
-/* 標頭:左邊「問題」,右邊一條細進度條 + 「n / m」(多米第十輪:原本一行小字
-   「問題 · 1/4 已回答」沒有份量)。編輯中沒有容器,標頭是第一條 wrap 的 ::before
-   (文字,進度條當背景圖畫在右側)與 ::after(計數);預覽是真的 div,尺寸規則一樣 */
-.cardbox-qa-head,
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)::before {
+/* 標頭:左邊「問題」,右邊一條細進度條 + 「n / m」(多米第十輪:原本一行小字沒有份量) */
+.cardbox-qa-head {
+  position: relative;
+  flex: none;
   display: flex;
   align-items: center;
+  padding: 10px var(--split-pad-x, 32px) 6px;
   font-size: 11px;
   line-height: 16px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--cb-accent-deep);
-  padding: 10px 0 6px;
   white-space: pre;
   user-select: none;
-}
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)::before {
-  content: '問題';
-  background: linear-gradient(to right, var(--cb-accent) var(--qa-pct, 0%), #e2d8dc var(--qa-pct, 0%))
-    right 42px top 16px / 72px 4px no-repeat;
-}
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)::after {
-  content: var(--qa-stat, '');
-  position: absolute;
-  right: var(--qa-pad-x, 32px);
-  top: 10px;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--hb-text-muted);
-  user-select: none;
-  pointer-events: none;
 }
 .cardbox-qa-bar {
   margin-left: auto;
@@ -4851,18 +4790,48 @@ g[data-link]:hover > path:last-child {
   font-variant-numeric: tabular-nums;
   color: var(--hb-text-muted);
 }
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-question):not(.cardbox-block-wrap:has(> .cardbox-question) ~ *)
-  > .cardbox-block-handle {
-  top: 40px;
+.cardbox-qa-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 var(--split-pad-x, 32px) 12px;
 }
-/* 最後一條補底部內距(模組通常就是卡片的尾巴) */
-.cardbox-card-editor.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-question):last-child,
-.cardbox-card-editor.is-qa
-  > [contenteditable]
-  > .cardbox-block-wrap:has(> .cardbox-edit-li[style*='margin-left']):last-child {
-  padding-bottom: 12px;
+/* 第三格模式:清單自己捲;標頭當拖桿,滑過時上緣線變藕荷、浮出握把(同原文標題列) */
+.cardbox-card-editor.is-split.is-qa .cardbox-qa-list,
+.is-split-preview.is-qa-preview > .cardbox-qa > .cardbox-qa-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.cardbox-card-editor.is-split.is-qa .cardbox-qa-head {
+  cursor: row-resize;
+  touch-action: none;
+}
+.cardbox-card-editor.is-split.is-qa .cardbox-qa-head::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 2px;
+  background: var(--cb-accent);
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+.cardbox-card-editor.is-split.is-qa .cardbox-qa-head:hover::before,
+.cardbox-card-editor.is-split.is-qa .cardbox-qa-head.is-resizing::before {
+  opacity: 1;
+}
+.cardbox-card-editor.is-split.is-qa .cardbox-qa-head:hover > .cardbox-source-grip,
+.cardbox-card-editor.is-split.is-qa .cardbox-qa-head.is-resizing > .cardbox-source-grip {
+  opacity: 1;
+}
+/* 排在筆記格裡(有原文的卡)或平鋪時,標頭不是拖桿,握把藏起來 */
+.cardbox-card-editor:not(.is-qa) .cardbox-qa-head {
+  cursor: default;
+}
+.cardbox-card-editor:not(.is-qa) .cardbox-qa-head > .cardbox-source-grip {
+  display: none;
 }
 
 /* 一條問題:上下各 7px,列與列之間一條細線;號碼章 20px、右邊留位給拉線把手 */
@@ -4996,27 +4965,4 @@ g[data-link]:hover > path:last-child {
   opacity: 1;
   background: var(--cb-accent-bg);
   color: var(--cb-accent-deep);
-}
-
-/* 模組底色鋪到卡底(多米第九輪:特殊卡片,模組下面不該露白)。
-   編輯中:外框在 --qa-top(useQaLayout 量的模組起點)以下鋪色;預覽:模組 flex:1 */
-.cardbox-card .cardbox-card-editor.is-qa {
-  background: linear-gradient(
-    to bottom,
-    transparent var(--qa-top, 100%),
-    var(--qa-bg, #fbfaf8) var(--qa-top, 100%)
-  );
-}
-.cardbox-card .cardbox-card-body.is-qa-preview {
-  display: flex;
-  flex-direction: column;
-}
-.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-qa-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-qa-body > .cardbox-qa {
-  flex: 1;
 }

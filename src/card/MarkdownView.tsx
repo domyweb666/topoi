@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { memo, useMemo } from 'react'
 import type {
   CardboxElement,
@@ -11,6 +11,7 @@ import type {
   TableElement,
   TodoItemElement,
   QuestionItemElement,
+  QuestionSetElement,
   ToggleElement,
   ToggleSummaryElement,
 } from './markdown'
@@ -21,6 +22,7 @@ import { isSafeUrl, openExternal } from './openExternal'
 import { isAnsweredQuestion, questionNumber } from './questionSet'
 import { answerQuestionOnCard, startQuestionLinkDraft } from './questionLinkDraft'
 import { IconConnection } from './icons'
+import { QaHead } from './QaHead'
 
 type InlineChild = CustomText | CardRefElement | LinkElement
 function isCardRef(c: InlineChild): c is CardRefElement {
@@ -150,6 +152,21 @@ function renderBlock(
       </details>
     )
   }
+  // 問題模組容器:標頭 + 清單,跟編輯中的 QuestionSetBlock 同一組 class
+  if (node.type === 'question-set') {
+    const set = node as QuestionSetElement
+    const heads = set.children.filter(
+      (c): c is QuestionItemElement => c.type === 'question-item' && (c.indent ?? 0) === 0,
+    )
+    return (
+      <div key={key} className="cardbox-qa">
+        <QaHead total={heads.length} done={heads.filter(isAnsweredQuestion).length} />
+        <div className="cardbox-qa-list" data-scroll-region="">
+          {set.children.map((b, i) => renderBlock(b, i, set.children))}
+        </div>
+      </div>
+    )
+  }
   if (node.type === 'toggle-summary') return null
   if (node.type === 'divider') {
     return (
@@ -271,64 +288,16 @@ function renderBlock(
 // 「編輯前後要一樣」)。編輯器那邊只能用定位把三格排開(一個 Slate 不能拆容器),
 // 預覽的 DOM 是自己畫的,直接包成三個框,版位交給 CSS 的 flex。
 // 「標題」只認第一個 block 是 H1;不是的話標題格留空,版位照樣成立。
-// qa:問題集卡(多米 2026-10-31 第七輪):標題帶、開場段落、問題模組。
-// 模組從第一條問題開始到卡底,順序就是 markdown 的順序(答了不換位置),
-// 標頭是「問題」+ 進度條 + 「n / m」。編輯中用 CSS 在連續的問題 wrap 上拼出同一個模組
-function renderQa(blocks: readonly CardboxElement[]): ReactNode {
-  const rb = (i: number) => renderBlock(blocks[i], i, blocks)
-  const hasTitle = blocks[0]?.type === 'heading-1'
-  const firstQ = blocks.findIndex((b) => b.type === 'question-item')
-  const heads = blocks.filter(
-    (b) => b.type === 'question-item' && ((b as QuestionItemElement).indent ?? 0) === 0,
-  )
-  const done = heads.filter((b) => isAnsweredQuestion(b)).length
-  const idx = blocks.map((_b, i) => i).filter((i) => !(hasTitle && i === 0))
-  const intro = idx.filter((i) => firstQ < 0 || i < firstQ)
-  const module = idx.filter((i) => firstQ >= 0 && i >= firstQ)
-  return (
-    <>
-      <div className="cardbox-split-title">{hasTitle ? rb(0) : null}</div>
-      <div className="cardbox-qa-body">
-        {intro.map(rb)}
-        {module.length > 0 && (
-          <div className="cardbox-qa">
-            <div className="cardbox-qa-head">
-              <span>問題</span>
-              <span
-                className="cardbox-qa-bar"
-                aria-hidden
-                style={
-                  {
-                    '--qa-pct': `${heads.length ? Math.round((done / heads.length) * 100) : 0}%`,
-                  } as CSSProperties
-                }
-              />
-              <span className="cardbox-qa-count">{`${done} / ${heads.length}`}</span>
-            </div>
-            {module.map(rb)}
-          </div>
-        )}
-      </div>
-    </>
-  )
-}
-
-function MarkdownViewImpl({
-  md,
-  split = false,
-  qa = false,
-}: {
-  md: string
-  split?: boolean
-  qa?: boolean
-}) {
+// 第三格可以是原文區,或問題集卡的問題模組(2026-11-01:問題集也走三格);兩者都有時原文是第三格,
+// 模組照一般區塊排在第二格裡
+function MarkdownViewImpl({ md, split = false }: { md: string; split?: boolean }) {
   const blocks = useMemo(() => mdToSlateReadonly(md) as CardboxElement[], [md])
-  if (qa) return renderQa(blocks)
   if (!split) return <>{blocks.map((node, i) => renderBlock(node, i, blocks))}</>
   const hasTitle = blocks[0]?.type === 'heading-1'
   const srcIdx = blocks.findIndex((b) => b.type === 'source')
-  const notes = blocks.filter((_b, i) => i !== srcIdx && !(hasTitle && i === 0))
-  const source = srcIdx >= 0 ? renderBlock(blocks[srcIdx], srcIdx, blocks) : null
+  const paneIdx = srcIdx >= 0 ? srcIdx : blocks.findIndex((b) => b.type === 'question-set')
+  const notes = blocks.filter((_b, i) => i !== paneIdx && !(hasTitle && i === 0))
+  const source = paneIdx >= 0 ? renderBlock(blocks[paneIdx], paneIdx, blocks) : null
   // 原文收合時,「▶ 原文」那條排在筆記格裡面、接在筆記後面 —— 編輯中就是這樣排的
   // (那邊它是 contenteditable 的一般子節點),兩邊位置才會對得上
   const collapsed = srcIdx >= 0 && (blocks[srcIdx] as SourceElement).collapsed === true

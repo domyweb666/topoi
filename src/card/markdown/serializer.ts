@@ -76,6 +76,9 @@ export function serializeBlock(node: CardboxElement): string {
       const indent = node.indent ?? 0
       return `${'  '.repeat(indent)}- [?] ${serializeInlineText(node.children)}`
     }
+    case 'question-set':
+      // 問題模組容器沒有自己的語法:children 攤平寫回去,parser 讀回時再收進容器
+      return node.children.map((b) => serializeBlock(b)).join('\n')
     case 'block-quote':
       return `> ${serializeInlineText(node.children)}`
     case 'code-block':

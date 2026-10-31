@@ -14,6 +14,7 @@ import type {
   TableElement,
   TodoItemElement,
   QuestionItemElement,
+  QuestionSetElement,
   SourceElement,
   ToggleElement,
 } from '../markdown'
@@ -21,6 +22,7 @@ import { CardRefChip } from '../CardRefChip'
 import { TableVoid } from './TableVoid'
 import { DraggableBlock } from './DraggableBlock'
 import { SourcePaneHead } from './SourcePaneHead'
+import { QuestionSetBlock } from './QuestionSetBlock'
 import { isSafeUrl, openExternal } from '../openExternal'
 import { startQuestionLinkDraft } from '../questionLinkDraft'
 import { IconConnection } from '../icons'
@@ -163,6 +165,13 @@ function ElementRendererInner({
         </div>
       )
     }
+    case 'question-set':
+      // 問題模組容器:標頭 + 自己捲的清單,三格版位下兼第三格(見 QuestionSetBlock)
+      return (
+        <QuestionSetBlock element={element as QuestionSetElement} attributes={attributes}>
+          {children}
+        </QuestionSetBlock>
+      )
     case 'numbered-list-item': {
       const indent = (element as NumberedListItemElement).indent ?? 0
       let n = 1

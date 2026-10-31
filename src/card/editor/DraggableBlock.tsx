@@ -80,15 +80,10 @@ export function DraggableBlock({
   // 就算索引過期也不影響這個布林。實際搬移 / 群組 / 選單全部改用 wrap 的即時 DOM 索引。
   const path = findPathSafe(editor, element)
   const draggable = path !== null && path.length === 1 && !editor.isInline(element)
-  // 筆記卡與問題集卡的標題是固定區塊(跟原文區一樣),不給把手(多米 2026-10-31 第七輪)
+  // 第一塊的 H1 是固定區塊(跟原文區一樣),不給把手(多米 2026-10-31 第七輪)。
+  // 原本只限筆記卡與問題集卡;2026-11-01 起第一行是 H1 的卡都套標題帶(cardLayout.ts),一律固定
   const fixedTitle =
-    path !== null &&
-    path.length === 1 &&
-    path[0] === 0 &&
-    element.type === 'heading-1' &&
-    editor.children.some(
-      (n) => SlateElement.isElement(n) && (n.type === 'source' || n.type === 'question-item'),
-    )
+    path !== null && path.length === 1 && path[0] === 0 && element.type === 'heading-1'
 
   // 訂閱 groupEls / dropTarget(元素識別);不訂閱 cursorX/Y(每幀變,會害每個 block 重繪)
   const groupEls = useBlockDnd((s) => s.groupEls)
@@ -221,7 +216,7 @@ export function DraggableBlock({
   // 原文區是筆記卡的固定區塊,不是一個可以拖走、刪掉、轉換的零件:wrap 保留
   // (三格版位的 CSS 靠 .cardbox-block-wrap:has(> .cardbox-source) 定位),把手不給
   // (2026-10-31 多米:hover 浮出 ⠿ 看起來像可刪的零件)
-  if (element.type === 'source' || fixedTitle) {
+  if (element.type === 'source' || element.type === 'question-set' || fixedTitle) {
     return (
       <div ref={setWrapEl} className="cardbox-block-wrap">
         {children}

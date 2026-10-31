@@ -1,9 +1,8 @@
 import type { Card } from '../store/cardStore'
-import { noteStatus } from '../card/noteStatus'
-import { questionStats } from '../card/questionSet'
+import { cardLayout } from '../card/cardLayout'
 
 // DOM 卡頂部工具列(.cardbox-card-toolbar)佔的高度:一般卡 8+26+8 + 1px 透明底線 = 43;
-// 筆記卡 / 問題集卡的工具列收成 4+26+0 + 1 = 31(App.css 的 [data-note-status] / [data-qa],
+// 筆記卡 / 問題集卡 / 標題帶卡的工具列收成 4+26+0 + 1 = 31(App.css 的 [data-note-status] / [data-qa] / [data-titled],
 // 2026-11-01 在 Chromium 量 offsetHeight 得到的數字)。工具列 position:relative + flex-shrink:0,
 // 即使 hover 才顯示,空間永遠佔著把內文往下推。
 // canvas 層沒這塊 chrome:畫內文、貼快照都要先跳過這一截,不然拉遠時內文整體上移,跟 DOM 對不上。
@@ -17,10 +16,7 @@ const cache = new WeakMap<Card, number>()
 export function cardHeaderH(card: Card): number {
   const cached = cache.get(card)
   if (cached !== undefined) return cached
-  const h =
-    noteStatus(card.md) !== null || questionStats(card.md).total > 0
-      ? CARD_HEADER_H_NOTE
-      : CARD_HEADER_H
+  const h = cardLayout(card) === 'flat' ? CARD_HEADER_H : CARD_HEADER_H_NOTE
   cache.set(card, h)
   return h
 }

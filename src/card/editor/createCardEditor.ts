@@ -5,6 +5,7 @@ import { withHistory } from 'slate-history'
 import { withMarkdownShortcuts } from '../markdownShortcuts'
 import { withAutoPair } from './autoPair'
 import { mdToSlate } from '../markdown'
+import type { QuestionSetElement } from '../markdown'
 import { htmlToMd } from './htmlToMd'
 
 export type SlashCallbacks = {
@@ -91,6 +92,61 @@ function createCardEditor(callbacksRef: { current: SlashCallbacks }) {
           Transforms.setNodes(e, { type: 'paragraph' }, { at: [...path, i] })
           return
         }
+      }
+    }
+    // 問題模組(question-set,2026-11-01)的結構規則:
+    // 1. 頂層的問題不能裸露:已有容器就搬進去(放在最前面),沒有就就地包一個;
+    //    之後規則 2 會把它後面的區塊一塊一塊收進來
+    // 2. 容器永遠是最後一塊(原文區除外):排在它後面的區塊搬進容器尾巴
+    // 3. 容器裡一條問題都不剩 → 拆掉容器,卡片退回普通卡;空容器直接移除
+    // 4. 容器裡不准再放容器(攤平)/ 原文區(抬到頂層)
+    if (Editor.isEditor(node)) {
+      const kids = node.children
+      const setIdx = kids.findIndex((n) => SlateElement.isElement(n) && n.type === 'question-set')
+      for (let i = 0; i < kids.length; i++) {
+        const c = kids[i]
+        if (!SlateElement.isElement(c) || c.type !== 'question-item') continue
+        if (setIdx < 0) {
+          Transforms.wrapNodes(e, { type: 'question-set', children: [] }, { at: [i] })
+        } else if (i < setIdx) {
+          Transforms.moveNodes(e, { at: [i], to: [setIdx - 1, 0] })
+        } else {
+          const set = kids[setIdx] as QuestionSetElement
+          Transforms.moveNodes(e, { at: [i], to: [setIdx, set.children.length] })
+        }
+        return
+      }
+      if (setIdx >= 0) {
+        for (let i = setIdx + 1; i < kids.length; i++) {
+          const c = kids[i]
+          if (SlateElement.isElement(c) && c.type === 'source') continue
+          const set = kids[setIdx] as QuestionSetElement
+          Transforms.moveNodes(e, { at: [i], to: [setIdx, set.children.length] })
+          return
+        }
+      }
+    }
+    if (SlateElement.isElement(node) && node.type === 'question-set') {
+      const blocks = node.children.filter((c) => SlateElement.isElement(c))
+      if (blocks.length === 0) {
+        Transforms.removeNodes(e, { at: path })
+        return
+      }
+      for (let i = 0; i < node.children.length; i++) {
+        const c = node.children[i]
+        if (!SlateElement.isElement(c)) continue
+        if (c.type === 'question-set') {
+          Transforms.unwrapNodes(e, { at: [...path, i] })
+          return
+        }
+        if (c.type === 'source') {
+          Transforms.liftNodes(e, { at: [...path, i] })
+          return
+        }
+      }
+      if (!blocks.some((c) => c.type === 'question-item')) {
+        Transforms.unwrapNodes(e, { at: path })
+        return
       }
     }
     // toggle-summary 不應出現在頂層或非 toggle 內 → 改成 paragraph

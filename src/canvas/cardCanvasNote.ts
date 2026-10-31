@@ -2,6 +2,7 @@ import type { Card } from '../store/cardStore'
 import { getParsedLines, type ParsedLine } from './cardMarkdownParse'
 import { drawCardContent, drawLines, layoutCard, measureLines } from './cardCanvasRenderer'
 import { FONT_FAMILY, PADDING_LEFT, PADDING_RIGHT, STYLES } from './cardCanvasStyles'
+import { cardLayout } from '../card/cardLayout'
 
 // 筆記卡(有原文區)在遠景 canvas 層的三格版位(2026-11-01,docs/feel-audit-2026-10-31.md 3b)。
 // 多米的卡大多是三格筆記卡;以前 canvas 層把它畫成一張平的 markdown,拉遠到 0.4 以下
@@ -35,7 +36,8 @@ export function sourceHeadIndex(lines: ParsedLine[]): number {
   return -1
 }
 
-// 遠景畫一張卡的入口:有原文區走三格,沒有走一般 markdown(cardCanvasRenderer)。
+// 遠景畫一張卡的入口:有原文區走三格;第一行是 H1 的標題帶卡走同一套少第三格(2026-11-01);
+// 其餘走一般 markdown(cardCanvasRenderer)。
 // sourcePaneH = 這張卡的原文格高度(metadata.sourcePaneH,沒有就全域 uiStore.sourcePaneH)
 export function drawCard(
   ctx: CanvasRenderingContext2D,
@@ -51,7 +53,10 @@ export function drawCard(
   if (!card.md) return
   const lines = getParsedLines(card)
   const srcIdx = sourceHeadIndex(lines)
-  if (srcIdx < 0) {
+  // 問題集卡遠景也先畫成標題帶 + 內文(模組的標頭與底色遠景還沒畫,問題行是一般子彈)
+  const layout = cardLayout(card)
+  const titled = srcIdx < 0 && (layout === 'titled' || layout === 'qa')
+  if (srcIdx < 0 && !titled) {
     drawCardContent(ctx, card, sx, sy, sw, sh, zoom, headerH)
     return
   }
@@ -82,7 +87,16 @@ export function drawCard(
     drawLines(ctx, lines, wraps, 0, 1, designW, headerH + TITLE_PAD_TOP, notesTop, zoom)
   }
 
-  if (lines[srcIdx].collapsed) {
+  if (titled) {
+    // 標題帶卡:第二格吃滿到卡片底,沒有原文面板
+    if (tooSmall) return void ctx.restore()
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, notesTop, designW, designH - notesTop)
+    ctx.clip()
+    drawLines(ctx, lines, wraps, notesFrom, lines.length, designW, notesTop + NOTES_PAD_TOP, designH - NOTES_PAD_BOTTOM, zoom)
+    ctx.restore()
+  } else if (lines[srcIdx].collapsed) {
     // 原文收合:筆記格吃滿到卡片底,「▶ 原文」是筆記最後一條小面板(DOM 的 .cardbox-source 收合樣)
     ctx.save()
     ctx.beginPath()

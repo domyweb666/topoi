@@ -126,16 +126,14 @@ export function useGestures(target: HTMLElement | null) {
         const editingId = useEditingStore.getState().editingCardId
         const cardId = cardDiv.getAttribute('data-card')
         if (cardId === editingId) {
-          // 編輯中的卡:外框捲得動才吃掉(手動高度、overflow:auto 的卡)。自動貼合高度的卡
-          // 外框根本捲不動,以前照樣 return,滾輪就這樣被吃掉,寫到一半想拉遠看旁邊的卡
-          // 會覺得「卡住」(2026-11-01 實測);現在捲不動就放給白板縮放 / 平移
+          // 編輯中的卡:滾輪只捲它,捲不動就什麼都不做,絕不縮放白板。
+          // 11-01 第一批曾改成「捲不動就放給白板」,多米實際用了說打字時滾輪一動整張卡就
+          // 變大變小,很怪(同日回報)。要拉遠看旁邊的卡,滑鼠移到白板空白處再滾就好
           const editorEl = cardDiv.querySelector('[data-card-editor]') as HTMLElement | null
-          if (editorEl && hasScrollRoom(editorEl, dy)) {
-            editorEl.scrollTop += dy
-            return
-          }
+          if (editorEl && hasScrollRoom(editorEl, dy)) editorEl.scrollTop += dy
+          return
         }
-        // 非編輯卡、或編輯卡捲不動:穿透,fall through 到下面的縮放/平移
+        // 非編輯卡:穿透,fall through 到下面的縮放/平移
       }
       // mac 觸控板:無修飾鍵的雙指捲動 = 平移(觸控板沒中鍵,沒這條就無法移動畫布)。
       // pinch 縮放瀏覽器會合成 ctrlKey=true 的 wheel 事件,會走下面縮放分支。

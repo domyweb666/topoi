@@ -49,6 +49,15 @@ App.css 讓 `::details-content` 也當 flex 容器,原文格回到 126px 可捲(
 
 驗證:tsc / eslint / vitest 191 / smoke e2e 15 全過;`scripts/feel-probes/verify-batch4.mjs` 無頭實測四條(小地圖的框是攔 strokeRect 拿的),verify-batch3 重跑也過。
 
+### 2026-11-01 多米六項回饋
+
+多米親手用了手感三批後截六張圖回饋,六項一起做:空白卡片套標題帶兩格版位(新檔 `card/cardLayout.ts`,白板卡分 note / qa / titled / flat 四種版位)、
+選取框往內貼 1px 蓋住邊框、遠景 canvas 螢光查同一張色表(以前寫死黃)、編輯中的卡上滾輪只捲不縮放(推翻同日第一批)、
+問題集改三格(Slate 加 `question-set` 容器節點,markdown 落地不變;模組標頭是拖桿,拖桿邏輯抽成 `usePaneDrag`)、
+白板卡行高 1.7 / 段距 0.6em / 字距 0(遠景 canvas 用 `blockMargins` + `collapseMargins` 跟著模擬 margin 合併)。細節與數字見 DECISIONS.md 同日第五條。
+
+驗證:tsc / eslint / vitest 194 全過;瀏覽器 `?seed=6` 灌測試卡逐項實測(見 DECISIONS)。未做:遠景 canvas 還不畫問題模組。
+
 ### 2026-10-31 多米五項需求批次
 
 | 需求 | 做了什麼 |

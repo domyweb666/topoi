@@ -63,6 +63,14 @@ export type QuestionItemElement = {
   indent?: number
   children: InlineChild[]
 }
+// question-set:問題模組的容器(2026-11-01 多米:問題集卡要跟筆記卡一樣三格,第三格要自己捲、
+// 上緣要有拖桿,得是一個真的容器)。markdown 沒有它自己的語法:parser 把第一條 `- [?]` 起到
+// 卡尾的區塊(原文區除外)收進來,serializer 直接把 children 攤平寫回去,落地檔一個字不多。
+// 結構由 createCardEditor 的 normalizeNode 維持(頂層問題一律在容器裡、容器永遠在最後)
+export type QuestionSetElement = {
+  type: 'question-set'
+  children: CardboxElement[]
+}
 export type BlockQuoteElement = { type: 'block-quote'; children: InlineChild[] }
 // card-ref:inline void。展示成紫色 chip,顯示目標卡 md 第一行。
 // children 必須有空 text 滿足 Slate void node 要求。
@@ -136,6 +144,7 @@ export type CardboxElement =
   | NumberedListItemElement
   | TodoItemElement
   | QuestionItemElement
+  | QuestionSetElement
   | TableElement
   | CardRefElement
   | LinkElement
