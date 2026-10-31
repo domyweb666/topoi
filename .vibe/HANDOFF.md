@@ -1,89 +1,63 @@
-# Handoff: 手感第一批做完並 commit;第二批程式寫完、還沒驗
+# Handoff: 手感三批全做完並推上 origin;下一步是多米親手驗、決定幾個數字、再看要不要做零星四條
 
-> 產出時間:2026-11-01 01:50
-> 前一會話的最後狀態,給下一個會話接續用。詳細進度看 PROGRESS.md,決策看 DECISIONS.md 2026-11-01 那條,
-> 整份手感清單在 docs/feel-audit-2026-10-31.md。
+> 產出時間:2026-11-01 02:42
+> 前一會話的最後狀態,給下一個會話接續用。詳細進度看 PROGRESS.md「目前階段」三段,決策看 DECISIONS.md 2026-11-01 三條,
+> 整份手感清單在 docs/feel-audit-2026-10-31.md(開頭「進度」行寫了哪些做了、哪些沒排)。
 
 ## ✅ 這次完成了什麼
-- 寫了手感審查清單 docs/feel-audit-2026-10-31.md(三十多條、分三批,四件事用 `?seed=40` 實測確認),commit d317a53
-- 第一批做完並驗過,commit c820806:zoom 的 0.01 量化拿掉 + 100% 磁鐵、編輯中卡片上滾輪捲不動就放給白板、
-  中景 canvas 字級照量到的數字對齊(新檔 src/canvas/cardHeaderH.ts)、Ctrl+Enter 只留 appHotkeys 一處、
-  放手座標取整(src/card/roundPlacements.ts)、浮動格式列中文、右鍵選單從游標角長出、工具列鈕按下回饋。
-  tsc / eslint / vitest / smoke e2e 全過,每一條用 Playwright 無頭對 dev server 實測
-- 第二批的程式全部寫完(清單在下一節),tsc 0 錯、eslint 0 錯、vitest 191 過。
-  瀏覽器還沒驗、smoke e2e 沒跑、DECISIONS / PROGRESS 沒寫。先用一筆 WIP commit 保在本機 master(git log 最上面那筆)
-- 三支 Playwright 無頭探針搬進 repo:scripts/feel-probes/(measure.mjs 量 DOM computed style、verify-batch1.mjs、
-  verify-tier.mjs)。先 `npm run dev` 把 5173 開著,再 `node scripts/feel-probes/verify-batch1.mjs`;截圖落在 %TEMP%/topoi-feel-probes
+- 驗完第二批並正式提交(923a38a):十三項探針全過,Ctrl+D / 群組新卡 / AI 摘要卡補上入場動畫
+- 做完第三批十二條並提交(c4abb9a):A5 Windows 觸控板雙指捲動改平移(設定頁可強制)、B2 拖卡 / 框選貼邊自動平移、
+  D1 框選邊拖邊亮 + Shift 加選、C3 拖進群組框框亮、C4 多選整組吸附、C5 群組拖曳 rAF、D5 四角把手、D6 連線 hover + 右鍵選單、
+  F3 摺疊高度動畫、G1 / G2 / G3 遠近景、3b 筆記卡遠景三格、A6 量過維持 200
+- 修了一個 e2e 抓到的真 bug(11c4ce9):預覽狀態的原文格從 10-31 起就捲不動(原生 `<details>` 的 flex 排不到 body),
+  App.css 加 `::details-content` 的 flex 規則;note-template 兩條過期測試跟上
+- 探針全部進 repo(scripts/feel-probes/):verify-batch1/2/3.mjs、verify-note-tier.mjs(三格截圖)、perf-probe.mjs(關 vsync 量每幀工作量)、
+  measure-note.mjs、measure-source-scroll.mjs。port 用 `TOPOI_PORT=xxxx` 指定
+- 全部推上 origin/master(3678b55 → 11c4ce9),工作樹乾淨
 
-## 🚧 第二批寫了什麼、還沒驗什麼
-程式(全部還沒在瀏覽器驗過):
-- 鏡頭飛行 src/canvas/cameraAnimation.ts:`animateCameraTo`(bezier 同 --ap-spring,zoom 對數插值,時長照距離 240–420ms,
-  prefers-reduced-motion 直接到位)、`smoothZoomBy`(一格滾輪走時間常數 50ms 的逼近,100% 磁鐵套在目標上)、
-  `cancelCameraAnimation`(滾輪 / 平移 / 小地圖拖曳一來就讓路)
-- 九個跳卡入口統一走 src/app/canvasNav.ts 的 `jumpToCard`(可見白板中心 + 動畫):SearchBar(上下鍵預覽 160ms)、
-  Minimap 點一下(拖曳仍即時,flushJump 先 cancel)、src/card/jumpToCard.ts(chip)、LibraryTile、RightSidebar、TagLibraryPane、
-  CardInfoPanel、ai/ChatBubble、ai/LinkSuggestPanel(peek 只看不編);timeMachine 本來就走 canvasNav
-- 鍵盤縮放 src/app/appHotkeys.ts:Ctrl+= / Ctrl+- 一步 1.25、Ctrl+0 回 100%、Shift+1 整板、Shift+2 選取範圍(沒選取退回整板);
-  ZoomControl 三顆鈕改走 canvasNav 的 `zoomAroundCenter` / `zoomTo`(180ms)
-- 空白鍵 + 左鍵拖曳平移 src/canvas/useGestures.ts:window keydown 記 spaceHeld,容器 capture 階段的 pointerdown 接手並
-  stopImmediatePropagation(框選、遠景拖卡、卡片拖曳都收不到),壓在卡片上也平移;游標靠 body 的 .cardbox-space-pan /
-  .cardbox-panning 兩個 class(App.css,接在 body.cardbox-block-dragging 後面)
-- src/canvas/useCanvasKeyboard.ts 整個重寫:Esc 分兩層(編輯中 → 退出並把那張卡留在選取;沒編輯 → 清拖線 / 連線選取 / 多選)、
-  Enter 恰好選一張 → 進編輯(摺疊的先展開)、方向鍵微移(src/canvas/nudgeSelection.ts,1px / Shift 22px,400ms 合併成一筆
-  movePlacements,useCardDrag 開拖前 `flushNudgeHistory`)、Ctrl+D 複製(src/card/duplicateCards.ts,往右下 +24,不抄 AI 溯源欄位,
-  history 新 kind `addCards`,historyStore 多了 export 的 `syncWikilinks`)、Ctrl+A 選視口內(canvasNav.visibleCardIds)
-- 拖曳陰影:CardView 加 `is-dragging` class,theme-apple.css 補陰影,沒加 scale
-- 新卡入場:src/card/newCardFlash.ts + CardView `is-new` + keyframes cardbox-card-in(theme-apple.css)。已接 createCard、
-  卡片庫拖進白板(InfiniteCanvas.onCanvasDrop)、框選拖出生卡(dragOutCard)。沒接的兩處:SectionContextMenu.newCardInside
-  (第 84 行 addCard 之後)、ai/summarize.spawnAiCard(第 44 行 addCard 之後)
-- 聚焦模式調淡、延遲:App.css 0.28 → 0.55、350ms 後才暗、退出 180ms 亮回來;群組 0.4 → 0.6;CanvasLayer 同一組數字。
-  清單上這條寫「多米先說要不要」,多米只說「做第二批」,我照建議值做了;多米不喜歡就把這三個數字改回去
-- ShortcutsSettings / GettingStartedSettings 補了新快捷鍵的列
-
-還沒做(順序就是下一步):
-1. 瀏覽器驗證每一條,寫 scripts/feel-probes/verify-batch2.mjs(照 verify-batch1.mjs 的寫法)。要驗什麼見「下一步」
-2. `npx playwright test e2e/smoke.spec.ts`(會先 build,約兩分鐘)。搜尋 Enter、Esc、minimap 那幾條最可能受影響
-3. 接剩下兩個 flash 入口
-4. DECISIONS.md 補 2026-11-01「手感第二批」條目(照第一批那條的格式:做了什麼、選項、代價、驗證、何時推翻)、
-   PROGRESS.md 目前階段補一段、docs/feel-audit 開頭的「進度」行加第二批
-5. 把 WIP commit 換成正式的 `ux: 手感第二批:…`(沒 push 過,`git commit --amend` 可以,再疊一筆也行)
+## 🚧 還沒做完 / 待決定
+- **多米還沒親手試過第二、三批的任何一條**。全部是無頭 Chromium 驗的,手感最終要在他的機器(180Hz、真卡、WebView2)上定
+- 幾個數字等他用過再定(DECISIONS 各條「何時推翻」列了旋鈕):
+  - 聚焦模式 0.55 / 350ms / 群組 0.6(第二批 E1,多米沒拍板過,照清單建議值做的)
+  - A5 自動判斷若把他的滾輪判成觸控板(滾一格變平移):設定 → 快捷鍵分頁頂上「滾輪動作」切「一律縮放」;真的常誤判就把 `|deltaY| ≥ 50` 門檻降到 30
+  - 飛行時長 240–420ms、滾輪平滑時間常數 50ms、B2 邊緣平移最快 14px/幀、G3 mount 預算下限 1
+- 清單上沒排進任何一批的四條還沒動:B3 沒選取時方向鍵平移、C6 拖曳中鎖住滾輪縮放、C7 吸附線換藕荷實線(口味,看多米)、F4 小地圖視框扣側欄
+- 10-31 perf audit 留的「桌面版 WebView2 實機驗」還沒做
+- e2e 裡 batch-a A1 原本就紅(工具列 6 顆鈕測試寫 5),跟手感無關,沒碰
 
 ## 📌 關鍵決策(這次定下來的,下次別再爭論)
-- 鏡頭動畫一律走 cameraAnimation.ts;新入口不要再直接 setCamera / panToWorld(測試鉤子 `__cardboxTest.panToWorld` 跟小地圖拖曳例外)
-- 滾輪平滑只對「一格一格」的輸入(deltaMode ≠ 0 或 |deltaY| ≥ 50);觸控板、pinch 的連續 delta 照舊每幀直接套
-- 100% 磁鐵:一步跨過 1 就停在 1,從 1 出發的下一步照常離開;cameraStore 的 `crossesUnit` 跟 smoothZoomBy 共用
-- Esc 兩層、Enter 進編輯、方向鍵微移、Ctrl+D / Ctrl+A 都放 useCanvasKeyboard;縮放快捷鍵放 appHotkeys
-- 焦點在卡片根節點上時 ← → 仍是「進工具列」(2026-10-31 的鍵盤路),只有 ↑ ↓ 微移;刻意留的,要改先問多米
-- Ctrl+A 只選視口內,不選整板
-- 第一批:量化拿掉選「整個拿掉只留浮點清理」,沒選「累積被退回的 factor」,理由在 DECISIONS
-- cardCanvasRenderer.ts 396 行貼著上限:再動它之前先把 STYLES / padding / prefix 常數拆成 cardCanvasStyles.ts
+- 鏡頭動畫一律走 canvas/cameraAnimation.ts;跳卡入口走 app/canvasNav.jumpToCard(測試鉤子與小地圖拖曳例外)
+- 滾輪:一格一格的輸入才平滑;無修飾鍵 wheel 的平移 / 縮放看事件(wheelIsPan),mac 一律平移;100% 磁鐵套在目標上
+- 邊緣自動平移 helper 只管相機,位移補償各自做(useCardDrag / useCanvasTierPointer 用累積 panDx;useBoxSelect 起點記世界座標)
+- 多選拖曳改「從起點算總位移、每幀補差額」,不再累加相對位移;整組當一個框吸附
+- G3 每幀耗時用「rAF 到 setTimeout(0)」量,不用 rAF 到下一個 rAF(vsync 鎖著量不出便宜)
+- A6 IDLE_MS 維持 200:探針量不出 200 跟 350 的差,不付「停手後晚 150ms 才銳利」的代價
+- 幀時間要關 vsync 量(perf-probe.mjs 的 launch args);?seed= 超過 300 張會跑背景快照把最慢幀撐爆,量測用 250
+- cardCanvasRenderer.ts 拆過了(常數 → cardCanvasStyles.ts,三格 → cardCanvasNote.ts),三檔都在 350 行以下
+- Edit 工具對 CRLF 檔沒問題;Bash heredoc 裡的 python 字串會被吃掉反斜線跳脫(`\\n` 變真換行),多行替換用 Edit 工具,別用 heredoc python
+- 這個 session 的 Browser pane 一樣是隱藏的,全部用 Playwright 無頭對 dev server 驗(5173 被舊 vite 佔著,開在 5174)
 
 ## 📂 下個會話最重要的檔案
 - .vibe/HANDOFF.md(這份)
-- docs/feel-audit-2026-10-31.md ← 整份清單,第二、三批的條目與驗收條件都在裡面
-- DECISIONS.md 最後一條(2026-11-01 第一批)← 第二批的條目照這個格式寫
-- src/canvas/cameraAnimation.ts、src/app/canvasNav.ts、src/canvas/useGestures.ts、src/canvas/useCanvasKeyboard.ts ← 第二批主體
-- scripts/feel-probes/verify-batch1.mjs ← 無頭驗證的範本(dispatch wheel、真實滑鼠拖曳、讀 style / class)
+- docs/feel-audit-2026-10-31.md ← 清單本體;開頭「進度」行、B3 / C6 / C7 / F4 四條
+- DECISIONS.md 最後三條(2026-11-01 第一、二、三批)← 每條末尾「何時推翻」就是旋鈕清單
+- PROGRESS.md「目前階段」前三段
+- scripts/feel-probes/README 沒有,各檔頭兩行就是用法;verify-batch3.mjs 是最新的範本
+- src/canvas/useGestures.ts(wheelIsPan)、src/canvas/edgeAutoPan.ts、src/canvas/cardCanvasNote.ts、src/canvas/foveaIds.ts(遲滯 + 預算)
 
 ## ⏭️ 下一步從哪繼續
-1. 讀這份,`git log --oneline -4` 看到最上面那筆 WIP
-2. 開 dev server(5173),跑 `node scripts/feel-probes/verify-batch1.mjs`,確認第一批沒被第二批弄壞
-3. 寫 scripts/feel-probes/verify-batch2.mjs,逐項驗:
-   - 搜尋 Enter 跳卡:相機不是一幀到位(第一幀的 zoom / x 介於起點終點之間),300–450ms 後等於目標,editing 已經是那張卡
-   - 一格滾輪:下一幀 zoom 在起點與目標之間,200ms 後等於目標;從 0.93 滾一格停在 1,再一格 1.1618
-   - 按住 Space 在空白處與卡片上拖:相機動、卡片沒動、body 有 cardbox-space-pan;放開 Space class 消失
-   - 點卡進編輯後 Esc:editing 清掉、那張卡在 selectedIds;再 Esc 清空
-   - 框選一張後 Enter:進編輯。方向鍵:placement x / y 差 1、Shift 差 22,500ms 後 history 只多一筆
-   - Ctrl+D:新卡 placement = 原卡 +24 / +24、選取換成新卡、Ctrl+Z 一次整批消失;Ctrl+A:selectedIds 數 = 視口內
-   - 拖卡中 class 含 is-dragging;新卡 mount 時含 is-new、動畫完消失
-   - 進編輯 400ms 後其他卡 computed opacity 0.55;Esc 後 200ms 內回 1
-4. 壞的修掉,`npm test`、smoke e2e 跑過
-5. 接 SectionContextMenu / summarize 的 flash
-6. 寫 DECISIONS / PROGRESS / feel-audit 進度行,commit(格式照 git log,結尾 Co-Authored-By 照既有慣例)
-7. 回報多米:聚焦模式的新數字要不要留,第三批要不要開
+1. 讀這份,`git log --oneline -4` 看到 11c4ce9 在最上面、`git status` 乾淨
+2. **先讓多米親手試**(這是真正的下一步,不是寫程式):`npm run dev` 開 `?seed=40`,或直接 `npm run tauri:dev` 用他的真卡,照
+   docs/feel-audit 第二、三批每條的「驗收」走一遍。重點問他六件事:聚焦模式暗度與延遲、滾輪一格是縮放還是被判成平移、
+   跳卡飛行快慢、拖到邊緣的平移速度、拉遠到 0.4 以下筆記卡三格像不像、摺疊動畫
+3. 他說哪個數字不對就改那個旋鈕(位置在 DECISIONS「何時推翻」),改完跑對應的 verify-batch*.mjs 再 commit
+4. 他點頭之後才考慮零星四條:C6 最簡單(onWheel 看到 body.cardbox-dragging 就 return)、F4 改用 canvasNav.visibleRect()、
+   B3 跟 D3 共用 useCanvasKeyboard 的方向鍵 handler 用「有沒有選取」分流、C7 純口味先問
+5. 想做 WebView2 實機幀時間:perf-probe.mjs 對 tauri:dev 連不上,得用 docs/perf-audit 的方式在桌面版開 devtools 錄 Performance
 
 ## 🗑️ 這次會話的雜訊(下次別重新討論)
-- Browser pane 在這個 session 幾乎整段都是隱藏狀態(session 沒開在視窗裡):show_pane 會拒絕、rAF 不跑、容器 clientWidth 是 0、
-  卡片根本不 mount。改用 Playwright 無頭對 dev server 驗,數字才可信。別再花時間試 pane
-- 「新卡建立時高度會從 320 跳到內容高」量過是沒有,auto-fit 在同一個 task 跑完,第一幀就是最終高度
-- 第一批的四件事(量化、編輯中滾輪、中景字級、Ctrl+Enter)都驗過了,不用再疑
+- 60Hz 無頭 Chromium 的 rAF 每幀都量到 16.7,看不出工作量差異 → 已改關 vsync,別再用 vsync 版量
+- G1 的「白塊 → 字」用 40 張假卡截圖看不出來(mount 太便宜),功能照清單做了,靠多米真卡目視
+- A5 合成 WheelEvent 的 wheelDeltaY 不是 120 的倍數(是 deltaY 原值),所以判斷多補了 |deltaY| ≥ 50;探針與 e2e 不用改
+- ?seed= 的假 placement 高度跟真內容差很多,第一次跳到沒 mount 過的卡置中會偏,真資料沒這問題
+- 第一批探針「連送 20 個 3% 縮放」改用 pinch(ctrlKey)送,不是功能退步
