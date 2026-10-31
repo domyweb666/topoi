@@ -1915,6 +1915,16 @@ g[data-link]:hover > path:last-child {
   min-height: 0;
   max-height: none;
 }
+/* 預覽的原文格是原生 <details>:它的內容包在 ::details-content 那層,details 本身的 flex
+   只排得到 summary 跟那層,排不到 .cardbox-source-body;body 的 flex: 1 / min-height: 0 就沒生效,
+   整格被撐到內容高、在卡片裡被裁掉、捲不動(2026-11-01 e2e note-template 抓到,10-31 平鋪版位起就壞)。
+   讓那層也當 flex 容器並可縮,body 才真的被壓在原文格裡、overflow-y: auto 才有東西可捲 */
+.is-split-preview > .cardbox-source[open]::details-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
 
 /* 展開的原文格:平鋪一層(第四輪 A 版)。框線、圓角拿掉,標題列與內文的左右內距跟
    筆記格對齊。收合的那條不套,維持原本的小面板。

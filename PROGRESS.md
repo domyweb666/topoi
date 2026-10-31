@@ -37,6 +37,10 @@ G3 每幀 mount 數改成照上一幀耗時自動調 1–6)、筆記卡在遠景
 驗證:tsc / eslint / vitest 191 全過;`scripts/feel-probes/verify-batch3.mjs` 無頭實測每一條、`verify-note-tier.mjs` 截圖對照三格,第一、二批探針重跑也過
 (第一批「連送 20 個 3% 縮放」改用 pinch 送:A5 之後小 delta 的無修飾鍵 wheel 是觸控板平移)。
 
+同日補:note-template 兩條 e2e 從 10-31 筆記格也標成捲動區之後就紅,修測試時發現預覽狀態的原文格根本捲不動 ——
+原生 `<details>` 的內容包在 `::details-content` 裡,`.cardbox-source` 的 flex 排不到 `.cardbox-source-body`,整格被撐到內容高再被卡片裁掉。
+App.css 讓 `::details-content` 也當 flex 容器,原文格回到 126px 可捲(`scripts/feel-probes/measure-source-scroll.mjs`);兩條測試改成「兩個捲動區、看原文那格」。
+
 ### 2026-10-31 多米五項需求批次
 
 | 需求 | 做了什麼 |

@@ -1221,5 +1221,12 @@ G3 的預算是全域單例,多視窗 / 多白板時會互相影響(目前只有
 300ms 後 46(42 + 邊框);0.5 → 0.39 仍 40 張 DOM、0.37 → 0、回 0.41 仍 0、0.43 → 35;mount 預算平移後在 1–6 之間;筆記卡 0.45(DOM)與 0.36(canvas)
 截圖三格位置對得上(`verify-note-tier.mjs`)。第一、二批探針重跑也過。
 
+**同日補(e2e 抓到的真 bug)**:修 note-template 兩條過期測試(10-31 筆記格也成了捲動區,`[data-scroll-region]` 從 1 變 2)時發現
+預覽狀態的原文格捲不動:原生 `<details>` 的內容包在 `::details-content` 那層,`.cardbox-source` 上的 `display: flex` 只排得到 summary 跟那層,
+`.cardbox-source-body` 的 `flex: 1 / min-height: 0` 沒生效,40 段原文把它撐到 1252px、在卡片裡被裁掉。App.css 加
+`.is-split-preview > .cardbox-source[open]::details-content { display: flex; flex-direction: column; flex: 1; min-height: 0 }`,
+原文格回到 126px、overflow 1214 可捲(`scripts/feel-probes/measure-source-scroll.mjs`)。編輯中那側是 div 結構,本來就沒事。
+`::details-content` 要 Chromium 131+(2024-11),桌面版 WebView2 與 e2e 的 Chromium 都夠新。
+
 **何時推翻**:A5 若多米自己的滾輪被判錯,先看是不是 wheelDeltaY 不是 120 倍數的滑鼠,是的話門檻 `|deltaY| ≥ 50` 降到 30;
 G3 若 180Hz 機器上拉遠時卡片填入變慢,預算下限 1 → 2;B2 速度覺得太衝,`MAX_PX` 14 → 10。

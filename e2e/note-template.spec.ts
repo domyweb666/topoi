@@ -82,8 +82,9 @@ test('新卡套用預設模板:標題 + 子彈 + 原文區', async ({ page }) =>
   await expect(source).toHaveCount(1)
   await expect(source).not.toHaveClass(/is-collapsed/)
   await expect(card.locator('.cardbox-source-title')).toHaveText('原文')
-  // 原文區被標成獨立捲動區
-  await expect(card.locator('[data-scroll-region]')).toHaveCount(1)
+  // 筆記格與原文區各自是獨立捲動區(2026-10-31 第二格也自己捲,所以是兩個)
+  await expect(card.locator('[data-scroll-region]')).toHaveCount(2)
+  await expect(card.locator('.cardbox-source-body[data-scroll-region]')).toHaveCount(1)
 })
 
 test('粗體 + 螢光:預覽是真的螢光,不是字面的 ==', async ({ page }) => {
@@ -149,7 +150,8 @@ test('原文區自己捲動:滑它不縮放畫布、不動到上半部筆記', a
   ])
 
   const card = page.locator('[data-card="src-card"]')
-  const region = card.locator('[data-scroll-region]')
+  // 筆記格也是捲動區(2026-10-31),這條只看原文區那一格
+  const region = card.locator('.cardbox-source-body[data-scroll-region]')
   await expect(region).toHaveCount(1)
   // 原文夠長,確實需要捲動
   const overflow = await region.evaluate((el) => el.scrollHeight - el.clientHeight)
