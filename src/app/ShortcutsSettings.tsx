@@ -32,7 +32,7 @@ const GROUPS: Group[] = [
       { keys: ['左鍵拖空白'], desc: '框選多張卡' },
       { keys: ['拖遠景卡'], desc: '縮小成色塊後仍可拖曳移動卡片' },
       { keys: ['Alt', '拖遠景卡'], desc: '縮小後從卡片拉線(近景用工具列連結鈕)' },
-      { keys: ['方向鍵'], desc: '微移選取的卡 1px(Shift 一次 22px,剛好一格點陣)' },
+      { keys: ['方向鍵'], desc: '微移選取的卡 1px(Shift 一次 22px,剛好一格點陣);沒選取時平移白板(Shift 一次三分之一視口)' },
       { keys: ['Enter'], desc: '選了一張卡時進入編輯' },
       { keys: [MOD, 'D'], desc: '複製選取的卡(往右下錯開)' },
       { keys: [MOD, 'A'], desc: '選取視口內所有卡' },

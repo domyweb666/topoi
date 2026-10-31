@@ -138,7 +138,7 @@ if (target) {
   await page.mouse.move(a0.sx + 20, a0.sy + 70); await page.mouse.down()
   await page.mouse.move(a0.sx + 20 + dx / 2, a0.sy + 70 + 200, { steps: 5 })
   await page.mouse.move(a0.sx + 20 + dx, a0.sy + 70 + 300, { steps: 5 }); await page.waitForTimeout(100)
-  guidesMid = await page.evaluate(() => document.querySelectorAll('.cardbox-world > div[style*="dashed"]').length)
+  guidesMid = await page.evaluate(() => document.querySelectorAll('.cardbox-world > div[style*="rgba(139, 90, 113"]').length)
   await page.mouse.up(); await page.waitForTimeout(150)
 }
 const a1 = await card('seed-0')

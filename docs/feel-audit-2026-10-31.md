@@ -10,7 +10,7 @@
 > 進度:第一批 2026-11-01 做完(實測四件事、C2、E3、E4、F1、F2);第二批同日做完(A1、A2、A3、A4、B1、C1、D2、D3、D4、E1、E5);
 > 第三批同日做完(A5、A6、B2、C3、C4、C5、D1、D5、D6、F3、G1、G2、G3、3b)。細節見 DECISIONS.md 同日三條,
 > 無頭驗證在 `scripts/feel-probes/verify-batch1/2/3.mjs`、三格對照 `verify-note-tier.mjs`、幀時間 `perf-probe.mjs`。
-> 沒排進任何一批的 B3、C6、C7、F4 還沒動。
+> 零星四條 B3、C6、C7、F4 同日做完(多米親手驗完二、三批後),無頭驗證在 `verify-batch4.mjs`。清單上所有條目都做了。
 
 ---
 

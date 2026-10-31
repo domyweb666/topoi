@@ -10,8 +10,13 @@ import { pushHistory } from '../history/historyStore'
 import { createSectionFromSelectionOrCenter } from '../section/createSection'
 import { deleteCards } from '../card/deleteCards'
 import { duplicateCards } from '../card/duplicateCards'
-import { visibleCardIds } from '../app/canvasNav'
+import { useCameraStore } from '../store/cameraStore'
+import { visibleCardIds, visibleRect } from '../app/canvasNav'
+import { cancelCameraAnimation } from './cameraAnimation'
 import { NUDGE_BIG_STEP, NUDGE_STEP, nudgeSelection } from './nudgeSelection'
+
+// 沒選取時方向鍵一下平移的螢幕 px(B3)
+const PAN_STEP = 40
 
 // 白板層的鍵盤(焦點不在輸入框 / 編輯器時):
 // Esc:分兩層(2026-11-01)。編輯中 → 退出編輯、這張卡留在選取,接著 Delete / 方向鍵 / Ctrl+D
@@ -19,7 +24,7 @@ import { NUDGE_BIG_STEP, NUDGE_STEP, nudgeSelection } from './nudgeSelection'
 //      想刪剛才那張卡還得再去點它的工具列
 // Enter:恰好選了一張卡 → 進編輯(框選完的卡沒有鍵盤焦點,cardKeyboard 那條路接不到)
 // 方向鍵:微移選取的卡 1px,Shift 22px(點陣一格);焦點在卡片根節點上時 ← → 歸 cardKeyboard
-//      (進工具列,2026-10-31 的鍵盤路),↑ ↓ 仍是微移
+//      (進工具列,2026-10-31 的鍵盤路),↑ ↓ 仍是微移;沒選取 → 平移白板 40px,Shift 三分之一視口(B3)
 // Del/Backspace:多選優先刪卡,否則刪 link
 // Ctrl+D:複製選取的卡;Ctrl+A:選取視口內所有卡(5000 張的白板全選整板太危險)
 // Ctrl+G:建 Section(2026-07-02 從沒掛載的 Toolbar.tsx 搬來,原 handler 是死碼)
@@ -101,13 +106,22 @@ export function useCanvasKeyboard() {
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         if (inEditable || onControl || e.ctrlKey || e.metaKey || e.altKey) return
         if (useEditingStore.getState().editingCardId !== null) return
-        if (useSelectionStore.getState().selectedIds.size === 0) return
+        const sx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+        const sy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
+        if (useSelectionStore.getState().selectedIds.size === 0) {
+          // 沒選取 → 平移白板(2026-11-01 B3):一下 40 螢幕 px,Shift 一下三分之一個可見視口。
+          // 方向是「視線往那邊走」,所以相機位移是反的
+          e.preventDefault()
+          const r = visibleRect()
+          const dx = e.shiftKey ? r.width / 3 : PAN_STEP
+          const dy = e.shiftKey ? r.height / 3 : PAN_STEP
+          cancelCameraAnimation()
+          useCameraStore.getState().panBy(-sx * Math.round(dx), -sy * Math.round(dy))
+          return
+        }
         e.preventDefault()
         const step = e.shiftKey ? NUDGE_BIG_STEP : NUDGE_STEP
-        nudgeSelection(
-          e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0,
-          e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0,
-        )
+        nudgeSelection(sx * step, sy * step)
         return
       }
       if (e.key === 'Delete' || e.key === 'Backspace') {

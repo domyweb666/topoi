@@ -1230,3 +1230,34 @@ G3 的預算是全域單例,多視窗 / 多白板時會互相影響(目前只有
 
 **何時推翻**:A5 若多米自己的滾輪被判錯,先看是不是 wheelDeltaY 不是 120 倍數的滑鼠,是的話門檻 `|deltaY| ≥ 50` 降到 30;
 G3 若 180Hz 機器上拉遠時卡片填入變慢,預算下限 1 → 2;B2 速度覺得太衝,`MAX_PX` 14 → 10。
+
+## 2026-11-01 — 手感零星四條:拖曳中鎖滾輪、吸附線藕荷實線、小地圖視框扣側欄、沒選取時方向鍵平移
+
+**背景**:docs/feel-audit-2026-10-31.md 沒排進三批的 B3 / C6 / C7 / F4。多米親手驗完第二、三批說「全部 OK,做零星四條」,四條一起做。
+
+**C6 拖曳中鎖住滾輪縮放**:`useGestures.onWheel` 開頭看到 `body.cardbox-dragging` 就 return(preventDefault 已先做)。
+`useCardDrag` 與 `useCanvasTierPointer` 拖曳時都掛這個 class,所以近景、遠景拖曳一起鎖。沒鎖的話 flushDrag 用當下 zoom 換算從起點算起的位移,
+拖到一半轉一格滾輪卡片就往旁邊漂。群組拖曳(SectionFrame)不掛這個 class,也不鎖,它的位移是相對量、不會漂。
+
+**C7 吸附線換藕荷實線**:`SnapGuides.tsx` 的 `1px dashed #ef4444` 改 `1px solid rgba(139, 90, 113, 0.85)`,它以前是全 app 唯一一處紅色。
+第三批探針 `verify-batch3.mjs` 數吸附線的選擇器從 `style*="dashed"` 改成 `style*="rgba(139, 90, 113"`。
+
+**F4 小地圖視框扣側欄與工具列**:`Minimap.tsx` 畫視口框改用 `canvasNav.visibleRect()`(扣左側欄、AI 面板、頂部工具列),
+redraw effect 的 deps 加四個面板狀態(開關、寬度),相機沒動、側欄開關時框也要重畫。框一扣側欄,點一下 / 拖曳的「以整個視窗為中心」
+就對不上框了(側欄開著時差半個側欄寬),所以點與拖都改成把世界點擺到 `visibleCenterScreen()`;這是 10-31 handoff 寫的「小地圖拖曳例外」
+從「用 panToWorld」變成「用 setCamera 直接到位」,仍然不走動畫。
+
+**B3 沒選取時方向鍵平移**:`useCanvasKeyboard` 的方向鍵分支用「有沒有選取」分流:沒選取 → `cameraStore.panBy`,一下 40 螢幕 px,
+Shift 一下可見視口(`visibleRect`)的三分之一,方向是「視線往那邊走」所以相機位移是反的;有選取照舊微移。
+焦點停在卡片根節點上時 ← → 仍歸 cardKeyboard 進工具列(10-31 的鍵盤路),這條沒動;↑ ↓ 在卡片根節點上沒選取時一樣平移。
+快捷鍵表與入門頁各加一行。
+
+**驗證**:tsc、eslint、vitest 191 過、smoke e2e 15 過;`scripts/feel-probes/verify-batch4.mjs` 無頭實測:拖曳中送一格滾輪 zoom 維持 1、
+放手位移 = 滑鼠位移(吸附會差幾 px,容差 8);拖到吸附位置時 4 條線全是藕荷實線、沒有紅虛線、放手後 0 條;
+→ ↓ 相機各 −40,Shift+← +427(= 1280/3)、Shift+↑ +249(= (800−52)/3),選一張卡後 ↓ 卡片 +1、相機不動;
+小地圖(攔 strokeRect 拿框)開側欄後框左緣右移 38.0 = 361 × 框寬/1280、寬同量縮、右緣不動,點小地圖 (120, 80) 飛完框中心剛好 (120, 80)。
+verify-batch3 重跑也過(第一次 linkInteractions 紅,是挑 hover 點那段偶爾撞到被卡片蓋住的線,重跑就過,跟這次改動無關)。
+
+**何時推翻**:B3 的 40px 若覺得太小,改 `useCanvasKeyboard.ts` 的 `PAN_STEP`(Figma 是 1 視口的 1/10 左右,也可以考慮改成視口比例);
+C7 顏色純口味,想回紅虛線改 `SnapGuides.tsx` 的 `GUIDE` 一行;C6 若有人想「拖著卡同時縮放找位置」(Heptabase 不行、Miro 可以),
+要做就得把 flushDrag 改成累積相對位移,不是解鎖滾輪就好。

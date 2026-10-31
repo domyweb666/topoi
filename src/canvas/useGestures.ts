@@ -103,6 +103,10 @@ export function useGestures(target: HTMLElement | null) {
       // - 卡內捲動區 / 編輯中卡片的外框,還捲得動 = 捲它(吃掉,不縮放畫布)
       // - 其餘(預覽卡、捲到底的框、白板、Canvas tier)= 縮放(以游標為錨)
       e.preventDefault()
+      // 拖卡中鎖住滾輪(2026-11-01 C6):flushDrag 用「當下 zoom」換算從起點算起的位移,
+      // 拖到一半轉滾輪 zoom 一變,卡片會往旁邊漂。拖曳中 body 掛著 .cardbox-dragging
+      // (useCardDrag / useCanvasTierPointer 都掛),看到就整個不理
+      if (document.body.classList.contains('cardbox-dragging')) return
       // 單位正規化:Windows 滾輪可設成「按行 / 按頁」捲動,此時 deltaY 是
       // 行數 / 頁數(個位數),不換算成像素的話縮放形同失效(2026-07-17)。
       // 像素模式(deltaMode=0,開發機預設)unit=1,行為與手感完全不變。

@@ -41,6 +41,14 @@ G3 每幀 mount 數改成照上一幀耗時自動調 1–6)、筆記卡在遠景
 原生 `<details>` 的內容包在 `::details-content` 裡,`.cardbox-source` 的 flex 排不到 `.cardbox-source-body`,整格被撐到內容高再被卡片裁掉。
 App.css 讓 `::details-content` 也當 flex 容器,原文格回到 126px 可捲(`scripts/feel-probes/measure-source-scroll.mjs`);兩條測試改成「兩個捲動區、看原文那格」。
 
+### 2026-11-01 手感零星四條
+
+多米親手驗完第二、三批說「全部 OK,做零星四條」:拖曳中鎖住滾輪縮放(C6,`body.cardbox-dragging` 時 onWheel 整個不理)、
+吸附線換藕荷實線(C7,全 app 唯一一處紅色拿掉)、小地圖視框扣側欄與工具列(F4,改用 `canvasNav.visibleRect()`,點與拖也改以可見白板中心算)、
+沒選取時方向鍵平移白板(B3,40px / Shift 三分之一視口,有選取照舊微移)。docs/feel-audit 清單上的條目到此全部做完。細節見 DECISIONS.md 同日第四條。
+
+驗證:tsc / eslint / vitest 191 / smoke e2e 15 全過;`scripts/feel-probes/verify-batch4.mjs` 無頭實測四條(小地圖的框是攔 strokeRect 拿的),verify-batch3 重跑也過。
+
 ### 2026-10-31 多米五項需求批次
 
 | 需求 | 做了什麼 |

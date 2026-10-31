@@ -5,6 +5,7 @@ import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { IconChevronDown } from '../card/icons'
 import { animateCameraTo, cancelCameraAnimation } from './cameraAnimation'
+import { visibleCenterScreen, visibleRect } from '../app/canvasNav'
 
 const MM_W = 240
 const MM_H = 160
@@ -23,6 +24,11 @@ export function Minimap() {
   const camY = useCameraStore((s) => s.y)
   const camZoom = useCameraStore((s) => s.zoom)
   const collapsedPref = useUiStore((s) => s.minimapCollapsed)
+  // 視口框扣側欄(F4):面板開關 / 拉寬時框要跟著重畫,相機沒動也要
+  const leftPanelOpen = useUiStore((s) => s.leftPanelOpen)
+  const aiPanelOpen = useUiStore((s) => s.aiPanelOpen)
+  const leftSidebarWidth = useUiStore((s) => s.leftSidebarWidth)
+  const aiPanelWidth = useUiStore((s) => s.aiPanelWidth)
 
   // 用 tick 節流 cardStore 變動;**用 100ms setTimeout,不是 16ms rAF**。
   // Minimap 是鳥瞰圖,使用者不需要 60Hz 即時跟拍游標 — 10Hz(每 100ms 更新一次)
@@ -158,13 +164,13 @@ export function Minimap() {
     const off = offscreenRef.current
     if (off) ctx.drawImage(off, 0, 0, MM_W, MM_H)
 
-    // 視口框 — 世界座標下的視口邊界(用 window 大小近似)
-    const vw = window.innerWidth
-    const vh = window.innerHeight
-    const wMinX = -camX / camZoom
-    const wMinY = -camY / camZoom
-    const wMaxX = (vw - camX) / camZoom
-    const wMaxY = (vh - camY) / camZoom
+    // 視口框 — 世界座標下「看得到的白板」邊界。2026-11-01 F4:以前用整個 window 算,
+    // 側欄開著時框比實際看得到的區域大一截;改扣掉兩側面板與頂部工具列
+    const vr = visibleRect()
+    const wMinX = (vr.left - camX) / camZoom
+    const wMinY = (vr.top - camY) / camZoom
+    const wMaxX = (vr.left + vr.width - camX) / camZoom
+    const wMaxY = (vr.top + vr.height - camY) / camZoom
     const tl = w2m(wMinX, wMinY)
     const br = w2m(wMaxX, wMaxY)
     ctx.strokeStyle = '#8b5a71'
@@ -173,7 +179,7 @@ export function Minimap() {
     ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, transform, camX, camY, camZoom])
+  }, [tick, transform, camX, camY, camZoom, leftPanelOpen, aiPanelOpen, leftSidebarWidth, aiPanelWidth])
 
   // 點 / 拖視口框 = 跳到該位置
   const dragRef = useRef<{ pointerId: number } | null>(null)
@@ -183,6 +189,14 @@ export function Minimap() {
   const pendingJumpRef = useRef<{ x: number; y: number } | null>(null)
   const jumpRafRef = useRef<number | null>(null)
 
+  // 把世界點擺到「可見白板中心」(F4 之後視口框是扣掉側欄畫的,跳的時候也要以同一個中心算,
+  // 不然側欄開著時框會跟游標差半個側欄寬)
+  const cameraCenteredOn = (wx: number, wy: number) => {
+    const { zoom } = useCameraStore.getState()
+    const c = visibleCenterScreen()
+    return { zoom, x: c.x - wx * zoom, y: c.y - wy * zoom }
+  }
+
   const flushJump = () => {
     jumpRafRef.current = null
     const p = pendingJumpRef.current
@@ -190,7 +204,7 @@ export function Minimap() {
     pendingJumpRef.current = null
     // 拖曳是直接操作,每幀到位;點下去那一刻起飛的動畫(jumpFromEvent)要先取消,不然兩邊搶相機
     cancelCameraAnimation()
-    useCameraStore.getState().panToWorld(p.x, p.y)
+    useCameraStore.getState().setCamera(cameraCenteredOn(p.x, p.y))
   }
 
   useEffect(() => {
@@ -199,17 +213,13 @@ export function Minimap() {
     }
   }, [])
 
-  // 點一下 = 飛過去(鏡頭動畫,視口框跟 panToWorld 一樣以整個視窗為中心);拖曳才是每幀到位
+  // 點一下 = 飛過去(鏡頭動畫);拖曳才是每幀到位
   const jumpFromEvent = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     const mx = e.clientX - rect.left
     const my = e.clientY - rect.top
     const w = m2w(mx, my)
-    const { zoom } = useCameraStore.getState()
-    animateCameraTo(
-      { zoom, x: window.innerWidth / 2 - w.x * zoom, y: window.innerHeight / 2 - w.y * zoom },
-      { duration: 'auto' },
-    )
+    animateCameraTo(cameraCenteredOn(w.x, w.y), { duration: 'auto', center: visibleCenterScreen() })
   }
 
   const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
