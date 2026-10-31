@@ -1890,7 +1890,7 @@ body.cardbox-block-dragging * {
   border-radius: 0;
   padding-top: var(--split-grip-h);
   background:
-    linear-gradient(var(--cb-note-band), var(--cb-note-band)) top / 100% var(--split-grip-h)
+    linear-gradient(rgba(139, 90, 113, 0.16), rgba(139, 90, 113, 0.16)) top / 100% var(--split-grip-h)
       no-repeat,
     #fbfaf8;
 }
@@ -1952,7 +1952,7 @@ body.cardbox-block-dragging * {
   margin-right: auto;
   cursor: ns-resize;
   touch-action: none;
-  background: linear-gradient(rgba(110, 68, 89, 0.35), rgba(110, 68, 89, 0.35)) center / 28px 3px
+  background: linear-gradient(rgba(110, 68, 89, 0.6), rgba(110, 68, 89, 0.6)) center / 28px 3px
     no-repeat;
   border-radius: 2px;
 }
@@ -4776,4 +4776,27 @@ body.cardbox-block-dragging * {
   opacity: 1;
   background: var(--cb-accent-bg);
   color: var(--cb-accent-deep);
+}
+
+/* 模組底色鋪到卡底(多米第九輪:特殊卡片,模組下面不該露白)。
+   編輯中:外框在 --qa-top(useQaLayout 量的模組起點)以下鋪色;預覽:模組 flex:1 */
+.cardbox-card .cardbox-card-editor.is-qa {
+  background: linear-gradient(
+    to bottom,
+    transparent var(--qa-top, 100%),
+    var(--qa-bg, #fbfaf8) var(--qa-top, 100%)
+  );
+}
+.cardbox-card .cardbox-card-body.is-qa-preview {
+  display: flex;
+  flex-direction: column;
+}
+.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-qa-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cardbox-card .cardbox-card-body.is-qa-preview > .cardbox-qa-body > .cardbox-qa {
+  flex: 1;
 }

@@ -75,9 +75,9 @@ export function questionNumber(blocks: readonly BlockLike[], idx: number): numbe
 }
 
 // 把第 n 條(1 起算,頂層)問題接上答案卡:在那一行尾巴補 ` [[卡片id]]`。
-// 原本已經接著別張卡就換掉(多米第八輪:連錯卡再拉一次就好,不用先去刪);
+// 一題可以接多張卡(多米第九輪),所以是累加不是換掉;連錯的進編輯刪掉那顆 chip。
 // 已經指向同一張卡就原樣回傳。直接改 markdown 文字而不走 parser,是給「沒在編輯」
-// 的卡用的(預覽裡拖線);編輯中的卡由 Slate 那邊換 card-ref 節點
+// 的卡用的(預覽裡拖線);編輯中的卡由 Slate 那邊插 card-ref 節點
 export function answerQuestionInMd(md: string, n: number, targetId: string): string {
   const lines = md.split('\n')
   let seen = 0
@@ -86,8 +86,7 @@ export function answerQuestionInMd(md: string, n: number, targetId: string): str
     seen++
     if (seen !== n) continue
     if (lines[i].includes(`[[${targetId}]]`)) return md
-    const stripped = lines[i].replace(/\s*\[\[[a-zA-Z0-9_-]{6,}\]\]/g, '').replace(/\s+$/, '')
-    lines[i] = `${stripped} [[${targetId}]]`
+    lines[i] = `${lines[i].replace(/\s+$/, '')} [[${targetId}]]`
     return lines.join('\n')
   }
   return md

@@ -23,6 +23,7 @@ import { BlockActionMenu } from './BlockActionMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
 import { useEditorAutoFit, useEditorAutoFocus, SPLIT_CARD_MAX_H } from './useEditorAutoFit'
 import { useSplitPanes, scrollCaretWithinPane } from './useSplitLayout'
+import { useQaLayout } from './useQaLayout'
 import { useVoiceInsert } from './useVoiceInsert'
 import { useEditorFind } from './useEditorFind'
 import { EditorFindBar } from './EditorFindBar'
@@ -85,6 +86,7 @@ export function CardEditor({ card }: { card: Card }) {
   useEditorAutoFocus(editor)
   useEditorAutoFit(card.id, wrapperRef, hasSource ? SPLIT_CARD_MAX_H : undefined)
   useSplitPanes(card.id, wrapperRef, hasSource)
+  useQaLayout(wrapperRef, isQa)
   useVoiceInsert(card.id, editor)
 
   const find = useEditorFind(value)
