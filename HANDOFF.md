@@ -16,8 +16,9 @@
 **桌面版還沒實機跑過**(只有 cargo check 與瀏覽器版驗證)。下次 `npm run tauri:dev` 或發版前開一次,看啟動 log 沒有紅字、
 卡片與連線照常顯示。
 
-**同一個 checkout 有別的會話**:這次收尾時 `.uiux-win/lessons.md`、`.uiux-win/審查紀錄.md` 被改了,不是這邊動的。
-提交只 `git add` 自己的檔,不要 `git add -A`。
+**同一個 checkout 有別的會話**:Windows UI 審查那條在改 `.uiux-win/` 與 App.css,已經自己提交了 `9291874`(沒碰到卡片的 contain)。
+本機 master 現在領先 origin 13 個 commit。提交只 `git add` 自己的檔,不要 `git add -A`。
+同一份狀態的 vibe 格式版在 `.vibe/HANDOFF.md`,兩份內容一致。
 
 ## 等多米決定的事
 
