@@ -727,6 +727,14 @@ body.cardbox-panning .cardbox-canvas * {
   height: auto !important;
   min-height: 100%;
 }
+/* 放大編輯是來寫筆記的:原文格維持它的高度(--split-src),筆記格吃掉其餘。
+   白板卡的算法是筆記格照內容高、原文格填到底,搬到放大編輯就變成筆記只剩一行、
+   原文格空著一大片(2026-11-01 多米回報) */
+.cardbox-fullscreen-body .cardbox-card-body.cardbox-card-editor.is-split {
+  --split-notes-box: calc(
+    100% - var(--split-title-h, 64px) - var(--split-src) - var(--split-gap) - var(--split-bottom)
+  );
+}
 
 .cardbox-fullscreen-body > * {
   max-width: 720px;
@@ -1721,6 +1729,10 @@ g[data-link]:hover > path:last-child {
 /* 空的原文區給中文提示,不要露出英文 placeholder */
 .cardbox-source[data-empty-body='true'] .cardbox-source-body > p {
   position: relative;
+  /* 整格只有這一個空段落時不套上面「空行壓矮」的負邊距:放大編輯沒有白板卡那條
+     「第一塊不留上距」,負邊距會把提示字拉進原文標題列底下,只露出下半截 */
+  margin: 0;
+  line-height: 1.7;
 }
 .cardbox-source[data-empty-body='true'] .cardbox-source-body > p::before {
   content: '把原文貼在這裡';

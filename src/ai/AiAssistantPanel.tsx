@@ -325,7 +325,7 @@ export function AiAssistantPanel() {
         <textarea
           ref={taRef}
           className="cardbox-ai-panel-input"
-          placeholder="Message AI…"
+          placeholder="輸入問題…"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={onKeyDown}

@@ -293,10 +293,18 @@
   background: rgba(36, 138, 61, 0.92);
 }
 
-/* AI 面板輸入框 */
+/* AI 面板輸入框:打字區跟底下的卡片標籤、送出鈕是同一個框(composer),
+   焦點框畫在整個框上。全域 :focus-visible 會在打字區另畫一圈藕荷框,只圍住上半截,看起來像破版 */
 .cardbox-ai-panel-input {
   border-radius: 10px;
   border-color: var(--ap-border);
+}
+.cardbox-ai-panel-input:focus-visible {
+  outline: none;
+}
+.cardbox-ai-panel-composer:focus-within {
+  border-color: var(--ap-border-strong);
+  box-shadow: 0 0 0 3px var(--cb-accent-bg);
 }
 .cardbox-ai-panel-send {
   border-radius: 8px;
