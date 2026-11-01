@@ -44,6 +44,13 @@ describe('layoutTitleLines', () => {
     expect(layoutTitleLines(measure, '標題', 100, 0)).toEqual([])
   })
 
+  it('第二行塞不下「字…」,「…」收到第一行尾巴,不留沒有省略號的半截標題', () => {
+    // 寬 20:一行只放得下一個字,第二行連「字…」(24)都放不下
+    expect(layoutTitleLines(measure, '三個字', 20, 2)).toEqual([])
+    // 寬 20:第一行放「ab」(12),第二行「一…」要 24 放不下 → 第一行退成「a…」(18)
+    expect(layoutTitleLines(measure, 'ab一二三', 20, 2)).toEqual(['a…'])
+  })
+
   it('塞得下一個字但塞不下「字…」,不畫一個孤零零的「…」', () => {
     expect(layoutTitleLines(measure, '三個字', 20, 1)).toEqual([])
     expect(layoutTitleLines(measure, '三個字', 24, 1)).toEqual(['三…'])

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
+import { useUiStore } from '../store/uiStore'
 import { queryBounds } from '../store/spatialIndex'
 import { getVisibleBounds } from './Viewport'
 import { computeFoveaIds, highTierAt, reportMountFrame } from './foveaIds'
@@ -107,10 +108,15 @@ export function useCanvasTiers({ effectiveW, sizeH, editingId }: Args) {
       schedule()
     })
     const unsubCam = useCameraStore.subscribe(schedule)
+    // 設定頁改了完整卡片的門檻:鏡頭沒動也要重判這個 zoom 是哪一層
+    const unsubFullZoom = useUiStore.subscribe((s, prev) => {
+      if (s.fullCardZoom !== prev.fullCardZoom) schedule()
+    })
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId)
       unsubCards()
       unsubCam()
+      unsubFullZoom()
     }
   }, [effectiveW, sizeH, editingId])
 

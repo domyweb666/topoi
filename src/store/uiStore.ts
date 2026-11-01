@@ -36,6 +36,16 @@ export const SOURCE_PANE_MIN_H = 80
 export const SOURCE_PANE_MAX_H = 4000
 export const SOURCE_PANE_DEFAULT_H = 360
 
+// 縮放到多少以上卡片才顯示完整內容(DOM 近景;以下是 canvas 畫的標題和灰線)。2026-11-02 多米:
+// 預設 30%、設定頁可調。11-01 定 75% 的理由是「75% 以下讀不到內文」;多米要的是 30–75% 也能直接操作卡片,
+// dom-density.mjs 量過自然排法 30% 一屏約 22 張、平移不掉幀(DECISIONS.md 同日)。選項跟設定頁下拉選單同一份
+export const FULL_CARD_ZOOM_DEFAULT = 0.3
+export const FULL_CARD_ZOOM_OPTIONS = [0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.75, 1] as const
+function readFullCardZoom(): number {
+  const z = readNumLs('cardbox.fullCardZoom', FULL_CARD_ZOOM_DEFAULT)
+  return Math.min(1, Math.max(0.2, z))
+}
+
 function applySourcePaneVar(h: number): void {
   if (typeof document === 'undefined') return
   document.documentElement.style.setProperty('--cb-source-h', `${h}px`)
@@ -89,6 +99,8 @@ type UiState = {
   // 滾輪動作(2026-11-01 A5):auto = 滑鼠滾輪縮放、觸控板雙指平移(useGestures 從事件判斷);
   // 平滑滾輪的滑鼠會被當成觸控板,所以留 zoom / pan 兩個強制選項
   wheelMode: WheelMode
+  // 完整卡片從多大的縮放開始(foveaIds.highTierAt 每幀讀)
+  fullCardZoom: number
   toggleSidebar: () => void
   setSidebarOpen: (v: boolean) => void
   setSidebarTab: (t: SidebarTab) => void
@@ -108,6 +120,7 @@ type UiState = {
   setSourcePaneH: (n: number) => void
   setMinimapCollapsed: (v: boolean) => void
   setWheelMode: (m: WheelMode) => void
+  setFullCardZoom: (z: number) => void
 }
 
 export type WheelMode = 'auto' | 'zoom' | 'pan'
@@ -148,6 +161,11 @@ export const useUiStore = create<UiState>((set) => ({
   setWheelMode: (m) => {
     writeLsDebounced('cardbox.wheel.mode', m)
     set({ wheelMode: m })
+  },
+  fullCardZoom: readFullCardZoom(),
+  setFullCardZoom: (z) => {
+    writeLsDebounced('cardbox.fullCardZoom', String(z))
+    set({ fullCardZoom: z })
   },
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarOpen: (v) => set({ sidebarOpen: v }),

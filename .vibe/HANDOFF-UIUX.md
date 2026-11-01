@@ -25,6 +25,7 @@
 **11-02 晚上追加**:
 - 拆檔(純搬家，行為不變):`cardCanvasWayfinding.ts` 386 → 236,標題的取法 / 斷行 / 量字 / 基線 / 畫字搬到新檔 `canvas/cardCanvasTitle.ts`(測試跟著改名 `cardCanvasTitle.test.ts`;`landmarks.ts`、`HoverTitle.tsx` 改從這裡 import)。`CanvasLayer.tsx` 350 → 127,每幀畫什麼搬到 `canvas/canvasLayerDraw.ts` 的 `drawCanvasLayer`,元件只留 rAF 排程與 store 訂閱。`lod-seam.mjs` 拆前拆後逐張一模一樣(「無法觀察主體，如何察覺？」字頂差 2px 是原本就有的)
 - 新圖示換上(`9ba3801`):多米用 ChatGPT 生的藕片描成向量，三個 SVG 與 16 逐像素都換了;對照圖 `.uiux-win/05-設計代號/圖示參考/新圖示-工作列對照.png`。app 內 logo(`BrandLogo.tsx`、`ouji-mark.svg`)和 `tauri icon` 產的其他尺寸(Mac、開始功能表磚)還是舊藕片，問過多米要不要一起換、還沒回
+- 完整卡片門檻改成設定值，預設 30%(設定 → 外觀 → 完整卡片);卡片窄到一行放不下兩個字只畫白卡片(約 7.5% 以下)。四種樣子與所有門檻整理在 `docs/縮放層級總表.md`,量測在 DECISIONS.md 同日最後一條
 - 結構層拿掉(多米選):拉多遠都畫卡片裡的標題、灰線、全部連線，見 DECISIONS.md 同日最後一條。`landmarks.ts`、`cardGroupCache.ts` 刪了
 - 舊的:圖示重生：多米要用 ChatGPT 重畫藕片(現在的正圓孔像膠卷盤)。參考圖 `.uiux-win/05-設計代號/圖示參考/`、提示詞 `app圖示生圖提示詞.md`。只請它畫透明底單色藕片，底與圓角由程式套
 
@@ -39,7 +40,7 @@
 4. **Store 版圖示 targetsize**:多米說暫時不碰(11-02),不用提
 5. **鍵盤 B 方案**:跟多米用白話解釋過,他同意先不做
 6. **拆檔**:剩 `cardCanvasRenderer.ts` 388 行，下次動先拆(`useGestures.ts` 343 也接近)
-7. **另一條線要知道的事**(它回來時轉告):找路層標題搬到 `cardCanvasTitle.ts`、CanvasLayer 的繪製搬到 `canvasLayerDraw.ts`;canvas 這兩天大改了字級(`cardCanvasStyles.ts`)、找路層標題跟 zoom 縮放、問題集卡模組(`cardCanvasQa.ts`)、鄰居地標、近景基線算法(`fontBox` / `baselineIn`,找路層標題也改用它)、`SRC_HEAD_H` 41.4、`SRC_BODY_PAD_TOP` 10、遠景解析修掉 details 前後空行
+7. **另一條線要知道的事**(它回來時轉告):DOM 門檻不再是 0.75,改讀 `uiStore.fullCardZoom`(預設 0.3,遲滯 ±7%),結構層與地標刪了;找路層標題搬到 `cardCanvasTitle.ts`、CanvasLayer 的繪製搬到 `canvasLayerDraw.ts`;canvas 這兩天大改了字級(`cardCanvasStyles.ts`)、找路層標題跟 zoom 縮放、問題集卡模組(`cardCanvasQa.ts`)、鄰居地標、近景基線算法(`fontBox` / `baselineIn`,找路層標題也改用它)、`SRC_HEAD_H` 41.4、`SRC_BODY_PAD_TOP` 10、遠景解析修掉 details 前後空行
 
 已知限制:
 - 子問題縮排到第二層以上,遠景會差約 4px(照一層算)

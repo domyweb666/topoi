@@ -64,10 +64,29 @@ export function layoutTitleLines(measureText: MeasureText, title: string, maxW: 
       end--
       w -= widths[end]
     }
-    // 退到一個字都不剩:只畫一個「…」沒有意義,這行不畫
-    if (end === start) return lines
+    // 退到一個字都不剩:這行只剩「…」沒有意義。前面還有行就把「…」收到上一行尾巴,沒有就整個不畫
+    if (end === start) return ellipsizeLast(measureText, lines, maxW, ellW)
     lines.push(chars.slice(start, end).join('') + ELLIPSIS)
     return lines
+  }
+  return lines
+}
+
+// 最後一行塞不進「字…」時,把上一行截短收「…」;上一行連「字…」都放不下就拿掉,一路往前退
+function ellipsizeLast(measureText: MeasureText, lines: string[], maxW: number, ellW: number): string[] {
+  while (lines.length > 0) {
+    const chars = Array.from(lines[lines.length - 1])
+    let w = 0
+    for (const ch of chars) w += measureText(ch)
+    while (chars.length > 0 && w + ellW > maxW) {
+      w -= measureText(chars[chars.length - 1])
+      chars.pop()
+    }
+    if (chars.length > 0) {
+      lines[lines.length - 1] = chars.join('') + ELLIPSIS
+      return lines
+    }
+    lines.pop()
   }
   return lines
 }

@@ -1,5 +1,6 @@
 import { useThemeStore, type ThemePref } from './themeStore'
 import { useAccentStore, type AccentPref } from './accentStore'
+import { FULL_CARD_ZOOM_DEFAULT, FULL_CARD_ZOOM_OPTIONS, useUiStore } from '../store/uiStore'
 
 // 「外觀」設定分頁(2026-11-01 深色模式):跟隨系統 / 淺色 / 深色。
 // 預設跟隨系統;樣子沿用 AI 供應商那三張選項卡(theme-apple-settings.css)
@@ -24,6 +25,8 @@ export function AppearanceSettings() {
   const hasSystemAccent = useAccentStore((s) => s.system !== null)
   // 系統色對比不夠時 pickAccent 會退回藕荷,這裡照實告訴使用者
   const accentFellBack = useAccentStore((s) => s.pref === 'system' && s.system !== null && s.current === null)
+  const fullCardZoom = useUiStore((s) => s.fullCardZoom)
+  const setFullCardZoom = useUiStore((s) => s.setFullCardZoom)
 
   return (
     <>
@@ -69,6 +72,23 @@ export function AppearanceSettings() {
           </p>
         </>
       )}
+
+      {/* 完整卡片的門檻(2026-11-02 多米):縮放比這個小,卡片只畫標題和灰線 */}
+      <h4 style={{ margin: '20px 0 4px' }}>完整卡片</h4>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 0 4px' }}>
+        縮放到
+        <select value={fullCardZoom} onChange={(e) => setFullCardZoom(Number(e.target.value))}>
+          {FULL_CARD_ZOOM_OPTIONS.map((z) => (
+            <option key={z} value={z}>
+              {Math.round(z * 100)}%{z === FULL_CARD_ZOOM_DEFAULT ? '(預設)' : ''}
+            </option>
+          ))}
+        </select>
+        以上,卡片顯示完整內容
+      </label>
+      <p className="cardbox-import-hint">
+        比這個比例小的時候,卡片只畫標題和灰線,平移比較順。比例設得越低,同一個畫面裡的完整卡片越多;卡片很多又擠在一起的地方,拖動白板可能會頓。
+      </p>
     </>
   )
 }

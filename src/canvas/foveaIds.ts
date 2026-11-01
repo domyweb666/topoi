@@ -1,27 +1,28 @@
 import { useCardStore } from '../store/cardStore'
+import { useUiStore } from '../store/uiStore'
 import type { Camera } from '../store/cameraStore'
 
 // LOD 閾值:卡片螢幕寬 < 此值改走 Canvas 2D。見 DECISIONS.md 2026-05-09。
-// 門檻 0.72 之後只對窄於 83 設計 px 的卡有效,留著當保險
+// 完整卡片門檻 30% 時只對窄於 200 設計 px 的卡有效,留著當保險
 const LOD_DOM_THRESHOLD_PX = 60
 
 // Foveated rendering(2026-05-11):全域 DOM 上限,離視口中心最近的 N 張才 DOM 渲染,
-// 其他降級成 canvas 找路層。門檻 0.72 之後 4K 螢幕一屏也塞不到 100 張 480 寬的卡,這個上限
-// 實際上碰不到;2026-05-11 給低 zoom 的另一組上限(FOVEA_DOM_CAP_LOW)2026-11-01 第 2 期拿掉
+// 其他降級成 canvas 找路層。2026-11-02 門檻改成 30% 時量過(dom-density.mjs):自然排法一屏約 22 張,
+// 卡片擠滿時約 93 張、平移已經掉幀;多米選不加保險,這個上限維持 300,實際上碰不到
 const FOVEA_DOM_CAP = 300
 // zoom 低於門檻時,所有卡走 canvas 找路層,不給任何 DOM(編輯中那張例外)。
-// 2026-05-11:0.5 → 0.4;2026-11-01(G2)加遲滯 0.38 / 0.42;
-// 2026-11-01 第 2 期:0.42 → 0.75,遲滯 0.72 / 0.78(docs/lod-redesign-2026-11-01.md)。
-// 理由:14px 的中文內文要 zoom ≥ 0.8 才讀得順,0.42–0.75 之間 DOM 付了 mount 跟縮放重光柵的錢,
-// 畫面上卻沒有一個字讀得出來;找路層的標題固定 12px = 16 × 0.75,交界處兩邊字級一樣大
-const HIGH_TIER_ENTER_ZOOM = 0.78
-const HIGH_TIER_EXIT_ZOOM = 0.72
+// 2026-05-11:0.5 → 0.4;2026-11-01(G2)加遲滯 0.38 / 0.42;2026-11-01 第 2 期:0.42 → 0.75,遲滯 0.72 / 0.78
+// (docs/lod-redesign-2026-11-01.md,理由是 0.75 以下讀不到內文)。
+// 2026-11-02 多米:改成設定值(uiStore.fullCardZoom,預設 0.3),要 30–75% 也能直接操作卡片。
+// 遲滯照比例上下 7%(30% 時 0.279 / 0.321、75% 時 0.70 / 0.80),一格滾輪 ×1.16 跨得過去,停在交界附近不會來回跳
+const HIGH_TIER_BAND = 0.07
 let highTier = true
 // 套遲滯後「這個 zoom 整層是不是 DOM 層」。computeFoveaIds 跟 CanvasLayer 都從這裡問:同一幀兩邊各自
 // 的 rAF 誰先跑不一定,同一個 zoom 問兩次答案一樣,所以 canvas 畫法跟 DOM 有沒有 mount 永遠同一幀對齊
 export function highTierAt(zoom: number): boolean {
-  if (!highTier && zoom >= HIGH_TIER_ENTER_ZOOM) highTier = true
-  else if (highTier && zoom < HIGH_TIER_EXIT_ZOOM) highTier = false
+  const t = useUiStore.getState().fullCardZoom
+  if (!highTier && zoom >= t * (1 + HIGH_TIER_BAND)) highTier = true
+  else if (highTier && zoom < t * (1 - HIGH_TIER_BAND)) highTier = false
   return highTier
 }
 
