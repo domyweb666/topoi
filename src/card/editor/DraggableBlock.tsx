@@ -218,7 +218,11 @@ export function DraggableBlock({
   // (2026-10-31 多米:hover 浮出 ⠿ 看起來像可刪的零件)
   if (element.type === 'source' || element.type === 'question-set' || fixedTitle) {
     return (
-      <div ref={setWrapEl} className="cardbox-block-wrap">
+      <div
+        ref={setWrapEl}
+        className="cardbox-block-wrap"
+        data-fixed-title={fixedTitle ? '' : undefined}
+      >
         {children}
       </div>
     )

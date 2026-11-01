@@ -93,8 +93,12 @@ export function isImeComposing(): boolean {
 export function dropTargetAtPoint(clientY: number): DropTarget {
   const wraps = topLevelWraps().filter((w) => w.getBoundingClientRect().height > 0)
   if (wraps.length === 0) return null
+  // 固定標題上面那個間隙不算目標:拖到標題上方一律落在標題正下方,標題永遠是第一行
+  // (2026-11-02 多米)。標題的 wrap 沒有把手、也不畫指示線,所以從下一塊算起
+  const from = wraps[0].hasAttribute('data-fixed-title') ? 1 : 0
+  if (from === wraps.length) return { el: wraps[0], position: 'after' }
   // 由上到下,插在第一個「中線在游標下方」的 block 前面 → 每個間隙唯一一條線(對齊 Heptabase)
-  for (const w of wraps) {
+  for (const w of wraps.slice(from)) {
     const r = w.getBoundingClientRect()
     if (clientY < r.top + r.height / 2) return { el: w, position: 'before' }
   }

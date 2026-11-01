@@ -125,24 +125,34 @@ test('整片拖:父 bullet 連同縮排子項一起移動', async ({ page }) => 
   await newCard(page)
   await page.keyboard.type('TOP') // heading
   await page.keyboard.press('Enter')
+  await page.keyboard.type('XXX')
+  await page.keyboard.press('Enter')
   await page.keyboard.type('- P') // "- " → bullet,內容 P
   await page.keyboard.press('Enter')
   await page.keyboard.press('Tab') // 縮排 → 子項
   await page.keyboard.type('C1')
   await page.waitForTimeout(150)
+  await expect(editingCard(page).locator('.cardbox-block-wrap')).toHaveCount(4)
+
+  // 抓父 bullet(index 2)拖到 XXX 上緣 → 群組 P+C1 一起到 XXX 前面
+  await dragBlock(page, 2, 1, 0.15)
+  const texts = (await blockTexts(page)).map((t) => t.trim())
+  expect(texts).toEqual(['TOP', 'P', 'C1', 'XXX'])
+})
+
+// ── 拖到固定標題上面:落在標題正下方,標題還是第一行(2026-11-02)──
+test('拖到固定標題上面會落在標題下方', async ({ page }) => {
+  await newCard(page)
+  await page.keyboard.type('TTT')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('AAA')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('BBB')
+  await page.waitForTimeout(150)
   await expect(editingCard(page).locator('.cardbox-block-wrap')).toHaveCount(3)
 
-  // 抓父 bullet(index 1)拖到最上面(target 0 的上緣)→ 群組 P+C1 一起到最前
-  await dragBlock(page, 1, 0, 0.15)
-  const texts = (await blockTexts(page)).map((t) => t.trim())
-  // 期望 P、C1 都跑到 TOP 前面(子項跟著父項一起搬)
-  const iP = texts.findIndex((t) => t.includes('P'))
-  const iC1 = texts.findIndex((t) => t.includes('C1'))
-  const iTop = texts.findIndex((t) => t.includes('TOP'))
-  expect(iP).toBeGreaterThanOrEqual(0)
-  expect(iC1).toBeGreaterThanOrEqual(0)
-  expect(iP).toBeLessThan(iTop)
-  expect(iC1).toBeLessThan(iTop)
+  await dragBlock(page, 2, 0, 0.15)
+  expect((await blockTexts(page)).map((t) => t.trim())).toEqual(['TTT', 'BBB', 'AAA'])
 })
 
 // ── 各型別混排重排(heading / paragraph / quote)──
@@ -173,6 +183,8 @@ test('toggle 可以整塊拖曳', async ({ page }) => {
   await newCard(page)
   await page.keyboard.type('AAA') // heading
   await page.keyboard.press('Enter')
+  await page.keyboard.type('BBB')
+  await page.keyboard.press('Enter')
   await page.keyboard.type('/toggle')
   await page.waitForSelector('.cardbox-slash-menu')
   await page.keyboard.press('Enter') // 選 Toggle list
@@ -181,9 +193,10 @@ test('toggle 可以整塊拖曳', async ({ page }) => {
   await page.waitForTimeout(150)
 
   const wraps = editingCard(page).locator('.cardbox-block-wrap')
-  await expect(wraps).toHaveCount(2) // heading + toggle(body 是巢狀,不算頂層 wrap)
-  // toggle 一開始在 index 1;拖到最上面
-  await dragBlock(page, 1, 0, 0.15)
-  // 拖完第一個頂層 block 應該是 toggle
-  await expect(wraps.nth(0).locator('.cardbox-toggle')).toBeVisible()
+  await expect(wraps).toHaveCount(3) // heading + BBB + toggle(body 是巢狀,不算頂層 wrap)
+  // toggle 一開始在 index 2;拖到 BBB 上緣
+  await dragBlock(page, 2, 1, 0.15)
+  // 標題固定第一,toggle 跑到第二
+  await expect(wraps.nth(1).locator('.cardbox-toggle')).toBeVisible()
+  await expect(wraps.nth(2)).toContainText('BBB')
 })
