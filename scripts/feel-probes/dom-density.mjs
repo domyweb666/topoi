@@ -1,5 +1,5 @@
 // 近景(DOM 層)掛幾張真卡片開始 lag(2026-11-02,多米想把近景 / 中景交界從 0.75 拉到 0.3)。
-// 把多米的真卡片(~/Topoi/cardbox,只進瀏覽器記憶體)複製 COPIES 份、緊密排成一大片,
+// 把多米的真卡片(~/Topoi/cardbox,只進瀏覽器記憶體)複製 COPIES 份鋪開(排法見下面 LAYOUT),
 // 在每個 zoom 量:畫面上幾張 DOM 卡、跳過去之後幾 ms 才全部掛上、平移與滾輪縮放的幀時間。
 //   TOPOI_PORT=5174 COPIES=40 ZOOMS=0.75,0.5,0.4,0.3,0.2 node scripts/feel-probes/dom-density.mjs [label]
 // 跑之前把 foveaIds 的 HIGH_TIER_EXIT_ZOOM 臨時壓到最低 zoom 以下,不然低倍率量到的是 canvas 層。
@@ -43,29 +43,61 @@ for (const p of index.placements) {
 }
 const have = new Set(baseCards.map((c) => c.id))
 const basePl = index.placements.filter((p) => have.has(p.cardId))
-// 緊密排法:真卡片(保留各自寬高與內容)照欄排成一大片,卡片間隔 GAP;多米的原排法很鬆,
-// 30% 時畫面上沒幾張,量不到上限。這裡量的是「畫面塞滿卡」的最壞情況
-const GAP = 80
-const cols = Number(process.env.COLS ?? 40)
-const colX = Array.from({ length: cols }, (_, i) => i * (480 + GAP))
-const colY = new Array(cols).fill(0)
+// LAYOUT=natural(預設):多米白板的原排法(卡片、群組、連線位置都照舊)複製成 side × side 份並排,
+// 對準卡最多的那個群組。量的是卡片變多之後的自然密度。
+// LAYOUT=packed:真卡片照欄緊密排成一大片(間隔 80),量「畫面塞滿卡」的最壞情況
+const layout = process.env.LAYOUT ?? 'natural'
 const cards = []
 const placements = []
 const sections = []
 const links = []
-for (let k = 0; k < copies; k++) {
-  const sfx = `~${k}`
-  for (let i = 0; i < baseCards.length; i++) {
-    const c = baseCards[i]
-    const p = basePl.find((q) => q.cardId === c.id)
-    const col = (k * baseCards.length + i) % cols
-    cards.push({ ...c, id: c.id + sfx })
-    placements.push({ ...p, cardId: c.id + sfx, x: colX[col], y: colY[col], width: 480 })
-    colY[col] += p.height + GAP
+let center
+if (layout === 'packed') {
+  const GAP = 80
+  const cols = Number(process.env.COLS ?? 40)
+  const colY = new Array(cols).fill(0)
+  for (let k = 0; k < copies; k++) {
+    const sfx = `~${k}`
+    for (let i = 0; i < baseCards.length; i++) {
+      const c = baseCards[i]
+      const p = basePl.find((q) => q.cardId === c.id)
+      const col = (k * baseCards.length + i) % cols
+      cards.push({ ...c, id: c.id + sfx })
+      placements.push({ ...p, cardId: c.id + sfx, x: col * (480 + GAP), y: colY[col], width: 480 })
+      colY[col] += p.height + GAP
+    }
+    for (const l of index.links ?? []) links.push({ ...l, id: l.id + sfx, fromId: l.fromId + sfx, toId: l.toId + sfx })
   }
-  for (const l of index.links ?? []) links.push({ ...l, id: l.id + sfx, fromId: l.fromId + sfx, toId: l.toId + sfx })
+  center = { x: (cols * (480 + GAP)) / 2, y: Math.min(...colY) / 2 }
+} else {
+  const baseSec = index.sections ?? []
+  const boxes = [...basePl, ...baseSec]
+  const minX = Math.min(...boxes.map((b) => b.x))
+  const minY = Math.min(...boxes.map((b) => b.y))
+  const bw = Math.max(...boxes.map((b) => b.x + b.width)) - minX + 400
+  const bh = Math.max(...boxes.map((b) => b.y + b.height)) - minY + 400
+  const side = Math.ceil(Math.sqrt(copies))
+  for (let k = 0; k < copies; k++) {
+    const dx = (k % side) * bw
+    const dy = Math.floor(k / side) * bh
+    const sfx = `~${k}`
+    for (const c of baseCards) cards.push({ ...c, id: c.id + sfx })
+    for (const p of basePl) placements.push({ ...p, cardId: p.cardId + sfx, x: p.x + dx, y: p.y + dy })
+    for (const s of baseSec) sections.push({ ...s, id: s.id + sfx, x: s.x + dx, y: s.y + dy })
+    for (const l of index.links ?? []) links.push({ ...l, id: l.id + sfx, fromId: l.fromId + sfx, toId: l.toId + sfx })
+  }
+  // 卡最多的群組:卡片中心落在群組框裡就算
+  const inside = (p, s) => {
+    const cx = p.x + p.width / 2
+    const cy = p.y + p.height / 2
+    return cx >= s.x && cx <= s.x + s.width && cy >= s.y && cy <= s.y + s.height
+  }
+  const busiest = [...baseSec].sort((a, b) => basePl.filter((p) => inside(p, b)).length - basePl.filter((p) => inside(p, a)).length)[0]
+  const mid = Math.floor(side / 2)
+  center = busiest
+    ? { x: busiest.x + busiest.width / 2 + mid * bw, y: busiest.y + busiest.height / 2 + mid * bh }
+    : { x: minX + (side * bw) / 2, y: minY + (side * bh) / 2 }
 }
-const center = { x: (cols * (480 + GAP)) / 2, y: Math.min(...colY) / 2 }
 
 const gpuArgs = process.env.GPU === '1' ? ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-angle=d3d11'] : []
 const browser = await chromium.launch({ args: ['--disable-frame-rate-limit', '--disable-gpu-vsync', ...gpuArgs] })
