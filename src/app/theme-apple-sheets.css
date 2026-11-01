@@ -4,9 +4,8 @@
 
 /* ---------- 卡片放大編輯 ---------- */
 .cardbox-fullscreen-overlay {
+  /* 只暗不模糊,理由同 theme-apple-overlays.css 的 Modal 遮罩 */
   background: rgba(0, 0, 0, 0.24);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 .cardbox-fullscreen {
   width: min(1120px, 100%);

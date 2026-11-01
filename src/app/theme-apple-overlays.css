@@ -148,9 +148,9 @@
 .cardbox-import-overlay,
 .cardbox-confirm-overlay,
 .cardbox-info-overlay {
+  /* 只暗不模糊(2026-11-01):模糊 + 對話框彈出動畫疊在一起,每幀都要重新模糊整片白板,
+     打開那 0.3 秒約四分之一的幀超過 20ms;Windows 的對話框背景本來也只有暗底 */
   background: rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 .cardbox-import-modal,
 .cardbox-confirm-box,
