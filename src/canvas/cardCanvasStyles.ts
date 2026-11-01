@@ -31,7 +31,17 @@ export const STYLES: Record<LineKind, LineStyle> = {
   divider: line(17, 400, 30.6, () => pal().divider),
   // 原文區的標題列:不走一般行的繪製,cardCanvasNote 自己畫;這裡只是讓 Record 完整
   sourceHead: line(13, 600, 20.8, () => pal().accentDeep),
+  // 問題(.cardbox-question):沒答的字重 500,掃一眼就知道哪幾條還掛著
+  question: line(17, 500, 30.6, () => pal().textBody),
 }
+
+// 問題列(.cardbox-question,2026-11-02 量):上下內距各 11、文字從列左 36 起;
+// 答過的列底下多一列卡片小標籤(33.1)。圓章 24×24,頂在行頂往下 1
+export const QUESTION_PAD_Y = 11
+export const QUESTION_PREFIX_W = 36
+// 右邊也留 36(「拖到卡片上當答案」那顆小圖示的位置),斷行寬度要一起扣
+export const QUESTION_PAD_RIGHT = 36
+export const QUESTION_ANSWER_H = 33.1
 
 // 跟 theme-apple.css 的 --ap-font 同一串,斷行點才會跟 DOM 落在同一個字
 export const FONT_FAMILY =
@@ -105,6 +115,10 @@ export function blockMargins(line: ParsedLine, compactEmpty: boolean): { top: nu
     case 'numbered':
     case 'todo':
       return { top: 0, bottom: LIST_GAP }
+    case 'question':
+      // DOM 是 padding 不是 margin,不會合併:上一列的下內距 + 這列的上內距都放進下距,
+      // 第一列的上內距由畫問題模組的人自己加(cardCanvasQa)
+      return { top: 0, bottom: QUESTION_PAD_Y * 2 + (line.checked ? QUESTION_ANSWER_H : 0) }
     case 'p':
       if (compactEmpty && line.spans.length === 0) return { top: -PARA_GAP, bottom: -PARA_GAP }
       return { top: PARA_GAP, bottom: PARA_GAP }
@@ -141,6 +155,8 @@ export function prefixWidth(ctx: CanvasRenderingContext2D, line: ParsedLine, fon
     }
     case 'quote':
       return QUOTE_PREFIX_W
+    case 'question':
+      return QUESTION_PREFIX_W
     default:
       return 0
   }

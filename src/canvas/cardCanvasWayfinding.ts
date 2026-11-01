@@ -25,6 +25,7 @@ import {
   sourceHeadIndex,
 } from './cardCanvasNote'
 import { drawGreek, greekModelFor } from './cardCanvasGreek'
+import { qaListTop, qaStartIndex } from './cardCanvasQa'
 import {
   BADGE_H,
   BADGE_MIN_H,
@@ -328,8 +329,25 @@ export function drawCardWayfinding(
   ctx.translate(sx, sy)
   ctx.scale(zoom, zoom)
   // clip 只在內容真的比格子長才開:多數卡高度是貼著內容算的,省一個 clip 就省一次 clip stack 的進出
-  if (srcIdx < 0) {
-    // 一般卡 / 標題帶卡 / 問題集卡:內文一路到卡底
+  const qaIdx = srcIdx < 0 && layout === 'qa' ? qaStartIndex(lines) : -1
+  if (qaIdx >= 0) {
+    // 問題集卡:開場在第二格、問題在第三格(跟 cardCanvasNote 同一套分格;格子底色與標頭不畫,同原文格)
+    const titleH = bandDesignH - headerH
+    const paneH = Math.max(0, Math.min(bodyH - titleH - TITLE_BORDER, sourcePaneH))
+    const openH = Math.max(0, bodyH - titleH - paneH)
+    const open = greekModelFor(ctx, card, lines, wraps, notesFrom, qaIdx, designW)
+    if (openH > NOTES_PAD_TOP) {
+      ctx.save()
+      if (NOTES_PAD_TOP + open.height > openH) clipRect(ctx, 0, notesTop, designW, openH)
+      drawGreek(ctx, open, notesTop + NOTES_PAD_TOP)
+      ctx.restore()
+    }
+    const paneTop = notesTop + openH
+    const qa = greekModelFor(ctx, card, lines, wraps, qaIdx, lines.length, designW)
+    if (qaListTop(paneTop) + qa.height > paneTop + paneH) clipRect(ctx, 0, paneTop, designW, paneH)
+    drawGreek(ctx, qa, qaListTop(paneTop))
+  } else if (srcIdx < 0) {
+    // 一般卡 / 標題帶卡:內文一路到卡底
     const model = greekModelFor(ctx, card, lines, wraps, notesFrom, lines.length, designW)
     const top = banded ? notesTop + NOTES_PAD_TOP : notesTop
     if (top + model.height > designH) clipRect(ctx, 0, notesTop, designW, designH - notesTop)

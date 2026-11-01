@@ -24,6 +24,8 @@ import {
   PADDING_LEFT,
   PADDING_RIGHT,
   PADDING_TOP,
+  QUESTION_PAD_RIGHT,
+  QUESTION_PREFIX_W,
   QUOTE_PREFIX_W,
   STYLES,
   blockMargins,
@@ -33,6 +35,7 @@ import {
   spanFont,
 } from './cardCanvasStyles'
 import { pal } from './canvasPalette'
+import { drawQuestionMark } from './cardCanvasQa'
 
 // 把 span 流按 max width 切成多個 visual line(每行各自一組 span)
 // 用 measureText 做 char-by-char accumulate,wrap 點跟 DOM 接近(雖然 DOM 用 word-aware 演算法)
@@ -105,7 +108,9 @@ export function layoutCard(ctx: CanvasRenderingContext2D, card: Card, contentW: 
   const wraps: InlineSpan[][][] = lines.map((line) => {
     if (line.spans.length === 0) return []
     const style = STYLES[line.kind]
-    const maxW = contentW - line.indent * INDENT_PX - prefixWidth(ctx, line, style.fontPx)
+    const maxW =
+      contentW - line.indent * INDENT_PX - prefixWidth(ctx, line, style.fontPx) -
+      (line.kind === 'question' ? QUESTION_PAD_RIGHT : 0)
     return wrapSpans(ctx, line.spans, maxW, style.weight, style.fontPx)
   })
   wrapCache.set(card, { width: contentW, wraps })
@@ -313,6 +318,10 @@ function drawLinePrefix(
       ctx.fillStyle = textColor
       return LIST_PREFIX_W
     }
+    case 'question':
+      drawQuestionMark(ctx, line, x, y, zoom)
+      ctx.fillStyle = textColor
+      return QUESTION_PREFIX_W
     case 'quote': {
       // 對齊 .cardbox-card-body blockquote:左側 2px 灰條(#c8c8d0),上下 padding 2px 已算進
       // topMargin / bottomMargin,條子就畫滿整行外加那 2px

@@ -5,6 +5,7 @@ import { FONT_FAMILY, PADDING_LEFT, PADDING_RIGHT, STYLES } from './cardCanvasSt
 import { cardLayout } from '../card/cardLayout'
 import { sourcePaneFill } from '../card/cardColors'
 import { pal } from './canvasPalette'
+import { drawQaFrame, qaListTop, qaStartIndex } from './cardCanvasQa'
 
 // 筆記卡(有原文區)在遠景 canvas 層的三格版位(2026-11-01,docs/feel-audit-2026-10-31.md 3b)。
 // 多米的卡大多是三格筆記卡;以前 canvas 層把它畫成一張平的 markdown,拉遠到 0.4 以下
@@ -49,10 +50,11 @@ export function drawCard(
   if (!card.md) return
   const lines = getParsedLines(card)
   const srcIdx = sourceHeadIndex(lines)
-  // 問題集卡遠景也先畫成標題帶 + 內文(模組的標頭與底色遠景還沒畫,問題行是一般子彈)
   const layout = cardLayout(card)
-  const titled = srcIdx < 0 && (layout === 'titled' || layout === 'qa')
-  if (srcIdx < 0 && !titled) {
+  // 問題集卡:第三格是問題模組(cardCanvasQa,2026-11-02);沒有頂層問題(只有子問題)就退回標題帶卡
+  const qaIdx = srcIdx < 0 && layout === 'qa' ? qaStartIndex(lines) : -1
+  const titled = srcIdx < 0 && qaIdx < 0 && (layout === 'titled' || layout === 'qa')
+  if (srcIdx < 0 && qaIdx < 0 && !titled) {
     drawCardContent(ctx, card, sx, sy, sw, sh, zoom, headerH)
     return
   }
@@ -83,7 +85,29 @@ export function drawCard(
     drawLines(ctx, lines, wraps, 0, 1, designW, headerH + TITLE_PAD_TOP, notesTop, zoom)
   }
 
-  if (titled) {
+  if (qaIdx >= 0) {
+    // 問題集卡:第三格照自己的高(跟原文格共用 sourcePaneH)、開場吃剩下的
+    const paneH = Math.max(0, Math.min(bodyH - titleH - TITLE_BORDER, sourcePaneH))
+    const openH = Math.max(0, bodyH - titleH - paneH)
+    if (!tooSmall && openH > NOTES_PAD_TOP) {
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, notesTop, designW, openH)
+      ctx.clip()
+      drawLines(ctx, lines, wraps, notesFrom, qaIdx, designW, notesTop + NOTES_PAD_TOP, notesTop + openH, zoom)
+      ctx.restore()
+    }
+    const paneTop = notesTop + openH
+    drawQaFrame(ctx, lines, qaIdx, paneTop, paneH, designW, tooSmall)
+    if (!tooSmall) {
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, paneTop, designW, paneH)
+      ctx.clip()
+      drawLines(ctx, lines, wraps, qaIdx, lines.length, designW, qaListTop(paneTop), paneTop + paneH, zoom)
+      ctx.restore()
+    }
+  } else if (titled) {
     // 標題帶卡:第二格吃滿到卡片底,沒有原文面板
     if (tooSmall) return void ctx.restore()
     ctx.save()

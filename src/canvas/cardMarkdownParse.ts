@@ -8,8 +8,11 @@ import type { HighlightColor } from '../card/markdown/types'
 
 // sourceHead:原文區(筆記卡第三格)的標題列。不是文字行,cardCanvasNote 自己畫成一條帶子;
 // 它後面的行就是原文內容(收合時沒有後面的行)
+// question:問題集的一條問題(`- [?] `,2026-11-02)。numberedIndex 是頂層問題的編號,
+// checked 是「答過了沒」(行內有沒有指向卡片的 wikilink,跟 card/questionSet.ts 同一個判準)
 export type LineKind =
   | 'h1' | 'h2' | 'h3' | 'p' | 'list' | 'numbered' | 'todo' | 'quote' | 'divider' | 'sourceHead'
+  | 'question'
 export interface InlineSpan {
   text: string
   bold?: boolean
@@ -89,10 +92,15 @@ const DETAILS_CLOSE_RE = /^\s*<\/details>\s*$/i
 const SUMMARY_LINE_RE = /^\s*<summary>(.*)<\/summary>\s*$/i
 // 分隔線:整行只有三個以上的 -
 const DIVIDER_RE = /^-{3,}$/
+// 問題行與「答過」的判準,跟 card/markdown/parser.ts、card/questionSet.ts 同一套
+const QUESTION_RE = /^- \[\?\] ?(.*)$/
+const QUESTION_ANSWER_RE = /\[\[[a-zA-Z0-9_-]{6,}\]\]/
+const QUESTION_ANSWER_G_RE = /\[\[[a-zA-Z0-9_-]{6,}(?:\|[^\]]*)?\]\]/g
 
 function parseLines(md: string): ParsedLine[] {
   const out: ParsedLine[] = []
   let numbered = 0
+  let questionNo = 0 // 頂層問題的編號,同 DOM 的 CSS counter(qnum):整張卡數下去,不被別的區塊打斷
   // 收合中的 toggle:body 在近景 DOM 是看不見的,遠景也要跟著藏,
   // 不然「原文收起來、卡片只剩子彈」的卡在遠景會整片都是原文
   let skipDepth = 0
@@ -165,6 +173,19 @@ function parseLines(md: string): ParsedLine[] {
       kind = 'quote'
       body = stripped.slice(2)
       numbered = 0
+    } else if (QUESTION_RE.test(stripped)) {
+      // wikilink 在 DOM 是問題底下另一列的卡片小標籤,不在問題那行字裡:遠景只畫問題本身
+      const text = (QUESTION_RE.exec(stripped)?.[1] ?? '').trim()
+      if (indent === 0) questionNo += 1
+      out.push({
+        kind: 'question',
+        indent,
+        checked: QUESTION_ANSWER_RE.test(text),
+        numberedIndex: indent === 0 ? questionNo : undefined,
+        spans: parseInline(text.replace(QUESTION_ANSWER_G_RE, '').trim()),
+      })
+      numbered = 0
+      continue
     } else {
       const todoMatch = /^- \[( |x|X)\] (.*)$/.exec(stripped)
       const numberedMatch = /^(\d+)\. (.*)$/.exec(stripped)

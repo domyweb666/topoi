@@ -36,6 +36,9 @@ export type CanvasPalette = {
   srcHeadBand: string // 原文標題列底
   border: string // --ap-border
   srcBorder: string
+  qaBg: string // 問題模組底(--ap-surface-2,2026-11-02)
+  qaBar: string // 問題模組進度條的軌道(--cb-qa-bar)
+  onAccent: string // 藕荷實心圓章上的號碼(--ap-text-on-color)
   dotRgb: string // 點陣底,alpha 由 DotGridLayer 依縮放給
   minimapBg: string
   minimapBorder: string
@@ -72,6 +75,9 @@ const LIGHT: CanvasPalette = {
   srcHeadBand: 'rgba(139, 90, 113, 0.12)',
   border: 'rgba(60, 60, 67, 0.14)',
   srcBorder: '#e2e4e2',
+  qaBg: '#fafafa',
+  qaBar: '#e2d8dc',
+  onAccent: '#ffffff',
   dotRgb: '212, 212, 218',
   // 小地圖的卡片:灰色實心塊(2026-11-02 照展示圖,推翻 05-11 的白紙細邊)
   minimapBg: '#c9c9ce',
@@ -109,6 +115,9 @@ const DARK: CanvasPalette = {
   srcHeadBand: 'rgba(148, 98, 122, 0.24)',
   border: 'rgba(235, 235, 245, 0.14)',
   srcBorder: '#3a3a3e',
+  qaBg: '#1c1c1f',
+  qaBar: '#3a3037',
+  onAccent: '#ffffff',
   dotRgb: '82, 82, 90',
   minimapBg: '#4a4a50',
   minimapBorder: '#4a4a50',
@@ -161,6 +170,9 @@ function buildForced(): CanvasPalette {
     srcHeadBand: bg,
     border: fg,
     srcBorder: fg,
+    qaBg: bg,
+    qaBar: bg,
+    onAccent: bg,
     dotRgb: rgbOf(gray).join(', '),
     minimapBg: bg,
     minimapBorder: fg,

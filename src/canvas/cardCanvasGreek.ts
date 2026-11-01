@@ -108,6 +108,10 @@ function pushPrefixMark(model: GreekModel, line: ParsedLine, x: number, y: numbe
     case 'todo':
       model.marks.push({ x: x + 2, y: y + (lineHeight - 10) / 2, w: 10, h: 10 })
       return
+    case 'question':
+      // 圓章 24×24、頂在行頂往下 1(cardCanvasQa.drawQuestionMark)
+      model.marks.push({ x, y: y + 1, w: 24, h: 24 })
+      return
     case 'quote':
       model.marks.push({ x, y: y - 2, w: 2, h: lineHeight + 4 })
       return
