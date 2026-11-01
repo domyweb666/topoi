@@ -209,6 +209,71 @@
     display: none;
   }
 }
+/* 第三次審查第 5 條:卡片庫開著的窄視窗,頂列只剩幾百 px,「全文 / 語意」曾經壓到右邊的圖示上。
+   560 以下:搜尋平常只剩放大鏡和輸入框,模式切換與語意狀態收起來;點進搜尋框時整顆展開蓋住頂列,
+   模式切換回來。360 以下:logo 收起,時光機、問 AI、設定收進「更多」(ToolbarMore.tsx) */
+.cardbox-toolbar-more {
+  display: none;
+}
+@container toolbar (max-width: 560px) {
+  .cardbox-toolbar .cardbox-searchbar {
+    flex: 1 1 34px;
+    min-width: 34px;
+  }
+  .cardbox-toolbar .cardbox-searchbar:not(:focus-within) .cardbox-search-mode,
+  .cardbox-toolbar .cardbox-searchbar:not(:focus-within) .badge {
+    display: none;
+  }
+  /* 收成放大鏡時輸入框會被擠到 0 寬:讓它透明地鋪滿整顆膠囊,點哪裡都聚焦得到 */
+  .cardbox-toolbar .cardbox-search-inputrow {
+    position: relative;
+  }
+  .cardbox-toolbar .cardbox-searchbar:not(:focus-within) .cardbox-search-inputrow > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding-left: 34px;
+  }
+  .cardbox-toolbar .cardbox-searchbar:focus-within {
+    position: absolute;
+    top: 9px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    margin: 0;
+    z-index: 2;
+  }
+}
+@container toolbar (max-width: 360px) {
+  /* 卡片庫開著時 lead 裡只剩 logo,收掉後連空的 lead 也拿掉,不然還佔一個 gap */
+  .cardbox-toolbar-lead:not(:has(button)),
+  .cardbox-toolbar-brand,
+  .cardbox-toolbar-trail > .is-overflowable {
+    display: none;
+  }
+  .cardbox-toolbar-trail > .cardbox-toolbar-more {
+    display: inline-flex;
+  }
+}
+/* 最窄(視窗 500、卡片庫 360,頂列只剩 140):新卡片也收進「更多」,只留搜尋和更多兩顆 */
+.cardbox-toolbar-more-new {
+  display: none;
+}
+@container toolbar (max-width: 200px) {
+  .cardbox-toolbar-trail > .cardbox-toolbar-btn.is-primary {
+    display: none;
+  }
+  .cardbox-toolbar-more-new {
+    display: flex;
+  }
+  /* 展開的搜尋只有一百多 px:放大鏡先讓位,模式切換縮內距,「語意」才不會被切掉 */
+  .cardbox-toolbar .cardbox-searchbar:focus-within .cardbox-search-glyph {
+    display: none;
+  }
+  .cardbox-toolbar .cardbox-searchbar:focus-within .cardbox-search-mode button {
+    padding: 0 6px;
+  }
+}
 
 /* ---------- 縮放控制 ----------
    小地圖只在卡片散得比視窗大或縮得很遠時才出現(Minimap.tsx 的 shouldShow),

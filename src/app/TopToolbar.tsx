@@ -1,27 +1,17 @@
 import { useUiStore } from '../store/uiStore'
 import { SearchBar } from '../search/SearchBar'
-import { createCardAt } from '../card/createCard'
 import { IconAi, IconGear } from '../card/icons'
 import { BrandMark } from './BrandLogo'
 import { IconPlus, IconSidebar, IconTimeMachine } from './toolbarIcons'
-import { visibleCenterWorld } from './canvasNav'
+import { newCardAtCenter } from './newCardAtCenter'
 import { openTimeMachine } from './timeMachine'
+import { ToolbarMore } from './ToolbarMore'
 
 // 頂部工具列(2026-10-29 蘋果風改版)
 //
 // 為什麼加:以前白板上只有一個浮動搜尋框,新增卡片要先知道「右鍵空白處」,
 // 卡片庫 / AI 助理要找貼邊的小 tab。常用動作集中到一條毛玻璃工具列,第一次用也看得到。
 // 工具列夾在兩側面板之間(面板開著時讓位),所以不會蓋到側欄內容。
-
-// 連按「新卡片」時每張錯開一點,不會疊成同一張
-const STAGGER = 28
-let staggerStep = 0
-
-function newCardAtCenter() {
-  const c = visibleCenterWorld()
-  const k = staggerStep++ % 5
-  createCardAt(c.x + k * STAGGER, c.y + k * STAGGER)
-}
 
 export function TopToolbar() {
   const leftOpen = useUiStore((s) => s.leftPanelOpen)
@@ -57,7 +47,7 @@ export function TopToolbar() {
       <div className="cardbox-toolbar-trail">
         <button
           type="button"
-          className="cardbox-toolbar-btn is-labeled"
+          className="cardbox-toolbar-btn is-labeled is-overflowable"
           title="隨機翻出一張很久沒動過的卡"
           onClick={openTimeMachine}
         >
@@ -66,7 +56,7 @@ export function TopToolbar() {
         </button>
         <button
           type="button"
-          className={'cardbox-toolbar-btn is-labeled' + (aiOpen ? ' is-on' : '')}
+          className={'cardbox-toolbar-btn is-labeled is-overflowable' + (aiOpen ? ' is-on' : '')}
           aria-pressed={aiOpen}
           title="AI 助理(Ctrl+Shift+L)"
           onClick={() => useUiStore.getState().toggleAiPanel()}
@@ -85,13 +75,14 @@ export function TopToolbar() {
         </button>
         <button
           type="button"
-          className="cardbox-toolbar-btn"
+          className="cardbox-toolbar-btn is-overflowable"
           aria-label="設定"
           title="設定"
           onClick={() => useUiStore.getState().setSettingsTab('ai')}
         >
           <IconGear width={17} height={17} />
         </button>
+        <ToolbarMore />
       </div>
     </header>
   )
