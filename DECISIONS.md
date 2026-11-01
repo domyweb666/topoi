@@ -1548,3 +1548,35 @@ card-manual-height 共 25 條,3 條紅;同樣 3 條在改動前的 18ab08d 上�
 
 **何時推翻**:幾千張卡的桌面版在 0.8–1.0 快速平移明顯掉幀 → 先看 G3 mount 預算與 drawCard 的快取,不要回頭撿快照;
 真的需要縮圖,做結構層的 tile 快取(設計文件第 5 期)。
+
+---
+
+## 2026-11-01 — 找路層連線的世界座標幾何快取
+
+**背景**:第 3 期收尾的 profile 看到,鳥瞰 5000 張 + 8600 條線平移時,drawLinks 每幀對每條線重算 resolveNodeBox +
+linkCurve(每條配置 5 個小物件);平移、縮放時這些世界座標根本沒變。多米說「做連線快取」。
+
+**選擇**:新檔 `canvas/linkCurveCache.ts`(b985a3c),每條線記住貝茲曲線、四點外框、箭頭角度,以及它是對著哪一份
+placements / sections Map、哪兩個端點物件驗過的。
+- 三個 store 都是不可變更新(改一張卡就換新的 placement 物件與新的 Map),所以用 ref 判斷失效:Map 同一份直接命中;
+  Map 換了就比兩端物件,端點沒換照用,拖一張卡只重算連到它的線;links 換了(新增、刪除、反轉)整包清
+- 每筆各自記「對哪一份 Map 驗過」,不用全域的「這幀跟上一幀同一份」旗標:那樣的話,Map 換掉那幾幀剛好在視口外沒被查到的線,
+  平移回來會拿到舊幾何。單元測試有一條專門鎖這個
+- 同一幀的去重也搬進快取:條目帶這一幀的戳記。以前一條線要做 seen.has / seen.add / links.get / 查快取四五次字串查表,現在一次
+- 只給 canvas 找路層用。SVG 那層(LinkRenderer)照舊:看得到的線少,也不是每幀重算
+
+**數字**(`lod-profile.mjs`,seed=5000&links=1,zoom 0.05 平移 148 幀,單位 ms/幀):連線相關 JS 3.15 → 2.19
+(resolveNodeBox + rectBoundary + bezierBetween 原本 1.29,現在只在失效時才算),GC 0.14 → 0.07。
+
+交錯 A/B(同一個 dev server,改前改後輪流兩回、每回 3 輪)的整幀 p50:zoom 0.05 改前 21.5–23.0、改後 20.8–23.0;
+zoom 0.3 改前 6.4–7.2、改後 6.3–6.8,都在雜訊內。無頭 Chromium 的軟體光柵每幀 11–12ms,省下的 1ms JS 被蓋過;
+桌面版 WebView2 的光柵在 GPU,主執行緒上 JS 的佔比比較大,省下的才看得出來,這點沒有實測。
+
+**驗證**:tsc -b / eslint / vitest 230(新增 linkCurveCache 8 條)/ verify-batch3 ALL OK;找路層 zoom 0.5 用 store 移動、
+摺疊一張連了 242 條線的卡,截圖看線跟著走;`lod-shots.mjs` 0.5 / 0.3 / 0.2 / 0.15 連線正常。
+
+**代價**:模組級快取,條目數最多等於連線數(8600 條約 2–3 MB);links 一換整包清,下一幀重算看得到的線。
+
+**何時推翻**:要是哪天 store 改成就地修改 placement / section 物件,ref 失效的前提就不成立(spatialIndex 也會一起壞),
+那時快取要改成比座標值。
+

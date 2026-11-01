@@ -109,6 +109,14 @@ html-to-image 留著(匯出在用)。400 張卡滾輪縮放超過 20ms 的幀從
 驗證:tsc -b / eslint . / vitest 222 / cargo check 全過;verify-batch3、verify-tier、lod-dblclick、lod-seam 無頭實測;
 e2e 25 條裡 3 條紅(card-autofit、card-manual-height、smoke 小地圖),改動前的 HEAD 上同樣紅,是 11-01 新卡模板與小地圖收合之後過期的測試。
 
+### 2026-11-01 找路層連線幾何快取
+
+多米說「做連線快取」:新檔 `canvas/linkCurveCache.ts`,找路層的每條線記住世界座標的曲線、外框、箭頭角度,用三個 store 的 ref
+判斷失效(拖一張卡只重算連到它的線),同一幀的去重改成條目戳記。5000 張 + 8600 條鳥瞰平移,連線 JS 每幀 3.2 → 2.2ms;
+無頭的整幀時間被軟體光柵蓋過,A/B 在雜訊內。細節見 DECISIONS.md 同日條目。
+
+驗證:tsc -b / eslint / vitest 230 全過;verify-batch3、lod-shots、拖卡與摺疊後線跟著走的截圖。
+
 ### 2026-10-31 多米五項需求批次
 
 | 需求 | 做了什麼 |
