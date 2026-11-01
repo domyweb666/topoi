@@ -6,10 +6,12 @@
 // - http:問 AI 的 OpenAI 相容供應商(webview fetch 被 CORS 擋,走 Rust reqwest)
 // - ask_cli 模組:問 AI 的 CLI 橋接(claude / codex 訂閱後端,串流 + 取消)
 // - dialogs 模組:備份/匯出的存開檔對話框 + 讀寫,路徑不經 webview(audit H11/M13)
+// - accent 模組:讀 Windows 系統強調色給前端的互動色(2026-11-01)
 //
 // 2026-07-16:ask_claude 系列抽到 ask_cli.rs 並泛化支援 codex;
 // 一次性的 sync ask_claude 沒有任何呼叫端,一併移除。
 
+mod accent;
 mod ask_cli;
 mod cli_resolve;
 mod dialogs;
@@ -45,7 +47,8 @@ pub fn run() {
             ask_cli::cancel_ask_cli,
             dialogs::save_file_dialog,
             dialogs::open_file_dialog_read,
-            dialogs::pick_folder_write_texts
+            dialogs::pick_folder_write_texts,
+            accent::system_accent
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

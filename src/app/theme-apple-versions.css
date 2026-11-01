@@ -53,7 +53,7 @@
   background: var(--ap-fill);
 }
 .cardbox-versions-item.is-selected {
-  background: var(--cb-accent-bg);
+  background: var(--ap-accent-bg);
 }
 .cardbox-versions-when {
   font-size: var(--fs-body);

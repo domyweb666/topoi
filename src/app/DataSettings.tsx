@@ -144,7 +144,7 @@ export function DataBackupSettings() {
       </div>
 
       {msg && (
-        <p className="cardbox-import-hint" style={{ marginTop: 12, color: 'var(--cb-accent-deep)' }}>
+        <p className="cardbox-import-hint" style={{ marginTop: 12, color: 'var(--ap-accent-deep)' }}>
           {msg}
         </p>
       )}

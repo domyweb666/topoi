@@ -111,7 +111,7 @@ body.cardbox-panning .cardbox-canvas * {
   margin-left: -7px;
   margin-top: -7px;
   border-radius: 50%;
-  background: var(--cb-accent);
+  background: var(--ap-accent);
   border: 2px solid var(--ap-surface);
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
   pointer-events: none;
@@ -260,20 +260,20 @@ body.cardbox-panning .cardbox-canvas * {
   color: var(--ap-text-2);
 }
 .cardbox-save-indicator.is-saved {
-  color: var(--cb-accent-text);
+  color: var(--ap-accent-text);
 }
 
 /* 行內 link:藍色帶下底線,編輯期 Ctrl/Cmd+Click 才開外部
    選色用標準 Heptabase-ish blue,跟 highlight 藍色塊不同調 */
 .cardbox-inline-link {
-  color: var(--cb-accent-text);
+  color: var(--ap-accent-text);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
   cursor: text;
 }
 .cardbox-inline-link:hover {
-  color: var(--cb-accent-deep);
+  color: var(--ap-accent-deep);
 }
 
 /* F4 卡內 Find:浮動小搜尋條,沿用 toolbar 配色 */
@@ -301,7 +301,7 @@ body.cardbox-panning .cardbox-canvas * {
   outline: none;
 }
 .cardbox-find-input:focus {
-  border-color: var(--cb-accent);
+  border-color: var(--ap-accent);
 }
 .cardbox-find-count {
   font-size: var(--fs-caption);
@@ -537,7 +537,7 @@ body.cardbox-panning .cardbox-canvas * {
   max-width: 260px;
   padding: 8px 12px;
   background: var(--ap-surface);
-  border: 1px solid var(--cb-accent);
+  border: 1px solid var(--ap-accent);
   border-radius: 8px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
   font-size: var(--fs-body);
@@ -573,8 +573,8 @@ body.cardbox-panning .cardbox-canvas * {
 }
 
 .cardbox-bubble-btn.is-active {
-  background: var(--cb-accent-bg-hover);
-  color: var(--cb-accent-text);
+  background: var(--ap-accent-bg-hover);
+  color: var(--ap-accent-text);
 }
 
 /* 斜體按鈕用襯線體,辨識度更高 */
@@ -647,8 +647,8 @@ body.cardbox-panning .cardbox-canvas * {
 }
 
 .cardbox-bubble-swatch.is-active {
-  border-color: var(--cb-accent);
-  box-shadow: 0 0 0 1.5px var(--cb-accent);
+  border-color: var(--ap-accent);
+  box-shadow: 0 0 0 1.5px var(--ap-accent);
 }
 
 .cardbox-bubble-swatch.is-clear {
@@ -806,7 +806,7 @@ body.cardbox-panning .cardbox-canvas * {
   box-sizing: border-box;
   border-radius: 50%;
   background: var(--ap-surface);
-  border: 1.5px solid var(--cb-accent);
+  border: 1.5px solid var(--ap-accent);
   pointer-events: none;
 }
 .cardbox-resize-nw::after { left: 0; top: 0; }
@@ -817,13 +817,13 @@ body.cardbox-panning .cardbox-canvas * {
 /* 連線滑過加粗變藕荷(2026-11-01 D6):知道這條線可以點、可以右鍵。命中區是第一條透明粗線,
    視覺線是最後一條 */
 g[data-link]:hover > path:last-child {
-  stroke: var(--cb-accent);
+  stroke: var(--ap-accent);
   stroke-width: 2.2;
 }
 
 
 .cardbox-box-select {
-  border: 1px solid var(--cb-accent);
+  border: 1px solid var(--ap-accent);
   background: rgba(139, 90, 113, 0.1);
   border-radius: 2px;
   z-index: var(--z-box-select);
@@ -959,7 +959,7 @@ g[data-link]:hover > path:last-child {
   border-radius: 5px;
   padding: 5px 8px;
   font-size: var(--fs-small);
-  color: var(--cb-accent-text);
+  color: var(--ap-accent-text);
   cursor: pointer;
   text-align: left;
   white-space: nowrap;
@@ -968,8 +968,8 @@ g[data-link]:hover > path:last-child {
   font-family: inherit;
 }
 .cardbox-card-info-backlink:hover {
-  background: var(--cb-accent-bg);
-  border-color: var(--cb-accent);
+  background: var(--ap-accent-bg);
+  border-color: var(--ap-accent);
 }
 .cardbox-card-info-empty {
   font-size: var(--fs-small);
@@ -1012,15 +1012,15 @@ g[data-link]:hover > path:last-child {
   background: transparent;
   border: 1px solid var(--ap-border);
   border-radius: 6px;
-  color: var(--cb-accent-text);
+  color: var(--ap-accent-text);
   cursor: pointer;
   font-size: var(--fs-small);
   padding: 4px 10px;
   font-family: inherit;
 }
 .cardbox-card-info-manage-tags:hover {
-  background: var(--cb-accent-bg);
-  border-color: var(--cb-accent);
+  background: var(--ap-accent-bg);
+  border-color: var(--ap-accent);
 }
 
 /* 卡片標籤選單(Manage tags,參考 Heptabase 的固定大版面) */
@@ -1094,11 +1094,11 @@ g[data-link]:hover > path:last-child {
   white-space: nowrap;
 }
 .cardbox-tag-picker-item.is-create .cardbox-tag-picker-name {
-  color: var(--cb-accent-text);
+  color: var(--ap-accent-text);
 }
 .cardbox-tag-picker-on {
   flex: none;
-  color: var(--cb-accent-text);
+  color: var(--ap-accent-text);
   font-size: var(--fs-body);
 }
 .cardbox-tag-picker-empty {
@@ -1176,7 +1176,7 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-color-swatch.is-active {
-  outline: 2px solid var(--cb-accent);
+  outline: 2px solid var(--ap-accent);
   outline-offset: 1px;
 }
 
@@ -1270,7 +1270,7 @@ g[data-link]:hover > path:last-child {
 
 .cardbox-slash-menu button:hover,
 .cardbox-slash-menu button.is-active {
-  background: var(--cb-accent-bg-hover);
+  background: var(--ap-accent-bg-hover);
   color: var(--ap-text);
 }
 
@@ -2124,10 +2124,10 @@ g[data-link]:hover > path:last-child {
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--cb-accent);
+  background: var(--ap-accent);
   border-radius: 2px;
   /* 綠光暈,拖放時一眼看出會插在哪(修「放開位置跑掉」的關鍵:讓插入點明顯) */
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 6px 1px var(--cb-accent);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 6px 1px var(--ap-accent);
   pointer-events: none;
 }
 
@@ -2191,7 +2191,7 @@ g[data-link]:hover > path:last-child {
   pointer-events: none;
   opacity: 0.9;
   background: var(--ap-surface);
-  border: 1px solid var(--cb-accent);
+  border: 1px solid var(--ap-accent);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(15, 15, 30, 0.18);
   max-width: 380px;
@@ -2232,7 +2232,7 @@ g[data-link]:hover > path:last-child {
   text-align: left;
 }
 .cardbox-block-menu-item:hover {
-  background: var(--cb-accent-bg);
+  background: var(--ap-accent-bg);
 }
 .cardbox-block-menu-item.danger {
   color: var(--ap-danger);
@@ -2282,7 +2282,7 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-import-report-details summary {
   cursor: pointer;
-  color: var(--cb-accent-text);
+  color: var(--ap-accent-text);
   user-select: none;
 }
 .cardbox-import-report-details ul {
@@ -2527,7 +2527,7 @@ g[data-link]:hover > path:last-child {
   color: var(--ap-text);
 }
 .cardbox-cardref-menu button.is-active {
-  background: var(--cb-accent-bg);
+  background: var(--ap-accent-bg);
 }
 .cardbox-cardref-id {
   font-family: var(--ap-font-mono);
@@ -2627,9 +2627,9 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-mst-row button:hover {
-  background: var(--cb-accent-bg);
-  color: var(--cb-accent-text);
-  border-color: var(--cb-accent);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-text);
+  border-color: var(--ap-accent);
 }
 
 .cardbox-mst-colors {
@@ -2658,7 +2658,7 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-mst-input:focus {
-  border-color: var(--cb-accent);
+  border-color: var(--ap-accent);
 }
 
 /* 工具列上的文字 / emoji 圖示鈕(📋 複製),跟 SVG 圖示鈕同尺寸同色 */
@@ -2718,8 +2718,8 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-canvas-menu-item:hover:not(:disabled) {
-  background: var(--cb-accent-bg-hover);
-  color: var(--cb-accent-deep);
+  background: var(--ap-accent-bg-hover);
+  color: var(--ap-accent-deep);
 }
 
 .cardbox-canvas-menu-item:disabled {
@@ -2733,8 +2733,8 @@ g[data-link]:hover > path:last-child {
 
 .cardbox-canvas-menu-item .hint {
   font-size: var(--fs-caption);
-  background: var(--cb-accent-bg);
-  color: var(--cb-accent-text);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-text);
   padding: 1px 6px;
   border-radius: 8px;
   font-weight: 500;
@@ -2848,7 +2848,7 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-link-suggest-item input {
   margin-top: 3px;
-  accent-color: var(--cb-accent);
+  accent-color: var(--ap-accent);
 }
 .cardbox-link-suggest-text {
   flex: 1;
@@ -2872,7 +2872,7 @@ g[data-link]:hover > path:last-child {
   text-align: left;
 }
 .cardbox-link-suggest-peek:hover {
-  color: var(--cb-accent-deep);
+  color: var(--ap-accent-deep);
   text-decoration: underline;
 }
 .cardbox-link-suggest-strength {
@@ -2884,8 +2884,8 @@ g[data-link]:hover > path:last-child {
   font-weight: 500;
 }
 .cardbox-link-suggest-strength.is-strong {
-  background: var(--cb-accent-bg);
-  color: var(--cb-accent-deep);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-deep);
 }
 .cardbox-link-suggest-reason {
   margin-top: 3px;
@@ -2916,13 +2916,13 @@ g[data-link]:hover > path:last-child {
   color: var(--ap-text-body);
 }
 .cardbox-link-suggest-apply {
-  background: var(--cb-accent);
-  border: 1px solid var(--cb-accent);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent);
+  border: 1px solid var(--ap-accent);
+  color: var(--ap-accent-on);
   font-weight: 600;
 }
 .cardbox-link-suggest-apply:not(:disabled):hover {
-  background: var(--cb-accent-hover);
+  background: var(--ap-accent-hover);
 }
 
 
@@ -2958,9 +2958,9 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-search-mode button.is-active {
-  background: var(--cb-accent);
-  border-color: var(--cb-accent);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent);
+  border-color: var(--ap-accent);
+  color: var(--ap-accent-on);
 }
 
 .cardbox-search-mode .badge {
@@ -2980,8 +2980,8 @@ g[data-link]:hover > path:last-child {
   color: var(--ap-danger);
 }
 .cardbox-search-mode .badge.progress {
-  background: var(--cb-accent-bg);
-  color: var(--cb-accent-deep);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-deep);
 }
 .cardbox-search-mode .badge.ready {
   background: var(--ap-fill);
@@ -3016,7 +3016,7 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-search-inputrow > input:focus {
-  border-color: var(--cb-accent);
+  border-color: var(--ap-accent);
   box-shadow: 0 0 0 3px rgba(139, 90, 113, 0.18);
 }
 
@@ -3036,9 +3036,9 @@ g[data-link]:hover > path:last-child {
   transition: background 120ms, color 120ms, border-color 120ms;
 }
 .cardbox-search-settings:hover {
-  background: var(--cb-accent-bg-hover);
-  color: var(--cb-accent-text);
-  border-color: var(--cb-accent);
+  background: var(--ap-accent-bg-hover);
+  color: var(--ap-accent-text);
+  border-color: var(--ap-accent);
 }
 
 .cardbox-search-results {
@@ -3068,7 +3068,7 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-search-result.is-active {
-  background: var(--cb-accent-bg-hover);
+  background: var(--ap-accent-bg-hover);
 }
 
 .cardbox-search-result .luhmann {
@@ -3179,8 +3179,8 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-sidebar-tab.is-active {
-  color: var(--cb-accent-text);
-  border-bottom-color: var(--cb-accent);
+  color: var(--ap-accent-text);
+  border-bottom-color: var(--ap-accent);
   font-weight: 500;
 }
 
@@ -3214,13 +3214,13 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-sidebar-tag-header:hover {
-  background: var(--cb-accent-bg-hover);
+  background: var(--ap-accent-bg-hover);
   color: var(--ap-text);
 }
 
 .cardbox-sidebar-tag-header.is-expanded {
-  background: var(--cb-accent-bg-hover);
-  color: var(--cb-accent-text);
+  background: var(--ap-accent-bg-hover);
+  color: var(--ap-accent-text);
 }
 
 .cardbox-sidebar-tag-name {
@@ -3280,7 +3280,7 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-sidebar-item:hover {
-  background: var(--cb-accent-bg-hover);
+  background: var(--ap-accent-bg-hover);
   color: var(--ap-text);
 }
 
@@ -3334,7 +3334,7 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-minimap:hover {
-  border-color: var(--cb-accent);
+  border-color: var(--ap-accent);
 }
 
 
@@ -3358,8 +3358,8 @@ g[data-link]:hover > path:last-child {
   gap: 4px;
 }
 .cardbox-askai-msg.is-user .cardbox-askai-msg-body {
-  background: var(--cb-accent-bg);
-  color: var(--cb-accent-deep);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-deep);
 }
 .cardbox-askai-msg.is-assistant .cardbox-askai-msg-body {
   background: var(--ap-bg);
@@ -3442,9 +3442,9 @@ g[data-link]:hover > path:last-child {
   white-space: nowrap;
 }
 .cardbox-askai-cite-chip:hover {
-  background: var(--cb-accent-bg);
-  border-color: var(--cb-accent);
-  color: var(--cb-accent-deep);
+  background: var(--ap-accent-bg);
+  border-color: var(--ap-accent);
+  color: var(--ap-accent-deep);
 }
 
 /* ===== 左側常駐抽屜(2026-05-10 v2:Heptabase 風格全高貼齊左邊) =====
@@ -3508,13 +3508,13 @@ g[data-link]:hover > path:last-child {
   font-family: inherit;
 }
 .cardbox-tag-search:focus {
-  border-color: var(--cb-accent);
+  border-color: var(--ap-accent);
 }
 .cardbox-tag-new-input {
   width: 100%;
   box-sizing: border-box;
   padding: 6px 10px;
-  border: 1px solid var(--cb-accent);
+  border: 1px solid var(--ap-accent);
   border-radius: 6px;
   font-size: var(--fs-body);
   outline: none;
@@ -3524,8 +3524,8 @@ g[data-link]:hover > path:last-child {
 .cardbox-tag-add-btn {
   align-self: flex-start;
   padding: 5px 12px;
-  background: var(--cb-accent);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
   border: none;
   border-radius: 6px;
   font-size: var(--fs-body);
@@ -3534,7 +3534,7 @@ g[data-link]:hover > path:last-child {
   font-family: inherit;
 }
 .cardbox-tag-add-btn:hover {
-  background: var(--cb-accent-hover);
+  background: var(--ap-accent-hover);
 }
 .cardbox-tag-row-empty {
   padding: 4px 10px 8px 22px;
@@ -3548,15 +3548,15 @@ g[data-link]:hover > path:last-child {
   align-items: center;
   padding: 8px 12px;
   margin: 6px 8px;
-  background: var(--cb-accent-bg);
+  background: var(--ap-accent-bg);
   border-radius: 6px;
   font-size: var(--fs-small);
-  color: var(--cb-accent-deep);
+  color: var(--ap-accent-deep);
 }
 .cardbox-tag-filter-bar button {
   background: transparent;
-  border: 1px solid var(--cb-accent);
-  color: var(--cb-accent-text);
+  border: 1px solid var(--ap-accent);
+  color: var(--ap-accent-text);
   border-radius: 5px;
   font-size: var(--fs-caption);
   padding: 2px 8px;
@@ -3566,7 +3566,7 @@ g[data-link]:hover > path:last-child {
   border-bottom: 1px solid var(--ap-sep-soft);
 }
 .cardbox-tag-row.is-filtered {
-  background: var(--cb-accent-bg-hover);
+  background: var(--ap-accent-bg-hover);
 }
 .cardbox-tag-row-header {
   display: flex;
@@ -3621,8 +3621,8 @@ g[data-link]:hover > path:last-child {
   color: var(--ap-text);
 }
 .cardbox-tag-row-action.is-on {
-  background: var(--cb-accent-bg);
-  color: var(--cb-accent-text);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-text);
 }
 .cardbox-tag-row-action.is-danger:hover {
   background: var(--ap-danger-bg);
@@ -3632,7 +3632,7 @@ g[data-link]:hover > path:last-child {
   flex: 1;
   font-size: var(--fs-body);
   padding: 4px 6px;
-  border: 1px solid var(--cb-accent);
+  border: 1px solid var(--ap-accent);
   border-radius: 4px;
   outline: none;
   font-family: inherit;
@@ -3673,8 +3673,8 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-library-add-btn {
   flex-shrink: 0;
-  background: var(--cb-accent);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
   border: none;
   border-radius: 6px;
   font-size: var(--fs-body);
@@ -3684,17 +3684,17 @@ g[data-link]:hover > path:last-child {
   font-family: inherit;
 }
 .cardbox-library-add-btn:hover {
-  background: var(--cb-accent-hover);
+  background: var(--ap-accent-hover);
 }
 /* 問題集是另一種「建卡」,不是另一個主要動作 —— 用外框版跟實心的 + Card 區分 */
 .cardbox-library-add-btn.is-question {
   background: transparent;
-  color: var(--cb-accent-deep);
-  border: 1px solid var(--cb-accent);
+  color: var(--ap-accent-deep);
+  border: 1px solid var(--ap-accent);
   padding: 5px 10px;
 }
 .cardbox-library-add-btn.is-question:hover {
-  background: var(--cb-accent-bg);
+  background: var(--ap-accent-bg);
 }
 /* 分頁從三個變四個,字要能縮 */
 .cardbox-library-tab {
@@ -3741,7 +3741,7 @@ g[data-link]:hover > path:last-child {
   font-family: inherit;
 }
 .cardbox-library-search:focus {
-  border-color: var(--cb-accent);
+  border-color: var(--ap-accent);
 }
 .cardbox-library-tabs {
   display: flex;
@@ -3763,8 +3763,8 @@ g[data-link]:hover > path:last-child {
   background: var(--ap-fill);
 }
 .cardbox-library-tab.is-active {
-  background: var(--cb-accent-bg);
-  color: var(--cb-accent-text);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-text);
 }
 .cardbox-library-hint {
   font-size: var(--fs-caption);
@@ -3798,7 +3798,7 @@ g[data-link]:hover > path:last-child {
   cursor: grab;
 }
 .cardbox-library-tile.is-draggable:hover {
-  border-color: var(--cb-accent);
+  border-color: var(--ap-accent);
   box-shadow: 0 2px 8px rgba(139, 90, 113, 0.12);
 }
 .cardbox-library-tile.is-draggable:active {
@@ -3834,15 +3834,15 @@ g[data-link]:hover > path:last-child {
   margin: 0;
   width: 14px;
   height: 14px;
-  accent-color: var(--cb-accent);
+  accent-color: var(--ap-accent);
   cursor: pointer;
 }
 /* 選取中的格子:藕荷框 + 淡底,板上卡被選時也要看得出來(所以不用 opacity 區分) */
 .cardbox-library-tile.is-selected,
 .cardbox-library-tile.is-draggable.is-selected:hover {
-  border-color: var(--cb-accent);
-  box-shadow: inset 0 0 0 1px var(--cb-accent);
-  background: var(--cb-accent-bg);
+  border-color: var(--ap-accent);
+  box-shadow: inset 0 0 0 1px var(--ap-accent);
+  background: var(--ap-accent-bg);
 }
 .cardbox-library-tile.is-in-board.is-selected {
   opacity: 1;
@@ -3861,13 +3861,13 @@ g[data-link]:hover > path:last-child {
   margin: 8px 12px 0;
   padding: 6px 8px;
   border-radius: 8px;
-  background: var(--cb-accent-bg);
+  background: var(--ap-accent-bg);
 }
 .cardbox-library-selbar-count {
   flex: 1;
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--cb-accent-deep);
+  color: var(--ap-accent-deep);
 }
 .cardbox-library-selbar-btn {
   padding: 3px 8px;
@@ -3879,7 +3879,7 @@ g[data-link]:hover > path:last-child {
   cursor: pointer;
 }
 .cardbox-library-selbar-btn:hover {
-  border-color: var(--cb-accent);
+  border-color: var(--ap-accent);
 }
 .cardbox-library-selbar-btn.is-danger {
   color: var(--ap-danger);
@@ -4096,12 +4096,12 @@ g[data-link]:hover > path:last-child {
   background: var(--ap-fill);
 }
 .cardbox-import-footer button.is-primary {
-  background: var(--cb-accent);
-  color: var(--ap-text-on-color);
-  border-color: var(--cb-accent);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
+  border-color: var(--ap-accent);
 }
 .cardbox-import-footer button.is-primary:hover:not(:disabled) {
-  background: var(--cb-accent-hover);
+  background: var(--ap-accent-hover);
 }
 .cardbox-import-footer button:disabled {
   opacity: 0.45;
@@ -4197,13 +4197,13 @@ g[data-link]:hover > path:last-child {
   transform: translateY(-50%);
   width: 18px;
   height: 64px;
-  border: 1px solid var(--cb-accent-hover);
-  background: var(--cb-accent);
+  border: 1px solid var(--ap-accent-hover);
+  background: var(--ap-accent);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--ap-text-on-color);
+  color: var(--ap-accent-on);
   font-size: 14px; /* 例外:符號 */
   padding: 0;
   z-index: var(--z-edge-tab);
@@ -4211,8 +4211,8 @@ g[data-link]:hover > path:last-child {
   transition: background 0.12s ease, color 0.12s ease, width 0.12s ease;
 }
 .cardbox-edge-tab:hover {
-  background: var(--cb-accent-hover);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent-hover);
+  color: var(--ap-accent-on);
   width: 24px;
 }
 .cardbox-edge-tab-left {
@@ -4400,8 +4400,8 @@ g[data-link]:hover > path:last-child {
   align-items: center;
   justify-content: center;
   border: none;
-  background: var(--cb-accent);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
   border-radius: 50%;
   cursor: pointer;
   font-size: 14px; /* 例外:符號 */
@@ -4409,7 +4409,7 @@ g[data-link]:hover > path:last-child {
   padding: 0;
 }
 .cardbox-ai-panel-send:hover:not(:disabled) {
-  background: var(--cb-accent-hover);
+  background: var(--ap-accent-hover);
 }
 .cardbox-ai-panel-send:disabled {
   background: var(--ap-fill-hover);
@@ -4433,15 +4433,15 @@ g[data-link]:hover > path:last-child {
    限定在 .cardbox-sidebar-header 內,才不會波及設定 / 匯入 modal 的關閉「×」(那些在 cardbox-import-header)。 */
 .cardbox-sidebar-header .cardbox-sidebar-close,
 .cardbox-ai-panel-collapse {
-  background: var(--cb-accent);
-  border: 1px solid var(--cb-accent-hover);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent);
+  border: 1px solid var(--ap-accent-hover);
+  color: var(--ap-accent-on);
   border-radius: 6px;
 }
 .cardbox-sidebar-header .cardbox-sidebar-close:hover,
 .cardbox-ai-panel-collapse:hover {
-  background: var(--cb-accent-hover);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent-hover);
+  color: var(--ap-accent-on);
 }
 
 /* 自製 confirm modal + toast(取代 Tauri 不支援的 window.confirm/alert) */
@@ -4493,9 +4493,9 @@ g[data-link]:hover > path:last-child {
   cursor: pointer;
 }
 .cardbox-confirm-actions button.is-primary {
-  background: var(--cb-accent);
-  color: var(--ap-text-on-color);
-  border-color: var(--cb-accent);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
+  border-color: var(--ap-accent);
 }
 .cardbox-confirm-actions button.is-danger {
   background: var(--ap-danger-fill);
@@ -4648,7 +4648,7 @@ g[data-link]:hover > path:last-child {
   display: block;
   width: 100%;
   height: 100%;
-  background: var(--cb-accent);
+  background: var(--ap-accent);
   transform-origin: left center;
   transition: transform 90ms linear;
 }
@@ -4665,22 +4665,22 @@ g[data-link]:hover > path:last-child {
   cursor: pointer;
 }
 .cardbox-voice-btn:hover {
-  border-color: var(--cb-accent);
+  border-color: var(--ap-accent);
 }
 .cardbox-voice-btn.is-primary {
-  background: var(--cb-accent);
-  border-color: var(--cb-accent);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent);
+  border-color: var(--ap-accent);
+  color: var(--ap-accent-on);
 }
 .cardbox-voice-btn.is-primary:hover {
-  background: var(--cb-accent-hover);
+  background: var(--ap-accent-hover);
 }
 .cardbox-voice-spinner {
   width: 13px;
   height: 13px;
   border-radius: 50%;
   border: 2px solid var(--ap-border);
-  border-top-color: var(--cb-accent);
+  border-top-color: var(--ap-accent);
   animation: cardbox-voice-spin 0.7s linear infinite;
 }
 @keyframes cardbox-voice-spin {

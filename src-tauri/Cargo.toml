@@ -33,5 +33,10 @@ tauri-plugin-single-instance = "2"
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# 讀 Windows 系統強調色(UISettings,accent.rs)。tauri 本來就傳遞依賴同版 windows crate,
+# 這裡升成直接依賴、多開兩個功能旗標,不會多下載新套件(2026-11-01 多米核准)
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["UI", "UI_ViewManagement"] }
+
 [features]
 custom-protocol = ["tauri/custom-protocol"]

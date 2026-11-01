@@ -195,12 +195,13 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
             ? 1000
             : touchOrder,
         cursor: isEditing ? 'text' : isDragging ? 'grabbing' : undefined,
+        // 選取 / 編輯中 / 拉線落點的框是互動色,跟 Windows 強調色(2026-11-01;canvas 那層是 selectColor)
         outline: isLinkDropTarget
-          ? '3px solid #8b5a71'
+          ? '3px solid var(--ap-accent)'
           : isEditing
-            ? '2px solid #8b5a71'
+            ? '2px solid var(--ap-accent)'
             : isSelected
-              ? '2px solid #8b5a71'
+              ? '2px solid var(--ap-accent)'
               // 不寫 'none':留給 theme-apple.css 的全域 :focus-visible 畫鍵盤焦點框
               : undefined,
         // 選取 / 編輯中的框往內貼 1px、蓋住卡片自己的邊框:之前選取時外推 2px、編輯中貼在

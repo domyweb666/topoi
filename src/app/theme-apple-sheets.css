@@ -193,8 +193,8 @@
   background: var(--ap-fill);
 }
 .cardbox-settings-nav-item.is-active {
-  background: var(--cb-accent);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
   font-weight: 500;
 }
 .cardbox-settings-nav-icon {
@@ -212,6 +212,7 @@
 .cardbox-settings-nav-item.is-active .cardbox-settings-nav-icon {
   /* 選中列的底已經是主色,圖示方塊改半透明白,避免主色疊主色 */
   background: rgba(255, 255, 255, 0.22) !important;
+  color: var(--ap-accent-on);
 }
 .cardbox-settings-pane {
   flex: 1;

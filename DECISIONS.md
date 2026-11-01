@@ -1692,3 +1692,26 @@ seed(2000 張 + 兩個補上的群組,zoom 0.05)與多米真資料(50 張、3 �
 fsAdapter.ts 到 392 行,下次動它要先拆(候選:loadIndex / 升級檢查那段拆成 indexFile.ts)。
 
 **何時推翻**:多米常常想回到 10 分鐘內的狀態 → 間隔調小;資料夾在雲端同步下太大 → 版本改放本機 app 資料夾。
+
+---
+
+## 2026-11-01 — 互動色跟 Windows 強調色,藕荷留給品牌與卡片
+
+**背景**:第一次 Windows UIUX 審查第 17 條:互動狀態該交還系統強調色。多米選「互動跟 Windows、藕荷留給 logo、插畫、卡片色票、標題帶」,
+計畫(`.vibe/計畫-強調色.md`)四題照推薦:設定頁可選回藕荷、用 `windows` crate 的 UISettings、卡片裡的東西留藕荷、准動 src/canvas 的四個呼叫點。
+
+**選擇**:
+- **代號拆兩組**:`--cb-accent*` 留品牌與卡片裡的東西(47 處);新增 `--ap-accent*` 七個給互動(139 處 CSS + CardView / SectionFrame 的選取與落點框、LinkRenderer 選中連線、SectionEditor 按鈕)。
+  `--ap-accent*` 在 `:root` 寫成 `var(--cb-accent*)` 別名,讀不到系統色時就是藕荷,深色主題也自動跟著換。多一個 `--ap-accent-on`:系統色在深色下是亮的,底上要黑字
+- **讀色**:`src-tauri/src/accent.rs` 的 `system_accent` command,用 WinRT UISettings 拿強調色與淺 / 深各三階;mac / Linux 回 None。
+  Cargo.toml 加 `windows = 0.61`(features UI、UI_ViewManagement),tauri 本來就傳遞依賴同版,沒有新下載
+- **配色**(`src/app/accentColor.ts`,照 WinUI):淺色主題底深 1、字深 2、淡底字深 3、底上白字;深色主題底淺 2、字淺 3、底上黑字。
+  按鈕字對底、字對面板底都要 ≥ 4.5:1,不過關那個主題退回藕荷(有人選亮黃)
+- **套色**(`src/app/accentStore.ts`):開機讀一次、視窗拿回焦點再讀一次;寫成 `<html>` 行內變數。設定 → 外觀「強調色:跟隨 Windows / 藕荷」,只在讀得到系統色時出現
+- **canvas**:`canvasPalette.selectColor()` 給選取外框、滑過外框、選中連線(含箭頭)、小地圖視框;深色取字那一階(亮)。對比主題一律 Highlight。CanvasLayer 訂 accentStore 重畫
+
+**代價**:卡片裡的勾選框、連結、卡片引用、原文格拖桿的滑過線維持藕荷,一張卡上有藕荷、外框是系統色;
+`lint:tokens` 抓不到 `outline: '2px solid #8b5a71'` 這種色碼不在開頭的寫法(這次手動找到兩處),之後要補規則。
+
+**何時推翻**:多米覺得卡片裡的勾選框也該跟系統 → 把 `.cardbox-card-body input`、`.cardbox-todo-checkbox` 移出品牌名單;
+系統色在某些主題下太刺眼 → 改用深 2 / 淺 3 當底。

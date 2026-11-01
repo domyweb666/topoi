@@ -95,7 +95,7 @@ textarea.cardbox-settings-field {
 }
 .cardbox-settings-content input[type='radio'],
 .cardbox-settings-content input[type='checkbox'] {
-  accent-color: var(--cb-accent);
+  accent-color: var(--ap-accent);
 }
 
 /* 分組:語音輸入接在 AI 引擎下面,用一條細分隔線 */
@@ -121,8 +121,8 @@ textarea.cardbox-settings-field {
   border-color: var(--ap-border-strong);
 }
 .cardbox-settings-option.is-active {
-  border-color: var(--cb-accent);
-  background: var(--cb-accent-bg);
+  border-color: var(--ap-accent);
+  background: var(--ap-accent-bg);
 }
 .cardbox-settings-option input {
   margin-top: 2px;
@@ -188,9 +188,9 @@ textarea.cardbox-settings-field {
   border-color: var(--ap-border-strong);
 }
 .cardbox-settings-chip.is-active {
-  border-color: var(--cb-accent);
-  background: var(--cb-accent-bg);
-  color: var(--cb-accent-deep);
+  border-color: var(--ap-accent);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-deep);
   font-weight: 600;
 }
 .cardbox-settings-chip.is-mono {

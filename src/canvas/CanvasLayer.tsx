@@ -11,7 +11,8 @@ import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { cardBgFill } from '../card/cardColors'
 import { useThemeStore } from '../app/themeStore'
-import { pal } from './canvasPalette'
+import { useAccentStore } from '../app/accentStore'
+import { pal, selectColor } from './canvasPalette'
 import { noteStatus } from '../card/noteStatus'
 import { drawCard } from './cardCanvasNote'
 import { TITLE_MIN_CARD_W, WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
@@ -222,7 +223,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       const selectedIds = useSelectionStore.getState().selectedIds
       if (selectedIds.size > 0) {
         ctx.globalAlpha = 1
-        ctx.strokeStyle = pal().accent
+        ctx.strokeStyle = selectColor()
         ctx.lineWidth = 2
         selectedIds.forEach((id) => {
           if (domIds.has(id)) return
@@ -246,7 +247,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         const p = placements.get(hoverId)
         if (p) {
           ctx.globalAlpha = 1
-          ctx.strokeStyle = pal().accent
+          ctx.strokeStyle = selectColor()
           ctx.lineWidth = 3
           const sh = (p.collapsed ? 42 : p.height) * camZoom
           ctx.strokeRect(p.x * camZoom + camX - 3, p.y * camZoom + camY - 3, p.width * camZoom + 6, sh + 6)
@@ -285,6 +286,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     const unsubEditing = useEditingStore.subscribe(schedule)
     // 切深淺色:色票換了,整張重畫一次
     const unsubTheme = useThemeStore.subscribe(schedule)
+    // 換系統強調色:選取框與選中連線的色換了
+    const unsubAccent = useAccentStore.subscribe(schedule)
     // 結構層懸停一張卡,它的連線全部畫出來(linkCanvas)
     const unsubHover = useHoverTitle.subscribe((s, prev) => {
       if (s.id !== prev.id) schedule()
@@ -300,6 +303,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       unsubDraft()
       unsubEditing()
       unsubTheme()
+      unsubAccent()
       unsubHover()
     }
   }, [])

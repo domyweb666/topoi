@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import { installTheme } from './themeStore'
+import { installAccent } from './accentStore'
 import './App.css'
 // 蘋果風樣式層一定要排在 App.css 後面,同權重規則才蓋得過去
 import './theme-apple.css'
@@ -20,6 +21,7 @@ if (import.meta.env.DEV) document.documentElement.dataset.perfHud = ''
 
 // 第一次 render 前就把 data-theme 寫好,深色模式開 app 不會先閃一下白
 installTheme()
+installAccent()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

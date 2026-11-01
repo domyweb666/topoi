@@ -34,11 +34,11 @@
 }
 .cardbox-context-menu button:hover,
 .cardbox-canvas-menu-item:hover:not(:disabled) {
-  background: var(--cb-accent);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
 }
 .cardbox-context-menu button:hover .shortcut {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--ap-accent-on);
 }
 .cardbox-context-menu button.danger {
   color: var(--ap-danger);
@@ -87,10 +87,14 @@
   font-weight: 500;
   padding: 1px 6px;
   border-radius: 8px;
-  background: var(--cb-accent-bg);
-  color: var(--cb-accent-text);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-text);
 }
-.cardbox-context-menu button:hover .shortcut,
+.cardbox-context-menu button:hover .shortcut {
+  /* 系統強調色在深色下是亮的、底上的字是黑的,字色跟 --ap-accent-on 走 */
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--ap-accent-on);
+}
 .cardbox-context-menu button.danger:hover .shortcut {
   background: rgba(255, 255, 255, 0.22);
   color: var(--ap-text-on-color);
@@ -113,7 +117,7 @@
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 .cardbox-color-swatch.is-active {
-  outline: 2px solid var(--cb-accent);
+  outline: 2px solid var(--ap-accent);
   outline-offset: 2px;
 }
 /* 色票本身是 <button>:`.cardbox-context-menu button` 的 width:100%、左右 10px 內距、7px 圓角權重比
@@ -204,12 +208,12 @@
 }
 .cardbox-import-footer button.is-primary,
 .cardbox-confirm-actions button.is-primary {
-  background: var(--cb-accent);
-  color: var(--ap-text-on-color);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
 }
 .cardbox-import-footer button.is-primary:hover:not(:disabled),
 .cardbox-confirm-actions button.is-primary:hover {
-  background: var(--cb-accent-hover);
+  background: var(--ap-accent-hover);
 }
 .cardbox-confirm-actions button.is-danger {
   background: var(--ap-danger-fill);
@@ -273,7 +277,7 @@
   background: transparent;
 }
 .cardbox-guide-group .cardbox-contact-card:hover .cardbox-contact-title {
-  color: var(--cb-accent-text);
+  color: var(--ap-accent-text);
 }
 
 /* ---------- Toast:深色毛玻璃 HUD 膠囊 ---------- */
@@ -304,7 +308,7 @@
 }
 .cardbox-ai-panel-composer:focus-within {
   border-color: var(--ap-border-strong);
-  box-shadow: 0 0 0 3px var(--cb-accent-bg);
+  box-shadow: 0 0 0 3px var(--ap-accent-bg);
 }
 .cardbox-ai-panel-send {
   border-radius: 8px;

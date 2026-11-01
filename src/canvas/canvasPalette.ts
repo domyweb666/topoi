@@ -1,4 +1,5 @@
 import { useThemeStore } from '../app/themeStore'
+import { canvasSelectColor } from '../app/accentStore'
 
 // canvas 層的色票(2026-11-01 深色模式):canvas 2D 讀不到 CSS 變數,這裡放跟
 // theme-apple.css 的 :root / :root[data-theme='dark'] 同一組值。改那邊的代號要回來改這裡,
@@ -184,6 +185,14 @@ export function pal(): CanvasPalette {
   }
   forcedCache = null
   return t.resolved === 'dark' ? DARK : LIGHT
+}
+
+// 互動色(2026-11-01):選取框、滑過框、選中的連線、小地圖視框跟 Windows 強調色,
+// 跟 DOM 那邊的 --ap-accent 一致;卡片裡的東西(列表圓點、原文標題、徽章)照舊用 accent(藕荷)。
+// 對比主題下一律 Highlight
+export function selectColor(): string {
+  if (useThemeStore.getState().forced) return pal().accent
+  return canvasSelectColor() ?? pal().accent
 }
 
 export function isForcedColors(): boolean {

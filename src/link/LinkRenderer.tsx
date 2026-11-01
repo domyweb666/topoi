@@ -147,7 +147,7 @@ function LinkRendererImpl({ visibleCardIds, highTier }: Props) {
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: 'var(--cb-accent-text)' }} />
+          <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: 'var(--ap-accent-text)' }} />
         </marker>
         <marker
           id="cardbox-arrow-draft"
@@ -158,7 +158,7 @@ function LinkRendererImpl({ visibleCardIds, highTier }: Props) {
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: 'var(--cb-accent-text)' }} />
+          <path d="M 0 0 L 10 5 L 0 10 z" style={{ fill: 'var(--ap-accent-text)' }} />
         </marker>
       </defs>
       {lines.map((l) => {
@@ -191,7 +191,7 @@ function LinkRendererImpl({ visibleCardIds, highTier }: Props) {
             {/* 視覺線 + 箭頭 */}
             <path
               d={l.d}
-              style={{ stroke: accent ? 'var(--cb-accent-text)' : 'var(--ap-text-3)' }}
+              style={{ stroke: accent ? 'var(--ap-accent-text)' : 'var(--ap-text-3)' }}
               strokeWidth={focused ? 2.6 : selected ? 2.5 : 1.6}
               fill="none"
               pointerEvents="none"
@@ -203,7 +203,7 @@ function LinkRendererImpl({ visibleCardIds, highTier }: Props) {
       {draftPath && (
         <path
           d={draftPath}
-          style={{ stroke: 'var(--cb-accent-text)' }}
+          style={{ stroke: 'var(--ap-accent-text)' }}
           strokeWidth={2}
           fill="none"
           pointerEvents="none"

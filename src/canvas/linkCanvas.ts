@@ -16,7 +16,7 @@ import { linkCurveFrame, type LinkCurve } from './linkCurveCache'
 import { isInsideOneGroup } from './cardGroupCache'
 import { STRUCTURE_BELOW_ZOOM } from './landmarks'
 import { useHoverTitle } from './hoverTitleStore'
-import { pal } from './canvasPalette'
+import { pal, selectColor } from './canvasPalette'
 
 // 跟 LinkRenderer 同一組色與粗細(SVG 的粗細是世界單位、跟著 zoom 縮,這裡照樣乘 zoom,但給下限,
 // 鳥瞰時還看得到一根髮絲)
@@ -159,11 +159,11 @@ export function drawLinks(
       addCurve(ctx, c.b, zoom, camX, camY, straight)
       if (wantArrows) accentArrows.push({ x: c.b.x2 * zoom + camX, y: c.b.y2 * zoom + camY, angle: c.angle })
     }
-    ctx.strokeStyle = pal().accent
+    ctx.strokeStyle = selectColor()
     ctx.lineWidth = Math.max(1.2, ACCENT_W * zoom)
     ctx.lineCap = 'round'
     ctx.stroke()
-    if (wantArrows) drawArrows(ctx, accentArrows, arrowPx, pal().accent)
+    if (wantArrows) drawArrows(ctx, accentArrows, arrowPx, selectColor())
     ctx.restore()
   }
   return drawn

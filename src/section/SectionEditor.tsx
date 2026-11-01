@@ -166,9 +166,9 @@ export function SectionEditor({
             onClick={commit}
             style={{
               padding: '6px 10px',
-              border: '1px solid #8b5a71',
-              background: 'var(--cb-accent)',
-              color: 'var(--ap-text-on-color)',
+              border: '1px solid var(--ap-accent)',
+              background: 'var(--ap-accent)',
+              color: 'var(--ap-accent-on)',
               borderRadius: 4,
               cursor: 'pointer',
               fontSize: 'var(--fs-small)',

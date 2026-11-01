@@ -242,7 +242,7 @@ export function SectionFrame({
         // 設計稿的 section 是一片淡色底、沒有實線框(2026-10-29)。保留 1px 淡框:
         // 空的 section 只靠 8% 底色,在淺灰白板上邊界會糊掉
         outline: isLinkDropTarget
-          ? '3px solid #8b5a71'
+          ? '3px solid var(--ap-accent)'
           : isDropTarget
             ? `2px solid ${section.color}`
             : `1px solid ${hexWithAlpha(section.color, 0.3)}`,
