@@ -540,7 +540,7 @@ body.cardbox-panning .cardbox-canvas * {
   max-width: 260px;
   padding: 8px 12px;
   background: #ffffff;
-  border: 1px solid var(--cb-accent, #2bb673);
+  border: 1px solid var(--cb-accent);
   border-radius: 8px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
   font-size: 13px;
@@ -2164,7 +2164,7 @@ g[data-link]:hover > path:last-child {
   pointer-events: none;
   opacity: 0.9;
   background: #ffffff;
-  border: 1px solid var(--cb-accent, #7c5cff);
+  border: 1px solid var(--cb-accent);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(15, 15, 30, 0.18);
   max-width: 380px;
@@ -2432,7 +2432,7 @@ g[data-link]:hover > path:last-child {
   padding: 6px 8px;
   border: 1px dashed var(--cb-accent);
   border-radius: 4px;
-  background: #f5fbf8;
+  background: var(--ap-bg);
   resize: vertical;
 }
 .cardbox-table-fallback {
@@ -2443,7 +2443,7 @@ g[data-link]:hover > path:last-child {
   padding: 8px;
 }
 
-/* card-ref:紫色 chip;與藍色手動連線視覺區分 */
+/* card-ref:藕荷 chip,跟主色同一組(2026-11-01 清掉舊綠) */
 .cardbox-card-ref-wrap {
   /* Slate inline void wrapper */
   display: inline;
@@ -2451,7 +2451,7 @@ g[data-link]:hover > path:last-child {
 .cardbox-card-ref {
   display: inline-block;
   background: var(--cb-accent-bg);
-  color: #1a6b4d;
+  color: var(--cb-accent-deep);
   padding: 2px 6px;
   border-radius: 4px;
   cursor: pointer;
@@ -2500,13 +2500,13 @@ g[data-link]:hover > path:last-child {
   color: #2a2b30;
 }
 .cardbox-cardref-menu button.is-active {
-  background: #e6f5ed;
+  background: var(--cb-accent-bg);
 }
 .cardbox-cardref-id {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.78em;
-  color: #1a6b4d;
-  background: #e6f5ed;
+  color: var(--cb-accent-deep);
+  background: var(--cb-accent-bg);
   padding: 2px 4px;
   border-radius: 3px;
 }
@@ -3344,7 +3344,7 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-askai-msg.is-user .cardbox-askai-msg-body {
   background: var(--cb-accent-bg);
-  color: #0f3d2c;
+  color: var(--cb-accent-deep);
 }
 .cardbox-askai-msg.is-assistant .cardbox-askai-msg-body {
   background: #f5f5f7;
@@ -3429,7 +3429,7 @@ g[data-link]:hover > path:last-child {
 .cardbox-askai-cite-chip:hover {
   background: var(--cb-accent-bg);
   border-color: var(--cb-accent);
-  color: #0f3d2c;
+  color: var(--cb-accent-deep);
 }
 
 /* ===== 左側常駐抽屜(2026-05-10 v2:Heptabase 風格全高貼齊左邊) =====
@@ -3536,7 +3536,7 @@ g[data-link]:hover > path:last-child {
   background: var(--cb-accent-bg);
   border-radius: 6px;
   font-size: 12px;
-  color: #0f3d2c;
+  color: var(--cb-accent-deep);
 }
 .cardbox-tag-filter-bar button {
   background: transparent;
