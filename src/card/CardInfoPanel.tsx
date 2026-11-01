@@ -6,6 +6,7 @@ import { jumpToCard as flyToCard } from '../app/canvasNav'
 import { useCardInfoStore } from './cardInfoStore'
 import { useCardTagPickerStore } from './cardTagPickerStore'
 import { extractCardTags } from './tags'
+import { CardVersionsEntry } from './CardVersionsModal'
 
 // 卡片資訊面板(2026-05-10)
 // 從右鍵選單的「卡片資訊」項打開,取代原來分散的「標籤 / 建立更新字數 / 反向連結」三段
@@ -146,6 +147,8 @@ export function CardInfoPanel() {
           </div>
         )}
       </div>
+
+      <CardVersionsEntry cardId={cardId} />
 
       <div className="cardbox-card-info-section">
         <div className="cardbox-card-info-section-head static">

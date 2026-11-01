@@ -4,6 +4,7 @@ import {
   readDir,
   readTextFile,
   remove,
+  writeTextFile,
 } from '@tauri-apps/plugin-fs'
 import { resolveDataBase } from './defaultDataDir'
 import { writeTextFileAtomic } from './atomicWrite'
@@ -15,6 +16,7 @@ import {
 } from './cardFileCodec'
 import { createDataSafety, CURRENT_SCHEMA_VERSION } from './dataSafety'
 import { readCardFiles } from './cardLoader'
+import { createCardVersions } from './cardVersions'
 import { appToast } from '../app/dialogStore'
 import type { Card, CardPlacement } from '../store/cardStore'
 import type { Link } from '../link/linkStore'
@@ -41,6 +43,8 @@ const INDEX_PATH = `${ROOT}/index.json`
 const EMB_PATH = `${ROOT}/embeddings.json`
 // 舊版 LOD 快照(2026-05-11 起,每張卡一個資料夾放 PNG)。2026-11-01 快照管線刪掉後只剩開機清理會碰它
 const LEGACY_SNAPSHOTS_DIR = `${ROOT}/snapshots`
+// 卡片舊版(2026-11-01):.versions/<id>/<毫秒>.md,放 cards/ 外面,載入卡片不會讀到
+const VERSIONS_DIR = `${ROOT}/.versions`
 
 // Win 上 BaseDirectory.AppData + 相對路徑會接出混合分隔符。改用絕對路徑,
 // 並把 rel 的 / 換成原生分隔符,組出乾淨的 `C:\Users\<你>\Topoi\cardbox\index.json`。
@@ -67,6 +71,12 @@ async function abs(rel: string): Promise<string> {
 
 // 對外露出絕對路徑(備份 / 資料夾搬移要直接讀寫 cardbox/ 底下的檔)。
 // rel 用 / 分隔(如 'cards' / 'index.json'),回傳原生分隔符的絕對路徑。
+export const cardVersions = createCardVersions(
+  { readDir, mkdir, remove, readTextFile, writeTextFile },
+  abs,
+  VERSIONS_DIR,
+)
+
 export function cardboxPath(rel: string): Promise<string> {
   return abs(rel)
 }
@@ -267,6 +277,11 @@ export const fsAdapter: StorageAdapter = {
     )
     // 讀失敗 / 衝突副本的使用者警告由 cardLoader 自己發
     const { cards, readFailures } = await readCardFiles(entries, abs, CARDS_DIR)
+    cardVersions.noteLoaded(cards)
+    // 有卡讀失敗(OneDrive 離線)或一張都沒讀到時不清:讀不到的卡會被當成已刪除
+    if (readFailures === 0 && cards.length > 0) {
+      void cardVersions.pruneOrphans(new Set(cards.map((c) => c.id)))
+    }
     return {
       cards,
       placements: idx.placements,
@@ -281,11 +296,14 @@ export const fsAdapter: StorageAdapter = {
     if (rows.length === 0 && deletedIds.length === 0) return
     await ensureRoot()
     for (const c of rows) {
+      await cardVersions.beforeWrite(c)
       await writeTextFileAtomic(await abs(`${CARDS_DIR}/${c.id}.md`), buildCardFile(c))
+      cardVersions.noteWritten(c)
     }
     for (const id of deletedIds) {
       const path = await abs(`${CARDS_DIR}/${id}.md`)
       if (await exists(path)) {
+        await cardVersions.beforeDelete(id)
         await remove(path)
       }
     }

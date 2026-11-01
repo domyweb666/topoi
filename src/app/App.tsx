@@ -4,6 +4,7 @@ import { LinkSuggestPanel } from '../ai/LinkSuggestPanel'
 import { useLinkSuggest } from '../ai/linkSuggest'
 import { CardContextMenu } from '../card/CardContextMenu'
 import { CardInfoPanel } from '../card/CardInfoPanel'
+import { CardVersionsModal } from '../card/CardVersionsModal'
 import { CardTagPicker } from '../card/CardTagPicker'
 import { CanvasContextMenu } from '../canvas/CanvasContextMenu'
 import { LinkContextMenu } from '../link/LinkContextMenu'
@@ -297,6 +298,7 @@ export default function App() {
       <MultiSelectToolbar />
       <CardContextMenu />
       <CardInfoPanel />
+      <CardVersionsModal />
       <CardTagPicker />
       <CanvasContextMenu />
       <LinkContextMenu />

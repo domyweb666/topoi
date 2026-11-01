@@ -1,0 +1,115 @@
+/* 卡片版本紀錄對話框(2026-11-01)。外框沿用卡片資訊面板,這裡只管清單、預覽、頁尾 */
+
+.cardbox-versions-panel {
+  width: min(760px, calc(100vw - 32px));
+  height: min(560px, calc(100vh - 64px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cardbox-versions-empty {
+  flex: 1;
+  padding: 24px 16px;
+  color: var(--ap-text-2);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
+
+.cardbox-versions-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.cardbox-versions-list {
+  width: 220px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+  border-right: 1px solid var(--ap-sep-soft);
+}
+
+.cardbox-versions-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ap-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cardbox-versions-item:hover {
+  background: var(--ap-fill);
+}
+.cardbox-versions-item.is-selected {
+  background: var(--cb-accent-bg);
+}
+.cardbox-versions-when {
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.cardbox-versions-meta {
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
+}
+.cardbox-versions-line {
+  max-width: 100%;
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardbox-versions-preview {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  border-radius: 8px;
+  background: var(--ap-surface-2);
+}
+/* .cardbox-card-body 在白板上是 overflow: hidden + flex: 1,這裡要讓外層捲 */
+.cardbox-versions-preview .cardbox-card-body {
+  overflow: visible;
+  padding: 16px 20px;
+}
+
+.cardbox-versions-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 4px;
+  margin-top: 6px;
+  border-top: 1px solid var(--ap-sep-soft);
+}
+.cardbox-versions-hint {
+  flex: 1;
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}
+.cardbox-versions-footer button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .cardbox-versions-item.is-selected {
+    background: Highlight;
+    color: HighlightText;
+  }
+  .cardbox-versions-item.is-selected .cardbox-versions-meta,
+  .cardbox-versions-item.is-selected .cardbox-versions-line {
+    color: HighlightText;
+  }
+}
