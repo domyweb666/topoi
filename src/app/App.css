@@ -2729,25 +2729,13 @@ g[data-link]:hover > path:last-child {
 }
 
 /* 草稿卡(筆記模板三區沒填滿):虛線框 + 右上角「草稿」小字;紙色由 CardView inline 給。
-   完成的卡什麼都不加 —— 要區隔的是「哪些還沒做完」,標記未完成比標記完成直接 */
-/* 完成卡:左側 3px 深色條。第一版用 inset box-shadow,但 inset 陰影畫在子元素的
-   背景底下 —— 三格版位的原文格有自己的底色,整條在原文格那段就被蓋掉,看起來像
-   「邊框只畫到一半」(多米 2026-10-31 第五輪)。改成卡片自己的 ::before 疊在最上面;
-   卡片 overflow:hidden + 圓角,條子一樣跟著圓角裁;border-left 會把圓角拉歪,不用 */
-.cardbox-card[data-note-status='done']::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--ap-inverse-bg);
-  z-index: 5;
-  pointer-events: none;
-}
+   完成的卡什麼都不加 —— 要區隔的是「哪些還沒做完」,標記未完成比標記完成直接。
+   完成卡左側那條 3px 深色條(2026-09-12)多米 11-01 說醜,拿掉 */
 .cardbox-card[data-note-status='draft'] {
   border-style: dashed;
-  border-color: var(--ap-border-strong);
+  /* 不透明(多米 11-01:外圈看起來是透明的)。--ap-border-strong 是 24% 的半透明灰,虛線缺口又透出
+     紙色,整圈邊緣糊成一條淡淡的透明框;改成跟灰字同色系的實色,虛線一段一段看得清楚 */
+  border-color: color-mix(in srgb, var(--ap-text-3) 65%, white);
 }
 .cardbox-draft-badge {
   position: absolute;
@@ -4666,14 +4654,6 @@ g[data-link]:hover > path:last-child {
 }
 
 
-/* ── 問題集卡(2026-10-31 多米第七輪):標題帶 + 問題模組 ──────────────────────
-   標題帶跟筆記卡第一格同一塊色;問題模組是一層平鋪到卡底的暖灰底(跟原文格同色),
-   上緣一條線、一列標頭「問題 · n/m 已回答」,每條問題一列,列與列之間一條細線。
-   問題照編號排,答了也不換位置(順序就是結構),只有左邊的號碼章變成勾。
-   編輯中一張卡只有一個 Slate,模組沒有容器可包:靠「連續的問題 wrap」拼出來 ——
-   第一條畫上緣與標頭(::before),每條鋪底色,最後一條補底部內距;預覽直接畫一個 div。
-   兩邊尺寸一樣,進出編輯不跳 */
-.cardbox-card .cardbox-card-body.cardbox-card-editor.is-qa,
 /* ===== 問題集卡(多米 2026-11-01 三區版):標題帶 / 開場 / 問題模組 =====
    模組是一個真的容器(Slate 的 question-set,markdown/types.ts),標頭 + 自己捲的清單;
    版位跟筆記卡的原文格同一套(上面三格段落的 .is-qa / .is-qa-preview 分支),高度也用同一個旋鈕

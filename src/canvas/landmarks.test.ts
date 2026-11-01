@@ -1,16 +1,26 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { CardPlacement } from '../store/cardStore'
 import type { Section } from '../section/sectionStore'
-import { landmarkRank, pickLandmarks, type LandmarkCandidate } from './landmarks'
+import { landmarkOrder, landmarkRank, pickLandmarks, type LandmarkCandidate } from './landmarks'
+
+// 卡片上下緣:預設給很矮的卡(上下就在中心附近),替代位置緊貼中間那格
+const c = (id: string, rank: number, cx: number, cy: number): LandmarkCandidate => ({ id, rank, cx, cy, top: cy - 2, bottom: cy + 2 })
 import { groupOfNode, isInsideOneGroup, resetCardGroupCache } from './cardGroupCache'
 
 // 每個字 10px 寬的假標籤
-const label = (text: string) => ({ text, w: text.length * 10 })
+const label = (text: string) => ({ lines: [text], w: text.length * 10 })
 
 describe('landmarkRank', () => {
   it('照連入數排、0 的不算,同票照 id 排', () => {
     const rank = landmarkRank(new Map([['c', 2], ['a', 5], ['z', 0], ['b', 2]]))
     expect([...rank.entries()]).toEqual([['a', 0], ['b', 1], ['c', 2]])
+  })
+
+  it('沒連入的卡排在所有有連入的後面,名次固定', () => {
+    const rank = landmarkRank(new Map([['a', 3]]))
+    expect(landmarkOrder(rank, 'a')).toBe(0)
+    expect(landmarkOrder(rank, 'x')).toBeGreaterThan(1e8)
+    expect(landmarkOrder(rank, 'x')).toBe(landmarkOrder(rank, 'x'))
   })
 
   it('同一份 Map 直接回快取,換新 Map 才重排', () => {
@@ -23,27 +33,59 @@ describe('landmarkRank', () => {
 describe('pickLandmarks', () => {
   it('照名次挑,跟已放的標籤重疊就跳過', () => {
     const cands: LandmarkCandidate[] = [
-      { id: 'low', rank: 2, cx: 100, cy: 100 },
-      { id: 'top', rank: 0, cx: 105, cy: 102 }, // 跟 low 疊在一起,名次高的贏
-      { id: 'far', rank: 1, cx: 400, cy: 300 },
+      c('low', 2, 100, 100),
+      c('top', 0, 105, 102), // 跟 low 疊在一起,名次高的贏
+      c('far', 1, 400, 300),
     ]
     const picked = pickLandmarks(cands, (id) => label(id))
     expect(picked.map((l) => l.id)).toEqual(['top', 'far'])
   })
 
-  it('最多 max 張;沒標題的卡不佔名額', () => {
-    const cands: LandmarkCandidate[] = Array.from({ length: 10 }, (_, i) => ({
-      id: `c${i}`,
-      rank: i,
-      cx: i * 200,
-      cy: 0,
-    }))
+  it('預設不設上限:擠得下的都放', () => {
+    const cands: LandmarkCandidate[] = Array.from({ length: 50 }, (_, i) =>
+      c(`c${i}`, i, (i % 10) * 200, Math.floor(i / 10) * 100),
+    )
+    expect(pickLandmarks(cands, label)).toHaveLength(50)
+  })
+
+  it('兩行的標籤比較高;中間撞了改放卡片正下方', () => {
+    const two = () => ({ lines: ['第一行', '第二行'], w: 60 })
+    const picked = pickLandmarks(
+      [
+        c('a', 0, 100, 100),
+        c('b', 1, 100, 130), // 一行高 22,兩行高 38:放中間會撞到 a
+      ],
+      two,
+    )
+    expect(picked.map((l) => l.id)).toEqual(['a', 'b'])
+    expect(picked[0].h).toBeGreaterThan(30)
+    expect(picked[1].y).toBe(132 + 2) // b 的下緣 + 2
+  })
+
+  it('中間、上方、下方都撞才讓位', () => {
+    const tall = (id: string, rank: number, cx: number, cy: number): LandmarkCandidate => ({
+      id,
+      rank,
+      cx,
+      cy,
+      top: cy - 30,
+      bottom: cy + 30,
+    })
+    const picked = pickLandmarks(
+      [tall('a', 0, 100, 100), tall('b', 1, 100, 40), tall('c', 2, 100, 160), tall('x', 3, 100, 100)],
+      label,
+    )
+    expect(picked.map((l) => l.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('max 限制張數;沒標題的卡不佔名額', () => {
+    const cands: LandmarkCandidate[] = Array.from({ length: 10 }, (_, i) => c(`c${i}`, i, i * 200, 0))
     const picked = pickLandmarks(cands, (id) => (id === 'c0' ? null : label(id)), 3)
     expect(picked.map((l) => l.id)).toEqual(['c1', 'c2', 'c3'])
   })
 
   it('標籤以卡片中心為中心', () => {
-    const [l] = pickLandmarks([{ id: 'ab', rank: 0, cx: 100, cy: 50 }], label)
+    const [l] = pickLandmarks([c('ab', 0, 100, 50)], label)
     expect(l.x + l.w / 2).toBe(100)
     expect(l.y + l.h / 2).toBe(50)
   })

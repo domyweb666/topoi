@@ -47,6 +47,14 @@
   background: var(--ap-danger);
   color: var(--ap-text-on-color);
 }
+/* 群組選單的「刪除群組」:以前只有 inline 紅字,hover 吃到上面的藕荷底,紅字壓在藕荷上看不清(多米 11-01) */
+.cardbox-canvas-menu-item.danger {
+  color: var(--ap-danger);
+}
+.cardbox-canvas-menu-item.danger:hover:not(:disabled) {
+  background: var(--ap-danger);
+  color: var(--ap-text-on-color);
+}
 .cardbox-context-menu-divider,
 .cardbox-canvas-menu-divider,
 .cardbox-block-menu-divider {

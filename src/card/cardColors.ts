@@ -31,7 +31,4 @@ export function cardBgFill(accent: string | null | undefined): string {
 // 草稿卡的紙色:比白紙灰一點、比畫布底(#f5f5f7)亮一點點,靠虛線框跟「草稿」小字認,
 // 不靠底色硬區分(底色差太多會搶掉卡片內容)。DOM 與 canvas 兩邊共用
 export const DRAFT_PAPER = '#f8f8f6'
-export const DRAFT_BORDER = '#c4c7cd'
-// 完成卡的左側色條:3px 深色(多米 2026-09-12),近景 inset shadow、遠景 canvas 各畫一次
-export const DONE_EDGE = '#2a2d33'
-export const DONE_EDGE_W = 3
+export const DRAFT_BORDER = '#b6b6b8' // = App.css 草稿虛線的 color-mix(--ap-text-3 65%, white)

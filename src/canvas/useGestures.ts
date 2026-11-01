@@ -101,7 +101,8 @@ export function useGestures(target: HTMLElement | null) {
     const onWheel = (e: WheelEvent) => {
       // 滾輪語意:
       // - 卡內捲動區 / 編輯中卡片的外框,還捲得動 = 捲它(吃掉,不縮放畫布)
-      // - 其餘(預覽卡、捲到底的框、白板、Canvas tier)= 縮放(以游標為錨)
+      // - 游標在 DOM 卡上(預覽卡、捲到底的框)= 什麼都不做,不縮放
+      // - 其餘(白板、Canvas tier 的色塊)= 縮放(以游標為錨)
       e.preventDefault()
       // 拖卡中鎖住滾輪(2026-11-01 C6):flushDrag 用「當下 zoom」換算從起點算起的位移,
       // 拖到一半轉滾輪 zoom 一變,卡片會往旁邊漂。拖曳中 body 掛著 .cardbox-dragging
@@ -133,7 +134,10 @@ export function useGestures(target: HTMLElement | null) {
           if (editorEl && hasScrollRoom(editorEl, dy)) editorEl.scrollTop += dy
           return
         }
-        // 非編輯卡:穿透,fall through 到下面的縮放/平移
+        // 非編輯卡(2026-11-01 多米:滑鼠在卡片內滾輪不要縮放視野):捲不動也只是停住,不縮放。
+        // 觸控板雙指捲動(平移)照樣放行,不然卡片排得密的地方觸控板就移不動畫布;
+        // Ctrl / ⌘ + 滾輪與 pinch 是明確要縮放,也放行
+        if (!e.ctrlKey && !e.metaKey && !wheelIsPan(e)) return
       }
       // mac 觸控板:無修飾鍵的雙指捲動 = 平移(觸控板沒中鍵,沒這條就無法移動畫布)。
       // pinch 縮放瀏覽器會合成 ctrlKey=true 的 wheel 事件,會走下面縮放分支。

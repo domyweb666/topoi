@@ -2,23 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { useSectionContextMenu } from './sectionContextMenuStore'
 import { useSectionStore } from './sectionStore'
 import { useLinkStore, linksForNode } from '../link/linkStore'
-import { newCardMd } from '../card/cardTemplate'
-import { useCardStore, type Card, type CardPlacement } from '../store/cardStore'
-import { useEditingStore } from '../store/editingStore'
-import { useNewCardFlash } from '../card/newCardFlash'
+import { newBlankCardMd, newCardMd } from '../card/cardTemplate'
+import { newQuestionSetMd } from '../card/questionSet'
+import { createCardWithMd } from '../card/createCard'
 import { SectionEditor } from './SectionEditor'
 import { SECTION_COLORS } from './sectionColors'
 import { pushHistory, useHistoryStore, type HistoryAction } from '../history/historyStore'
-import { IconNote, IconSection } from '../card/icons'
+import { IconBlank, IconNote, IconQuestion, IconSection } from '../card/icons'
 import { appToast } from '../app/dialogStore'
 
 // Section 右鍵選單。位置跟著滑鼠,而不是固定在某個角落
 // 跟 CanvasContextMenu / CardContextMenu 一致風格,共用 .cardbox-canvas-menu CSS
 
-const NEW_CARD_W = 240
-const NEW_CARD_H = 140
 const MENU_W = 220
-const MENU_H = 220
+const MENU_H = 300
 
 export function SectionContextMenu() {
   const open = useSectionContextMenu((s) => s.open)
@@ -70,22 +67,10 @@ export function SectionContextMenu() {
     close()
   }
 
-  const newCardInside = () => {
+  // 群組裡建卡跟白板空白處同三種、走同一條建卡路(多米 11-01:群組裡只剩一種卡,而且尺寸是舊的 240×140)
+  const newCardInside = (md: string) => {
     close()
-    const id = crypto.randomUUID()
-    const now = Date.now()
-    const card: Card = { id, md: newCardMd(), metadata: {}, createdAt: now, updatedAt: now }
-    const placement: CardPlacement = {
-      cardId: id,
-      x: worldX - NEW_CARD_W / 2,
-      y: worldY - NEW_CARD_H / 2,
-      width: NEW_CARD_W,
-      height: NEW_CARD_H,
-    }
-    useCardStore.getState().addCard(card, placement)
-    useNewCardFlash.getState().flash([id])
-    pushHistory({ kind: 'addCard', card, placement })
-    useEditingStore.getState().setEditingNewCard(id)
+    createCardWithMd(worldX, worldY, md)
   }
 
   const setColor = (c: string) => {
@@ -123,10 +108,19 @@ export function SectionContextMenu() {
         style={{ left: safeX, top: safeY, width: MENU_W, transformOrigin: origin }}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <button type="button" className="cardbox-canvas-menu-item" onClick={newCardInside}>
+        <button type="button" className="cardbox-canvas-menu-item" onClick={() => newCardInside(newCardMd())}>
           <IconNote width={16} height={16} />
-          <span className="label">在此新增卡片</span>
+          <span className="label">新卡片</span>
         </button>
+        <button type="button" className="cardbox-canvas-menu-item" onClick={() => newCardInside(newQuestionSetMd())}>
+          <IconQuestion width={16} height={16} />
+          <span className="label">問題集</span>
+        </button>
+        <button type="button" className="cardbox-canvas-menu-item" onClick={() => newCardInside(newBlankCardMd())}>
+          <IconBlank width={16} height={16} />
+          <span className="label">空白卡片</span>
+        </button>
+        <div className="cardbox-canvas-menu-divider" />
         <button type="button" className="cardbox-canvas-menu-item" onClick={editSection}>
           <IconSection width={16} height={16} />
           <span className="label">編輯群組…</span>
@@ -155,9 +149,8 @@ export function SectionContextMenu() {
         <div className="cardbox-canvas-menu-divider" />
         <button
           type="button"
-          className="cardbox-canvas-menu-item"
+          className="cardbox-canvas-menu-item danger"
           onClick={() => void removeSection()}
-          style={{ color: 'var(--ap-danger)' }}
         >
           <span className="label">刪除群組</span>
         </button>

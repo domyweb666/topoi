@@ -9,11 +9,18 @@ import { useLinkSelection } from '../link/linkSelection'
 import { useLinkStore } from '../link/linkStore'
 import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
-import { DONE_EDGE, DONE_EDGE_W, DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '../card/cardColors'
+import { DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '../card/cardColors'
 import { noteStatus } from '../card/noteStatus'
 import { drawCard } from './cardCanvasNote'
 import { TITLE_MIN_CARD_W, WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
-import { drawLandmarks, landmarkLabel, landmarkRank, pickLandmarks, type LandmarkCandidate } from './landmarks'
+import {
+  drawLandmarks,
+  landmarkLabel,
+  landmarkOrder,
+  landmarkRank,
+  pickLandmarks,
+  type LandmarkCandidate,
+} from './landmarks'
 import { useHoverTitle } from './hoverTitleStore'
 import { cardHeaderH } from './cardHeaderH'
 import { noteCanvasDrawMs } from './canvasDrawStats'
@@ -107,9 +114,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       const sourcePaneH = useUiStore.getState().sourcePaneH
       // 草稿卡的螢幕矩形(x, y, w, h 攤平),迴圈結束後統一補虛線框
       const draftRects: number[] = []
-      // 完成卡的螢幕矩形,迴圈後補左側色條(要畫在內容之上,不然被標題色帶蓋掉)
-      const doneRects: number[] = []
-      // 結構層地標(第 4 期):自己窄到不畫標題、又有人連進來的卡,迴圈後挑出最多 30 張掛標題
+      // 結構層地標(第 4 期):自己窄到不畫標題的卡,迴圈後照連入數挑、擠得下的都掛標題
       const rank = wayfinding ? landmarkRank(useLinkStore.getState().inboundCountByCardId) : null
       const landmarkCands: LandmarkCandidate[] = []
 
@@ -136,8 +141,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           tagFilter !== null && card !== undefined && !extractCardTags(card).includes(tagFilter)
         if (dimmed) ctx.globalAlpha = 0.18
         if (rank !== null && !dimmed && sw < TITLE_MIN_CARD_W) {
-          const r = rank.get(id)
-          if (r !== undefined) landmarkCands.push({ id, rank: r, cx: sx + sw / 2, cy: sy + sh / 2 })
+          landmarkCands.push({ id, rank: landmarkOrder(rank, id), cx: sx + sw / 2, cy: sy + sh / 2, top: sy, bottom: sy + sh })
         }
 
         // 卡片底色跟著 metadata.color 走(對齊 DOM 卡的淡染),拉遠到 canvas 層也看得到顏色。
@@ -145,7 +149,6 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         // 鳥瞰時草稿是空心框、完成的是實心塊,一眼看出哪裡做完了
         const status = card !== undefined ? noteStatus(card.md) : null
         const isDraft = status === 'draft'
-        if (status === 'done') doneRects.push(sx, sy, sw, sh)
         ctx.fillStyle =
           isDraft && !card?.metadata.color ? DRAFT_PAPER : cardBgFill(card?.metadata.color)
         ctx.fillRect(sx, sy, sw, sh)
@@ -196,15 +199,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         if (dimmed) ctx.globalAlpha = 1
       }
 
-      // 完成卡的左側色條、草稿卡的虛線框(在內容之後畫,才不會被內容蓋掉;對齊 DOM 卡的 dashed border)
-      if (doneRects.length > 0) {
-        ctx.globalAlpha = 1
-        ctx.fillStyle = DONE_EDGE
-        const w = Math.max(1, DONE_EDGE_W * camZoom)
-        for (let k = 0; k < doneRects.length; k += 4) {
-          ctx.fillRect(doneRects[k], doneRects[k + 1], w, doneRects[k + 3])
-        }
-      }
+      // 草稿卡的虛線框(在內容之後畫,才不會被內容蓋掉;對齊 DOM 卡的 dashed border)
       if (draftRects.length > 0) {
         ctx.globalAlpha = 1
         ctx.strokeStyle = DRAFT_BORDER
