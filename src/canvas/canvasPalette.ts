@@ -1,4 +1,4 @@
-import { useThemeStore } from '../app/themeStore'
+import { systemColor, useThemeStore } from '../app/themeStore'
 import { canvasSelectColor } from '../app/accentStore'
 
 // canvas 層的色票(2026-11-01 深色模式):canvas 2D 讀不到 CSS 變數,這裡放跟
@@ -118,16 +118,8 @@ const DARK: CanvasPalette = {
 // Windows 對比主題:DOM 由瀏覽器強制換成系統色,canvas 的像素管不到,不換的話拉遠那一層
 // 會是整個畫面唯一保留原色的地方。直接拿系統色(Canvas / CanvasText / GrayText / Highlight)
 // 當色票;上色的淡染一律不畫(對比主題本來就拿掉品牌色,W3-5 失效 3)
-let forcedCache: CanvasPalette | null = null
-
-function sysColor(name: string): string {
-  const el = document.createElement('span')
-  el.style.color = name
-  document.body.appendChild(el)
-  const c = getComputedStyle(el).color
-  el.remove()
-  return c
-}
+// 快取鑰匙是 themeStore 的 forcedKey(系統色指紋):對比主題之間切換,指紋一變就重建
+let forcedCache: { key: string; palette: CanvasPalette } | null = null
 
 function rgbOf(c: string): [number, number, number] {
   const m = /(\d+),\s*(\d+),\s*(\d+)/.exec(c)
@@ -135,10 +127,10 @@ function rgbOf(c: string): [number, number, number] {
 }
 
 function buildForced(): CanvasPalette {
-  const bg = sysColor('Canvas')
-  const fg = sysColor('CanvasText')
-  const gray = sysColor('GrayText')
-  const hi = sysColor('Highlight')
+  const bg = systemColor('Canvas')
+  const fg = systemColor('CanvasText')
+  const gray = systemColor('GrayText')
+  const hi = systemColor('Highlight')
   return {
     surfaceRgb: rgbOf(bg),
     surface2Rgb: rgbOf(bg),
@@ -179,10 +171,10 @@ function buildForced(): CanvasPalette {
 export function pal(): CanvasPalette {
   const t = useThemeStore.getState()
   if (t.forced) {
-    // 系統色在切對比主題時會變(水色 / 沙漠 / 黃昏 / 夜空),forced 從 false 變 true 會清快取;
-    // 同在對比主題下換另一組,matchMedia 不會通知,重開視窗才換(已知限制)
-    forcedCache ??= buildForced()
-    return forcedCache
+    // 系統色在切對比主題時會變(水色 / 沙漠 / 黃昏 / 夜空)。同在對比主題下換另一組,
+    // matchMedia 不會通知,靠 themeStore 在視窗拿回焦點時重比指紋(2026-11-02)
+    if (forcedCache?.key !== t.forcedKey) forcedCache = { key: t.forcedKey, palette: buildForced() }
+    return forcedCache.palette
   }
   forcedCache = null
   return t.resolved === 'dark' ? DARK : LIGHT

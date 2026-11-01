@@ -26,6 +26,23 @@ const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-
 // Windows 對比主題(2026-11-01):CSS 由瀏覽器強制換成系統色,canvas 管不到,要自己換色票
 const forcedMedia = typeof window !== 'undefined' ? window.matchMedia('(forced-colors: active)') : null
 
+// 系統色(Canvas、CanvasText…)算成 rgb 字串。canvas 讀不到 CSS,對比主題下要自己查
+export function systemColor(name: string): string {
+  const el = document.createElement('span')
+  el.style.color = name
+  document.body.appendChild(el)
+  const c = getComputedStyle(el).color
+  el.remove()
+  return c
+}
+
+// 對比主題的「指紋」:四個系統色串起來。水色 / 沙漠 / 黃昏 / 夜空之間切換時 forced-colors
+// 一直是 active、matchMedia 不會通知,只能自己比這串有沒有變(2026-11-02,以前要重開視窗)
+function forcedSignature(): string {
+  if (!forcedMedia?.matches || typeof document === 'undefined' || !document.body) return ''
+  return ['Canvas', 'CanvasText', 'Highlight', 'GrayText'].map(systemColor).join('|')
+}
+
 function resolve(pref: ThemePref): ResolvedTheme {
   if (pref !== 'system') return pref
   return media?.matches ? 'dark' : 'light'
@@ -45,6 +62,8 @@ type ThemeState = {
   pref: ThemePref
   resolved: ResolvedTheme
   forced: boolean
+  // 對比主題下的系統色指紋;canvasPalette 拿它當快取鑰匙,變了就重建色票
+  forcedKey: string
   setPref: (p: ThemePref) => void
 }
 
@@ -54,6 +73,7 @@ export const useThemeStore = create<ThemeState>((set) => {
     pref,
     resolved: resolve(pref),
     forced: forcedMedia?.matches ?? false,
+    forcedKey: '',
     setPref: (p) => {
       try {
         window.localStorage.setItem(LS_KEY, p)
@@ -78,5 +98,17 @@ export function installTheme(): void {
     document.documentElement.dataset.theme = next
     useThemeStore.setState({ resolved: next })
   })
-  forcedMedia?.addEventListener('change', () => useThemeStore.setState({ forced: forcedMedia.matches }))
+  const syncForced = () => {
+    const forced = forcedMedia?.matches ?? false
+    const forcedKey = forcedSignature()
+    const s = useThemeStore.getState()
+    if (s.forced !== forced || s.forcedKey !== forcedKey) useThemeStore.setState({ forced, forcedKey })
+  }
+  forcedMedia?.addEventListener('change', syncForced)
+  // 換對比主題要去 Windows 設定(或按快捷鍵),回到藕記時視窗會拿回焦點,這時重比一次指紋
+  window.addEventListener('focus', syncForced)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncForced()
+  })
+  syncForced()
 }
