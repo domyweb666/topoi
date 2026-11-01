@@ -292,7 +292,7 @@ export function BubbleMenu() {
           title={`螢光底色(目前:${HIGHLIGHT_NAME[currentHighlight ?? lastUsedHighlight]})`}
           style={
             currentHighlight
-              ? { background: HIGHLIGHT_BG[currentHighlight], color: '#1f1f1f' }
+              ? { background: HIGHLIGHT_BG[currentHighlight], color: '#1f1f1f' } // 例外:螢光筆底是使用者選的內容色
               : undefined
           }
         >

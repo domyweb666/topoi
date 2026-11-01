@@ -35,14 +35,14 @@ export function InitErrorScreen({
         alignItems: 'center',
         justifyContent: 'center',
         gap: 12,
-        color: '#9aa0a6',
+        color: 'var(--ap-text-2)',
       }}
     >
       <BrandLockup size={44} />
-      <span style={{ fontSize: 14, color: '#0f0f17' }}>啟動失敗</span>
+      <span style={{ fontSize: 'var(--fs-body)', color: 'var(--ap-text)' }}>啟動失敗</span>
       <div
         style={{
-          fontSize: 12,
+          fontSize: 'var(--fs-small)',
           maxWidth: 520,
           textAlign: 'center',
           lineHeight: 1.7,
@@ -53,7 +53,7 @@ export function InitErrorScreen({
         {message}
         {dataDir && <div style={{ marginTop: 6 }}>資料夾:{dataDir}</div>}
       </div>
-      <span style={{ fontSize: 12, opacity: 0.8, maxWidth: 520, textAlign: 'center' }}>
+      <span style={{ fontSize: 'var(--fs-small)', opacity: 0.8, maxWidth: 520, textAlign: 'center' }}>
         卡片是純文字檔,內容仍在磁碟上。常見原因:資料夾被同步軟體鎖住、權限不足。
       </span>
       <button
@@ -62,11 +62,11 @@ export function InitErrorScreen({
         style={{
           marginTop: 8,
           padding: '6px 20px',
-          fontSize: 13,
+          fontSize: 'var(--fs-body)',
           borderRadius: 6,
           border: '1px solid #d0d0d6',
-          background: '#fff',
-          color: '#0f0f17',
+          background: 'var(--ap-surface)',
+          color: 'var(--ap-text)',
           cursor: 'pointer',
         }}
       >

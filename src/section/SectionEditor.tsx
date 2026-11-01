@@ -71,7 +71,7 @@ export function SectionEditor({
         transform: 'translate(-50%, -50%)',
         // 層級由 App.css :root 的 z-index 層級表統一管理(L16)
         zIndex: 'var(--z-canvas-menu)',
-        background: '#fff',
+        background: 'var(--ap-surface)',
         border: '1px solid #e8e8ed',
         borderRadius: 8,
         boxShadow: '0 8px 24px rgba(15, 15, 30, 0.15)',
@@ -81,7 +81,7 @@ export function SectionEditor({
       onPointerDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
     >
-      <div style={{ fontSize: 12, color: '#9b9bab', marginBottom: 6 }}>群組名稱</div>
+      <div style={{ fontSize: 'var(--fs-small)', color: 'var(--ap-text-2)', marginBottom: 6 }}>群組名稱</div>
       <input
         ref={inputRef}
         type="text"
@@ -98,15 +98,15 @@ export function SectionEditor({
           padding: '6px 8px',
           border: '1px solid #e8e8ed',
           borderRadius: 4,
-          fontSize: 13,
+          fontSize: 'var(--fs-body)',
           fontFamily: 'inherit',
-          color: '#0f0f17',
+          color: 'var(--ap-text)',
           outline: 'none',
           boxSizing: 'border-box',
         }}
       />
 
-      <div style={{ fontSize: 12, color: '#9b9bab', margin: '12px 0 6px' }}>顏色</div>
+      <div style={{ fontSize: 'var(--fs-small)', color: 'var(--ap-text-2)', margin: '12px 0 6px' }}>顏色</div>
       <div style={{ display: 'flex', gap: 6 }}>
         {SECTION_COLORS.map((c) => (
           <button
@@ -134,11 +134,11 @@ export function SectionEditor({
           style={{
             padding: '6px 10px',
             border: '1px solid #e8e8ed',
-            background: '#fff',
+            background: 'var(--ap-surface)',
             borderRadius: 4,
             cursor: 'pointer',
-            color: '#c44',
-            fontSize: 12,
+            color: 'var(--ap-danger)',
+            fontSize: 'var(--fs-small)',
             fontFamily: 'inherit',
           }}
         >
@@ -151,12 +151,12 @@ export function SectionEditor({
             style={{
               padding: '6px 10px',
               border: '1px solid #e8e8ed',
-              background: '#fff',
+              background: 'var(--ap-surface)',
               borderRadius: 4,
               cursor: 'pointer',
-              fontSize: 12,
+              fontSize: 'var(--fs-small)',
               fontFamily: 'inherit',
-              color: '#5b5b6b',
+              color: 'var(--ap-text-2)',
             }}
           >
             取消
@@ -167,11 +167,11 @@ export function SectionEditor({
             style={{
               padding: '6px 10px',
               border: '1px solid #8b5a71',
-              background: '#8b5a71',
-              color: '#fff',
+              background: 'var(--cb-accent)',
+              color: 'var(--ap-text-on-color)',
               borderRadius: 4,
               cursor: 'pointer',
-              fontSize: 12,
+              fontSize: 'var(--fs-small)',
               fontFamily: 'inherit',
             }}
           >

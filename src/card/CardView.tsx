@@ -116,7 +116,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
     ? `color-mix(in srgb, ${colorAccent} 22%, white)`
     : status === 'draft'
       ? DRAFT_PAPER
-      : '#ffffff'
+      : '#ffffff' // 例外:要跟 canvas 遠景畫的卡片同色,canvas 讀不到 CSS 變數
 
   const { isDragging, onPointerDown, onPointerMove, onPointerUp } = useCardDrag({
     cardId: card.id,
@@ -247,7 +247,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           collapsed ? (
             <div className="cardbox-card-collapsed-title">
               {firstLineTitle(card.md) || (
-                <span style={{ color: 'var(--hb-text-muted)' }}>(空白卡片)</span>
+                <span style={{ color: 'var(--ap-text-2)' }}>(空白卡片)</span>
               )}
             </div>
           ) : null

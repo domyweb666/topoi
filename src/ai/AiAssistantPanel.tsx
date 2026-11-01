@@ -272,7 +272,7 @@ export function AiAssistantPanel() {
         >
           »
         </button>
-        <span style={{ flex: 1, fontSize: 13 }}>
+        <span style={{ flex: 1, fontSize: 'var(--fs-body)' }}>
           {isMulti
             ? `AI 助理 · ${multiSourceCards.length} 張卡`
             : isCard && singleSourceCard

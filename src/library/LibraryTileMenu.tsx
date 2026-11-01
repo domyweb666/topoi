@@ -69,7 +69,7 @@ export function LibraryTileMenu({ menu, onClose }: { menu: TileMenu; onClose: ()
         type="button"
         className="cardbox-canvas-menu-item"
         onClick={() => void remove()}
-        style={{ color: '#c44' }}
+        style={{ color: 'var(--ap-danger)' }}
       >
         <span className="label">刪除卡片</span>
       </button>

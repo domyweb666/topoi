@@ -109,7 +109,7 @@ function LibraryTileImpl({ id, md, inBoard, onContextMenu, onSelectClick }: Prop
         />
       </label>
       <div className="cardbox-library-tile-title">
-        {title || <em style={{ color: '#9b9bab' }}>(空白卡片)</em>}
+        {title || <em style={{ color: 'var(--ap-text-2)' }}>(空白卡片)</em>}
       </div>
       {body && <div className="cardbox-library-tile-body">{body}</div>}
       {tags.length > 0 && (

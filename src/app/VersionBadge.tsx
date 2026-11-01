@@ -30,8 +30,8 @@ export function VersionBadge() {
         position: 'fixed',
         right: 16,
         bottom: 180, // minimap 高 160 + bottom 12 + 8 間距
-        fontSize: 11,
-        color: '#9aa0a6',
+        fontSize: 'var(--fs-caption)',
+        color: 'var(--ap-text-2)',
         opacity: 0.6,
         pointerEvents: 'none',
         userSelect: 'none',

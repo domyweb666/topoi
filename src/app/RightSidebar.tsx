@@ -161,7 +161,7 @@ function BacklinksPane({ direction }: { direction: 'back' | 'out' }) {
             title={c.md}
           >
             <span className="cardbox-sidebar-item-title">
-              {previewLine(c.md) || <em style={{ color: '#9b9bab' }}>(空白卡片)</em>}
+              {previewLine(c.md) || <em style={{ color: 'var(--ap-text-2)' }}>(空白卡片)</em>}
             </span>
           </button>
         )
@@ -275,7 +275,7 @@ function TagRow({
                 title={c.md}
               >
                 <span className="cardbox-sidebar-item-title">
-                  {previewLine(c.md) || <em style={{ color: '#9b9bab' }}>(空白卡片)</em>}
+                  {previewLine(c.md) || <em style={{ color: 'var(--ap-text-2)' }}>(空白卡片)</em>}
                 </span>
               </button>
             )

@@ -72,7 +72,7 @@ export function VoiceSettingsPanel() {
         <p className="cardbox-import-hint" style={hint}>人名、書名、品牌寫在這裡,轉錄時會優先採用你的寫法。</p>
       </div>
 
-      <label style={{ ...row, display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+      <label style={{ ...row, display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-body)' }}>
         <input
           type="checkbox"
           checked={voicePolish}

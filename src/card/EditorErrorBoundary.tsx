@@ -28,7 +28,7 @@ export class EditorErrorBoundary extends Component<Props, State> {
     const { error } = this.state
     if (!error) return this.props.children
     return (
-      <div className="cardbox-card-body" style={{ color: '#c44', fontSize: 12 }}>
+      <div className="cardbox-card-body" style={{ color: 'var(--ap-danger)', fontSize: 'var(--fs-small)' }}>
         編輯器無法載入這張卡 — {error.message}
         <br />
         <button
@@ -37,9 +37,9 @@ export class EditorErrorBoundary extends Component<Props, State> {
           style={{
             marginTop: 6,
             padding: '4px 8px',
-            fontSize: 11,
+            fontSize: 'var(--fs-caption)',
             border: '1px solid #e8e8ed',
-            background: '#fff',
+            background: 'var(--ap-surface)',
             borderRadius: 4,
             cursor: 'pointer',
           }}

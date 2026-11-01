@@ -274,7 +274,7 @@ export default function App() {
         }}
       >
         <BrandLockup size={44} />
-        <span style={{ fontSize: 13, opacity: 0.7 }}>載入中…</span>
+        <span style={{ fontSize: 'var(--fs-body)', opacity: 0.7 }}>載入中…</span>
       </div>
     )
   }

@@ -113,7 +113,7 @@ export function DataBackupSettings() {
       </p>
       <div
         className="cardbox-import-preview-card"
-        style={{ wordBreak: 'break-all', fontSize: 12 }}
+        style={{ wordBreak: 'break-all', fontSize: 'var(--fs-small)' }}
       >
         目前:{dir}
         {custom ? '（自訂）' : '（預設）'}

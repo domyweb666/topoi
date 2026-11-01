@@ -329,7 +329,7 @@ function TagRow(p: TagRowProps) {
                 onClick={() => jumpToCard(id)}
                 title={c.md}
               >
-                {previewLine(c.md) || <em style={{ color: '#9b9bab' }}>(空白卡片)</em>}
+                {previewLine(c.md) || <em style={{ color: 'var(--ap-text-2)' }}>(空白卡片)</em>}
               </button>
             )
           })}

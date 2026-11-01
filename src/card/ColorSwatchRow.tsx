@@ -25,7 +25,7 @@ export function ColorSwatchRow({
           onClick={() => onPick(c)}
           title={c ?? '無色'}
         >
-          {c === null && <span style={{ fontSize: 11, color: '#9b9bab' }}>×</span>}
+          {c === null && <span style={{ fontSize: 'var(--fs-caption)', color: 'var(--ap-text-3)' }}>×</span>}
         </button>
       ))}
     </div>

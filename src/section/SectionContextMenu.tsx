@@ -132,7 +132,7 @@ export function SectionContextMenu() {
           <span className="label">編輯群組…</span>
         </button>
         <div className="cardbox-canvas-menu-divider" />
-        <div style={{ padding: '6px 10px', fontSize: 11, color: '#9b9bab' }}>顏色</div>
+        <div style={{ padding: '6px 10px', fontSize: 'var(--fs-caption)', color: 'var(--ap-text-2)' }}>顏色</div>
         <div style={{ display: 'flex', gap: 6, padding: '0 10px 8px' }}>
           {SECTION_COLORS.map((c) => (
             <button
@@ -157,7 +157,7 @@ export function SectionContextMenu() {
           type="button"
           className="cardbox-canvas-menu-item"
           onClick={() => void removeSection()}
-          style={{ color: '#c44' }}
+          style={{ color: 'var(--ap-danger)' }}
         >
           <span className="label">刪除群組</span>
         </button>

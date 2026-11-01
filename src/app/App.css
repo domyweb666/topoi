@@ -1,19 +1,7 @@
-/* ===== Heptabase 風格 design tokens ===== */
+/* ===== 品牌代號(--cb-*)與 z-index 表 =====
+   中性色、字級、字型的代號在 theme-apple.css 開頭(--ap-* / --fs-*)。
+   舊的 Heptabase --hb-* 在 2026-11-01 併進 --ap-*,這裡不再定義。 */
 :root {
-  --hb-border: #e5e7eb;
-  --hb-border-strong: #d1d5db;
-  --hb-divider: #f0f0ee;
-  --hb-text: #0d0d0d;
-  --hb-text-body: #2a2d33;
-  --hb-text-muted: #6b7280;
-  --hb-bg-hover: #f3f4f6;
-  --hb-bg-active: #e5e7eb;
-  --hb-radius-card: 12px;
-  --hb-radius-pill: 10px;
-  --hb-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --hb-shadow-toolbar:
-    0 4px 12px rgba(0, 0, 0, 0.08),
-    0 1px 3px rgba(0, 0, 0, 0.06);
   /* 藕記品牌色(2026-10-29 多米核准):藕荷 —— 取中國傳統色名,蓮藕系列主色。
      舊版 Topoi 品牌綠 #1f8a5b 已退役;主色只此一個,其餘全是中性灰(蘋果風原則)。 */
   --cb-accent: #8b5a71;          /* 藕荷 — Logo / CTA / 連結 / 選中 */
@@ -23,6 +11,12 @@
   /* 筆記卡第一格(工具列 + 標題)的底色帶:比選中底色淡一半,一眼看得出是另一塊,
      又不會搶過內容(2026-10-31 多米選 A 案) */
   --cb-note-band: rgba(139, 90, 113, 0.07);
+  /* 問題集的藕荷實色(10-31 多米調過,畫在問題模組底色上要實色才不會疊出花紋) */
+  --cb-qa-ref-bg: #ece2e7;
+  --cb-qa-ref-bg-hover: #e2d3da;
+  --cb-qa-mark-line: #c3b1b9;
+  --cb-qa-mark-text: #8a7b82;
+  --cb-qa-bar: #e2d8dc;
 
   /* ===== z-index 層級表(L16)=====
      App 層級浮層的 z-index 全部在這裡定義,新浮層先來這裡掛號,不要在規則裡寫魔術數字。
@@ -60,10 +54,9 @@ body,
   height: 100%;
   overflow: hidden;
   /* 極簡現代:冷灰背景(冷調,跟卡片白形成微微對比) */
-  background: #f5f5f7;
-  font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont,
-    'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
-  color: #0f0f17;
+  background: var(--ap-bg);
+  font-family: var(--ap-font);
+  color: var(--ap-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -115,26 +108,26 @@ body.cardbox-panning .cardbox-canvas * {
   margin-top: -7px;
   border-radius: 50%;
   background: var(--cb-accent);
-  border: 2px solid #ffffff;
+  border: 2px solid var(--ap-surface);
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
 
 .cardbox-card {
-  background: #ffffff;
-  border: 1px solid var(--hb-border);
-  border-radius: var(--hb-radius-card);
+  background: var(--ap-surface);
+  border: 1px solid var(--ap-border);
+  border-radius: var(--ap-radius-card);
   padding: 0;
-  font-size: 15px;
+  font-size: 15px; /* 例外:卡片內容 */
   line-height: 1.7;
-  color: var(--hb-text-body);
+  color: var(--ap-text-body);
   letter-spacing: -0.005em;
   overflow: hidden;
   user-select: none;
   /* 卡片本體用預設游標(箭頭)。
      拖曳的提示游標只掛在 toolbar 上(對齊 Heptabase 行為:
      從哪都可以拖,但 cursor hint 只在標題列出現,避免干擾閱讀) */
-  box-shadow: var(--hb-shadow-card);
+  box-shadow: var(--ap-shadow-card);
   transition: border-color 140ms ease, box-shadow 140ms ease;
   display: flex;
   flex-direction: column;
@@ -147,7 +140,7 @@ body.cardbox-panning .cardbox-canvas * {
 
 /* Heptabase 風格不浮起,只給輕微 border-color hover */
 .cardbox-card:not(:has([contenteditable='true'])):hover {
-  border-color: var(--hb-border-strong);
+  border-color: var(--ap-border-strong);
 }
 
 /* 卡片頂部工具列(階段 6 chunk A1) */
@@ -179,7 +172,7 @@ body.cardbox-panning .cardbox-canvas * {
 .cardbox-card[data-editing='true'] > .cardbox-card-toolbar {
   opacity: 1;
   pointer-events: auto;
-  border-bottom-color: var(--hb-divider);
+  border-bottom-color: var(--ap-sep-soft);
 }
 
 .cardbox-card-toolbar-group {
@@ -213,7 +206,7 @@ body.cardbox-panning .cardbox-canvas * {
   border: none;
   background: transparent;
   border-radius: 4px;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   font-family: inherit;
   cursor: pointer;
   display: inline-flex;
@@ -231,8 +224,8 @@ body.cardbox-panning .cardbox-canvas * {
 }
 
 .cardbox-card-toolbar-btn:hover {
-  background: var(--hb-bg-hover);
-  color: var(--hb-text);
+  background: var(--ap-fill);
+  color: var(--ap-text);
 }
 
 .cardbox-card-toolbar-btn[disabled] {
@@ -242,7 +235,7 @@ body.cardbox-panning .cardbox-canvas * {
 
 .cardbox-card-toolbar-btn[disabled]:hover {
   background: transparent;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
 }
 
 /* 存檔狀態指示燈 — 26x26 圓形,跟 toolbar btn 對齊。
@@ -253,14 +246,14 @@ body.cardbox-panning .cardbox-canvas * {
   justify-content: center;
   width: 26px;
   height: 26px;
-  font-size: 14px;
+  font-size: var(--fs-body);
   font-weight: 700;
   user-select: none;
   pointer-events: none;
   transition: opacity 0.4s ease;
 }
 .cardbox-save-indicator.is-dirty {
-  color: var(--hb-text-muted, #888);
+  color: var(--ap-text-2);
 }
 .cardbox-save-indicator.is-saved {
   color: var(--cb-accent);
@@ -276,7 +269,7 @@ body.cardbox-panning .cardbox-canvas * {
   cursor: text;
 }
 .cardbox-inline-link:hover {
-  color: #1d4ed8;
+  color: var(--cb-accent-deep);
 }
 
 /* F4 卡內 Find:浮動小搜尋條,沿用 toolbar 配色 */
@@ -289,26 +282,26 @@ body.cardbox-panning .cardbox-canvas * {
   align-items: center;
   gap: 4px;
   padding: 4px 6px;
-  background: #ffffff;
-  border: 1px solid var(--hb-border, #d4d4d8);
+  background: var(--ap-surface);
+  border: 1px solid var(--ap-border);
   border-radius: 8px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .cardbox-find-input {
   width: 160px;
   padding: 4px 8px;
-  border: 1px solid var(--hb-border, #e4e4e7);
+  border: 1px solid var(--ap-border);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   outline: none;
 }
 .cardbox-find-input:focus {
   border-color: var(--cb-accent);
 }
 .cardbox-find-count {
-  font-size: 11px;
-  color: var(--hb-text-muted, #888);
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   min-width: 40px;
   text-align: center;
   white-space: nowrap;
@@ -323,8 +316,8 @@ body.cardbox-panning .cardbox-canvas * {
   border: none;
   border-radius: 4px;
   cursor: pointer;
-  color: var(--hb-text, #1f1f2a);
-  font-size: 13px;
+  color: var(--ap-text);
+  font-size: var(--fs-body);
 }
 .cardbox-find-btn:hover:not([disabled]) {
   background: rgba(0, 0, 0, 0.05);
@@ -336,20 +329,20 @@ body.cardbox-panning .cardbox-canvas * {
 
 /* 搜尋命中底色:黃;active 命中:橘 */
 .cardbox-search-hit {
-  background: #fde68a;
+  background: var(--ap-highlight);
   border-radius: 2px;
 }
 .cardbox-search-hit.is-active {
-  background: #fdba74;
-  outline: 1px solid #ea580c;
+  background: var(--ap-highlight-active);
+  outline: 1px solid var(--ap-highlight-ring);
 }
 
 /* 摺疊狀態 — 標題塞在 toolbar 中段(對齊 Heptabase pill 觀感)
    不再用 height: 100% 撐 flex 子層,避免被 toolbar 擠壓裁切字形 */
 .cardbox-card-collapsed-title {
-  font-size: 15px;
+  font-size: 15px; /* 例外:卡片內容 */
   font-weight: 600;
-  color: var(--hb-text);
+  color: var(--ap-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -360,7 +353,7 @@ body.cardbox-panning .cardbox-canvas * {
 
 /* collapsed 時整張卡更圓,看起來像獨立 pill */
 .cardbox-card[data-collapsed='true'] {
-  border-radius: var(--hb-radius-pill);
+  border-radius: var(--ap-radius-pill);
 }
 
 /* collapsed 時 toolbar 永遠顯示(整張卡就是這條 toolbar);
@@ -397,7 +390,7 @@ body.cardbox-panning .cardbox-canvas * {
   background: rgba(139, 90, 113, 0.10);
   color: var(--cb-accent-deep);
   border-radius: 10px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   line-height: 1.5;
   cursor: pointer;
   user-select: none;
@@ -417,8 +410,8 @@ body.cardbox-panning .cardbox-canvas * {
   display: flex;
   align-items: center;
   gap: 1px;
-  background: linear-gradient(180deg, #ffffff 0%, #fafafb 100%);
-  border: 1.5px solid #d8d8de;
+  background: linear-gradient(180deg, var(--ap-surface) 0%, var(--ap-surface) 100%);
+  border: 1.5px solid var(--ap-border-strong);
   border-radius: 10px;
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.6) inset,
@@ -429,8 +422,8 @@ body.cardbox-panning .cardbox-canvas * {
   -webkit-backdrop-filter: blur(6px) saturate(1.2);
   padding: 5px 7px;
   height: 40px;
-  font-size: 13px;
-  color: var(--hb-text);
+  font-size: var(--fs-body);
+  color: var(--ap-text);
   user-select: none;
   animation: cardbox-bubble-float-in 140ms cubic-bezier(0.2, 0.8, 0.4, 1);
 }
@@ -456,8 +449,8 @@ body.cardbox-panning .cardbox-canvas * {
   padding: 6px 10px;
   cursor: pointer;
   font-family: inherit;
-  font-size: 13px;
-  color: var(--hb-text-body);
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
   font-weight: 500;
   transition: background 100ms ease;
 }
@@ -467,16 +460,16 @@ body.cardbox-panning .cardbox-canvas * {
 }
 
 .cardbox-bubble-chev {
-  font-size: 9px;
-  color: var(--hb-text-muted);
+  font-size: 9px; /* 例外:符號 */
+  color: var(--ap-text-2);
 }
 
 .cardbox-bubble-block-menu {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  background: #ffffff;
-  border: 1.5px solid #d8d8de;
+  background: var(--ap-surface);
+  border: 1.5px solid var(--ap-border-strong);
   border-radius: 8px;
   box-shadow:
     0 4px 12px rgba(15, 15, 30, 0.10),
@@ -495,8 +488,8 @@ body.cardbox-panning .cardbox-canvas * {
   border-radius: 4px;
   text-align: left;
   font-family: inherit;
-  font-size: 13px;
-  color: var(--hb-text-body);
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
   cursor: pointer;
 }
 
@@ -508,7 +501,7 @@ body.cardbox-panning .cardbox-canvas * {
 .cardbox-bubble-sep {
   width: 1px;
   height: 22px;
-  background: #d8d8de;
+  background: var(--ap-border-strong);
   margin: 0 5px;
 }
 
@@ -521,13 +514,13 @@ body.cardbox-panning .cardbox-canvas * {
   height: 26px;
   border: none;
   background: transparent;
-  color: #8a8a95;
+  color: var(--ap-text-3);
   cursor: grab;
   border-radius: 5px;
 }
 .cardbox-bubble-grip:hover {
-  background: var(--hb-bg-hover, #f0f0f4);
-  color: #4a4a55;
+  background: var(--ap-fill);
+  color: var(--ap-text-body);
 }
 .cardbox-bubble-grip:active {
   cursor: grabbing;
@@ -539,13 +532,13 @@ body.cardbox-panning .cardbox-canvas * {
   z-index: var(--z-selection-drag-ghost);
   max-width: 260px;
   padding: 8px 12px;
-  background: #ffffff;
+  background: var(--ap-surface);
   border: 1px solid var(--cb-accent);
   border-radius: 8px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-  font-size: 13px;
+  font-size: var(--fs-body);
   line-height: 1.4;
-  color: #1f1f2a;
+  color: var(--ap-text);
   pointer-events: none;
   white-space: nowrap;
   overflow: hidden;
@@ -563,8 +556,8 @@ body.cardbox-panning .cardbox-canvas * {
   background: transparent;
   border-radius: 5px;
   font-family: inherit;
-  font-size: 13px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-body);
+  color: var(--ap-text-2);
   cursor: pointer;
   font-weight: 500;
   transition: background 100ms ease, color 100ms ease;
@@ -572,7 +565,7 @@ body.cardbox-panning .cardbox-canvas * {
 
 .cardbox-bubble-btn:hover {
   background: rgba(15, 15, 30, 0.06);
-  color: var(--hb-text);
+  color: var(--ap-text);
 }
 
 .cardbox-bubble-btn.is-active {
@@ -604,8 +597,8 @@ body.cardbox-panning .cardbox-canvas * {
   border-bottom-left-radius: 0;
   min-width: 18px;
   padding: 0 4px;
-  font-size: 9px;
-  color: var(--hb-text-muted);
+  font-size: 9px; /* 例外:符號 */
+  color: var(--ap-text-2);
 }
 
 /* Highlight 顏色選單 — 一排 5 色 + 清除按鈕,從 H 按鈕下方彈出 */
@@ -617,8 +610,8 @@ body.cardbox-panning .cardbox-canvas * {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: #ffffff;
-  border: 1.5px solid #d8d8de;
+  background: var(--ap-surface);
+  border: 1.5px solid var(--ap-border-strong);
   border-radius: 8px;
   box-shadow:
     0 4px 12px rgba(15, 15, 30, 0.10),
@@ -636,9 +629,9 @@ body.cardbox-panning .cardbox-canvas * {
   border: 1px solid rgba(15, 15, 30, 0.08);
   border-radius: 5px;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 14px;
+  font-size: 14px; /* 例外:符號 */
   font-weight: 600;
-  color: #1f1f1f;
+  color: var(--ap-text);
   cursor: pointer;
   padding: 0;
   transition: transform 80ms ease, border-color 80ms ease;
@@ -655,15 +648,15 @@ body.cardbox-panning .cardbox-canvas * {
 }
 
 .cardbox-bubble-swatch.is-clear {
-  background: #ffffff;
-  color: var(--hb-text-muted);
+  background: var(--ap-surface);
+  color: var(--ap-text-2);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 16px; /* 例外:符號 */
   font-weight: 400;
 }
 
 .cardbox-bubble-swatch.is-clear:hover {
-  color: #1f1f1f;
+  color: var(--ap-text);
 }
 
 /* 全螢幕單卡(Open in new tab,對齊 Heptabase) */
@@ -683,7 +676,7 @@ body.cardbox-panning .cardbox-canvas * {
 .cardbox-fullscreen {
   width: min(900px, 100%);
   height: min(85vh, 100%);
-  background: #ffffff;
+  background: var(--ap-surface);
   border-radius: 12px;
   box-shadow:
     0 1px 3px rgba(15, 15, 30, 0.08),
@@ -699,7 +692,7 @@ body.cardbox-panning .cardbox-canvas * {
   align-items: center;
   justify-content: flex-end;
   padding: 0 12px;
-  border-bottom: 1px solid #f0f0ee;
+  border-bottom: 1px solid var(--ap-sep-soft);
   flex-shrink: 0;
 }
 
@@ -709,14 +702,14 @@ body.cardbox-panning .cardbox-canvas * {
   border: none;
   background: transparent;
   border-radius: 6px;
-  font-size: 18px;
-  color: #5b5b6b;
+  font-size: 18px; /* 例外:符號 */
+  color: var(--ap-text-2);
   cursor: pointer;
 }
 
 .cardbox-fullscreen-close:hover {
-  background: #f3f4f6;
-  color: #1f1f2a;
+  background: var(--ap-fill);
+  color: var(--ap-text);
 }
 
 .cardbox-fullscreen-body {
@@ -742,17 +735,17 @@ body.cardbox-panning .cardbox-canvas * {
 
 /* 全螢幕內的 CardEditor 字級放大,對齊 Heptabase 全螢幕視覺 */
 .cardbox-fullscreen-body .cardbox-card-body {
-  font-size: 16px;
+  font-size: 16px; /* 例外:卡片內容 */
   line-height: 1.75;
   padding: 0;
 }
 
 .cardbox-fullscreen-body .cardbox-card-body h1 {
-  font-size: 32px;
+  font-size: 32px; /* 例外:卡片內容 */
   font-weight: 700;
   letter-spacing: -0.01em;
   margin: 0 0 18px;
-  color: var(--hb-text);
+  color: var(--ap-text);
   line-height: 1.25;
 }
 
@@ -787,7 +780,7 @@ body.cardbox-panning .cardbox-canvas * {
   height: 8px;
   box-sizing: border-box;
   border-radius: 50%;
-  background: #fff;
+  background: var(--ap-surface);
   border: 1.5px solid var(--cb-accent);
   pointer-events: none;
 }
@@ -816,14 +809,14 @@ g[data-link]:hover > path:last-child {
   position: fixed;
   z-index: var(--z-menu);
   width: 240px;
-  background: #ffffff;
-  border: 0.5px solid #e8e8ed;
+  background: var(--ap-surface);
+  border: 0.5px solid var(--ap-border);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(15, 15, 30, 0.10),
     0 1px 3px rgba(15, 15, 30, 0.06);
   padding: 4px;
-  font-size: 13px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
   user-select: none;
 }
 
@@ -843,14 +836,14 @@ g[data-link]:hover > path:last-child {
   to { opacity: 1; }
 }
 .cardbox-card-info-panel {
-  background: #ffffff;
-  border: 0.5px solid #e8e8ed;
+  background: var(--ap-surface);
+  border: 0.5px solid var(--ap-border);
   border-radius: 12px;
   box-shadow: 0 12px 48px rgba(15, 15, 30, 0.18),
     0 2px 6px rgba(15, 15, 30, 0.08);
   padding: 6px;
-  font-size: 13px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
   max-height: 80vh;
   overflow-y: auto;
   /* 只需要垂直捲動;不加這條時瀏覽器會把 overflow-x 也算成 auto,
@@ -862,11 +855,11 @@ g[data-link]:hover > path:last-child {
   align-items: center;
   gap: 6px;
   padding: 8px 10px 10px;
-  border-bottom: 1px solid #f0f0f3;
+  border-bottom: 1px solid var(--ap-sep-soft);
   margin-bottom: 4px;
 }
 .cardbox-card-info-icon {
-  font-size: 14px;
+  font-size: 14px; /* 例外:符號 */
 }
 .cardbox-card-info-title {
   font-weight: 600;
@@ -884,19 +877,19 @@ g[data-link]:hover > path:last-child {
 .cardbox-card-info-key {
   flex-shrink: 0;
   width: 90px;
-  color: #9b9bab;
-  font-size: 12px;
+  color: var(--ap-text-2);
+  font-size: var(--fs-small);
 }
 .cardbox-card-info-val {
   flex: 1;
-  color: #3a3a45;
+  color: var(--ap-text-body);
 }
 .cardbox-card-info-val strong {
   font-weight: 600;
-  color: #1f1f2a;
+  color: var(--ap-text);
 }
 .cardbox-card-info-section {
-  border-top: 1px solid #f0f0f3;
+  border-top: 1px solid var(--ap-sep-soft);
   margin-top: 4px;
   padding-top: 4px;
 }
@@ -908,8 +901,8 @@ g[data-link]:hover > path:last-child {
   background: transparent;
   border: none;
   padding: 7px 10px;
-  font-size: 12px;
-  color: #9b9bab;
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
   cursor: pointer;
   text-align: left;
   font-family: inherit;
@@ -918,13 +911,13 @@ g[data-link]:hover > path:last-child {
   cursor: default;
 }
 .cardbox-card-info-section-head:not(.static):hover {
-  background: #f6f6f8;
+  background: var(--ap-fill);
   border-radius: 6px;
 }
 .cardbox-card-info-caret {
   display: inline-block;
   transition: transform 120ms;
-  font-size: 10px;
+  font-size: 10px; /* 例外:符號 */
 }
 .cardbox-card-info-caret.is-open {
   transform: rotate(90deg);
@@ -936,11 +929,11 @@ g[data-link]:hover > path:last-child {
   gap: 2px;
 }
 .cardbox-card-info-backlink {
-  background: #f6f6f8;
+  background: var(--ap-fill);
   border: 1px solid transparent;
   border-radius: 5px;
   padding: 5px 8px;
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--cb-accent);
   cursor: pointer;
   text-align: left;
@@ -950,12 +943,12 @@ g[data-link]:hover > path:last-child {
   font-family: inherit;
 }
 .cardbox-card-info-backlink:hover {
-  background: #eef2ff;
-  border-color: #c8d6f7;
+  background: var(--cb-accent-bg);
+  border-color: var(--cb-accent);
 }
 .cardbox-card-info-empty {
-  font-size: 12px;
-  color: #9b9bab;
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
   padding: 4px 0;
   font-style: italic;
 }
@@ -973,30 +966,30 @@ g[data-link]:hover > path:last-child {
   color: var(--cb-accent);
   border-radius: 4px;
   padding: 2px 6px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
 }
 .cardbox-card-info-tag-remove {
   background: transparent;
   border: none;
   color: var(--cb-accent);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--fs-small);
   line-height: 1;
   padding: 0 2px;
 }
 .cardbox-card-info-tag-remove:hover {
-  color: #c83030;
+  color: var(--ap-danger);
 }
 /* 卡片資訊面板:「管理標籤」按鈕(放在標籤區下方、靠左,不再擠在標題右邊) */
 .cardbox-card-info-manage-tags {
   display: block;
   margin: 4px 10px 4px;
   background: transparent;
-  border: 1px solid var(--hb-border);
+  border: 1px solid var(--ap-border);
   border-radius: 6px;
   color: var(--cb-accent);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--fs-small);
   padding: 4px 10px;
   font-family: inherit;
 }
@@ -1020,23 +1013,23 @@ g[data-link]:hover > path:last-child {
   max-height: 70vh;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  border: 0.5px solid #e2e2e8;
+  background: var(--ap-surface);
+  border: 0.5px solid var(--ap-border);
   border-radius: 12px;
   box-shadow: 0 20px 60px rgba(15, 15, 30, 0.28);
   overflow: hidden;
 }
 .cardbox-tag-picker-input {
   border: none;
-  border-bottom: 1px solid var(--hb-divider);
+  border-bottom: 1px solid var(--ap-sep-soft);
   padding: 16px 18px;
-  font-size: 16px;
+  font-size: var(--fs-heading);
   outline: none;
   font-family: inherit;
-  color: #2a2a33;
+  color: var(--ap-text);
 }
 .cardbox-tag-picker-input::placeholder {
-  color: #b6b6c0;
+  color: var(--ap-text-3);
 }
 .cardbox-tag-picker-list {
   overflow-y: auto;
@@ -1053,21 +1046,21 @@ g[data-link]:hover > path:last-child {
   border: none;
   border-radius: 8px;
   padding: 10px 14px;
-  font-size: 14px;
-  color: #2a2a33;
+  font-size: var(--fs-body);
+  color: var(--ap-text);
   cursor: pointer;
   font-family: inherit;
 }
 /* 用 is-active(鍵盤 / hover 同步)做整列高亮,對齊 Heptabase */
 .cardbox-tag-picker-item.is-active {
-  background: #ececf0;
+  background: var(--ap-fill);
 }
 .cardbox-tag-picker-hash {
   flex: none;
   width: 14px;
   text-align: center;
-  color: #a0a0ac;
-  font-size: 14px;
+  color: var(--ap-text-3);
+  font-size: 14px; /* 例外:符號 */
 }
 .cardbox-tag-picker-name {
   flex: 1;
@@ -1081,13 +1074,13 @@ g[data-link]:hover > path:last-child {
 .cardbox-tag-picker-on {
   flex: none;
   color: var(--cb-accent);
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .cardbox-tag-picker-empty {
   padding: 20px;
   text-align: center;
-  color: var(--hb-text-muted);
-  font-size: 13px;
+  color: var(--ap-text-2);
+  font-size: var(--fs-body);
 }
 .cardbox-tag-picker-footer {
   display: flex;
@@ -1095,10 +1088,10 @@ g[data-link]:hover > path:last-child {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
-  border-top: 1px solid var(--hb-divider);
-  background: #fafafa;
-  font-size: 12px;
-  color: var(--hb-text-muted);
+  border-top: 1px solid var(--ap-sep-soft);
+  background: var(--ap-surface-2);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
 }
 .cardbox-tag-picker-cardtitle {
   display: flex;
@@ -1118,18 +1111,18 @@ g[data-link]:hover > path:last-child {
   gap: 4px;
 }
 .cardbox-tag-picker-hint kbd {
-  background: #ececf0;
+  background: var(--ap-fill);
   border-radius: 4px;
   padding: 1px 5px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--fs-caption);
 }
 
 /* More 選單擴充段落:色彩 / Tag / Info */
 .cardbox-context-menu-section-label {
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 600;
-  color: #9b9bab;
+  color: var(--ap-text-2);
   letter-spacing: 0.05em;
   padding: 8px 10px 4px;
   text-transform: uppercase;
@@ -1176,28 +1169,28 @@ g[data-link]:hover > path:last-child {
   cursor: pointer;
   border-radius: 5px;
   font-family: inherit;
-  font-size: 13px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
 }
 
 .cardbox-context-menu button:hover {
-  background: #f4f4f6;
+  background: var(--ap-fill);
 }
 
 .cardbox-context-menu button.danger {
-  color: #c44;
+  color: var(--ap-danger);
 }
 
 .cardbox-context-menu button.danger:hover {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--ap-danger-bg);
+  color: var(--ap-danger);
 }
 
 .cardbox-context-menu button .icon {
   width: 16px;
   display: inline-flex;
   justify-content: center;
-  font-size: 13px;
+  font-size: 13px; /* 例外:符號 */
   flex-shrink: 0;
 }
 
@@ -1206,14 +1199,14 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-context-menu button .shortcut {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 10px;
-  color: #9b9bab;
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
 }
 
 .cardbox-context-menu-divider {
   height: 1px;
-  background: #e8e8ed;
+  background: var(--ap-sep-soft);
   margin: 4px 6px;
 }
 
@@ -1224,13 +1217,13 @@ g[data-link]:hover > path:last-child {
   width: 240px;
   max-height: 320px;
   overflow-y: auto;
-  background: #ffffff;
-  border: 0.5px solid #e8e8ed;
+  background: var(--ap-surface);
+  border: 0.5px solid var(--ap-border);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(15, 15, 30, 0.10),
     0 1px 3px rgba(15, 15, 30, 0.06);
   padding: 4px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   user-select: none;
 }
 
@@ -1246,14 +1239,14 @@ g[data-link]:hover > path:last-child {
   cursor: pointer;
   border-radius: 5px;
   font-family: inherit;
-  font-size: 13px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
 }
 
 .cardbox-slash-menu button:hover,
 .cardbox-slash-menu button.is-active {
   background: var(--cb-accent-bg-hover);
-  color: #0f0f17;
+  color: var(--ap-text);
 }
 
 .cardbox-slash-icon {
@@ -1263,10 +1256,10 @@ g[data-link]:hover > path:last-child {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 11px;
-  color: #5b5b6b;
-  background: #f4f4f6;
+  font-family: var(--ap-font-mono);
+  font-size: 11px; /* 例外:符號 */
+  color: var(--ap-text-2);
+  background: var(--ap-fill);
   border-radius: 4px;
   letter-spacing: 0;
 }
@@ -1277,8 +1270,8 @@ g[data-link]:hover > path:last-child {
 
 .cardbox-slash-empty {
   padding: 12px;
-  color: #9b9bab;
-  font-size: 12px;
+  color: var(--ap-text-2);
+  font-size: var(--fs-small);
   text-align: center;
 }
 
@@ -1351,30 +1344,30 @@ g[data-link]:hover > path:last-child {
 .cardbox-card-body h1,
 .cardbox-card-body h2,
 .cardbox-card-body h3 {
-  color: var(--hb-text);
+  color: var(--ap-text);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.3;
 }
 .cardbox-card-body h1 {
-  font-size: 32px;
+  font-size: 32px; /* 例外:卡片內容 */
   margin: 0 0 16px;
   letter-spacing: -0.02em;
 }
 .cardbox-card-body h2 {
-  font-size: 22px;
+  font-size: 22px; /* 例外:卡片內容 */
   margin: 0.6em 0 0.3em;
 }
 .cardbox-card-body h3 {
-  font-size: 18px;
+  font-size: 18px; /* 例外:卡片內容 */
   margin: 0.6em 0 0.3em;
 }
 .cardbox-card-body h4,
 .cardbox-card-body h5,
 .cardbox-card-body h6 {
-  font-size: 16px;
+  font-size: 16px; /* 例外:卡片內容 */
   font-weight: 600;
-  color: var(--hb-text);
+  color: var(--ap-text);
   margin: 0.6em 0 0.3em;
 }
 
@@ -1382,12 +1375,12 @@ g[data-link]:hover > path:last-child {
    .cardbox-card-editor 也帶 .cardbox-card-body class,所以這條同時生效於兩種狀態。 */
 .cardbox-card-body p {
   margin: 0.7em 0;
-  font-size: 16px;
+  font-size: 16px; /* 例外:卡片內容 */
   line-height: 1.75;
 }
 
 .cardbox-card-body strong {
-  color: var(--hb-text);
+  color: var(--ap-text);
   font-weight: 600;
 }
 
@@ -1396,35 +1389,35 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-card-body code {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-family: var(--ap-font-mono);
   font-size: 0.9em;
-  background: #f4f4f6;
+  background: var(--ap-fill);
   padding: 1px 5px;
   border-radius: 3px;
-  color: #5b5b6b;
+  color: var(--ap-text-2);
 }
 
 .cardbox-card-body pre {
-  background: #f4f4f6;
+  background: var(--ap-fill);
   border-radius: 6px;
   padding: 10px 12px;
   margin: 0.5em 0;
   overflow-x: auto;
-  font-size: 12.5px;
+  font-size: 12.5px; /* 例外:卡片內容 */
   line-height: 1.55;
 }
 
 .cardbox-card-body pre code {
   background: transparent;
   padding: 0;
-  color: #3a3a45;
+  color: var(--ap-text-body);
 }
 
 .cardbox-card-body blockquote {
   margin: 0.5em 0;
   padding: 2px 0 2px 12px;
-  border-left: 2px solid #c8c8d0;
-  color: #5b5b6b;
+  border-left: 2px solid var(--ap-border-strong);
+  color: var(--ap-text-2);
 }
 
 .cardbox-card-body ul,
@@ -1452,23 +1445,23 @@ g[data-link]:hover > path:last-child {
 
 .cardbox-card-body hr {
   border: none;
-  border-top: 1px solid #e8e8ed;
+  border-top: 1px solid var(--ap-sep-soft);
   margin: 0.8em 0;
 }
 
 .cardbox-card-body table {
   border-collapse: collapse;
   margin: 0.5em 0;
-  font-size: 13px;
+  font-size: 13px; /* 例外:卡片內容 */
 }
 .cardbox-card-body th,
 .cardbox-card-body td {
-  border: 1px solid #e8e8ed;
+  border: 1px solid var(--ap-border);
   padding: 4px 8px;
   text-align: left;
 }
 .cardbox-card-body th {
-  background: #f4f4f6;
+  background: var(--ap-fill);
   font-weight: 600;
 }
 
@@ -1478,7 +1471,7 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-card-body del {
-  color: #9b9bab;
+  color: var(--ap-text-3);
   text-decoration: line-through;
 }
 
@@ -1505,16 +1498,16 @@ g[data-link]:hover > path:last-child {
   position: relative;
   top: -2px;
   text-align: center;
-  font-size: 10px;
-  color: var(--hb-text-muted);
+  font-size: 10px; /* 例外:符號 */
+  color: var(--ap-text-2);
   cursor: pointer;
   user-select: none;
   border-radius: 3px;
   transition: background 0.12s ease, color 0.12s ease;
 }
 .cardbox-toggle-chevron:hover {
-  background: var(--hb-bg-hover);
-  color: var(--hb-text-body);
+  background: var(--ap-fill);
+  color: var(--ap-text-body);
 }
 .cardbox-toggle-body {
   grid-column: 2;
@@ -1531,7 +1524,7 @@ g[data-link]:hover > path:last-child {
   position: absolute;
   left: 0;
   top: 0;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   pointer-events: none;
   font-weight: 400;
 }
@@ -1549,10 +1542,10 @@ g[data-link]:hover > path:last-child {
   position: absolute;
   left: 10px;
   top: 0;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   pointer-events: none;
   font-weight: 400;
-  font-size: 14px;
+  font-size: 14px; /* 例外:卡片內容 */
 }
 /* 折疊時藏掉 summary 之外所有 child */
 .cardbox-toggle.is-collapsed .cardbox-toggle-body > *:not(.cardbox-toggle-summary) {
@@ -1580,9 +1573,9 @@ g[data-link]:hover > path:last-child {
   left: 4px;
   /* 跟編輯狀態的 .cardbox-toggle-chevron 對齊:line-height 26px 置中於首行 + top -2px 往上抬。 */
   top: -2px;
-  font-size: 10px;
+  font-size: 10px; /* 例外:符號 */
   line-height: 26px;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
 }
 .cardbox-toggle-view[open] > summary::before {
   content: '▼';
@@ -1605,7 +1598,7 @@ g[data-link]:hover > path:last-child {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--card-bg, #ffffff);
+  background: var(--card-bg, var(--ap-surface));
 }
 .cardbox-toggle-view[open] {
   max-height: 392px; /* summary 一行(約 26px)+ body 360px + 內距 */
@@ -1616,7 +1609,7 @@ g[data-link]:hover > path:last-child {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--card-bg, #ffffff);
+  background: var(--card-bg, var(--ap-surface));
 }
 
 /* 空標題的提示字。只掛編輯狀態:預覽的空標題本來就該是空的,
@@ -1629,7 +1622,7 @@ g[data-link]:hover > path:last-child {
   position: absolute;
   left: 0;
   top: 0;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   font-weight: 700;
   pointer-events: none;
 }
@@ -1642,9 +1635,9 @@ g[data-link]:hover > path:last-child {
      畫在 CSS 而不是 markdown 的 `---`,刪不掉、也不多佔一行(多米 2026-09-11 對照 mockup) */
   position: relative;
   margin: 30px 0 0;
-  border: 1px solid #e2e4e2;
+  border: 1px solid var(--ap-border);
   border-radius: 10px;
-  background: #fbfbfa;
+  background: var(--ap-surface-2);
 }
 .cardbox-source::before {
   content: '';
@@ -1652,7 +1645,7 @@ g[data-link]:hover > path:last-child {
   left: 0;
   right: 0;
   top: -16px;
-  border-top: 1px dashed var(--hb-border-strong);
+  border-top: 1px dashed var(--ap-border-strong);
   pointer-events: none;
 }
 .cardbox-source-head {
@@ -1660,7 +1653,7 @@ g[data-link]:hover > path:last-child {
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
   letter-spacing: 0.06em;
   color: var(--cb-accent-deep);
@@ -1669,7 +1662,7 @@ g[data-link]:hover > path:last-child {
   list-style: none;
   /* 標題列是一條淡綠帶子,底下一條細線跟原文內容分開 */
   background: rgba(139, 90, 113, 0.08);
-  border-bottom: 1px solid #e2e4e2;
+  border-bottom: 1px solid var(--ap-sep-soft);
   border-radius: 9px 9px 0 0;
 }
 /* 收合時標題列就是整個面板,底線與直角都收掉 */
@@ -1682,7 +1675,7 @@ g[data-link]:hover > path:last-child {
   display: none;
 }
 .cardbox-source-chevron {
-  font-size: 9px;
+  font-size: 9px; /* 例外:符號 */
   line-height: 1;
   color: var(--cb-accent);
 }
@@ -1698,7 +1691,7 @@ g[data-link]:hover > path:last-child {
 }
 /* 原文段落比筆記小半號。段落之間不畫線(多米 2026-09-11:不需要),靠段距分開 */
 .cardbox-source-body p {
-  font-size: 15px;
+  font-size: 15px; /* 例外:卡片內容 */
   line-height: 1.75;
   margin: 0.55em 0;
 }
@@ -1718,7 +1711,7 @@ g[data-link]:hover > path:last-child {
 /* 預覽走原生 <details>:chevron 用 CSS 生,跟編輯狀態同一個位置 */
 .cardbox-source-view > .cardbox-source-head::before {
   content: '▶';
-  font-size: 9px;
+  font-size: 9px; /* 例外:符號 */
   line-height: 1;
   color: var(--cb-accent);
 }
@@ -1734,9 +1727,9 @@ g[data-link]:hover > path:last-child {
   position: absolute;
   left: 0;
   top: 0;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   pointer-events: none;
-  font-size: 14px;
+  font-size: 14px; /* 例外:卡片內容 */
 }
 
 /* ── 筆記卡的三格版位(2026-10-31 多米,第二、三輪)──────────────────────
@@ -1826,7 +1819,7 @@ g[data-link]:hover > path:last-child {
   box-sizing: border-box;
   padding: 12px var(--split-pad-x) 12px;
   background: var(--cb-note-band);
-  border-bottom: 1px solid var(--hb-border);
+  border-bottom: 1px solid var(--ap-border);
 }
 .cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-source),
 .cardbox-card-editor.is-split.is-qa > [contenteditable] > .cardbox-block-wrap:has(> .cardbox-qa) {
@@ -1869,7 +1862,7 @@ g[data-link]:hover > path:last-child {
   flex: none;
   padding: 12px var(--split-pad-x) 12px;
   background: var(--cb-note-band);
-  border-bottom: 1px solid var(--hb-border);
+  border-bottom: 1px solid var(--ap-border);
 }
 .is-split-preview > .cardbox-split-notes {
   flex: 0 1 auto;
@@ -1952,13 +1945,13 @@ g[data-link]:hover > path:last-child {
 .is-split-preview > .cardbox-source[open] {
   border: 0;
   border-radius: 0;
-  background: #fbfaf8;
+  background: var(--ap-surface-2);
 }
 .cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head,
 .is-split-preview > .cardbox-source[open] > .cardbox-source-head {
   position: relative;
   border-radius: 0;
-  border-top: 1px solid var(--hb-border);
+  border-top: 1px solid var(--ap-border);
   padding: 8px var(--split-pad-x);
 }
 .cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head {
@@ -1990,7 +1983,7 @@ g[data-link]:hover > path:last-child {
 .cardbox-card-editor.is-split.is-source-collapsed .cardbox-source,
 .is-split-preview > .cardbox-split-notes > .cardbox-source {
   border: 0;
-  border-top: 1px solid var(--hb-border);
+  border-top: 1px solid var(--ap-border);
   border-radius: 0;
   background: transparent;
 }
@@ -2010,7 +2003,7 @@ g[data-link]:hover > path:last-child {
   margin: 0 0 0 -20px;
   border-radius: 4px;
   background: var(--cb-accent);
-  box-shadow: 0 0 0 2px #fbfaf8;
+  box-shadow: 0 0 0 2px var(--ap-surface-2);
   opacity: 0;
   transition: opacity 120ms ease;
   pointer-events: none;
@@ -2067,7 +2060,7 @@ g[data-link]:hover > path:last-child {
 }
 /* 語音錄音中:卡片工具列上的麥克風變紅 */
 .cardbox-card-toolbar-btn.is-recording {
-  color: #d14343;
+  color: var(--ap-danger);
 }
 
 /* 分隔線(divider):使用者自己打的 `---`。實線,跟標題底線同一種筆觸
@@ -2076,7 +2069,7 @@ g[data-link]:hover > path:last-child {
   margin: 10px 0;
 }
 .cardbox-divider-line {
-  border-top: 1px solid var(--hb-border-strong);
+  border-top: 1px solid var(--ap-border-strong);
   height: 0;
 }
 
@@ -2129,7 +2122,7 @@ g[data-link]:hover > path:last-child {
   justify-content: flex-start;
   padding-left: 2px;
   box-sizing: border-box;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   cursor: grab;
   opacity: 0;
   border-radius: 5px;
@@ -2152,7 +2145,7 @@ g[data-link]:hover > path:last-child {
 /* hover 到把手本身:滿版不透明 + 中性灰底 + 抓取游標,一看就知道能抓來拖 */
 .cardbox-block-wrap > .cardbox-block-handle:hover {
   opacity: 1;
-  background: var(--hb-bg-hover, rgba(0, 0, 0, 0.06));
+  background: var(--ap-fill);
   cursor: grab;
 }
 
@@ -2163,7 +2156,7 @@ g[data-link]:hover > path:last-child {
   z-index: var(--z-drag-ghost);
   pointer-events: none;
   opacity: 0.9;
-  background: #ffffff;
+  background: var(--ap-surface);
   border: 1px solid var(--cb-accent);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(15, 15, 30, 0.18);
@@ -2181,8 +2174,8 @@ g[data-link]:hover > path:last-child {
   position: fixed;
   z-index: var(--z-drag-ghost);
   min-width: 180px;
-  background: #ffffff;
-  border: 1px solid #e8e8ed;
+  background: var(--ap-surface);
+  border: 1px solid var(--ap-border);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(15, 15, 30, 0.16);
   padding: 4px;
@@ -2200,15 +2193,15 @@ g[data-link]:hover > path:last-child {
   border-radius: 6px;
   cursor: pointer;
   font-family: inherit;
-  font-size: 13px;
-  color: #1f1f2a;
+  font-size: var(--fs-body);
+  color: var(--ap-text);
   text-align: left;
 }
 .cardbox-block-menu-item:hover {
   background: var(--cb-accent-bg);
 }
 .cardbox-block-menu-item.danger {
-  color: #d9534f;
+  color: var(--ap-danger);
 }
 .cardbox-block-menu-item.danger:hover {
   background: rgba(217, 83, 79, 0.1);
@@ -2217,17 +2210,17 @@ g[data-link]:hover > path:last-child {
   width: 18px;
   flex-shrink: 0;
   text-align: center;
-  font-size: 12px;
-  color: #6a6a75;
+  font-size: 12px; /* 例外:符號 */
+  color: var(--ap-text-2);
 }
 .cardbox-block-menu-divider {
   height: 1px;
-  background: #eee;
+  background: var(--ap-sep-soft);
   margin: 4px 2px;
 }
 .cardbox-block-menu-label {
-  font-size: 11px;
-  color: #9b9bab;
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   padding: 4px 8px 2px;
 }
 
@@ -2239,19 +2232,19 @@ g[data-link]:hover > path:last-child {
   margin: 4px 0 8px;
 }
 .cardbox-import-chip {
-  font-size: 12px;
+  font-size: var(--fs-small);
   padding: 2px 8px;
   border-radius: 10px;
-  background: #f0f0f3;
-  color: #5b5b6b;
+  background: var(--ap-fill);
+  color: var(--ap-text-2);
 }
 .cardbox-import-chip.warn {
-  background: #fff3cd;
-  color: #886200;
+  background: var(--ap-warning-bg);
+  color: var(--ap-warning);
 }
 .cardbox-import-report-details {
   margin: 4px 0 8px;
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .cardbox-import-report-details summary {
   cursor: pointer;
@@ -2263,7 +2256,7 @@ g[data-link]:hover > path:last-child {
   padding-left: 18px;
   max-height: 160px;
   overflow-y: auto;
-  color: #5b5b6b;
+  color: var(--ap-text-2);
 }
 .cardbox-import-report-details li {
   margin: 2px 0;
@@ -2279,9 +2272,9 @@ g[data-link]:hover > path:last-child {
   position: relative;
   padding-left: 26px;
   margin: 9px 0;
-  font-size: 16px;
+  font-size: 16px; /* 例外:卡片內容 */
   line-height: 1.7;
-  color: var(--hb-text-body);
+  color: var(--ap-text-body);
 }
 /* 品牌綠實心圓點(多米 2026-09-11 對照 mockup 定的樣子) */
 .cardbox-edit-li::before {
@@ -2317,7 +2310,7 @@ g[data-link]:hover > path:last-child {
   border-radius: 50%;
   border: 1.5px solid var(--cb-accent);
   color: var(--cb-accent);
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 700;
   line-height: 15px;
   text-align: center;
@@ -2326,7 +2319,7 @@ g[data-link]:hover > path:last-child {
 .cardbox-question.is-answered > .cardbox-question-mark {
   background: var(--cb-accent);
   border-color: var(--cb-accent);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
 }
 /* 號碼用 CSS counter 畫,不由 React 算(多米第十二輪:拖曳換順序後號碼不跟著變)。
    Slate 的 element 是 memo,搬動節點時節點本身沒變、不會重 render,React 算出來的
@@ -2352,14 +2345,14 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-question.is-answered {
   font-weight: 400;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
 }
 .cardbox-question[data-empty='true']::after {
   content: '把疑問打在這裡';
   position: absolute;
   left: 26px;
   top: 0;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   pointer-events: none;
 }
 
@@ -2372,8 +2365,8 @@ g[data-link]:hover > path:last-child {
   left: 0;
   width: 1.5em;
   text-align: right;
-  color: var(--hb-text-muted);
-  font-size: 14px;
+  color: var(--ap-text-2);
+  font-size: 14px; /* 例外:卡片內容 */
   user-select: none;
 }
 .cardbox-edit-numbered {
@@ -2398,7 +2391,7 @@ g[data-link]:hover > path:last-child {
   accent-color: var(--cb-accent);
 }
 .cardbox-edit-todo.is-checked {
-  color: #9aa0aa;
+  color: var(--ap-text-3);
   text-decoration: line-through;
 }
 
@@ -2411,11 +2404,11 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-table th,
 .cardbox-table td {
-  border: 1px solid #d4d6db;
+  border: 1px solid var(--ap-border-strong);
   padding: 4px 8px;
 }
 .cardbox-table th {
-  background: #f4f5f7;
+  background: var(--ap-fill);
   font-weight: 600;
 }
 .cardbox-table-block {
@@ -2427,7 +2420,7 @@ g[data-link]:hover > path:last-child {
 .cardbox-table-edit {
   width: 100%;
   min-height: 100px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-family: var(--ap-font-mono);
   font-size: 0.9em;
   padding: 6px 8px;
   border: 1px dashed var(--cb-accent);
@@ -2436,10 +2429,10 @@ g[data-link]:hover > path:last-child {
   resize: vertical;
 }
 .cardbox-table-fallback {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-family: var(--ap-font-mono);
   font-size: 0.85em;
-  background: #fff4f4;
-  border: 1px dashed #d96a6a;
+  background: var(--ap-danger-bg);
+  border: 1px dashed var(--ap-danger);
   padding: 8px;
 }
 
@@ -2465,8 +2458,8 @@ g[data-link]:hover > path:last-child {
   background: var(--cb-accent-bg-hover);
 }
 .cardbox-card-ref.is-missing {
-  background: #f0e0e0;
-  color: #a55;
+  background: var(--ap-danger-bg);
+  color: var(--ap-danger);
   text-decoration: line-through;
 }
 
@@ -2477,8 +2470,8 @@ g[data-link]:hover > path:last-child {
   width: 280px;
   max-height: 300px;
   overflow-y: auto;
-  background: #fff;
-  border: 1px solid #d4d6db;
+  background: var(--ap-surface);
+  border: 1px solid var(--ap-border-strong);
   border-radius: 6px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
   padding: 4px;
@@ -2497,13 +2490,13 @@ g[data-link]:hover > path:last-child {
   text-align: left;
   font-family: inherit;
   font-size: 0.92em;
-  color: #2a2b30;
+  color: var(--ap-text);
 }
 .cardbox-cardref-menu button.is-active {
   background: var(--cb-accent-bg);
 }
 .cardbox-cardref-id {
-  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--ap-font-mono);
   font-size: 0.78em;
   color: var(--cb-accent-deep);
   background: var(--cb-accent-bg);
@@ -2530,7 +2523,7 @@ g[data-link]:hover > path:last-child {
   display: flex;
   gap: 2px;
   padding: 4px 6px;
-  background: #1f1f2a;
+  background: var(--ap-inverse-bg);
   border-radius: 10px;
   box-shadow: 0 6px 20px rgba(15, 15, 30, 0.22);
 }
@@ -2541,7 +2534,7 @@ g[data-link]:hover > path:last-child {
   border: none;
   background: transparent;
   border-radius: 6px;
-  color: #d8d8df;
+  color: var(--ap-border-strong);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -2551,7 +2544,7 @@ g[data-link]:hover > path:last-child {
 
 .cardbox-mst-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.10);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
 }
 
 .cardbox-mst-btn:disabled {
@@ -2564,8 +2557,8 @@ g[data-link]:hover > path:last-child {
   top: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
-  background: #ffffff;
-  border: 0.5px solid #e8e8ed;
+  background: var(--ap-surface);
+  border: 0.5px solid var(--ap-border);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(15, 15, 30, 0.16);
   padding: 8px;
@@ -2576,8 +2569,8 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-mst-pop-label {
-  font-size: 11px;
-  color: #8a8a95;
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   padding: 4px 4px 2px;
   user-select: none;
 }
@@ -2590,12 +2583,12 @@ g[data-link]:hover > path:last-child {
 .cardbox-mst-row button {
   flex: 1;
   padding: 6px 0;
-  background: #f5f5f7;
-  border: 0.5px solid #e8e8ed;
+  background: var(--ap-bg);
+  border: 0.5px solid var(--ap-border);
   border-radius: 6px;
   font-family: inherit;
-  font-size: 14px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
   cursor: pointer;
 }
 
@@ -2614,20 +2607,20 @@ g[data-link]:hover > path:last-child {
 
 .cardbox-mst-divider {
   height: 1px;
-  background: #f0f0f3;
+  background: var(--ap-sep-soft);
   margin: 4px 0;
 }
 
 .cardbox-mst-input {
   flex: 1;
   padding: 6px 10px;
-  border: 0.5px solid #d8d8df;
+  border: 0.5px solid var(--ap-border-strong);
   border-radius: 6px;
   font-family: inherit;
-  font-size: 12px;
-  color: #2a2a35;
+  font-size: var(--fs-small);
+  color: var(--ap-text);
   outline: none;
-  background: #ffffff;
+  background: var(--ap-surface);
 }
 
 .cardbox-mst-input:focus {
@@ -2636,7 +2629,7 @@ g[data-link]:hover > path:last-child {
 
 /* 工具列上的文字 / emoji 圖示鈕(📋 複製),跟 SVG 圖示鈕同尺寸同色 */
 .cardbox-mst-glyph {
-  font-size: 15px;
+  font-size: 15px; /* 例外:符號 */
   line-height: 1;
   filter: grayscale(1) brightness(1.6);
 }
@@ -2661,8 +2654,8 @@ g[data-link]:hover > path:last-child {
 /* 白板右鍵選單(空白處) */
 .cardbox-canvas-menu {
   position: fixed;
-  background: #ffffff;
-  border: 0.5px solid #e8e8ed;
+  background: var(--ap-surface);
+  border: 0.5px solid var(--ap-border);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(15, 15, 30, 0.14);
   padding: 6px;
@@ -2670,8 +2663,8 @@ g[data-link]:hover > path:last-child {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  font-size: 13px;
-  color: #2a2a35;
+  font-size: var(--fs-body);
+  color: var(--ap-text);
 }
 
 .cardbox-canvas-menu-item {
@@ -2683,8 +2676,8 @@ g[data-link]:hover > path:last-child {
   border: none;
   border-radius: 6px;
   font-family: inherit;
-  font-size: 13px;
-  color: #2a2a35;
+  font-size: var(--fs-body);
+  color: var(--ap-text);
   cursor: pointer;
   text-align: left;
   width: 100%;
@@ -2705,7 +2698,7 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-canvas-menu-item .hint {
-  font-size: 10px;
+  font-size: var(--fs-caption);
   background: var(--cb-accent-bg);
   color: var(--cb-accent);
   padding: 1px 6px;
@@ -2715,7 +2708,7 @@ g[data-link]:hover > path:last-child {
 
 .cardbox-canvas-menu-divider {
   height: 1px;
-  background: #f0f0f3;
+  background: var(--ap-sep-soft);
   margin: 4px 6px;
 }
 
@@ -2727,11 +2720,11 @@ g[data-link]:hover > path:last-child {
   gap: 12px;
   padding: 6px 10px;
   background: rgba(255, 255, 255, 0.85);
-  border: 1px solid #e8e8ed;
+  border: 1px solid var(--ap-border);
   border-radius: 4px;
-  font-size: 12px;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  color: #7d7d8c;
+  font-size: var(--fs-small);
+  font-family: var(--ap-font-mono);
+  color: var(--ap-text-2);
   pointer-events: none;
 }
 
@@ -2748,22 +2741,22 @@ g[data-link]:hover > path:last-child {
   top: 0;
   bottom: 0;
   width: 3px;
-  background: #2a2d33;
+  background: var(--ap-inverse-bg);
   z-index: 5;
   pointer-events: none;
 }
 .cardbox-card[data-note-status='draft'] {
   border-style: dashed;
-  border-color: #c4c7cd;
+  border-color: var(--ap-border-strong);
 }
 .cardbox-draft-badge {
   position: absolute;
   top: 12px;
   right: 14px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   line-height: 1.5;
   letter-spacing: 0.08em;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   pointer-events: none;
   user-select: none;
   z-index: 4;
@@ -2783,7 +2776,7 @@ g[data-link]:hover > path:last-child {
   border-radius: 999px;
   background: var(--cb-accent-bg);
   color: var(--cb-accent-deep);
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.04em;
   pointer-events: none;
@@ -2802,8 +2795,8 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-link-suggest-subject {
   padding: 8px 16px 0;
-  font-size: 12px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2814,11 +2807,11 @@ g[data-link]:hover > path:last-child {
   padding: 8px 12px;
 }
 .cardbox-link-suggest-hint {
-  font-size: 12px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
 }
 .cardbox-link-suggest-error {
-  color: #b91c1c;
+  color: var(--ap-danger);
 }
 .cardbox-link-suggest-item {
   display: flex;
@@ -2829,7 +2822,7 @@ g[data-link]:hover > path:last-child {
   cursor: pointer;
 }
 .cardbox-link-suggest-item:hover {
-  background: var(--hb-bg-hover);
+  background: var(--ap-fill);
 }
 .cardbox-link-suggest-item input {
   margin-top: 3px;
@@ -2843,9 +2836,9 @@ g[data-link]:hover > path:last-child {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--fs-heading);
   font-weight: 600;
-  color: var(--hb-text);
+  color: var(--ap-text);
 }
 .cardbox-link-suggest-peek {
   background: none;
@@ -2861,11 +2854,11 @@ g[data-link]:hover > path:last-child {
   text-decoration: underline;
 }
 .cardbox-link-suggest-strength {
-  font-size: 11px;
+  font-size: var(--fs-caption);
   padding: 1px 7px;
   border-radius: 10px;
-  background: var(--hb-bg-active);
-  color: var(--hb-text-muted);
+  background: var(--ap-fill-hover);
+  color: var(--ap-text-2);
   font-weight: 500;
 }
 .cardbox-link-suggest-strength.is-strong {
@@ -2874,19 +2867,19 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-link-suggest-reason {
   margin-top: 3px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   line-height: 1.6;
-  color: var(--hb-text-body);
+  color: var(--ap-text-body);
 }
 .cardbox-link-suggest-footer {
   display: flex;
   justify-content: space-between;
   gap: 8px;
   padding: 10px 16px 14px;
-  border-top: 1px solid var(--hb-border);
+  border-top: 1px solid var(--ap-border);
 }
 .cardbox-link-suggest-footer button {
-  font-size: 13px;
+  font-size: var(--fs-body);
   padding: 7px 14px;
   border-radius: 8px;
   cursor: pointer;
@@ -2896,14 +2889,14 @@ g[data-link]:hover > path:last-child {
   cursor: default;
 }
 .cardbox-link-suggest-again {
-  background: #ffffff;
-  border: 1px solid var(--hb-border-strong);
-  color: var(--hb-text-body);
+  background: var(--ap-surface);
+  border: 1px solid var(--ap-border-strong);
+  color: var(--ap-text-body);
 }
 .cardbox-link-suggest-apply {
   background: var(--cb-accent);
   border: 1px solid var(--cb-accent);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
   font-weight: 600;
 }
 .cardbox-link-suggest-apply:not(:disabled):hover {
@@ -2928,55 +2921,55 @@ g[data-link]:hover > path:last-child {
   align-items: center;
   flex-wrap: wrap;
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
 }
 
 .cardbox-search-mode button {
   padding: 3px 10px;
-  border: 1px solid #e8e8ed;
+  border: 1px solid var(--ap-border);
   background: rgba(255, 255, 255, 0.85);
   border-radius: 12px;
   cursor: pointer;
   font-family: inherit;
-  font-size: 11px;
-  color: #5b5b6b;
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
 }
 
 .cardbox-search-mode button.is-active {
   background: var(--cb-accent);
   border-color: var(--cb-accent);
-  color: #fff;
+  color: var(--ap-text-on-color);
 }
 
 .cardbox-search-mode .badge {
   margin-left: auto;
   padding: 2px 8px;
   border-radius: 10px;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   letter-spacing: 0.3px;
 }
 
 .cardbox-search-mode .badge.loading {
-  background: #fff3cd;
-  color: #886200;
+  background: var(--ap-warning-bg);
+  color: var(--ap-warning);
 }
 .cardbox-search-mode .badge.error {
-  background: #fee;
-  color: #b00;
+  background: var(--ap-danger-bg);
+  color: var(--ap-danger);
 }
 .cardbox-search-mode .badge.progress {
   background: var(--cb-accent-bg);
   color: var(--cb-accent-deep);
 }
 .cardbox-search-mode .badge.ready {
-  background: #f4f4f6;
-  color: #5b5b6b;
+  background: var(--ap-fill);
+  color: var(--ap-text-2);
 }
 
 .cardbox-search-result .score {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 10px;
-  color: #9b9bab;
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   flex-shrink: 0;
   margin-left: 6px;
 }
@@ -2991,13 +2984,13 @@ g[data-link]:hover > path:last-child {
   flex: 1;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid #e8e8ed;
+  border: 1px solid var(--ap-border);
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.95);
-  font-size: 13px;
+  font-size: var(--fs-body);
   outline: none;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  color: #0f0f17;
+  color: var(--ap-text);
 }
 
 .cardbox-search-inputrow > input:focus {
@@ -3012,11 +3005,11 @@ g[data-link]:hover > path:last-child {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #e8e8ed;
+  border: 1px solid var(--ap-border);
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.95);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  color: #6a6a75;
+  color: var(--ap-text-2);
   cursor: pointer;
   transition: background 120ms, color 120ms, border-color 120ms;
 }
@@ -3030,8 +3023,8 @@ g[data-link]:hover > path:last-child {
   margin-top: 4px;
   max-height: 360px;
   overflow-y: auto;
-  background: #fff;
-  border: 1px solid #e8e8ed;
+  background: var(--ap-surface);
+  border: 1px solid var(--ap-border);
   border-radius: 6px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   display: flex;
@@ -3047,8 +3040,8 @@ g[data-link]:hover > path:last-child {
   background: transparent;
   text-align: left;
   cursor: pointer;
-  font-size: 13px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
   font-family: inherit;
 }
 
@@ -3057,9 +3050,9 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-search-result .luhmann {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 11px;
-  color: #9b9bab;
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   flex-shrink: 0;
 }
 
@@ -3072,8 +3065,8 @@ g[data-link]:hover > path:last-child {
 
 .cardbox-search-empty {
   padding: 10px;
-  color: #9b9bab;
-  font-size: 13px;
+  color: var(--ap-text-2);
+  font-size: var(--fs-body);
   text-align: center;
 }
 
@@ -3093,16 +3086,16 @@ g[data-link]:hover > path:last-child {
 
 .cardbox-info-modal {
   position: relative;
-  background: #ffffff;
-  border: 0.5px solid #e8e8ed;
+  background: var(--ap-surface);
+  border: 0.5px solid var(--ap-border);
   border-radius: 12px;
   box-shadow:
     0 1px 3px rgba(15, 15, 30, 0.06),
     0 16px 40px rgba(15, 15, 30, 0.18);
   display: flex;
   flex-direction: column;
-  font-size: 13px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
   max-height: calc(100vh - 160px);
   overflow: hidden;
 }
@@ -3112,10 +3105,10 @@ g[data-link]:hover > path:last-child {
   align-items: center;
   justify-content: space-between;
   padding: 12px 14px;
-  border-bottom: 0.5px solid #e8e8ed;
+  border-bottom: 0.5px solid var(--ap-sep-soft);
   font-weight: 500;
-  font-size: 13px;
-  color: #0f0f17;
+  font-size: var(--fs-body);
+  color: var(--ap-text);
   user-select: none;
 }
 
@@ -3126,8 +3119,8 @@ g[data-link]:hover > path:last-child {
   background: transparent;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 16px;
-  color: #5b5b6b;
+  font-size: 16px; /* 例外:符號 */
+  color: var(--ap-text-2);
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -3135,14 +3128,14 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-sidebar-close:hover {
-  background: #f4f4f6;
-  color: #0f0f17;
+  background: var(--ap-fill);
+  color: var(--ap-text);
 }
 
 /* Sidebar 分頁列(階段 6 chunk C2) */
 .cardbox-sidebar-tabs {
   display: flex;
-  border-bottom: 0.5px solid #e8e8ed;
+  border-bottom: 0.5px solid var(--ap-sep-soft);
   padding: 0 4px;
 }
 
@@ -3152,15 +3145,15 @@ g[data-link]:hover > path:last-child {
   border: none;
   background: transparent;
   font-family: inherit;
-  font-size: 12px;
-  color: #5b5b6b;
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
   cursor: pointer;
   border-bottom: 2px solid transparent;
   user-select: none;
 }
 
 .cardbox-sidebar-tab:hover {
-  color: #0f0f17;
+  color: var(--ap-text);
 }
 
 .cardbox-sidebar-tab.is-active {
@@ -3193,14 +3186,14 @@ g[data-link]:hover > path:last-child {
   text-align: left;
   border-radius: 4px;
   font-family: inherit;
-  font-size: 13px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
   cursor: pointer;
 }
 
 .cardbox-sidebar-tag-header:hover {
   background: var(--cb-accent-bg-hover);
-  color: #0f0f17;
+  color: var(--ap-text);
 }
 
 .cardbox-sidebar-tag-header.is-expanded {
@@ -3216,9 +3209,9 @@ g[data-link]:hover > path:last-child {
 }
 
 .cardbox-sidebar-tag-count {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 11px;
-  color: #9b9bab;
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
 }
 
 .cardbox-sidebar-tag-cards {
@@ -3227,22 +3220,22 @@ g[data-link]:hover > path:last-child {
 
 .cardbox-sidebar-section {
   padding: 12px 14px;
-  border-bottom: 0.5px solid #f0f0f3;
+  border-bottom: 0.5px solid var(--ap-sep-soft);
 }
 
 .cardbox-sidebar-section h3 {
   margin: 0 0 6px 0;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 500;
-  color: #9b9bab;
+  color: var(--ap-text-2);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .cardbox-sidebar-empty {
   padding: 16px 14px;
-  font-size: 12px;
-  color: #9b9bab;
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
   text-align: center;
 }
 
@@ -3260,13 +3253,13 @@ g[data-link]:hover > path:last-child {
   cursor: pointer;
   border-radius: 4px;
   font-family: inherit;
-  font-size: 13px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
 }
 
 .cardbox-sidebar-item:hover {
   background: var(--cb-accent-bg-hover);
-  color: #0f0f17;
+  color: var(--ap-text);
 }
 
 .cardbox-sidebar-item-title {
@@ -3285,7 +3278,7 @@ g[data-link]:hover > path:last-child {
 .cardbox-minimap {
   display: block;
   background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #e8e8ed;
+  border: 1px solid var(--ap-border);
   border-radius: 6px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   cursor: pointer;
@@ -3300,12 +3293,12 @@ g[data-link]:hover > path:last-child {
   border: 0;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.95);
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 .cardbox-minimap-toggle:hover {
-  color: var(--hb-text);
+  color: var(--ap-text);
 }
 .cardbox-minimap-toggle.is-on-map {
   position: absolute;
@@ -3325,15 +3318,15 @@ g[data-link]:hover > path:last-child {
 
 /* AI 面板 / 對話泡泡共用樣式(AskAiModal 已刪,modal 專屬選擇器一併清掉;M20) */
 .cardbox-askai-error {
-  color: #c0392b;
-  font-size: 12px;
-  background: #fdecea;
+  color: var(--ap-danger);
+  font-size: var(--fs-small);
+  background: var(--ap-danger-bg);
   border-radius: 6px;
   padding: 8px 10px;
 }
 .cardbox-askai-empty {
-  font-size: 12px;
-  color: #9b9bab;
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
   padding: 16px 4px;
   text-align: center;
 }
@@ -3347,18 +3340,18 @@ g[data-link]:hover > path:last-child {
   color: var(--cb-accent-deep);
 }
 .cardbox-askai-msg.is-assistant .cardbox-askai-msg-body {
-  background: #f5f5f7;
-  color: #1a1a23;
+  background: var(--ap-bg);
+  color: var(--ap-text);
 }
 .cardbox-askai-msg-role {
-  font-size: 11px;
-  color: #8a8a95;
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   font-weight: 600;
 }
 .cardbox-askai-msg-body {
   border-radius: 8px;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   white-space: pre-wrap;
   line-height: 1.5;
 }
@@ -3372,7 +3365,7 @@ g[data-link]:hover > path:last-child {
   50.01%, 100% { opacity: 0; }
 }
 .cardbox-askai-error-inline {
-  color: #c0392b;
+  color: var(--ap-danger);
 }
 /* AI 訊息底下的「存成卡片 / 複製」動作列(對齊 NotebookLM 樣式) */
 .cardbox-askai-msg-actions {
@@ -3380,46 +3373,46 @@ g[data-link]:hover > path:last-child {
   gap: 4px;
   margin-top: 8px;
   padding-top: 6px;
-  border-top: 0.5px dashed #e8e8ed;
+  border-top: 0.5px dashed var(--ap-sep-soft);
 }
 .cardbox-askai-msg-action-btn {
-  font-size: 11px;
+  font-size: var(--fs-caption);
   background: transparent;
-  border: 0.5px solid #d8d8df;
+  border: 0.5px solid var(--ap-border-strong);
   border-radius: 10px;
   padding: 3px 10px;
   cursor: pointer;
-  color: #5a5a65;
+  color: var(--ap-text-2);
   font-family: inherit;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 .cardbox-askai-msg-action-btn:hover {
-  background: #f4f4f7;
-  color: #1a1a23;
-  border-color: #c0c0cb;
+  background: var(--ap-fill);
+  color: var(--ap-text);
+  border-color: var(--ap-border-strong);
 }
 .cardbox-askai-citations {
   margin-top: 6px;
   padding-top: 6px;
-  border-top: 0.5px dashed #d8d8df;
+  border-top: 0.5px dashed var(--ap-border-strong);
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   align-items: center;
 }
 .cardbox-askai-citations-label {
-  font-size: 11px;
-  color: #8a8a95;
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   margin-right: 2px;
 }
 .cardbox-askai-cite-chip {
-  font-size: 11px;
-  background: #ffffff;
-  border: 0.5px solid #d8d8df;
+  font-size: var(--fs-caption);
+  background: var(--ap-surface);
+  border: 0.5px solid var(--ap-border-strong);
   border-radius: 10px;
   padding: 2px 8px;
   cursor: pointer;
-  color: #3a3a45;
+  color: var(--ap-text-body);
   font-family: inherit;
   max-width: 200px;
   overflow: hidden;
@@ -3439,13 +3432,13 @@ g[data-link]:hover > path:last-child {
   top: 0;
   left: 0;
   bottom: 0;
-  background: #ffffff;
-  border-right: 1px solid var(--hb-border);
+  background: var(--ap-surface);
+  border-right: 1px solid var(--ap-border);
   box-shadow: 4px 0 18px rgba(15, 15, 30, 0.06);
   z-index: var(--z-left-sidebar);
   display: flex;
   flex-direction: column;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 
 .cardbox-left-sidebar-body {
@@ -3465,7 +3458,7 @@ g[data-link]:hover > path:last-child {
   align-items: flex-start;
   gap: 6px;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--hb-divider);
+  border-bottom: 1px solid var(--ap-sep-soft);
 }
 /* 搜尋列:放大鏡 + 輸入框,一眼看出「這是找現有標籤」 */
 .cardbox-tag-search-wrap {
@@ -3479,16 +3472,16 @@ g[data-link]:hover > path:last-child {
   transform: translateY(-50%);
   width: 14px;
   height: 14px;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   pointer-events: none;
 }
 .cardbox-tag-search {
   width: 100%;
   box-sizing: border-box;
   padding: 6px 10px 6px 28px;
-  border: 1px solid var(--hb-border);
+  border: 1px solid var(--ap-border);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   outline: none;
   font-family: inherit;
 }
@@ -3501,7 +3494,7 @@ g[data-link]:hover > path:last-child {
   padding: 6px 10px;
   border: 1px solid var(--cb-accent);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   outline: none;
   font-family: inherit;
 }
@@ -3510,10 +3503,10 @@ g[data-link]:hover > path:last-child {
   align-self: flex-start;
   padding: 5px 12px;
   background: var(--cb-accent);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
   border: none;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   line-height: 1.2;
   cursor: pointer;
   font-family: inherit;
@@ -3523,8 +3516,8 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-tag-row-empty {
   padding: 4px 10px 8px 22px;
-  font-size: 12px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
   font-style: italic;
 }
 .cardbox-tag-filter-bar {
@@ -3535,7 +3528,7 @@ g[data-link]:hover > path:last-child {
   margin: 6px 8px;
   background: var(--cb-accent-bg);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--cb-accent-deep);
 }
 .cardbox-tag-filter-bar button {
@@ -3543,12 +3536,12 @@ g[data-link]:hover > path:last-child {
   border: 1px solid var(--cb-accent);
   color: var(--cb-accent);
   border-radius: 5px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   padding: 2px 8px;
   cursor: pointer;
 }
 .cardbox-tag-row {
-  border-bottom: 1px solid var(--hb-divider);
+  border-bottom: 1px solid var(--ap-sep-soft);
 }
 .cardbox-tag-row.is-filtered {
   background: var(--cb-accent-bg-hover);
@@ -3567,18 +3560,18 @@ g[data-link]:hover > path:last-child {
   background: transparent;
   border: none;
   text-align: left;
-  font-size: 13px;
-  color: var(--hb-text-body);
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
   cursor: pointer;
   padding: 4px 6px;
   border-radius: 4px;
 }
 .cardbox-tag-row-name:hover {
-  background: var(--hb-bg-hover);
+  background: var(--ap-fill);
 }
 .cardbox-tag-row-count {
-  color: var(--hb-text-muted);
-  font-size: 12px;
+  color: var(--ap-text-2);
+  font-size: var(--fs-small);
   margin-left: 6px;
 }
 .cardbox-tag-row-actions {
@@ -3596,26 +3589,26 @@ g[data-link]:hover > path:last-child {
   background: transparent;
   border: none;
   border-radius: 4px;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-body);
   padding: 0;
 }
 .cardbox-tag-row-action:hover {
-  background: var(--hb-bg-hover);
-  color: var(--hb-text);
+  background: var(--ap-fill);
+  color: var(--ap-text);
 }
 .cardbox-tag-row-action.is-on {
   background: var(--cb-accent-bg);
   color: var(--cb-accent);
 }
 .cardbox-tag-row-action.is-danger:hover {
-  background: #fdecec;
-  color: #c83030;
+  background: var(--ap-danger-bg);
+  color: var(--ap-danger);
 }
 .cardbox-tag-rename-input {
   flex: 1;
-  font-size: 13px;
+  font-size: var(--fs-body);
   padding: 4px 6px;
   border: 1px solid var(--cb-accent);
   border-radius: 4px;
@@ -3632,8 +3625,8 @@ g[data-link]:hover > path:last-child {
   background: transparent;
   border: none;
   text-align: left;
-  font-size: 12px;
-  color: var(--hb-text-body);
+  font-size: var(--fs-small);
+  color: var(--ap-text-body);
   padding: 4px 6px;
   border-radius: 4px;
   cursor: pointer;
@@ -3642,7 +3635,7 @@ g[data-link]:hover > path:last-child {
   text-overflow: ellipsis;
 }
 .cardbox-tag-card-item:hover {
-  background: var(--hb-bg-hover);
+  background: var(--ap-fill);
 }
 
 /* 卡片庫 — Heptabase 風格 grid(2026-05-10 v2) */
@@ -3659,10 +3652,10 @@ g[data-link]:hover > path:last-child {
 .cardbox-library-add-btn {
   flex-shrink: 0;
   background: var(--cb-accent);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
   border: none;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 500;
   padding: 6px 12px;
   cursor: pointer;
@@ -3687,41 +3680,41 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-library-import-btn {
   flex-shrink: 0;
-  background: #fff;
-  color: #5b5b6b;
-  border: 1px solid var(--hb-border);
+  background: var(--ap-surface);
+  color: var(--ap-text-2);
+  border: 1px solid var(--ap-border);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--fs-small);
   padding: 6px 10px;
   cursor: pointer;
   font-family: inherit;
 }
 .cardbox-library-import-btn:hover {
-  background: #f4f4f6;
-  color: #1f1f2a;
+  background: var(--ap-fill);
+  color: var(--ap-text);
 }
 /* 「顯示更多」— 佔滿 grid 一整列,樣式貼齊 import 按鈕 */
 .cardbox-library-more-btn {
   grid-column: 1 / -1;
-  background: #fff;
-  color: #5b5b6b;
-  border: 1px dashed var(--hb-border);
+  background: var(--ap-surface);
+  color: var(--ap-text-2);
+  border: 1px dashed var(--ap-border);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--fs-small);
   padding: 10px;
   cursor: pointer;
   font-family: inherit;
 }
 .cardbox-library-more-btn:hover {
-  background: #f4f4f6;
-  color: #1f1f2a;
+  background: var(--ap-fill);
+  color: var(--ap-text);
 }
 .cardbox-library-search {
   flex: 1;
   padding: 6px 10px;
-  border: 1px solid var(--hb-border);
+  border: 1px solid var(--ap-border);
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   outline: none;
   font-family: inherit;
 }
@@ -3732,28 +3725,28 @@ g[data-link]:hover > path:last-child {
   display: flex;
   gap: 4px;
   padding: 8px 10px 6px;
-  border-bottom: 1px solid var(--hb-divider);
+  border-bottom: 1px solid var(--ap-sep-soft);
 }
 .cardbox-library-tab {
   flex: 1;
   background: transparent;
   border: none;
   padding: 5px 8px;
-  font-size: 12px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
   border-radius: 5px;
   cursor: pointer;
 }
 .cardbox-library-tab:hover {
-  background: var(--hb-bg-hover);
+  background: var(--ap-fill);
 }
 .cardbox-library-tab.is-active {
   background: var(--cb-accent-bg);
   color: var(--cb-accent);
 }
 .cardbox-library-hint {
-  font-size: 11px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   padding: 6px 12px 0;
 }
 .cardbox-library-grid {
@@ -3772,9 +3765,9 @@ g[data-link]:hover > path:last-child {
   gap: 4px;
   min-height: 120px;
   padding: 10px 12px;
-  border: 1px solid var(--hb-border);
+  border: 1px solid var(--ap-border);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--ap-surface);
   cursor: pointer;
   overflow: hidden;
   transition: border-color 100ms, box-shadow 100ms, transform 100ms;
@@ -3791,13 +3784,13 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-library-tile.is-in-board {
   opacity: 0.55;
-  background: #f6f6f8;
+  background: var(--ap-fill);
   cursor: not-allowed;
 }
 .cardbox-library-tile.is-in-board:hover {
   opacity: 0.8;
-  border-color: var(--hb-border-strong);
-  background: #f0f0f3;
+  border-color: var(--ap-border-strong);
+  background: var(--ap-fill);
 }
 
 /* 批量選取(2026-10-31 多米):checkbox 平常藏著,hover 或已選才露出來 ——
@@ -3850,7 +3843,7 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-library-selbar-count {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 600;
   color: var(--cb-accent-deep);
 }
@@ -3858,30 +3851,30 @@ g[data-link]:hover > path:last-child {
   padding: 3px 8px;
   border: 1px solid transparent;
   border-radius: 6px;
-  background: #ffffff;
-  font-size: 12px;
-  color: var(--hb-text);
+  background: var(--ap-surface);
+  font-size: var(--fs-small);
+  color: var(--ap-text);
   cursor: pointer;
 }
 .cardbox-library-selbar-btn:hover {
   border-color: var(--cb-accent);
 }
 .cardbox-library-selbar-btn.is-danger {
-  color: #c44;
+  color: var(--ap-danger);
 }
 .cardbox-library-selbar-btn.is-danger:hover {
-  border-color: #c44;
-  background: #fff5f5;
+  border-color: var(--ap-danger);
+  background: var(--ap-danger-bg);
 }
 .cardbox-library-tile-lock {
   margin-right: 3px;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   filter: grayscale(0.3);
 }
 .cardbox-library-tile-title {
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
-  color: var(--hb-text);
+  color: var(--ap-text);
   line-height: 1.3;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -3889,8 +3882,8 @@ g[data-link]:hover > path:last-child {
   overflow: hidden;
 }
 .cardbox-library-tile-body {
-  font-size: 11px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   line-height: 1.45;
   display: -webkit-box;
   -webkit-line-clamp: 4;
@@ -3905,7 +3898,7 @@ g[data-link]:hover > path:last-child {
   margin-top: auto;
 }
 .cardbox-library-tile-tag {
-  font-size: 10px;
+  font-size: var(--fs-caption);
   color: var(--cb-accent);
   background: var(--cb-accent-bg);
   border-radius: 3px;
@@ -3916,19 +3909,19 @@ g[data-link]:hover > path:last-child {
   max-width: 100%;
 }
 .cardbox-library-tile-tag.is-more {
-  color: var(--hb-text-muted);
-  background: var(--hb-divider);
+  color: var(--ap-text-2);
+  background: var(--ap-sep-soft);
 }
 .cardbox-library-tile-badge {
   position: absolute;
   top: 6px;
   right: 6px;
-  font-size: 9px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   background: rgba(255, 255, 255, 0.9);
   border-radius: 3px;
   padding: 1px 5px;
-  border: 1px solid var(--hb-border);
+  border: 1px solid var(--ap-border);
 }
 
 /* tagFilter 淡化白板上其他卡 */
@@ -3968,34 +3961,34 @@ g[data-link]:hover > path:last-child {
 .cardbox-import-modal {
   width: min(720px, 92vw);
   max-height: 84vh;
-  background: #ffffff;
+  background: var(--ap-surface);
   border-radius: 12px;
   box-shadow: 0 20px 60px rgba(15, 15, 30, 0.28);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .cardbox-import-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--hb-divider);
+  border-bottom: 1px solid var(--ap-sep-soft);
   font-weight: 600;
 }
 .cardbox-import-tabs {
   display: flex;
   gap: 4px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--hb-divider);
-  background: #fafafa;
+  border-bottom: 1px solid var(--ap-sep-soft);
+  background: var(--ap-surface-2);
   flex-wrap: wrap;
 }
 .cardbox-import-experimental {
-  font-size: 9px;
-  background: #fff2cc;
-  color: #8a6500;
+  font-size: var(--fs-caption);
+  background: var(--ap-warning-bg);
+  color: var(--ap-warning);
   border-radius: 4px;
   padding: 1px 4px;
   margin-left: 4px;
@@ -4009,17 +4002,17 @@ g[data-link]:hover > path:last-child {
   gap: 12px;
 }
 .cardbox-import-hint {
-  font-size: 12px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
   margin: 0;
 }
 .cardbox-import-textarea {
   min-height: 200px;
-  border: 1px solid var(--hb-border);
+  border: 1px solid var(--ap-border);
   border-radius: 8px;
   padding: 10px;
   font-family: 'Menlo', 'Consolas', monospace;
-  font-size: 12px;
+  font-size: var(--fs-small);
   outline: none;
   resize: vertical;
 }
@@ -4032,29 +4025,29 @@ g[data-link]:hover > path:last-child {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .cardbox-import-preview {
-  background: #fafafa;
-  border: 1px solid var(--hb-divider);
+  background: var(--ap-surface-2);
+  border: 1px solid var(--ap-sep-soft);
   border-radius: 8px;
   padding: 10px 12px;
 }
 .cardbox-import-preview h4 {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .cardbox-import-preview-label {
-  font-size: 11px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-caption);
+  color: var(--ap-text-2);
   margin-bottom: 4px;
 }
 .cardbox-import-preview pre {
   margin: 0;
   padding: 8px;
-  background: #ffffff;
+  background: var(--ap-surface);
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   max-height: 200px;
   overflow: auto;
   white-space: pre-wrap;
@@ -4065,24 +4058,24 @@ g[data-link]:hover > path:last-child {
   justify-content: flex-end;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid var(--hb-divider);
-  background: #fafafa;
+  border-top: 1px solid var(--ap-sep-soft);
+  background: var(--ap-surface-2);
 }
 .cardbox-import-footer button {
   padding: 6px 14px;
   border-radius: 6px;
-  border: 1px solid var(--hb-border);
-  background: #ffffff;
-  font-size: 13px;
+  border: 1px solid var(--ap-border);
+  background: var(--ap-surface);
+  font-size: var(--fs-body);
   cursor: pointer;
   font-family: inherit;
 }
 .cardbox-import-footer button:hover:not(:disabled) {
-  background: var(--hb-bg-hover);
+  background: var(--ap-fill);
 }
 .cardbox-import-footer button.is-primary {
   background: var(--cb-accent);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
   border-color: var(--cb-accent);
 }
 .cardbox-import-footer button.is-primary:hover:not(:disabled) {
@@ -4094,21 +4087,21 @@ g[data-link]:hover > path:last-child {
 }
 /* 新手上路分頁 */
 .cardbox-guide {
-  font-size: 13px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
 }
 .cardbox-guide-intro {
   margin: 2px 0 14px;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
 }
 .cardbox-guide-group {
   margin-bottom: 16px;
 }
 .cardbox-guide-group h3 {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   letter-spacing: 0.03em;
 }
 .cardbox-guide-row {
@@ -4116,12 +4109,12 @@ g[data-link]:hover > path:last-child {
   align-items: baseline;
   gap: 8px;
   padding: 4px 0;
-  border-bottom: 1px solid #f0f0f3;
+  border-bottom: 1px solid var(--ap-sep-soft);
 }
 .cardbox-guide-do {
   flex: 0 0 42%;
   font-weight: 500;
-  color: #2a2a33;
+  color: var(--ap-text);
 }
 .cardbox-guide-arrow {
   color: var(--cb-accent);
@@ -4129,7 +4122,7 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-guide-get {
   flex: 1;
-  color: #5a5a66;
+  color: var(--ap-text-2);
 }
 
 /* 聯絡作者卡片(參考圖 5) */
@@ -4140,16 +4133,16 @@ g[data-link]:hover > path:last-child {
   width: 100%;
   text-align: left;
   padding: 14px 16px;
-  background: #faf9f6;
-  border: 1px solid #e6e4dd;
+  background: var(--ap-surface-2);
+  border: 1px solid var(--ap-border-strong);
   border-radius: 12px;
   cursor: pointer;
   font-family: inherit;
   transition: background 140ms ease, border-color 140ms ease;
 }
 .cardbox-contact-card:hover {
-  background: #f4f2ec;
-  border-color: #d8d5cc;
+  background: var(--ap-fill);
+  border-color: var(--ap-border-strong);
 }
 .cardbox-contact-card + .cardbox-contact-card {
   margin-top: 8px;
@@ -4161,17 +4154,17 @@ g[data-link]:hover > path:last-child {
   flex: 1;
 }
 .cardbox-contact-title {
-  font-size: 14px;
+  font-size: var(--fs-heading);
   font-weight: 600;
   color: var(--ap-text);
 }
 .cardbox-contact-sub {
-  font-size: 12px;
-  color: var(--hb-text-muted);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
 }
 .cardbox-contact-icon {
   flex: none;
-  font-size: 16px;
+  font-size: 16px; /* 例外:符號 */
   color: var(--ap-text-3);
 }
 
@@ -4188,8 +4181,8 @@ g[data-link]:hover > path:last-child {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
-  font-size: 14px;
+  color: var(--ap-text-on-color);
+  font-size: 14px; /* 例外:符號 */
   padding: 0;
   z-index: var(--z-edge-tab);
   box-shadow: 0 2px 8px rgba(139, 90, 113, 0.28);
@@ -4197,7 +4190,7 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-edge-tab:hover {
   background: var(--cb-accent-deep);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
   width: 24px;
 }
 .cardbox-edge-tab-left {
@@ -4243,14 +4236,14 @@ g[data-link]:hover > path:last-child {
   top: 0;
   right: 0;
   bottom: 0;
-  background: #ffffff;
-  border-left: 1px solid var(--hb-divider);
+  background: var(--ap-surface);
+  border-left: 1px solid var(--ap-sep-soft);
   box-shadow: -4px 0 12px rgba(15, 15, 30, 0.04);
   z-index: var(--z-ai-panel);
   display: flex;
   flex-direction: column;
-  font-size: 13px;
-  color: #3a3a45;
+  font-size: var(--fs-body);
+  color: var(--ap-text-body);
 }
 
 .cardbox-ai-panel-header {
@@ -4258,9 +4251,9 @@ g[data-link]:hover > path:last-child {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border-bottom: 1px solid var(--hb-divider);
+  border-bottom: 1px solid var(--ap-sep-soft);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 
 .cardbox-ai-panel-newconv,
@@ -4270,17 +4263,17 @@ g[data-link]:hover > path:last-child {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--hb-border);
-  background: #fff;
+  border: 1px solid var(--ap-border);
+  background: var(--ap-surface);
   border-radius: 6px;
   cursor: pointer;
-  font-size: 14px;
-  color: #5b5b6b;
+  font-size: 14px; /* 例外:符號 */
+  color: var(--ap-text-2);
   padding: 0;
 }
 .cardbox-ai-panel-newconv:hover,
 .cardbox-ai-panel-collapse:hover {
-  background: #f4f4f6;
+  background: var(--ap-fill);
 }
 .cardbox-ai-panel-newconv:disabled {
   opacity: 0.4;
@@ -4300,15 +4293,15 @@ g[data-link]:hover > path:last-child {
    參考 Heptabase 風格:input + 來源 chips + send 按鈕一體 */
 .cardbox-ai-panel-composer {
   margin: 8px 10px 12px;
-  border: 1px solid var(--hb-divider);
+  border: 1px solid var(--ap-sep-soft);
   border-radius: 12px;
-  background: #fff;
+  background: var(--ap-surface);
   display: flex;
   flex-direction: column;
   box-shadow: 0 1px 2px rgba(15, 15, 30, 0.04);
 }
 .cardbox-ai-panel-composer:focus-within {
-  border-color: #c8c8d0;
+  border-color: var(--ap-border-strong);
   box-shadow: 0 0 0 3px rgba(139, 90, 113, 0.08);
 }
 
@@ -4316,15 +4309,15 @@ g[data-link]:hover > path:last-child {
   border: none;
   padding: 10px 12px 6px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--fs-body);
   resize: none;
   outline: none;
   background: transparent;
-  color: #1f1f2a;
+  color: var(--ap-text);
   min-height: 48px;
 }
 .cardbox-ai-panel-input::placeholder {
-  color: #b8b8c2;
+  color: var(--ap-text-3);
 }
 .cardbox-ai-panel-input:disabled {
   opacity: 0.5;
@@ -4341,15 +4334,15 @@ g[data-link]:hover > path:last-child {
   align-items: center;
   gap: 4px;
   padding: 2px 4px 2px 6px;
-  background: #f4f4f6;
-  border: 1px solid #e8e8ed;
+  background: var(--ap-fill);
+  border: 1px solid var(--ap-border);
   border-radius: 6px;
-  font-size: 11px;
-  color: #3a3a45;
+  font-size: var(--fs-caption);
+  color: var(--ap-text-body);
   max-width: 140px;
 }
 .cardbox-ai-panel-ref-icon {
-  font-size: 10px;
+  font-size: 10px; /* 例外:符號 */
   opacity: 0.7;
 }
 .cardbox-ai-panel-ref-remove {
@@ -4361,15 +4354,15 @@ g[data-link]:hover > path:last-child {
   border: none;
   background: transparent;
   border-radius: 3px;
-  color: #9b9bab;
+  color: var(--ap-text-3);
   cursor: pointer;
-  font-size: 13px;
+  font-size: 13px; /* 例外:符號 */
   line-height: 1;
   padding: 0;
 }
 .cardbox-ai-panel-ref-remove:hover {
-  background: #e8e8ed;
-  color: #1f1f2a;
+  background: var(--ap-fill-hover);
+  color: var(--ap-text);
 }
 
 .cardbox-ai-panel-footer {
@@ -4386,10 +4379,10 @@ g[data-link]:hover > path:last-child {
   justify-content: center;
   border: none;
   background: var(--cb-accent);
-  color: #fff;
+  color: var(--ap-text-on-color);
   border-radius: 50%;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 14px; /* 例外:符號 */
   font-weight: 600;
   padding: 0;
 }
@@ -4397,7 +4390,7 @@ g[data-link]:hover > path:last-child {
   background: var(--cb-accent-deep);
 }
 .cardbox-ai-panel-send:disabled {
-  background: #d4d4dc;
+  background: var(--ap-fill-hover);
   cursor: not-allowed;
 }
 
@@ -4405,13 +4398,13 @@ g[data-link]:hover > path:last-child {
 .cardbox-sidebar-close {
   background: none;
   border: none;
-  font-size: 18px;
-  color: #5b5b6b;
+  font-size: 18px; /* 例外:符號 */
+  color: var(--ap-text-2);
   cursor: pointer;
   padding: 0 6px;
 }
 .cardbox-sidebar-close:hover {
-  color: #1f1f2a;
+  color: var(--ap-text);
 }
 
 /* 側邊欄 / AI 面板的收合鈕:綠底白箭頭,跟邊緣頁籤(cardbox-edge-tab)同一套視覺。
@@ -4420,13 +4413,13 @@ g[data-link]:hover > path:last-child {
 .cardbox-ai-panel-collapse {
   background: var(--cb-accent);
   border: 1px solid var(--cb-accent-deep);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
   border-radius: 6px;
 }
 .cardbox-sidebar-header .cardbox-sidebar-close:hover,
 .cardbox-ai-panel-collapse:hover {
   background: var(--cb-accent-deep);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
 }
 
 /* 自製 confirm modal + toast(取代 Tauri 不支援的 window.confirm/alert) */
@@ -4441,23 +4434,23 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-confirm-box {
   width: min(400px, 90vw);
-  background: #ffffff;
-  border: 0.5px solid #e8e8ed;
+  background: var(--ap-surface);
+  border: 0.5px solid var(--ap-border);
   border-radius: 12px;
   box-shadow: 0 20px 60px rgba(15, 15, 30, 0.28);
   padding: 20px 22px 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .cardbox-confirm-title {
   font-weight: 600;
-  font-size: 14px;
-  color: #0f0f17;
+  font-size: var(--fs-heading);
+  color: var(--ap-text);
 }
 .cardbox-confirm-message {
-  color: #3a3a45;
+  color: var(--ap-text-body);
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -4471,21 +4464,21 @@ g[data-link]:hover > path:last-child {
 .cardbox-confirm-actions button {
   padding: 6px 16px;
   border-radius: 6px;
-  border: 0.5px solid #d8d8df;
-  background: #ffffff;
-  color: #3a3a45;
+  border: 0.5px solid var(--ap-border-strong);
+  background: var(--ap-surface);
+  color: var(--ap-text-body);
   font: inherit;
   cursor: pointer;
 }
 .cardbox-confirm-actions button.is-primary {
   background: var(--cb-accent);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
   border-color: var(--cb-accent);
 }
 .cardbox-confirm-actions button.is-danger {
-  background: #c0392b;
-  color: #ffffff;
-  border-color: #c0392b;
+  background: var(--ap-danger);
+  color: var(--ap-text-on-color);
+  border-color: var(--ap-danger);
 }
 
 .cardbox-toast-stack {
@@ -4514,7 +4507,7 @@ g[data-link]:hover > path:last-child {
   border: 0;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -4529,19 +4522,19 @@ g[data-link]:hover > path:last-child {
   max-width: 360px;
   padding: 10px 14px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   line-height: 1.4;
-  color: #ffffff;
-  background: #3a3a45;
+  color: var(--ap-text-on-color);
+  background: var(--ap-inverse-bg);
   box-shadow: 0 8px 24px rgba(15, 15, 30, 0.24);
   white-space: pre-wrap;
   word-break: break-word;
 }
 .cardbox-toast.is-error {
-  background: #c0392b;
+  background: var(--ap-danger);
 }
 .cardbox-toast.is-success {
-  background: #2e7d4f;
+  background: var(--ap-success);
 }
 
 /* ===== 快捷鍵總表(? 開啟,2026-07-05 收編進設定 modal 的分頁)=====
@@ -4551,9 +4544,9 @@ g[data-link]:hover > path:last-child {
   overflow-y: auto;
 }
 .cardbox-shortcuts-group h3 {
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 600;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   margin: 14px 0 6px;
@@ -4570,21 +4563,21 @@ g[data-link]:hover > path:last-child {
 }
 .cardbox-shortcuts-row .plus {
   margin: 0 3px;
-  color: var(--hb-text-muted);
-  font-size: 11px;
+  color: var(--ap-text-2);
+  font-size: var(--fs-caption);
 }
 .cardbox-shortcuts-row kbd {
   display: inline-block;
   padding: 1px 7px;
-  border: 1px solid var(--hb-border);
+  border: 1px solid var(--ap-border);
   border-bottom-width: 2px;
   border-radius: 5px;
-  background: #fafafa;
+  background: var(--ap-surface-2);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 .cardbox-shortcuts-row .desc {
-  color: var(--hb-text);
+  color: var(--ap-text);
 }
 
 /* 語音輸入的錄音浮層(2026-10-31 多米)。放底部中央:錄音時注意力在「我講到哪」,
@@ -4601,15 +4594,15 @@ g[data-link]:hover > path:last-child {
   padding: 10px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.96);
-  border: 1px solid var(--hb-border);
+  border: 1px solid var(--ap-border);
   box-shadow: 0 10px 30px rgba(31, 31, 42, 0.18);
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .cardbox-voice-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #d14343;
+  background: var(--ap-danger);
   animation: cardbox-voice-pulse 1.1s ease-in-out infinite;
 }
 @keyframes cardbox-voice-pulse {
@@ -4619,14 +4612,14 @@ g[data-link]:hover > path:last-child {
 .cardbox-voice-time {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: var(--hb-text);
+  color: var(--ap-text);
 }
 /* 音量條:確認「真的有在收音」用的,不是波形 */
 .cardbox-voice-meter {
   width: 64px;
   height: 4px;
   border-radius: 2px;
-  background: var(--hb-border);
+  background: var(--ap-border);
   overflow: hidden;
 }
 .cardbox-voice-meter-fill {
@@ -4638,15 +4631,15 @@ g[data-link]:hover > path:last-child {
   transition: transform 90ms linear;
 }
 .cardbox-voice-target {
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
 }
 .cardbox-voice-btn {
   padding: 5px 12px;
-  border: 1px solid var(--hb-border);
+  border: 1px solid var(--ap-border);
   border-radius: 999px;
-  background: #fff;
+  background: var(--ap-surface);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-small);
   cursor: pointer;
 }
 .cardbox-voice-btn:hover {
@@ -4655,7 +4648,7 @@ g[data-link]:hover > path:last-child {
 .cardbox-voice-btn.is-primary {
   background: var(--cb-accent);
   border-color: var(--cb-accent);
-  color: #fff;
+  color: var(--ap-text-on-color);
 }
 .cardbox-voice-btn.is-primary:hover {
   background: var(--cb-accent-deep);
@@ -4664,7 +4657,7 @@ g[data-link]:hover > path:last-child {
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  border: 2px solid var(--hb-border);
+  border: 2px solid var(--ap-border);
   border-top-color: var(--cb-accent);
   animation: cardbox-voice-spin 0.7s linear infinite;
 }
@@ -4716,19 +4709,19 @@ g[data-link]:hover > path:last-child {
   position: absolute;
   left: 0;
   top: 0;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   pointer-events: none;
 }
 
 /* 模組容器 */
 .cardbox-qa {
-  --qa-bg: #fbfaf8;
+  --qa-bg: var(--ap-surface-2);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   margin: 10px calc(-1 * var(--split-pad-x, 32px)) 0;
   background: var(--qa-bg);
-  border-top: 1px solid var(--hb-border);
+  border-top: 1px solid var(--ap-border);
 }
 /* 標頭:左邊「問題」,右邊一條細進度條 + 「n / m」(多米第十輪:原本一行小字沒有份量) */
 .cardbox-qa-head {
@@ -4737,7 +4730,7 @@ g[data-link]:hover > path:last-child {
   display: flex;
   align-items: center;
   padding: 10px var(--split-pad-x, 32px) 6px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   line-height: 16px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -4750,7 +4743,7 @@ g[data-link]:hover > path:last-child {
   width: 72px;
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(to right, var(--cb-accent) var(--qa-pct, 0%), #e2d8dc var(--qa-pct, 0%));
+  background: linear-gradient(to right, var(--cb-accent) var(--qa-pct, 0%), var(--cb-qa-bar) var(--qa-pct, 0%));
 }
 .cardbox-qa-count {
   margin-left: 10px;
@@ -4758,7 +4751,7 @@ g[data-link]:hover > path:last-child {
   text-align: right;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
 }
 .cardbox-qa-list {
   flex: 1 1 auto;
@@ -4822,14 +4815,14 @@ g[data-link]:hover > path:last-child {
   padding-right: 44px;
   border-radius: 8px;
   background: rgba(139, 90, 113, 0.06);
-  color: var(--hb-text-body);
+  color: var(--ap-text-body);
 }
 .is-qa .cardbox-question.is-answered > .cardbox-question-mark,
 .cardbox-qa .cardbox-question.is-answered > .cardbox-question-mark {
   left: 8px;
   border-color: var(--cb-accent);
   background: var(--cb-accent);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
 }
 .is-qa .cardbox-question.is-answered > .cardbox-question-link,
 .cardbox-qa .cardbox-question.is-answered > .cardbox-question-link {
@@ -4851,19 +4844,19 @@ g[data-link]:hover > path:last-child {
   margin: 8px 6px 0 0;
   padding: 4px 10px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   line-height: 16px;
   color: var(--cb-accent-deep);
-  background: #ece2e7;
+  background: var(--cb-qa-ref-bg);
 }
 .is-qa .cardbox-question .cardbox-card-ref:hover,
 .cardbox-qa .cardbox-question .cardbox-card-ref:hover {
-  background: #e2d3da;
+  background: var(--cb-qa-ref-bg-hover);
 }
 .is-qa .cardbox-question .cardbox-card-ref.is-missing,
 .cardbox-qa .cardbox-question .cardbox-card-ref.is-missing {
-  background: #f0e0e0;
-  color: #a55;
+  background: var(--ap-danger-bg);
+  color: var(--ap-danger);
 }
 /* chip 前面一張小卡片的輪廓:這是一張卡,不是一個標籤 */
 .is-qa .cardbox-question .cardbox-card-ref::before,
@@ -4884,10 +4877,10 @@ g[data-link]:hover > path:last-child {
   width: 22px;
   height: 22px;
   line-height: 19px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   /* 沒答的章是淡的;答了才上實心藕荷(基底規則)。號碼永遠在,不被勾吃掉 */
-  border-color: #c3b1b9;
-  color: #8a7b82;
+  border-color: var(--cb-qa-mark-line);
+  color: var(--cb-qa-mark-text);
 }
 .is-qa .cardbox-question[data-empty='true']::after,
 .cardbox-qa .cardbox-question[data-empty='true']::after {
@@ -4901,10 +4894,10 @@ g[data-link]:hover > path:last-child {
   margin-top: 0;
   margin-bottom: 4px;
   padding: 2px 0 2px 14px;
-  border-left: 2px solid #e2d8dc;
-  font-size: 14px;
+  border-left: 2px solid var(--cb-qa-bar);
+  font-size: 14px; /* 例外:卡片內容 */
   line-height: 1.6;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
 }
 .cardbox-card .is-qa .cardbox-edit-li[style*='margin-left']::before,
 .cardbox-card .cardbox-qa .cardbox-edit-li[style*='margin-left']::before {
@@ -4921,7 +4914,7 @@ g[data-link]:hover > path:last-child {
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  color: var(--hb-text-muted);
+  color: var(--ap-text-2);
   opacity: 0;
   cursor: crosshair;
   touch-action: none;

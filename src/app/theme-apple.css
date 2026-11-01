@@ -5,37 +5,63 @@
    原則:主色只用藕荷,其餘全中性灰;浮在白板上的 chrome 用毛玻璃,卡片保持實心
    (拉遠之後卡片是 canvas 畫的實心色塊,近景也實心,拉遠拉近才看得出是同一張卡)。 */
 
+/* ===== 設計代號(2026-11-01 收成一套,Windows UIUX tokens 輪) =====
+   畫面上的規則只准用這裡的代號,不准寫色碼與 px 字級;例外要在那一行註明「例外:」
+   (卡片內容字級、當圖示用的符號)。scripts/check-tokens.mjs 會擋。
+   --ap-* 是中性與系統那一組,--cb-* 是品牌藕荷那一組(定義在 App.css 開頭)。 */
 :root {
+  /* 字型:Windows 中文固定微軟正黑體,每台看到的字一樣(2026-11-01 多米選) */
   --ap-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC',
-    'Segoe UI Variable Text', 'Segoe UI', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+    'Segoe UI Variable Text', 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+  --ap-font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace;
+
+  /* 介面字級五階。卡片裡使用者寫的字另有一組,不走這裡 */
+  --fs-caption: 11px; /* 徽章、快捷鍵提示、計數 */
+  --fs-small: 12px; /* 說明、次要字、分頁、欄位標籤 */
+  --fs-body: 13px; /* 選單、按鈕、清單、介面內文 */
+  --fs-heading: 15px; /* 面板標題 */
+  --fs-title: 20px; /* 設定頁標題、空白板標題 */
+
+  /* 文字四階。text-3 對白底只有 3.26:1,只給不用讀的:箭頭、停用、刪除線、提示字 */
   --ap-text: #1d1d1f;
   --ap-text-body: #3a3a3c;
   --ap-text-2: #636366;
   --ap-text-3: #8e8e93;
-  --ap-danger: #d70015; /* 刪除、錯誤;右鍵選單的「刪除卡片」就是這個 */
+  --ap-text-on-color: #ffffff; /* 藕荷、紅、深色底上的字 */
+
+  /* 底 */
+  --ap-bg: #f5f5f7; /* 白板、面板 */
+  --ap-surface: #ffffff; /* 卡片、選單、對話框 */
+  --ap-surface-2: #fafafa; /* 白底裡再分一塊(原文格、頁尾、kbd) */
+  --ap-inverse-bg: #2c2c2e; /* toast、多選工具列這類深底 */
+  --ap-fill: rgba(118, 118, 128, 0.12); /* 滑過、次要按鈕 */
+  --ap-fill-hover: rgba(118, 118, 128, 0.18);
+
+  /* 線 */
+  --ap-border: rgba(60, 60, 67, 0.14); /* 元件外框 */
+  --ap-border-strong: rgba(60, 60, 67, 0.24); /* 輸入框、需要看得清的框 */
   --ap-sep: rgba(60, 60, 67, 0.16);
   --ap-sep-soft: rgba(60, 60, 67, 0.1);
-  --ap-fill: rgba(118, 118, 128, 0.12);
-  --ap-fill-hover: rgba(118, 118, 128, 0.18);
-  --ap-bg: #f5f5f7;
+
+  /* 狀態 */
+  --ap-danger: #d70015; /* 刪除、錯誤;右鍵選單的「刪除卡片」就是這個 */
+  --ap-danger-bg: #fdecee;
+  --ap-success: #248a3d;
+  --ap-warning: #886200;
+  --ap-warning-bg: #fff3cd;
+  --ap-highlight: #fde68a; /* 卡內搜尋命中 */
+  --ap-highlight-active: #fdba74;
+  --ap-highlight-ring: #ea580c;
+
+  --ap-radius-card: 12px;
+  --ap-radius-pill: 10px;
+  --ap-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
   --ap-material: rgba(252, 252, 253, 0.78);
   --ap-material-side: rgba(244, 244, 247, 0.86);
   --ap-blur: blur(24px) saturate(180%);
   --ap-shadow-float: 0 0 0 0.5px var(--ap-sep), 0 8px 28px rgba(0, 0, 0, 0.12);
   --ap-shadow-menu: 0 0 0 0.5px var(--ap-sep), 0 10px 32px rgba(0, 0, 0, 0.16);
   --ap-spring: cubic-bezier(0.32, 0.72, 0, 1);
-
-  /* 舊 Heptabase token 改指向蘋果風值,讓 App.css 裡用 token 的規則一起跟上 */
-  --hb-border: rgba(60, 60, 67, 0.14);
-  --hb-border-strong: rgba(60, 60, 67, 0.24);
-  --hb-divider: var(--ap-sep-soft);
-  --hb-text: var(--ap-text);
-  --hb-text-body: var(--ap-text-body);
-  --hb-text-muted: var(--ap-text-2);
-  --hb-bg-hover: var(--ap-fill);
-  --hb-bg-active: var(--ap-fill-hover);
-  --hb-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
-  --hb-shadow-toolbar: var(--ap-shadow-float);
   --cb-accent-bg: rgba(139, 90, 113, 0.12);
   --cb-accent-bg-hover: rgba(139, 90, 113, 0.16);
 }
@@ -67,7 +93,7 @@ select {
    邊框保留(不換成 0.5px ring):草稿卡靠虛線邊框認,拿掉就看不到了
    (連結數的邊框分級 2026-11-01 已拿掉) */
 .cardbox-card {
-  border-color: var(--hb-border);
+  border-color: var(--ap-border);
   border-radius: 14px;
   color: var(--ap-text-body);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -76,7 +102,7 @@ select {
     box-shadow 240ms var(--ap-spring);
 }
 .cardbox-card:not(:has([contenteditable='true'])):hover {
-  border-color: var(--hb-border);
+  border-color: var(--ap-border);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 18px rgba(0, 0, 0, 0.08);
 }
 /* 選中 / 編輯中:外框已經是 2px 藕荷(CardView inline outline),再補設計稿那層
@@ -129,24 +155,24 @@ select {
   --cb-para-gap: 0.6em;
   --split-pad-x: 22px;
   padding: 18px 22px 20px;
-  font-size: 14px;
+  font-size: 14px; /* 例外:卡片內容 */
   line-height: 1.7;
 }
 .cardbox-card .cardbox-card-body h1 {
-  font-size: 16px;
+  font-size: 16px; /* 例外:卡片內容 */
   font-weight: 700;
   line-height: 1.6;
   letter-spacing: -0.01em;
   margin: 0 0 4px;
 }
 .cardbox-card .cardbox-card-body h2 {
-  font-size: 15px;
+  font-size: 15px; /* 例外:卡片內容 */
   font-weight: 700;
   line-height: 1.6;
   margin: 0.4em 0 0;
 }
 .cardbox-card .cardbox-card-body h3 {
-  font-size: 14px;
+  font-size: 14px; /* 例外:卡片內容 */
   font-weight: 700;
   line-height: 1.6;
   margin: 0.4em 0 0;
@@ -154,22 +180,22 @@ select {
 .cardbox-card .cardbox-card-body h4,
 .cardbox-card .cardbox-card-body h5,
 .cardbox-card .cardbox-card-body h6 {
-  font-size: 14px;
+  font-size: 14px; /* 例外:卡片內容 */
   line-height: 1.6;
   margin: 0.4em 0 0;
 }
 .cardbox-card .cardbox-card-body p {
-  font-size: 14px;
+  font-size: 14px; /* 例外:卡片內容 */
   line-height: 1.7;
   margin: var(--cb-para-gap) 0;
 }
 .cardbox-card .cardbox-card-body table {
-  font-size: 14px;
+  font-size: 14px; /* 例外:卡片內容 */
   line-height: 1.7;
 }
 /* 原文格的段落也走同一套,不再比筆記小半號 */
 .cardbox-card .cardbox-source-body p {
-  font-size: 14px;
+  font-size: 14px; /* 例外:卡片內容 */
   line-height: 1.7;
   margin: var(--cb-para-gap) 0;
 }
@@ -194,7 +220,7 @@ select {
   margin-bottom: 0;
 }
 .cardbox-card .cardbox-edit-li {
-  font-size: 14px;
+  font-size: 14px; /* 例外:卡片內容 */
   line-height: 1.7;
   margin: 0;
   padding-left: 22px;
@@ -226,7 +252,7 @@ select {
 }
 .cardbox-search-inputrow > input {
   padding: 0 14px;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .cardbox-search-inputrow > input::placeholder {
   color: var(--ap-text-2);
@@ -259,7 +285,7 @@ select {
 }
 .cardbox-search-mode button.is-active {
   background: var(--cb-accent);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 
@@ -276,7 +302,7 @@ select {
 .cardbox-sidebar-header {
   padding: 14px 16px 10px;
   border-bottom: 0;
-  font-size: 15px;
+  font-size: var(--fs-heading);
   font-weight: 600;
   color: var(--ap-text);
 }
@@ -306,7 +332,7 @@ select {
   padding: 0 8px;
   border: 0;
   border-radius: 7px;
-  font-size: 12px;
+  font-size: var(--fs-small);
   font-weight: 500;
   color: var(--ap-text-2);
   transition: background 200ms var(--ap-spring), color 160ms ease;
@@ -315,7 +341,7 @@ select {
   color: var(--ap-text);
 }
 .cardbox-sidebar-tab.is-active {
-  background: #ffffff;
+  background: var(--ap-surface);
   color: var(--ap-text);
   font-weight: 600;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
@@ -327,7 +353,7 @@ select {
 }
 .cardbox-sidebar-section h3 {
   padding: 0 8px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--ap-text-2);
   letter-spacing: 0.04em;
@@ -365,7 +391,7 @@ select {
 
 .cardbox-library-tile {
   border-radius: 12px;
-  border-color: var(--hb-border);
+  border-color: var(--ap-border);
   transition: box-shadow 240ms var(--ap-spring), transform 240ms var(--ap-spring);
 }
 .cardbox-library-tile:hover {

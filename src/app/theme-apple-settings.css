@@ -7,7 +7,7 @@
    只統一字,不動 margin —— 新手上路的標題在分組框裡,間距是框自己的 */
 .cardbox-settings-content h3,
 .cardbox-settings-content h4 {
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -17,7 +17,7 @@
 /* 說明、欄位標籤:12px 次要灰,四頁同一種 */
 .cardbox-settings-content .cardbox-import-hint,
 .cardbox-settings-label {
-  font-size: 12px;
+  font-size: var(--fs-small);
   line-height: 1.6;
   color: var(--ap-text-2);
 }
@@ -44,7 +44,7 @@
   background: var(--ap-fill);
   color: var(--ap-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 500;
   cursor: pointer;
   transition: background 120ms ease, transform 80ms ease;
@@ -62,19 +62,19 @@
 .cardbox-settings-btn.is-small {
   height: 26px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--fs-small);
 }
 
 /* 文字欄位與下拉:同一個框 */
 .cardbox-settings-field,
 .cardbox-settings-content select {
   box-sizing: border-box;
-  border: 1px solid var(--hb-border-strong);
+  border: 1px solid var(--ap-border-strong);
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--ap-surface);
   color: var(--ap-text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .cardbox-settings-field {
   width: 100%;
@@ -112,13 +112,13 @@ textarea.cardbox-settings-field {
   gap: 8px;
   align-items: flex-start;
   padding: 12px 14px;
-  border: 1.5px solid var(--hb-border);
+  border: 1.5px solid var(--ap-border);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--ap-surface);
   cursor: pointer;
 }
 .cardbox-settings-option:hover {
-  border-color: var(--hb-border-strong);
+  border-color: var(--ap-border-strong);
 }
 .cardbox-settings-option.is-active {
   border-color: var(--cb-accent);
@@ -129,14 +129,14 @@ textarea.cardbox-settings-field {
 }
 .cardbox-settings-option-title {
   display: block;
-  font-size: 14px;
+  font-size: var(--fs-heading);
   font-weight: 600;
   color: var(--ap-text);
 }
 .cardbox-settings-option-sub {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--ap-text-2);
 }
 
@@ -154,8 +154,8 @@ textarea.cardbox-settings-field {
   flex: 1;
   overflow-x: auto;
   white-space: nowrap;
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
-  font-size: 12px;
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-small);
   color: var(--ap-text);
 }
 
@@ -176,16 +176,16 @@ textarea.cardbox-settings-field {
   flex: none;
   height: 26px;
   padding: 0 10px;
-  border: 1px solid var(--hb-border);
+  border: 1px solid var(--ap-border);
   border-radius: 999px;
-  background: #ffffff;
+  background: var(--ap-surface);
   color: var(--ap-text);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--fs-small);
   cursor: pointer;
 }
 .cardbox-settings-chip:hover {
-  border-color: var(--hb-border-strong);
+  border-color: var(--ap-border-strong);
 }
 .cardbox-settings-chip.is-active {
   border-color: var(--cb-accent);
@@ -194,5 +194,5 @@ textarea.cardbox-settings-field {
   font-weight: 600;
 }
 .cardbox-settings-chip.is-mono {
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+  font-family: var(--ap-font-mono);
 }

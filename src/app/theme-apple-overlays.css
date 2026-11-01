@@ -35,17 +35,17 @@
 .cardbox-context-menu button:hover,
 .cardbox-canvas-menu-item:hover:not(:disabled) {
   background: var(--cb-accent);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
 }
 .cardbox-context-menu button:hover .shortcut {
   color: rgba(255, 255, 255, 0.8);
 }
 .cardbox-context-menu button.danger {
-  color: #d70015;
+  color: var(--ap-danger);
 }
 .cardbox-context-menu button.danger:hover {
-  background: #d70015;
-  color: #ffffff;
+  background: var(--ap-danger);
+  color: var(--ap-text-on-color);
 }
 .cardbox-context-menu-divider,
 .cardbox-canvas-menu-divider,
@@ -62,7 +62,7 @@
 .cardbox-context-menu button {
   gap: 10px;
   padding: 7px 10px;
-  font-size: 13px;
+  font-size: var(--fs-body);
 }
 .cardbox-context-menu button .icon {
   width: 16px;
@@ -75,7 +75,7 @@
 }
 .cardbox-context-menu button .shortcut {
   font-family: inherit;
-  font-size: 10px;
+  font-size: var(--fs-caption);
   font-weight: 500;
   padding: 1px 6px;
   border-radius: 8px;
@@ -85,11 +85,11 @@
 .cardbox-context-menu button:hover .shortcut,
 .cardbox-context-menu button.danger:hover .shortcut {
   background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
 }
 .cardbox-context-menu-section-label {
   padding: 6px 10px 4px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: none;
@@ -146,7 +146,7 @@
 .cardbox-import-header {
   padding: 16px 20px 12px;
   border-bottom: 0;
-  font-size: 17px;
+  font-size: var(--fs-heading);
   font-weight: 700;
 }
 .cardbox-import-tabs {
@@ -162,7 +162,7 @@
 }
 .cardbox-import-footer {
   border-top: 0.5px solid var(--ap-sep-soft);
-  background: #ffffff;
+  background: var(--ap-surface);
 }
 
 /* 按鈕:灰底次要鈕 + 藕荷主鈕 */
@@ -188,18 +188,18 @@
 .cardbox-import-footer button.is-primary,
 .cardbox-confirm-actions button.is-primary {
   background: var(--cb-accent);
-  color: #ffffff;
+  color: var(--ap-text-on-color);
 }
 .cardbox-import-footer button.is-primary:hover:not(:disabled),
 .cardbox-confirm-actions button.is-primary:hover {
   background: var(--cb-accent-deep);
 }
 .cardbox-confirm-actions button.is-danger {
-  background: #d70015;
-  color: #ffffff;
+  background: var(--ap-danger);
+  color: var(--ap-text-on-color);
 }
 .cardbox-confirm-title {
-  font-size: 15px;
+  font-size: var(--fs-heading);
   color: var(--ap-text);
 }
 
@@ -208,7 +208,7 @@
 .cardbox-guide-group {
   border: 0;
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--ap-surface);
   box-shadow: 0 0 0 0.5px var(--ap-sep-soft);
 }
 
@@ -221,7 +221,7 @@
 }
 .cardbox-guide-group h3 {
   margin: 8px 0 2px;
-  font-size: 11px;
+  font-size: var(--fs-caption);
   color: var(--ap-text-3);
 }
 .cardbox-guide-row {
@@ -256,7 +256,7 @@
   background: transparent;
 }
 .cardbox-guide-group .cardbox-contact-card:hover .cardbox-contact-title {
-  color: #8b5a71;
+  color: var(--cb-accent);
 }
 
 /* ---------- Toast:深色毛玻璃 HUD 膠囊 ---------- */
@@ -279,7 +279,7 @@
 /* AI 面板輸入框 */
 .cardbox-ai-panel-input {
   border-radius: 10px;
-  border-color: var(--hb-border);
+  border-color: var(--ap-border);
 }
 .cardbox-ai-panel-send {
   border-radius: 8px;

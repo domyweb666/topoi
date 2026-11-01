@@ -72,9 +72,9 @@ export function SectionHeader({
         style={{
           padding: '3px 10px',
           background: color,
-          color: '#ffffff',
+          color: 'var(--ap-text-on-color)',
           borderRadius: 8,
-          fontSize: 14,
+          fontSize: 14, // 例外:白板上的群組標題,跟著縮放走
           fontWeight: 600,
           lineHeight: '20px',
           letterSpacing: '0.01em',
@@ -105,7 +105,7 @@ export function SectionHeader({
           borderRadius: 8,
           border: 'none',
           background: color,
-          color: '#ffffff',
+          color: 'var(--ap-text-on-color)',
           cursor: 'crosshair',
           pointerEvents: 'auto',
           boxShadow: '0 1px 2px rgba(0, 0, 0, 0.08)',

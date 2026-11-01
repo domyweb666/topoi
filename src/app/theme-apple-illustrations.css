@@ -30,14 +30,14 @@
 }
 .cardbox-empty-board-inner h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--fs-title);
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--ap-text);
 }
 .cardbox-empty-board-inner p {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: var(--fs-body);
   line-height: 1.6;
   color: var(--ap-text-2);
 }
@@ -76,7 +76,7 @@
   display: flex;
   flex-direction: column;
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--ap-surface);
   box-shadow: 0 0 0 0.5px var(--ap-sep-soft);
   overflow: hidden;
 }
@@ -94,12 +94,12 @@
   padding: 10px 12px 14px;
 }
 .cardbox-guide-why-card strong {
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--ap-text);
 }
 .cardbox-guide-why-card span {
-  font-size: 12px;
+  font-size: var(--fs-small);
   line-height: 1.55;
   color: var(--ap-text-2);
 }
@@ -149,7 +149,7 @@
 }
 /* 第一行是卡片標題(超過一行截尾),第二行是多久沒動 */
 .cardbox-timemachine-hud strong {
-  font-size: 13px;
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--ap-text);
   white-space: nowrap;
@@ -157,7 +157,7 @@
   text-overflow: ellipsis;
 }
 .cardbox-timemachine-hud span {
-  font-size: 12px;
+  font-size: var(--fs-small);
   color: var(--ap-text-2);
 }
 /* 跟 ap-sheet 一樣往上浮,但保留置中用的 translateX */
