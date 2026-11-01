@@ -34,6 +34,8 @@ import {
   measure,
   prefixWidth,
   spanFont,
+  baselineIn,
+  fontBox,
 } from './cardCanvasStyles'
 import { pal } from './canvasPalette'
 import { drawAnswerChips, drawQaRowUnder, drawQuestionMark } from './cardCanvasQa'
@@ -304,10 +306,12 @@ function drawLinePrefix(
     case 'numbered': {
       const marker = `${line.numberedIndex ?? 1}.`
       const font = `400 ${fontPx}px ${FONT_FAMILY}`
+      const base = baselineIn(ctx, font, y, lineHeight)
       ctx.font = font
       ctx.fillStyle = textColor
+      ctx.textBaseline = 'alphabetic'
+      ctx.fillText(marker, x, base)
       ctx.textBaseline = 'top'
-      ctx.fillText(marker, x, y)
       return Math.max(LIST_PREFIX_W, measure(ctx, marker, font) + 4)
     }
     case 'todo': {
@@ -352,28 +356,33 @@ function drawSpans(
   startX: number,
   y: number,
   fontPx: number,
-  style: { weight: number; color: string },
+  style: { weight: number; color: string; lineHeight: number },
 ): void {
   let x = startX
-  ctx.textBaseline = 'top'
+  // 整行共用一條基線(CSS 的 strut 用這一行的字型決定);粗體、code 的字對齊同一條線
+  const base = baselineIn(ctx, `${style.weight} ${fontPx}px ${FONT_FAMILY}`, y, style.lineHeight)
+  ctx.textBaseline = 'alphabetic'
   for (const span of spans) {
     const font = spanFont(span, style.weight, fontPx)
     const w = measure(ctx, span.text, font)
 
-    // background(highlight / code)
-    if (span.highlight) {
-      // 跟近景 DOM 同一張色表、同一個預設(綠):之前寫死黃色,中景黃、拉近變綠(多米 2026-11-01)
-      ctx.fillStyle = HIGHLIGHT_BG[span.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR]
-      ctx.fillRect(x, y + 2, w, fontPx + 4)
-    }
-    if (span.code) {
-      ctx.fillStyle = pal().codeBg
-      ctx.fillRect(x - 2, y + 2, w + 4, fontPx + 4)
+    // background(highlight / code):蓋住這段字的內容區(DOM inline 背景的範圍)
+    if (span.highlight || span.code) {
+      const box = fontBox(ctx, font)
+      if (span.highlight) {
+        // 跟近景 DOM 同一張色表、同一個預設(綠):之前寫死黃色,中景黃、拉近變綠(多米 2026-11-01)
+        ctx.fillStyle = HIGHLIGHT_BG[span.highlightColor ?? DEFAULT_HIGHLIGHT_COLOR]
+        ctx.fillRect(x, base - box.ascent, w, box.ascent + box.descent)
+      } else {
+        ctx.fillStyle = pal().codeBg
+        ctx.fillRect(x - 2, base - box.ascent, w + 4, box.ascent + box.descent)
+      }
     }
 
     ctx.font = font
     ctx.fillStyle = style.color
-    ctx.fillText(span.text, x, y)
+    ctx.fillText(span.text, x, base)
     x += w
   }
+  ctx.textBaseline = 'top'
 }

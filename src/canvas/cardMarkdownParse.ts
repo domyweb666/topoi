@@ -108,6 +108,10 @@ function parseLines(md: string): ParsedLine[] {
   let skipDepth = 0
   // 原文區的 summary(「原文」)不當內文畫:標題列由 cardCanvasNote 畫成帶子(2026-11-01 3b)
   let swallowSummary = false
+  // details 內文前後的空行不算(同 card/markdown/parser.ts 的 trim):存檔格式是 summary 後面空一行,
+  // 以前遠景把它當成一個壓扁的空段落,原文內文整段比 DOM 低 13.6px(2026-11-02)
+  let skipLeadingBlank = false
+  let bodyStart = -1
   const rawLines = md.split('\n')
   for (let li = 0; li < rawLines.length; li++) {
     const raw = rawLines[li]
@@ -131,16 +135,27 @@ function parseLines(md: string): ParsedLine[] {
       if (!isOpen) skipDepth = 1 // 沒有 open 屬性 = 收合
       continue
     }
-    if (DETAILS_CLOSE_RE.test(raw)) continue
+    if (DETAILS_CLOSE_RE.test(raw)) {
+      while (bodyStart >= 0 && out.length > bodyStart && out[out.length - 1].kind === 'p' && out[out.length - 1].spans.length === 0) out.pop()
+      bodyStart = -1
+      continue
+    }
     if (swallowSummary && raw.trim() === '') continue
+    if (skipLeadingBlank) {
+      if (raw.trim() === '') continue
+      skipLeadingBlank = false
+    }
     const summary = SUMMARY_LINE_RE.exec(raw)
     if (summary) {
+      skipLeadingBlank = true
       if (swallowSummary) {
         swallowSummary = false
+        bodyStart = out.length
         continue
       }
       // summary 那行照畫(它就是收合後看得到的標題,例如「原文」)
       out.push({ kind: 'p', indent: 0, spans: parseInline(summary[1].trim()) })
+      bodyStart = out.length
       numbered = 0
       continue
     }

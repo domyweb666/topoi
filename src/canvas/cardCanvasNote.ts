@@ -1,7 +1,7 @@
 import type { Card } from '../store/cardStore'
 import { getParsedLines, type ParsedLine } from './cardMarkdownParse'
 import { drawCardContent, drawLines, layoutCard, measureLines } from './cardCanvasRenderer'
-import { FONT_FAMILY, PADDING_LEFT, PADDING_RIGHT, STYLES } from './cardCanvasStyles'
+import { FONT_FAMILY, PADDING_LEFT, PADDING_RIGHT, STYLES, baselineIn } from './cardCanvasStyles'
 import { cardLayout } from '../card/cardLayout'
 import { sourcePaneFill } from '../card/cardColors'
 import { pal } from './canvasPalette'
@@ -12,7 +12,7 @@ import { drawQaFrame, qaListTop, qaStartIndex } from './cardCanvasQa'
 // 整張卡換一種長相。這裡照 SplitCardBody 的 flex 版位重算:標題帶、筆記格、原文格(標題列 + 內文)。
 //
 // 數字全部是 Chromium 量到的 computed style(scripts/feel-probes/measure-note.mjs):
-// 標題格 padding 2 / 14 + 1px 底線;筆記格 padding 10 22 14;原文標題列 38.8(1 + 8 + 20.8 + 8 + 1);
+// 標題格 padding 2 / 14 + 1px 底線;筆記格 padding 10 22 14;原文標題列 41.4(1 + 8 + 23.4 + 8 + 1,2026-11-02 字級改版後行高 1.8);
 // 原文內文 padding 4 22 14;原文格 flex: 1 0 min(--cb-source-h, 55%),筆記格 flex: 0 1 auto(可縮)
 // export 的那幾個給找路層(cardCanvasWayfinding)共用:同一張卡拉遠換畫法,格子的位置與顏色不能變
 export const TITLE_PAD_TOP = 2
@@ -20,7 +20,7 @@ export const TITLE_PAD_BOTTOM = 14
 export const TITLE_BORDER = 1
 export const NOTES_PAD_TOP = 10
 export const NOTES_PAD_BOTTOM = 14
-export const SRC_HEAD_H = 38.8
+export const SRC_HEAD_H = 41.4
 export const SRC_BODY_PAD_TOP = 10 // = .cardbox-source-body 的上內距(2026-11-02 4 → 10)
 const SRC_BODY_PAD_BOTTOM = 14
 export const COLLAPSED_GAP = 12
@@ -186,6 +186,11 @@ export function drawSourceHead(ctx: CanvasRenderingContext2D, y: number, w: numb
   ctx.font = `${CHEVRON_PX}px ${FONT_FAMILY}`
   ctx.fillText(collapsed ? '▶' : '▼', PADDING_LEFT, y + (SRC_HEAD_H - CHEVRON_PX) / 2)
   const s = STYLES.sourceHead
-  ctx.font = `${s.weight} ${s.fontPx}px ${FONT_FAMILY}`
-  ctx.fillText('原文', PADDING_LEFT + CHEVRON_PX + CHEVRON_GAP, y + 1 + (SRC_HEAD_H - 2 - s.lineHeight) / 2)
+  const font = `${s.weight} ${s.fontPx}px ${FONT_FAMILY}`
+  // 基線照 CSS 的半行距算(cardCanvasStyles.baselineIn),不從行框頂端畫
+  const base = baselineIn(ctx, font, y + 1 + (SRC_HEAD_H - 2 - s.lineHeight) / 2, s.lineHeight)
+  ctx.font = font
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillText('原文', PADDING_LEFT + CHEVRON_PX + CHEVRON_GAP, base)
+  ctx.textBaseline = 'top'
 }

@@ -8,6 +8,7 @@ import {
   STYLES,
   SUBQ_INDENT,
   SUBQ_PAD_Y,
+  baselineIn,
   measure,
 } from './cardCanvasStyles'
 import { pal } from './canvasPalette'
@@ -23,6 +24,9 @@ import { previewLabel } from '../card/previewLabel'
 export const QA_HEAD_H = 32
 const QA_HEAD_PAD_TOP = 10
 const QA_HEAD_FONT_PX = 11
+const QA_HEAD_LINE_H = 16
+const QA_HEAD_LETTER_PX = 0.66 // 0.06em
+const QA_HEAD_LETTER = `${QA_HEAD_LETTER_PX}px`
 const QA_BAR_W = 72
 const QA_BAR_H = 4
 const QA_BAR_TOP = 16 // 標頭頂往下
@@ -38,6 +42,8 @@ const SUBQ_LINE_W = 2
 const CHIP_MARGIN_TOP = 8
 const CHIP_H = 24
 const CHIP_PAD_X = 10
+const CHIP_PAD_Y = 4
+const CHIP_LINE_H = 16
 const CHIP_RADIUS = 6
 const CHIP_FONT = `500 13px ${FONT_FAMILY}`
 const CHIP_ICON_W = 11.6
@@ -80,11 +86,14 @@ export function drawQaFrame(
     if (lines[i].checked) done++
   }
   const headTop = top + 1
-  const textY = headTop + QA_HEAD_PAD_TOP
-  ctx.textBaseline = 'top'
-  ctx.font = `700 ${QA_HEAD_FONT_PX}px ${FONT_FAMILY}`
+  // 標頭一行高 16、字距 0.06em;基線照 CSS 的半行距算
+  const headFont = `700 ${QA_HEAD_FONT_PX}px ${FONT_FAMILY}`
+  const base = baselineIn(ctx, headFont, headTop + QA_HEAD_PAD_TOP, QA_HEAD_LINE_H)
+  ctx.textBaseline = 'alphabetic'
+  ctx.letterSpacing = QA_HEAD_LETTER
+  ctx.font = headFont
   ctx.fillStyle = pal().accentDeep
-  ctx.fillText('問題', PADDING_LEFT, textY)
+  ctx.fillText('問題', PADDING_LEFT, base)
   // 進度條:右邊數字欄 32 寬、跟條子隔 10
   const countRight = designW - PADDING_RIGHT
   const barX = countRight - QA_COUNT_W - QA_COUNT_GAP - QA_BAR_W
@@ -103,8 +112,11 @@ export function drawQaFrame(
   ctx.font = `600 ${QA_HEAD_FONT_PX}px ${FONT_FAMILY}`
   ctx.fillStyle = pal().textMuted
   ctx.textAlign = 'right'
-  ctx.fillText(`${done} / ${total}`, countRight, textY)
+  // 右對齊時字距會加在最後一個字後面,往右補回來,右緣才跟 DOM 切齊
+  ctx.fillText(`${done} / ${total}`, countRight + QA_HEAD_LETTER_PX, base)
   ctx.textAlign = 'left'
+  ctx.letterSpacing = '0px'
+  ctx.textBaseline = 'top'
 }
 
 // 問題前面的圓章(.cardbox-question-mark):答過的實心藕荷、白字;沒答的淡框、灰藕色號碼。
@@ -167,7 +179,9 @@ export function drawAnswerChips(
 ): void {
   let cx = x
   const top = y + CHIP_MARGIN_TOP
-  ctx.textBaseline = 'middle'
+  // 字的行框在上下內距 4 之間、高 16
+  const base = baselineIn(ctx, CHIP_FONT, top + CHIP_PAD_Y, CHIP_LINE_H)
+  ctx.textBaseline = 'alphabetic'
   for (const chip of answerChips(ctx, refs)) {
     if (cx + chip.w > maxRight && cx > x) break // 一行放不下的不畫(DOM 會折到下一行,很少見)
     ctx.fillStyle = chip.missing ? pal().dangerBg : pal().qaRefBg
@@ -187,7 +201,7 @@ export function drawAnswerChips(
     ctx.font = CHIP_FONT
     ctx.fillStyle = color
     const tx = cx + CHIP_PAD_X + CHIP_ICON_W + CHIP_GAP
-    ctx.fillText(chip.label, tx, top + CHIP_H / 2)
+    ctx.fillText(chip.label, tx, base)
     if (chip.missing) ctx.fillRect(tx, top + CHIP_H / 2, chip.textW, 1)
     cx += chip.w + CHIP_GAP_BETWEEN
   }

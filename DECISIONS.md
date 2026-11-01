@@ -1834,3 +1834,16 @@ fsAdapter.ts 到 392 行,下次動它要先拆(候選:loadIndex / 升級檢查�
 **選擇**:結構層(卡片窄到不畫自己標題)滑過或選取一張卡,跟它有連線的卡(群組端點不算)在地標裡排第一順位,擠的時候別人讓位;標籤框改成強調色、2px,跟一般地標分得開。沿用地標的擺法(中間、正上、正下三個位置都撞才讓位),所以鄰居彼此疊在一起時還是會少幾張。
 
 **注意**:`CanvasLayer.tsx` 到 350 行,下次動它要先拆。
+
+---
+
+## 2026-11-02 — 近景 canvas 的字對齊 DOM
+
+**背景**:近景 canvas(DOM 層裡排隊還沒掛上的卡,只出現一兩幀)的字整體比 DOM 高 7–10px,原文內文反而低 12px,兩個錯剛好互相抵掉一部分。新探針 `scripts/feel-probes/near-text.mjs` 逐塊比墨水框。
+
+**三個原因,三個改法**:
+- 字從行框頂端畫(textBaseline 'top'),CSS 卻是把字型的 ascent + descent 放在行框正中間、上下各留半行距。改成 `cardCanvasStyles.baselineIn` 算基線、用 alphabetic 畫;內文、編號、原文標題列、問題模組標頭與答案卡小標籤都改。量字型用 `fontBoundingBox`,它是從「當下的 textBaseline」量起,所以 `fontBox` 一定先切回 alphabetic 再量;找路層標題的量法改成同一支
+- 存檔格式是 `<summary>原文</summary>` 後面空一行,DOM parser 會修掉 details 內文前後的空行,遠景解析沒修,多畫一個壓扁的空段落(13.6)。`cardMarkdownParse` 照 DOM 修掉
+- 原文標題列今天字級改版後是 41.4 高(行高 23.4),canvas 還是 38.8 / 20.8
+
+**結果**:筆記卡、問題集卡十塊字(標題、筆記、原文標題列、原文內文、問題標頭、進度數字、問題)跟 DOM 差 1px 內;找路層交界 `lod-seam.mjs` 的數字跟改之前一樣。

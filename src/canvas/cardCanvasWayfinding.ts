@@ -13,7 +13,7 @@ import { cardLayout } from '../card/cardLayout'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { getParsedLines, type InlineSpan, type ParsedLine } from './cardMarkdownParse'
 import { layoutCard } from './cardCanvasRenderer'
-import { FONT_FAMILY, PADDING_LEFT, PADDING_RIGHT, PADDING_TOP, STYLES } from './cardCanvasStyles'
+import { FONT_FAMILY, PADDING_LEFT, PADDING_RIGHT, PADDING_TOP, STYLES, baselineIn } from './cardCanvasStyles'
 import {
   NOTES_PAD_BOTTOM,
   NOTES_PAD_TOP,
@@ -195,12 +195,8 @@ const titleBaselines = new Map<number, number>()
 function titleBaselineOffset(ctx: CanvasRenderingContext2D, tm: TitleMetrics): number {
   const hit = titleBaselines.get(tm.px)
   if (hit !== undefined) return hit
-  ctx.font = tm.font
-  const m = ctx.measureText('字')
-  // 沒有 fontBoundingBox 的環境(測試的假 canvas)退回常見的 ascent 0.9em / descent 0.25em
-  const ascent = Number.isFinite(m.fontBoundingBoxAscent) ? m.fontBoundingBoxAscent : tm.px * 0.9
-  const descent = Number.isFinite(m.fontBoundingBoxDescent) ? m.fontBoundingBoxDescent : tm.px * 0.25
-  const base = (tm.lineH - ascent - descent) / 2 + ascent
+  // 跟近景同一支量法(fontBox 會先把 textBaseline 切回 alphabetic 再量,2026-11-02)
+  const base = baselineIn(ctx, tm.font, 0, tm.lineH)
   titleBaselines.set(tm.px, base)
   return base
 }

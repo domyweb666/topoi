@@ -30,7 +30,7 @@ export const STYLES: Record<LineKind, LineStyle> = {
   // divider 沒有文字,fontPx 只用來過「縮太遠就不畫」的門檻
   divider: line(17, 400, 30.6, () => pal().divider),
   // 原文區的標題列:不走一般行的繪製,cardCanvasNote 自己畫;這裡只是讓 Record 完整
-  sourceHead: line(13, 600, 20.8, () => pal().accentDeep),
+  sourceHead: line(13, 600, 23.4, () => pal().accentDeep),
   // 問題(.cardbox-question):沒答的字重 500,掃一眼就知道哪幾條還掛著
   question: line(17, 500, 30.6, () => pal().textBody),
   // 子問題:一條細左線的補充說明,字小一號、顏色退一階
@@ -94,6 +94,38 @@ export function measure(ctx: CanvasRenderingContext2D, text: string, font: strin
   }
   measureCache.set(key, w)
   return w
+}
+
+// 字在行框裡的位置(2026-11-02):CSS 把字的內容區(字型的 ascent + descent)放在行框正中間,
+// 上下各留半個行距。以前 canvas 用 textBaseline 'top' 從行框頂端畫,整行字比 DOM 高半個行距多
+// (17px 內文 9px、33px 標題 10px,scripts/feel-probes/near-text.mjs 量)。改成算出基線、用 alphabetic 畫。
+// 跟找路層標題的 titleBaselineOffset 同一個算法:fontBoundingBox 是整個字型的量,跟哪個字無關
+export type FontBox = { ascent: number; descent: number }
+const fontBoxCache = new Map<string, FontBox>()
+export function fontBox(ctx: CanvasRenderingContext2D, font: string): FontBox {
+  const hit = fontBoxCache.get(font)
+  if (hit) return hit
+  ctx.font = font
+  // fontBoundingBox 是「從目前的 textBaseline 量起」:停在 'top' 時 ascent 幾乎是 0,
+  // 一定要先切回 alphabetic 再量(第一版沒切,哪個字型剛好在 'top' 時量到就整行往上跑)
+  const prev = ctx.textBaseline
+  ctx.textBaseline = 'alphabetic'
+  const m = ctx.measureText('字')
+  ctx.textBaseline = prev
+  const px = parseFloat(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? '16')
+  // 沒有 fontBoundingBox 的環境(測試的假 canvas)退回常見的 ascent 0.9em / descent 0.25em
+  const box = {
+    ascent: Number.isFinite(m.fontBoundingBoxAscent) ? m.fontBoundingBoxAscent : px * 0.9,
+    descent: Number.isFinite(m.fontBoundingBoxDescent) ? m.fontBoundingBoxDescent : px * 0.25,
+  }
+  fontBoxCache.set(font, box)
+  return box
+}
+
+// 行框頂在 lineTop、行高 lineHeight 時,font 這個字的基線 y
+export function baselineIn(ctx: CanvasRenderingContext2D, font: string, lineTop: number, lineHeight: number): number {
+  const b = fontBox(ctx, font)
+  return lineTop + (lineHeight - b.ascent - b.descent) / 2 + b.ascent
 }
 
 // 只查不量:灰線模型(cardCanvasGreek)要的寬度幾乎都是 wrapSpans 量過的字串,查不到的呼叫端退回
