@@ -35,7 +35,7 @@
   align-items: center;
   gap: 8px;
   padding: 0 6px;
-  color: var(--cb-accent);
+  color: var(--cb-accent-text);
   font-size: var(--fs-heading);
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -73,7 +73,7 @@
 }
 .cardbox-toolbar-btn.is-on {
   background: var(--cb-accent-bg);
-  color: var(--cb-accent);
+  color: var(--cb-accent-text);
 }
 .cardbox-toolbar-btn.is-primary {
   margin-left: 4px;
@@ -83,7 +83,7 @@
   font-weight: 600;
 }
 .cardbox-toolbar-btn.is-primary:hover {
-  background: var(--cb-accent-deep);
+  background: var(--cb-accent-hover);
   color: var(--ap-text-on-color);
 }
 
@@ -183,7 +183,7 @@
   max-height: 420px;
   border: 0;
   border-radius: 12px;
-  background: rgba(252, 252, 253, 0.92);
+  background: var(--ap-material-strong);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
   box-shadow: var(--ap-shadow-menu);
@@ -288,7 +288,7 @@ html:not([data-perf-hud]) .cardbox-hud {
   transition: background 120ms ease, transform 80ms ease;
 }
 .cardbox-library-add-btn:hover {
-  background: var(--cb-accent-deep);
+  background: var(--cb-accent-hover);
 }
 .cardbox-library-add-btn.is-question,
 .cardbox-library-import-btn {

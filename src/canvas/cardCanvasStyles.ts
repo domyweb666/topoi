@@ -1,4 +1,5 @@
 import type { InlineSpan, LineKind, ParsedLine } from './cardMarkdownParse'
+import { pal } from './canvasPalette'
 
 // cardCanvasRenderer 的樣式常數與量測半邊(2026-11-01 從 cardCanvasRenderer.ts 拆出來,
 // 它貼著 400 行上限)。數字全部對齊 theme-apple.css / App.css 在 Chromium 量到的 computed style,
@@ -6,24 +7,35 @@ import type { InlineSpan, LineKind, ParsedLine } from './cardMarkdownParse'
 
 // 白板卡字級(2026-10-31 第五輪):h1 16/25.6、h2 15/24、h3 14/22.4;
 // 內文 14/23.8(2026-11-01 行高 1.6 → 1.7,段距 0 → 8.4,見 theme-apple.css 同日註解)
-export const STYLES: Record<LineKind, { fontPx: number; weight: number; lineHeight: number; color: string }> = {
-  h1: { fontPx: 16, weight: 700, lineHeight: 25.6, color: '#1d1d1f' },
-  h2: { fontPx: 15, weight: 700, lineHeight: 24, color: '#1d1d1f' },
-  h3: { fontPx: 14, weight: 700, lineHeight: 22.4, color: '#1d1d1f' },
-  p: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#3a3a3c' },
-  list: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#3a3a3c' },
-  numbered: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#3a3a3c' },
-  todo: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#3a3a3c' },
-  quote: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#5b5b6b' },
+// 顏色用 getter 從 canvasPalette 取(2026-11-01 深色模式):呼叫端照樣讀 STYLES.h1.color,
+// 切主題後下一次畫就換色,不必到處改
+type LineStyle = { fontPx: number; weight: number; lineHeight: number; readonly color: string }
+const line = (fontPx: number, weight: number, lineHeight: number, color: () => string): LineStyle => ({
+  fontPx,
+  weight,
+  lineHeight,
+  get color() {
+    return color()
+  },
+})
+export const STYLES: Record<LineKind, LineStyle> = {
+  h1: line(16, 700, 25.6, () => pal().text),
+  h2: line(15, 700, 24, () => pal().text),
+  h3: line(14, 700, 22.4, () => pal().text),
+  p: line(14, 400, 23.8, () => pal().textBody),
+  list: line(14, 400, 23.8, () => pal().textBody),
+  numbered: line(14, 400, 23.8, () => pal().textBody),
+  todo: line(14, 400, 23.8, () => pal().textBody),
+  quote: line(14, 400, 23.8, () => pal().textQuote),
   // divider 沒有文字,fontPx 只用來過「縮太遠就不畫」的門檻
-  divider: { fontPx: 14, weight: 400, lineHeight: 23.8, color: '#c9cdd4' },
+  divider: line(14, 400, 23.8, () => pal().divider),
   // 原文區的標題列:不走一般行的繪製,cardCanvasNote 自己畫;這裡只是讓 Record 完整
-  sourceHead: { fontPx: 13, weight: 600, lineHeight: 20.8, color: '#6e4459' },
+  sourceHead: line(13, 600, 20.8, () => pal().accentDeep),
 }
 
 // 跟 theme-apple.css 的 --ap-font 同一串,斷行點才會跟 DOM 落在同一個字
 export const FONT_FAMILY =
-  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Segoe UI Variable Text", "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif'
+  '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei", sans-serif'
 export const MONO_FAMILY = '"SF Mono", Consolas, "Courier New", monospace'
 // 對齊 .cardbox-card .cardbox-card-body 的 padding: 18px 22px 20px
 export const PADDING_TOP = 18

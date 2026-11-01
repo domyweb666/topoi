@@ -22,7 +22,6 @@ import { noteStatus } from './noteStatus'
 import { cardLayout } from './cardLayout'
 import { SplitCardBody } from './SplitCardBody'
 import { questionStats } from './questionSet'
-import { DRAFT_PAPER } from './cardColors'
 import { useCardKeyDown } from './useCardKeyboard'
 import { useNewCardFlash } from './newCardFlash'
 import { useCollapseAnimation } from './useCollapseAnimation'
@@ -106,17 +105,18 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   const dimmed = tagFilter !== null && !tags.includes(tagFilter)
 
   // 筆記卡完成度:草稿的紙面灰一點 + 虛線框 + 「草稿」小字;三區填滿的就是乾淨白紙。
-  // 跟遠景 canvas 用同一支 noteStatus / 同一個 DRAFT_PAPER,拉遠拉近看到的是同一張卡
+  // 跟遠景 canvas 用同一支 noteStatus / 同一個草稿紙色(--ap-draft-paper),拉遠拉近看到的是同一張卡
   const status = noteStatus(card.md)
   // 問題集卡在白板上要一眼認得出來:它是主軸,其它卡是支鏈(2026-10-31 多米)
   const questions = questionStats(card.md)
   // metadata.color → 整張卡背景色(對齊 Heptabase 視覺)
   const colorAccent = card.metadata.color ?? null
+  // 深色模式(2026-11-01)起改走代號:canvas 那邊由 canvasPalette 換同一組值,拉遠拉近仍同色
   const cardBg = colorAccent
-    ? `color-mix(in srgb, ${colorAccent} 22%, white)`
+    ? `color-mix(in srgb, ${colorAccent} 22%, var(--ap-surface))`
     : status === 'draft'
-      ? DRAFT_PAPER
-      : '#ffffff' // 例外:要跟 canvas 遠景畫的卡片同色,canvas 讀不到 CSS 變數
+      ? 'var(--ap-draft-paper)'
+      : 'var(--ap-surface)'
 
   const { isDragging, onPointerDown, onPointerMove, onPointerUp } = useCardDrag({
     cardId: card.id,

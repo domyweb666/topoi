@@ -31,6 +31,7 @@ import {
   prefixWidth,
   spanFont,
 } from './cardCanvasStyles'
+import { pal } from './canvasPalette'
 
 // 把 span 流按 max width 切成多個 visual line(每行各自一組 span)
 // 用 measureText 做 char-by-char accumulate,wrap 點跟 DOM 接近(雖然 DOM 用 word-aware 演算法)
@@ -274,12 +275,12 @@ function drawLinePrefix(
       // 也就是圓心在 (9, 11);第一層實心、子層 2px 空心環(多米 2026-09-11)
       ctx.beginPath()
       if (line.indent > 0) {
-        ctx.strokeStyle = '#8b5a71'
+        ctx.strokeStyle = pal().accent
         ctx.lineWidth = 2
         ctx.arc(x + 9, y + 11, 3, 0, Math.PI * 2)
         ctx.stroke()
       } else {
-        ctx.fillStyle = '#8b5a71'
+        ctx.fillStyle = pal().accent
         ctx.arc(x + 9, y + 11, 4, 0, Math.PI * 2)
         ctx.fill()
       }
@@ -298,12 +299,12 @@ function drawLinePrefix(
     case 'todo': {
       const boxSize = fontPx * 0.85
       const boxY = y + (lineHeight - boxSize) / 2
-      ctx.strokeStyle = '#9ca3af'
+      ctx.strokeStyle = pal().todoBox
       // 線寬會被 scale(zoom) 放大縮小,除回去維持螢幕 1px(跟改設計座標前一致)
       ctx.lineWidth = 1 / zoom
       ctx.strokeRect(x + 2, boxY, boxSize, boxSize)
       if (line.checked) {
-        ctx.fillStyle = '#3a3a3c'
+        ctx.fillStyle = pal().textBody
         ctx.font = `${fontPx * 0.9}px ${FONT_FAMILY}`
         ctx.textBaseline = 'top'
         ctx.fillText('✓', x + 3, boxY - 2)
@@ -314,7 +315,7 @@ function drawLinePrefix(
     case 'quote': {
       // 對齊 .cardbox-card-body blockquote:左側 2px 灰條(#c8c8d0),上下 padding 2px 已算進
       // topMargin / bottomMargin,條子就畫滿整行外加那 2px
-      ctx.fillStyle = '#c8c8d0'
+      ctx.fillStyle = pal().hrLine
       ctx.fillRect(x, y - 2, 2, lineHeight + 4)
       ctx.fillStyle = textColor
       return QUOTE_PREFIX_W
@@ -346,7 +347,7 @@ function drawSpans(
       ctx.fillRect(x, y + 2, w, fontPx + 4)
     }
     if (span.code) {
-      ctx.fillStyle = '#f3f4f6'
+      ctx.fillStyle = pal().codeBg
       ctx.fillRect(x - 2, y + 2, w + 4, fontPx + 4)
     }
 

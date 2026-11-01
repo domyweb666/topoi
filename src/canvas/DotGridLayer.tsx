@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useCameraStore } from '../store/cameraStore'
+import { useThemeStore } from '../app/themeStore'
+import { pal } from './canvasPalette'
 
 // 白板點陣底(2026-10-30 設計稿)。2026-10-31 從容器的 CSS background 搬到這個獨立圖層。
 // 為什麼搬:原本平移是每幀改容器的 background-position、縮放改 background-size,瀏覽器
@@ -33,6 +35,8 @@ export function DotGridLayer({ size }: Props) {
   const camX = useCameraStore((s) => s.x)
   const camY = useCameraStore((s) => s.y)
   const zoom = useCameraStore((s) => s.zoom)
+  // 訂主題只為了切深淺色時重 render 換點色(點色從 pal() 取)
+  useThemeStore((s) => s.resolved)
 
   // 靜止 200ms 才讓 baseZoom 追上 zoom:縮放中不重畫點陣,只 scale 圖層
   const [baseZoom, setBaseZoom] = useState(zoom)
@@ -63,7 +67,7 @@ export function DotGridLayer({ size }: Props) {
     // 再多鋪一格給 translate 用
     width: size.w / REBASE_MIN + baseStep * 2,
     height: size.h / REBASE_MIN + baseStep * 2,
-    backgroundImage: `radial-gradient(rgba(212, 212, 218, ${a}) 1px, transparent 1.2px)`,
+    backgroundImage: `radial-gradient(rgba(${pal().dotRgb}, ${a}) 1px, transparent 1.2px)`,
     backgroundSize: `${baseStep}px ${baseStep}px`,
     transformOrigin: '0 0',
     transform: `translate(${ox - step}px, ${oy - step}px) scale(${s})`,

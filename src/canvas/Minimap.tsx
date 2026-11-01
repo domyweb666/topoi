@@ -6,6 +6,8 @@ import { useUiStore } from '../store/uiStore'
 import { IconChevronDown } from '../card/icons'
 import { animateCameraTo, cancelCameraAnimation } from './cameraAnimation'
 import { visibleCenterScreen, visibleRect } from '../app/canvasNav'
+import { useThemeStore } from '../app/themeStore'
+import { pal } from './canvasPalette'
 
 const MM_W = 240
 const MM_H = 160
@@ -22,6 +24,8 @@ export function Minimap() {
   const camX = useCameraStore((s) => s.x)
   const camY = useCameraStore((s) => s.y)
   const camZoom = useCameraStore((s) => s.zoom)
+  // 切深淺色要重烤卡片色塊(色票在 pal() 裡,effect 本身不認得)
+  const theme = useThemeStore((s) => s.resolved)
   const collapsedPref = useUiStore((s) => s.minimapCollapsed)
   // 預設收合(多米 2026-11-01:右下角那塊很吃效能、平常也不看);點地圖鈕才展開,
   // 設過就記住。收合時下面的烤圖 / 視口框 / store 訂閱全部不跑,展開那一刻才畫
@@ -135,9 +139,9 @@ export function Minimap() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, MM_W, MM_H)
 
-    // 卡片用「白紙 + 淺灰細邊」風格(2026-05-11 多米要求 minimap 純粹是白紙感,不顯示文字)
-    ctx.fillStyle = '#ffffff'
-    ctx.strokeStyle = '#d0d4dc'
+    // 卡片用「白紙 + 淺灰細邊」風格(2026-05-11 多米要求 minimap 純粹是白紙感,不顯示文字);深色時是深灰紙
+    ctx.fillStyle = pal().minimapBg
+    ctx.strokeStyle = pal().minimapBorder
     ctx.lineWidth = 1
     const placements = useCardStore.getState().placements
     placements.forEach((p) => {
@@ -148,7 +152,7 @@ export function Minimap() {
       if (w > 1.5 && h > 1.5) ctx.strokeRect(tl.x + 0.5, tl.y + 0.5, w - 1, h - 1)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, transform, collapsed])
+  }, [tick, transform, collapsed, theme])
 
   useEffect(() => {
     if (collapsed) return
@@ -178,13 +182,13 @@ export function Minimap() {
     const wMaxY = (vr.top + vr.height - camY) / camZoom
     const tl = w2m(wMinX, wMinY)
     const br = w2m(wMaxX, wMaxY)
-    ctx.strokeStyle = '#8b5a71'
+    ctx.strokeStyle = pal().accent
     ctx.lineWidth = 1.5
-    ctx.fillStyle = 'rgba(139, 90, 113, 0.10)'
+    ctx.fillStyle = pal().minimapView
     ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tick, transform, camX, camY, camZoom, leftPanelOpen, aiPanelOpen, leftSidebarWidth, aiPanelWidth, collapsed])
+  }, [tick, transform, camX, camY, camZoom, leftPanelOpen, aiPanelOpen, leftSidebarWidth, aiPanelWidth, collapsed, theme])
 
   // 點 / 拖視口框 = 跳到該位置
   const dragRef = useRef<{ pointerId: number } | null>(null)

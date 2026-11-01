@@ -5,11 +5,13 @@ import { AiProviderSettings } from './AiProviderSettings'
 import { DataBackupSettings } from './DataSettings'
 import { ShortcutsSettings } from './ShortcutsSettings'
 import { GettingStartedSettings } from './GettingStartedSettings'
+import { AppearanceSettings } from './AppearanceSettings'
 import { IconAi } from '../card/icons'
-import { IconBook, IconFolder, IconKeyboard } from './toolbarIcons'
+import { IconAppearance, IconBook, IconFolder, IconKeyboard } from './toolbarIcons'
 
 // 統一設定 modal(2026-07-02)。分頁:
 //   ai   — AI 供應商(claude CLI / OpenAI 相容 API)
+//   appearance — 外觀(跟隨系統 / 淺色 / 深色,2026-11-01)
 //   data — 資料與備份(原 DataMenu:雲端資料夾 / 備份還原)
 // 2026-10-29 改成 macOS「系統設定」版型:左側分類清單 + 右側內容,
 // 分頁一多(已經四個)橫排 tab 會擠,直排清單也比較好掃。
@@ -19,6 +21,7 @@ import { IconBook, IconFolder, IconKeyboard } from './toolbarIcons'
 // 擺在一起只是雜訊,而且「現在在哪一頁」已經由整列底色講完了
 const TABS: { id: SettingsTab; label: string; Icon: typeof IconBook }[] = [
   { id: 'guide', label: '新手上路', Icon: IconBook },
+  { id: 'appearance', label: '外觀', Icon: IconAppearance },
   { id: 'ai', label: 'AI 供應商', Icon: IconAi },
   { id: 'data', label: '資料與備份', Icon: IconFolder },
   { id: 'shortcuts', label: '快捷鍵', Icon: IconKeyboard },
@@ -117,6 +120,8 @@ function SettingsModalInner({ tab }: { tab: SettingsTab }) {
           <div className="cardbox-settings-content">
             {tab === 'guide' ? (
               <GettingStartedSettings />
+            ) : tab === 'appearance' ? (
+              <AppearanceSettings />
             ) : tab === 'ai' ? (
               <AiProviderSettings />
             ) : tab === 'data' ? (

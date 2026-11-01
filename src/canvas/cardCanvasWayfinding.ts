@@ -35,13 +35,13 @@ import {
   drawBadge,
   topBadgeFor,
 } from './cardCanvasBadges'
+import { pal } from './canvasPalette'
 
 export const TITLE_PX = 12
 // 行高與字重照 DOM 的 h1(25.6 / 16、700):交界處 zoom 0.75 兩邊的行框一樣高,兩行標題的行距也接得上。
 // TITLE_PX 改 13 時行高自動跟著變
 export const TITLE_LINE_H = TITLE_PX * (STYLES.h1.lineHeight / STYLES.h1.fontPx)
 export const TITLE_FONT = `${STYLES.h1.weight} ${TITLE_PX}px ${FONT_FAMILY}`
-const TITLE_COLOR = '#1d1d1f'
 const TITLE_MAX_LINES = 2
 const ELLIPSIS = '…'
 // 卡片窄於這個螢幕寬就不畫標題(480 寬的卡約是 zoom 0.13)
@@ -184,7 +184,7 @@ function titleBaselineOffset(ctx: CanvasRenderingContext2D): number {
 function drawTitleLines(ctx: CanvasRenderingContext2D, lines: string[], x: number, y: number, dpr: number): void {
   const base = titleBaselineOffset(ctx)
   ctx.font = TITLE_FONT
-  ctx.fillStyle = TITLE_COLOR
+  ctx.fillStyle = pal().text
   ctx.textBaseline = 'alphabetic'
   const rx = Math.round(x * dpr) / dpr
   for (let i = 0; i < lines.length; i++) {

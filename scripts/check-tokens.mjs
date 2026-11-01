@@ -13,7 +13,6 @@ const SKIP_FILES = [
   'card/cardColors.ts',
   'section/sectionColors.ts',
   'card/markdown/highlightColors.ts',
-  'link/LinkRenderer.tsx', // 跟 canvas 畫的連線同色
   'persistence/export.ts', // 匯出 PNG 的白紙底
 ]
 const SKIP_DIRS = ['canvas/'] // canvas 2D 只吃色碼字串

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
+import { installTheme } from './themeStore'
 import './App.css'
 // 蘋果風樣式層一定要排在 App.css 後面,同權重規則才蓋得過去
 import './theme-apple.css'
@@ -14,6 +15,9 @@ import './theme-apple-settings.css'
 // (2026-10-29 對照設計稿:主畫面左下不該有一條等寬字的除錯資訊)。
 // 用 html 屬性開關,不必改 src/canvas/ 裡渲染它的地方
 if (import.meta.env.DEV) document.documentElement.dataset.perfHud = ''
+
+// 第一次 render 前就把 data-theme 寫好,深色模式開 app 不會先閃一下白
+installTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

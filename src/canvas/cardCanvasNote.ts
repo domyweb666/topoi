@@ -4,6 +4,7 @@ import { drawCardContent, drawLines, layoutCard, measureLines } from './cardCanv
 import { FONT_FAMILY, PADDING_LEFT, PADDING_RIGHT, STYLES } from './cardCanvasStyles'
 import { cardLayout } from '../card/cardLayout'
 import { sourcePaneFill } from '../card/cardColors'
+import { pal } from './canvasPalette'
 
 // 筆記卡(有原文區)在遠景 canvas 層的三格版位(2026-11-01,docs/feel-audit-2026-10-31.md 3b)。
 // 多米的卡大多是三格筆記卡;以前 canvas 層把它畫成一張平的 markdown,拉遠到 0.4 以下
@@ -24,12 +25,6 @@ const SRC_BODY_PAD_BOTTOM = 14
 export const SRC_BASIS_MAX_RATIO = 0.55
 export const COLLAPSED_GAP = 12
 const COLLAPSED_RADIUS = 9
-export const BAND = 'rgba(139, 90, 113, 0.07)' // --cb-note-band
-const HEAD_BAND = 'rgba(139, 90, 113, 0.08)' // .cardbox-source-head
-export const BORDER = 'rgba(60, 60, 67, 0.14)' // --hb-border
-const SRC_BORDER = '#e2e4e2'
-export const SRC_PAPER = '#fbfaf8'
-const SRC_TEXT = '#6e4459' // --cb-accent-deep
 const CHEVRON_PX = 9
 const CHEVRON_GAP = 8
 
@@ -81,9 +76,9 @@ export function drawCard(
   ctx.scale(zoom, zoom)
 
   // 標題帶:工具列到標題格底是同一塊色帶(DOM 的工具列也套 --cb-note-band),底下一條線
-  ctx.fillStyle = BAND
+  ctx.fillStyle = pal().noteBand
   ctx.fillRect(0, 0, designW, notesTop - TITLE_BORDER)
-  ctx.fillStyle = BORDER
+  ctx.fillStyle = pal().border
   ctx.fillRect(0, notesTop - TITLE_BORDER, designW, TITLE_BORDER)
   if (hasTitle && !tooSmall) {
     drawLines(ctx, lines, wraps, 0, 1, designW, headerH + TITLE_PAD_TOP, notesTop, zoom)
@@ -124,7 +119,7 @@ export function drawCard(
       ctx.restore()
     }
     const srcTop = notesTop + notesH
-    ctx.fillStyle = sourcePaneFill(card.metadata.color) ?? SRC_PAPER
+    ctx.fillStyle = sourcePaneFill(card.metadata.color) ?? pal().srcPaper
     ctx.fillRect(0, srcTop, designW, srcH)
     drawSourceHead(ctx, srcTop, designW, false, tooSmall)
     const bodyTop = srcTop + SRC_HEAD_H
@@ -150,21 +145,21 @@ export function drawSourceHead(ctx: CanvasRenderingContext2D, y: number, w: numb
   if (collapsed) {
     ctx.beginPath()
     ctx.roundRect(0.5, y + 0.5, w - 1, SRC_HEAD_H - 1, COLLAPSED_RADIUS)
-    ctx.fillStyle = HEAD_BAND
+    ctx.fillStyle = pal().srcHeadBand
     ctx.fill()
-    ctx.strokeStyle = SRC_BORDER
+    ctx.strokeStyle = pal().srcBorder
     ctx.lineWidth = 1
     ctx.stroke()
   } else {
-    ctx.fillStyle = BORDER
+    ctx.fillStyle = pal().border
     ctx.fillRect(0, y, w, 1)
-    ctx.fillStyle = HEAD_BAND
+    ctx.fillStyle = pal().srcHeadBand
     ctx.fillRect(0, y + 1, w, SRC_HEAD_H - 2)
-    ctx.fillStyle = SRC_BORDER
+    ctx.fillStyle = pal().srcBorder
     ctx.fillRect(0, y + SRC_HEAD_H - 1, w, 1)
   }
   if (tooSmall) return
-  ctx.fillStyle = SRC_TEXT
+  ctx.fillStyle = pal().accentDeep
   ctx.textBaseline = 'top'
   ctx.font = `${CHEVRON_PX}px ${FONT_FAMILY}`
   ctx.fillText(collapsed ? '▶' : '▼', PADDING_LEFT, y + (SRC_HEAD_H - CHEVRON_PX) / 2)

@@ -13,7 +13,7 @@
 .cardbox-bubble-highlight-menu {
   border: 0;
   border-radius: 12px;
-  background: rgba(252, 252, 253, 0.86);
+  background: var(--ap-material-strong);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
   box-shadow: var(--ap-shadow-menu);
@@ -44,7 +44,7 @@
   color: var(--ap-danger);
 }
 .cardbox-context-menu button.danger:hover {
-  background: var(--ap-danger);
+  background: var(--ap-danger-fill);
   color: var(--ap-text-on-color);
 }
 /* 群組選單的「刪除群組」:以前只有 inline 紅字,hover 吃到上面的藕荷底,紅字壓在藕荷上看不清(多米 11-01) */
@@ -52,7 +52,7 @@
   color: var(--ap-danger);
 }
 .cardbox-canvas-menu-item.danger:hover:not(:disabled) {
-  background: var(--ap-danger);
+  background: var(--ap-danger-fill);
   color: var(--ap-text-on-color);
 }
 .cardbox-context-menu-divider,
@@ -88,7 +88,7 @@
   padding: 1px 6px;
   border-radius: 8px;
   background: var(--cb-accent-bg);
-  color: var(--cb-accent);
+  color: var(--cb-accent-text);
 }
 .cardbox-context-menu button:hover .shortcut,
 .cardbox-context-menu button.danger:hover .shortcut {
@@ -209,10 +209,10 @@
 }
 .cardbox-import-footer button.is-primary:hover:not(:disabled),
 .cardbox-confirm-actions button.is-primary:hover {
-  background: var(--cb-accent-deep);
+  background: var(--cb-accent-hover);
 }
 .cardbox-confirm-actions button.is-danger {
-  background: var(--ap-danger);
+  background: var(--ap-danger-fill);
   color: var(--ap-text-on-color);
 }
 .cardbox-confirm-title {
@@ -273,7 +273,7 @@
   background: transparent;
 }
 .cardbox-guide-group .cardbox-contact-card:hover .cardbox-contact-title {
-  color: var(--cb-accent);
+  color: var(--cb-accent-text);
 }
 
 /* ---------- Toast:深色毛玻璃 HUD 膠囊 ---------- */

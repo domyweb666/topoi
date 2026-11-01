@@ -1,12 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Topoi 桌面版預設權限。fs 只放行 cardbox 資料夾。claude CLI 走自訂 command(ask_claude*,args 固定 -p、prompt 走 stdin),不經 plugin-shell,所以 allowlist 不列 claude(audit L14)。備份/匯出的存開檔對話框與讀寫走自訂 command(dialogs.rs),路徑不經 webview,dialog 權限只剩選資料夾用的 allow-open(audit H11)。http 放行 https://** 是「問 AI」使用者自填 OpenAI 相容端點所需,已知是外洩面,靠 CSP 與 H11 關門降低被注入的機率(audit L13,報告核可的務實取捨)。core:window:allow-close/allow-destroy 是 closeGuard 關窗 flush 所需:core:window:default 不含這兩個,少了 allow-destroy 時 preventDefault 後的 destroy() 被拒,視窗永遠關不掉(2026-07-11 桌面驗收)。fs scope 只能寫正斜線 pattern:glob 引擎在 macOS/Linux 不把反斜線當分隔符,**\\cardbox 會整個編譯失敗讓 app 開不起來(2026-07-17 mac 使用者回報);Windows 端 glob 比對時正反斜線互通,不需要反斜線版。",
+  "description": "Topoi 桌面版預設權限。fs 只放行 cardbox 資料夾。claude CLI 走自訂 command(ask_claude*,args 固定 -p、prompt 走 stdin),不經 plugin-shell,所以 allowlist 不列 claude(audit L14)。備份/匯出的存開檔對話框與讀寫走自訂 command(dialogs.rs),路徑不經 webview,dialog 權限只剩選資料夾用的 allow-open(audit H11)。http 放行 https://** 是「問 AI」使用者自填 OpenAI 相容端點所需,已知是外洩面,靠 CSP 與 H11 關門降低被注入的機率(audit L13,報告核可的務實取捨)。core:window:allow-close/allow-destroy 是 closeGuard 關窗 flush 所需:core:window:default 不含這兩個,少了 allow-destroy 時 preventDefault 後的 destroy() 被拒,視窗永遠關不掉(2026-07-11 桌面驗收)。fs scope 只能寫正斜線 pattern:glob 引擎在 macOS/Linux 不把反斜線當分隔符,**\\cardbox 會整個編譯失敗讓 app 開不起來(2026-07-17 mac 使用者回報);Windows 端 glob 比對時正反斜線互通,不需要反斜線版。core:window:allow-set-theme 是深色模式手動選淺色 / 深色時把標題列一起換掉所需(2026-11-01)。",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "core:window:allow-close",
     "core:window:allow-destroy",
+    "core:window:allow-set-theme",
     "shell:default",
     "shell:allow-open",
     "dialog:default",

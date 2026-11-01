@@ -6,6 +6,7 @@
 // 改成每張卡都是候選、不設上限,擠不下的才讓位,連入多的先放。只看視口內的卡
 import type { Card } from '../store/cardStore'
 import { TITLE_FONT, TITLE_MIN_CARD_W, layoutTitleLines, titleMeasure, wayfindingTitle } from './cardCanvasWayfinding'
+import { pal } from './canvasPalette'
 
 // 結構層從這個 zoom 開始:標準寬 480 的卡窄到 TITLE_MIN_CARD_W 的倍率(約 0.133)。
 // 連線用它決定要不要只畫跨群組的線;卡片寬窄不一,標題與地標仍然逐張看螢幕寬
@@ -19,9 +20,6 @@ const LABEL_PAD_X = 6
 const LABEL_PAD_Y = 3
 // 標籤之間至少空這麼多,貼在一起讀起來像同一條
 const LABEL_GAP = 4
-const LABEL_BG = 'rgba(255, 255, 255, 0.92)'
-const LABEL_BORDER = 'rgba(139, 90, 113, 0.35)'
-const LABEL_COLOR = '#1d1d1f'
 // 沒人連進來的卡排在所有有連入的卡後面;彼此之間用 id 的雜湊排,平移時名次不跳
 const UNLINKED_BASE = 1e9
 
@@ -159,13 +157,13 @@ export function drawLandmarks(ctx: CanvasRenderingContext2D, labels: LandmarkLab
   ctx.globalAlpha = 1
   ctx.beginPath()
   for (const l of labels) ctx.roundRect(l.x, l.y, l.w, l.h, 4)
-  ctx.fillStyle = LABEL_BG
+  ctx.fillStyle = pal().labelBg
   ctx.fill()
-  ctx.strokeStyle = LABEL_BORDER
+  ctx.strokeStyle = pal().labelBorder
   ctx.lineWidth = 1
   ctx.stroke()
   ctx.font = TITLE_FONT
-  ctx.fillStyle = LABEL_COLOR
+  ctx.fillStyle = pal().text
   ctx.textBaseline = 'middle'
   for (const l of labels) {
     const tx = Math.round((l.x + LABEL_PAD_X) * dpr) / dpr

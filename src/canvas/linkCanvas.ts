@@ -16,13 +16,11 @@ import { linkCurveFrame, type LinkCurve } from './linkCurveCache'
 import { isInsideOneGroup } from './cardGroupCache'
 import { STRUCTURE_BELOW_ZOOM } from './landmarks'
 import { useHoverTitle } from './hoverTitleStore'
+import { pal } from './canvasPalette'
 
 // 跟 LinkRenderer 同一組色與粗細(SVG 的粗細是世界單位、跟著 zoom 縮,這裡照樣乘 zoom,但給下限,
 // 鳥瞰時還看得到一根髮絲)
-const LINK_COLOR = '#8e8e93'
-const ACCENT_COLOR = '#8b5a71'
 // 結構層(第 4 期,多米選淡藕荷):剩下的都是跨群組的線,整批用主色降透明度,跟灰色的近景線分得出來
-const STRUCTURE_COLOR = 'rgba(139, 90, 113, 0.5)'
 const NORMAL_W = 1.6
 const ACCENT_W = 2.6
 const MIN_W = 0.6
@@ -147,11 +145,11 @@ export function drawLinks(
 
   // 聚焦模式:沒被強調的線整批淡掉(對齊 LinkRenderer 的 0.12)
   if (focusIds !== null) ctx.globalAlpha *= DIM_ALPHA
-  ctx.strokeStyle = structure ? STRUCTURE_COLOR : LINK_COLOR
+  ctx.strokeStyle = structure ? pal().structure : pal().link
   ctx.lineWidth = Math.max(MIN_W, NORMAL_W * zoom)
   ctx.lineCap = 'round'
   ctx.stroke()
-  if (wantArrows) drawArrows(ctx, normalArrows, arrowPx, LINK_COLOR)
+  if (wantArrows) drawArrows(ctx, normalArrows, arrowPx, pal().link)
   ctx.restore()
 
   if (accent.length > 0) {
@@ -161,11 +159,11 @@ export function drawLinks(
       addCurve(ctx, c.b, zoom, camX, camY, straight)
       if (wantArrows) accentArrows.push({ x: c.b.x2 * zoom + camX, y: c.b.y2 * zoom + camY, angle: c.angle })
     }
-    ctx.strokeStyle = ACCENT_COLOR
+    ctx.strokeStyle = pal().accent
     ctx.lineWidth = Math.max(1.2, ACCENT_W * zoom)
     ctx.lineCap = 'round'
     ctx.stroke()
-    if (wantArrows) drawArrows(ctx, accentArrows, arrowPx, ACCENT_COLOR)
+    if (wantArrows) drawArrows(ctx, accentArrows, arrowPx, pal().accent)
     ctx.restore()
   }
   return drawn

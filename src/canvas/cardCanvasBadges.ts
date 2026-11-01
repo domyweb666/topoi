@@ -6,6 +6,7 @@ import { questionStats } from '../card/questionSet'
 import { noteStatus } from '../card/noteStatus'
 import { useLinkStore } from '../link/linkStore'
 import { FONT_FAMILY } from './cardCanvasStyles'
+import { pal } from './canvasPalette'
 
 export const BADGE_PX = 10
 export const BADGE_H = 15
@@ -13,11 +14,7 @@ const PAD_X = 6
 const RADIUS = 7.5
 const BADGE_FONT = `600 ${BADGE_PX}px ${FONT_FAMILY}`
 const DRAFT_FONT = `400 ${BADGE_PX}px ${FONT_FAMILY}`
-// 跟 App.css 同一組:--cb-accent-bg / --cb-accent-deep / .cardbox-backlink-badge 的 0.10 / --hb-text-muted
-const ACCENT_BG = 'rgba(139, 90, 113, 0.12)'
-const ACCENT_DEEP = '#6e4459'
-const BACKLINK_BG = 'rgba(139, 90, 113, 0.10)'
-const MUTED = '#86868b'
+// 跟 App.css 同一組:--cb-accent-bg / --cb-accent-deep / .cardbox-backlink-badge 的 0.10 / --ap-text-2(值在 canvasPalette)
 // 卡片在螢幕上至少這麼大才放角標(480 寬的卡約 zoom 0.23)
 export const BADGE_MIN_W = 110
 export const BADGE_MIN_H = 44
@@ -37,8 +34,8 @@ export function qaStatsOf(card: Card): { total: number; answered: number } {
 // 右上角:問題集優先(它是主軸),否則草稿小字;都不是就沒有
 export function topBadgeFor(card: Card): Badge | null {
   const q = qaStatsOf(card)
-  if (q.total > 0) return { text: `問題集 ${q.answered}/${q.total}`, bg: ACCENT_BG, fg: ACCENT_DEEP, font: BADGE_FONT }
-  if (noteStatus(card.md) === 'draft') return { text: '草稿', bg: null, fg: MUTED, font: DRAFT_FONT }
+  if (q.total > 0) return { text: `問題集 ${q.answered}/${q.total}`, bg: pal().accentBg, fg: pal().accentDeep, font: BADGE_FONT }
+  if (noteStatus(card.md) === 'draft') return { text: '草稿', bg: null, fg: pal().textMuted, font: DRAFT_FONT }
   return null
 }
 
@@ -46,7 +43,7 @@ export function topBadgeFor(card: Card): Badge | null {
 export function backlinkBadgeFor(card: Card): Badge | null {
   const n = useLinkStore.getState().inboundCountByCardId.get(card.id) ?? 0
   if (n <= 0) return null
-  return { text: `↩ ${n}`, bg: BACKLINK_BG, fg: ACCENT_DEEP, font: BADGE_FONT }
+  return { text: `↩ ${n}`, bg: pal().backlinkBg, fg: pal().accentDeep, font: BADGE_FONT }
 }
 
 // 角標字串的種類有限(問題集 a/t、↩ n、草稿),直接以 font|text 為 key 記寬度

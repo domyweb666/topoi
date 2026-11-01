@@ -23,6 +23,7 @@ import {
   spanFont,
 } from './cardCanvasStyles'
 import { lineHeightOf } from './cardCanvasRenderer'
+import { pal } from './canvasPalette'
 
 export type GreekRect = { x: number; y: number; w: number; h: number }
 
@@ -45,8 +46,6 @@ export type GreekOptions = {
 }
 
 // 灰線顏色:內文淺灰、標題深灰。都是半透明,疊在卡片底色 / 草稿紙色上都成立
-export const GREEK_BAR = 'rgba(60, 60, 67, 0.26)'
-export const GREEK_HEAD = 'rgba(29, 29, 31, 0.48)'
 
 // 一條灰線佔字高的多少:0.5 ≈ 中文字的視覺重心,縮到 2px 時看起來還像一行字
 const BAR_RATIO = 0.5
@@ -239,11 +238,11 @@ export function drawGreek(ctx: CanvasRenderingContext2D, model: GreekModel, star
     ctx.fill(path)
   }
   if (paths.bars) {
-    ctx.fillStyle = GREEK_BAR
+    ctx.fillStyle = pal().greekBar
     ctx.fill(paths.bars)
   }
   if (paths.heads) {
-    ctx.fillStyle = GREEK_HEAD
+    ctx.fillStyle = pal().greekHead
     ctx.fill(paths.heads)
   }
   ctx.restore()

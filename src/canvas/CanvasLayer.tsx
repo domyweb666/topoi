@@ -9,7 +9,9 @@ import { useLinkSelection } from '../link/linkSelection'
 import { useLinkStore } from '../link/linkStore'
 import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
-import { DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '../card/cardColors'
+import { cardBgFill } from '../card/cardColors'
+import { useThemeStore } from '../app/themeStore'
+import { pal } from './canvasPalette'
 import { noteStatus } from '../card/noteStatus'
 import { drawCard } from './cardCanvasNote'
 import { TITLE_MIN_CARD_W, WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
@@ -93,7 +95,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, size.w, size.h)
 
-      ctx.strokeStyle = '#e8e8ed'
+      ctx.strokeStyle = pal().cardStroke
       ctx.lineWidth = 1
 
       // 把 cam / size 解到區域變數,迴圈內每次 cam.zoom 是物件存取(便宜但成噸量級會累)
@@ -150,7 +152,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         const status = card !== undefined ? noteStatus(card.md) : null
         const isDraft = status === 'draft'
         ctx.fillStyle =
-          isDraft && !card?.metadata.color ? DRAFT_PAPER : cardBgFill(card?.metadata.color)
+          isDraft && !card?.metadata.color ? pal().draftPaper : cardBgFill(card?.metadata.color)
         ctx.fillRect(sx, sy, sw, sh)
         if (sw > 3 && sh > 3) {
           if (isDraft) draftRects.push(sx, sy, sw, sh)
@@ -175,7 +177,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
             continue
           }
           const fontPx = Math.max(8, Math.min(14, 14 * camZoom))
-          ctx.fillStyle = '#1a1a1f'
+          ctx.fillStyle = pal().text
           ctx.font = `${fontPx}px ui-sans-serif, system-ui, -apple-system, sans-serif`
           ctx.textBaseline = 'middle'
           const title = firstLineTitle(card.md) || '(空白卡片)'
@@ -202,7 +204,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       // 草稿卡的虛線框(在內容之後畫,才不會被內容蓋掉;對齊 DOM 卡的 dashed border)
       if (draftRects.length > 0) {
         ctx.globalAlpha = 1
-        ctx.strokeStyle = DRAFT_BORDER
+        ctx.strokeStyle = pal().draftBorder
         ctx.setLineDash([4, 3])
         for (let k = 0; k < draftRects.length; k += 4) {
           ctx.strokeRect(
@@ -213,14 +215,14 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           )
         }
         ctx.setLineDash([])
-        ctx.strokeStyle = '#e8e8ed'
+        ctx.strokeStyle = pal().cardStroke
       }
 
       // 第二輪:替 Canvas tier 的選取卡片畫綠色邊框(DOM tier 由 CardView CSS 處理)
       const selectedIds = useSelectionStore.getState().selectedIds
       if (selectedIds.size > 0) {
         ctx.globalAlpha = 1
-        ctx.strokeStyle = '#8b5a71'
+        ctx.strokeStyle = pal().accent
         ctx.lineWidth = 2
         selectedIds.forEach((id) => {
           if (domIds.has(id)) return
@@ -233,7 +235,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           if (sx + sw < 0 || sy + sh < 0 || sx > sizeW || sy > sizeH) return
           ctx.strokeRect(sx - 1.5, sy - 1.5, sw + 3, sh + 3)
         })
-        ctx.strokeStyle = '#e8e8ed'
+        ctx.strokeStyle = pal().cardStroke
         ctx.lineWidth = 1
       }
 
@@ -244,11 +246,11 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         const p = placements.get(hoverId)
         if (p) {
           ctx.globalAlpha = 1
-          ctx.strokeStyle = '#8b5a71'
+          ctx.strokeStyle = pal().accent
           ctx.lineWidth = 3
           const sh = (p.collapsed ? 42 : p.height) * camZoom
           ctx.strokeRect(p.x * camZoom + camX - 3, p.y * camZoom + camY - 3, p.width * camZoom + 6, sh + 6)
-          ctx.strokeStyle = '#e8e8ed'
+          ctx.strokeStyle = pal().cardStroke
           ctx.lineWidth = 1
         }
       }
@@ -281,6 +283,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     const unsubLinkSel = useLinkSelection.subscribe(schedule)
     const unsubDraft = useLinkDraft.subscribe(schedule)
     const unsubEditing = useEditingStore.subscribe(schedule)
+    // 切深淺色:色票換了,整張重畫一次
+    const unsubTheme = useThemeStore.subscribe(schedule)
     // 結構層懸停一張卡,它的連線全部畫出來(linkCanvas)
     const unsubHover = useHoverTitle.subscribe((s, prev) => {
       if (s.id !== prev.id) schedule()
@@ -295,6 +299,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       unsubLinkSel()
       unsubDraft()
       unsubEditing()
+      unsubTheme()
       unsubHover()
     }
   }, [])

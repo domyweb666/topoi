@@ -101,3 +101,13 @@ export function IconMic(props: SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
+
+// 外觀(深淺色):半邊實心的圓
+export function IconAppearance(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...baseProps} {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
