@@ -241,7 +241,7 @@ export function MultiSelectToolbar() {
         type="button"
         className="cardbox-mst-btn"
         onClick={() => setPopover((p) => (p === 'more' ? null : 'more'))}
-        title="更多(摘要 / 匯出 / tag / 刪除)"
+        title="更多(摘要 / 匯出 / 標籤 / 刪除)"
       >
         <IconMore width={18} height={18} />
       </button>

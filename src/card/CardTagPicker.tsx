@@ -88,7 +88,7 @@ function CardTagPickerInner({ cardId, onClose }: { cardId: string; onClose: () =
 
   const create = (name: string) => {
     if (!isValidTag(name)) {
-      appToast('Tag 名稱不合法(只能用中英數 / _ / -)', 'error')
+      appToast('標籤名稱只能用中文、英文、數字、_ 和 -', 'error')
       return
     }
     toggle(name)

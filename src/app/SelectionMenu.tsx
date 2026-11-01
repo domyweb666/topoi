@@ -178,7 +178,7 @@ export function SelectionMenu({ ids, onClose }: Props) {
         <input
           type="text"
           className="cardbox-mst-input"
-          placeholder="加 tag 到這些卡(不用 #),Enter"
+          placeholder="加標籤到這些卡(不用 #),Enter"
           value={tagInput}
           onChange={(e) => setTagInput(e.target.value)}
           onKeyDown={onTagKeyDown}

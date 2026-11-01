@@ -73,9 +73,9 @@ export function RightSidebar() {
         </header>
 
         <nav className="cardbox-sidebar-tabs" data-sidebar-tabs>
-          <TabBtn id="backlinks" label="Backlinks" active={tab} setTab={setTab} />
-          <TabBtn id="outgoing" label="Outgoing" active={tab} setTab={setTab} />
-          <TabBtn id="tags" label="Tags" active={tab} setTab={setTab} />
+          <TabBtn id="backlinks" label="反向連結" active={tab} setTab={setTab} />
+          <TabBtn id="outgoing" label="連出去" active={tab} setTab={setTab} />
+          <TabBtn id="tags" label="標籤" active={tab} setTab={setTab} />
         </nav>
 
         <div className="cardbox-sidebar-body">

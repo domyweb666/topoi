@@ -294,10 +294,10 @@ export function AiAssistantPanel() {
         {conv.messages.length === 0 && (
           <div className="cardbox-askai-empty">
             {isMulti
-              ? '問 Claude 關於這 ' + multiSourceCards.length + ' 張卡片的任何問題。'
+              ? '問 AI 關於這 ' + multiSourceCards.length + ' 張卡片的任何問題。'
               : isCard
-                ? '問 Claude 關於這張卡的任何問題,源卡內容會一起當參考。'
-                : '問 Claude 任何問題。'}
+                ? '問 AI 關於這張卡的任何問題,這張卡的內容會一起當參考。'
+                : '問 AI 任何問題。'}
           </div>
         )}
         {conv.messages.map((m, i) => {

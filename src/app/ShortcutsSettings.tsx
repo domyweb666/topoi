@@ -18,9 +18,9 @@ const GROUPS: Group[] = [
     rows: [
       { keys: ['右鍵空白'], desc: '新卡片 / 群組選單' },
       isMac
-        ? { keys: ['雙指捲動'], desc: '平移畫布(中鍵拖曳也可以)' }
-        : { keys: ['中鍵拖曳'], desc: '平移畫布' },
-      { keys: ['Space', '拖曳'], desc: '平移畫布(壓在卡片上也行)' },
+        ? { keys: ['雙指捲動'], desc: '平移白板(中鍵拖曳也可以)' }
+        : { keys: ['中鍵拖曳'], desc: '平移白板' },
+      { keys: ['Space', '拖曳'], desc: '平移白板(壓在卡片上也行)' },
       isMac
         ? { keys: ['Pinch'], desc: '縮放(以游標為錨,⌘+捲動也可以)' }
         : { keys: ['滾輪'], desc: '縮放(以游標為錨)' },
@@ -31,7 +31,7 @@ const GROUPS: Group[] = [
       { keys: ['Shift', '2'], desc: '選取範圍塞進視口' },
       { keys: ['左鍵拖空白'], desc: '框選多張卡' },
       { keys: ['拖遠景卡'], desc: '縮小成色塊後仍可拖曳移動卡片' },
-      { keys: ['Alt', '拖遠景卡'], desc: '縮小後從卡片拉線(近景用工具列連結鈕)' },
+      { keys: ['Alt', '拖遠景卡'], desc: '縮小後從卡片拉線(近景用工具列連線鈕)' },
       { keys: ['方向鍵'], desc: '微移選取的卡 1px(Shift 一次 22px,剛好一格點陣);沒選取時平移白板(Shift 一次三分之一視口)' },
       { keys: [MOD, '方向鍵'], desc: '跳到那個方向最近的卡(選取跟過去,卡在畫面外鏡頭會跟過去)' },
       { keys: ['Enter'], desc: '選了一張卡時進入編輯' },
@@ -52,7 +52,7 @@ const GROUPS: Group[] = [
       { keys: [MOD, '點卡片'], desc: '加入 / 移出多選' },
       { keys: [MOD, 'Enter'], desc: '全螢幕開卡 / 退出' },
       { keys: [MOD, 'Shift', 'Enter'], desc: '摺疊 / 展開卡片' },
-      { keys: ['拖連結鈕'], desc: '拖卡片工具列的連結鈕到另一張卡 = 建連結' },
+      { keys: ['拖連線鈕'], desc: '拖卡片工具列的連線鈕到另一張卡 = 建連線' },
     ],
   },
   {
@@ -62,7 +62,7 @@ const GROUPS: Group[] = [
       { keys: ['/='], desc: '常用符號(《》〈〉「」→ ⤷ ▌ • …);/=箭 直接篩' },
       { keys: ['「 ( 《 …'], desc: '括號自動成對,游標停中間;選取文字再打括號 = 包起來' },
       { keys: ['[['], desc: '引用其他卡片' },
-      { keys: ['#標籤'], desc: '自動變 tag' },
+      { keys: ['#標籤'], desc: '自動變成標籤' },
       { keys: [MOD, 'B'], desc: '粗體' },
       { keys: [MOD, 'I'], desc: '斜體' },
       { keys: ['Tab'], desc: '清單縮排(Shift+Tab 退回)' },
@@ -74,7 +74,7 @@ const GROUPS: Group[] = [
     title: '面板',
     rows: [
       { keys: [MOD, 'K'], desc: '搜尋(全文 / 語意)' },
-      { keys: [MOD, '\\'], desc: '右側資訊面板(Backlinks / Tags)' },
+      { keys: [MOD, '\\'], desc: '右側資訊面板(反向連結 / 連出去 / 標籤)' },
       { keys: [MOD, 'Shift', 'L'], desc: 'AI 助理面板' },
       { keys: [MOD, 'Shift', 'M'], desc: '語音輸入(開始 / 停止)' },
       { keys: ['?'], desc: '這張表' },

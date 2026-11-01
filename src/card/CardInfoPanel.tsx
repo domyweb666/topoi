@@ -23,9 +23,8 @@ function firstLine(md: string, maxLen = 40): string {
 }
 
 function fmtDate(ts: number): string {
-  const d = new Date(ts)
-  // e.g. May 10, 2026
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  // 例:2026年11月1日(2026-11-01 詞彙表:介面不留英文欄位)
+  return new Date(ts).toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
 export function CardInfoPanel() {
@@ -76,7 +75,7 @@ export function CardInfoPanel() {
 
   if (!cardId || !card) return null
 
-  const wordCount = card.md.split(/\s+/).filter(Boolean).length
+  // 只算字數:以空白切「字」對中文沒意義,一整段中文會被算成一個字
   const charCount = card.md.replace(/\s+/g, '').length
 
   const onJumpTo = (id: string) => {
@@ -103,18 +102,17 @@ export function CardInfoPanel() {
       </div>
 
       <div className="cardbox-card-info-row">
-        <span className="cardbox-card-info-key">🕒 Created</span>
+        <span className="cardbox-card-info-key">🕒 建立</span>
         <span className="cardbox-card-info-val">{fmtDate(card.createdAt)}</span>
       </div>
       <div className="cardbox-card-info-row">
-        <span className="cardbox-card-info-key">🕒 Updated</span>
+        <span className="cardbox-card-info-key">🕒 更新</span>
         <span className="cardbox-card-info-val">{fmtDate(card.updatedAt)}</span>
       </div>
       <div className="cardbox-card-info-row">
-        <span className="cardbox-card-info-key">T+ Count</span>
+        <span className="cardbox-card-info-key">T+ 字數</span>
         <span className="cardbox-card-info-val">
-          <strong>{wordCount}</strong> Words&nbsp;&nbsp;
-          <strong>{charCount}</strong> Characters
+          <strong>{charCount}</strong> 字
         </span>
       </div>
 
@@ -125,7 +123,7 @@ export function CardInfoPanel() {
           onClick={() => setBacklinksOpen((v) => !v)}
         >
           <span className={'cardbox-card-info-caret' + (backlinksOpen ? ' is-open' : '')}>▸</span>
-          <span>↙ Backlinks ({backlinks.length})</span>
+          <span>↙ 反向連結 ({backlinks.length})</span>
         </button>
         {backlinksOpen && (
           <div className="cardbox-card-info-backlinks">
@@ -152,7 +150,7 @@ export function CardInfoPanel() {
 
       <div className="cardbox-card-info-section">
         <div className="cardbox-card-info-section-head static">
-          <span># Tags ({tags.length})</span>
+          <span># 標籤 ({tags.length})</span>
         </div>
         <div className="cardbox-card-info-tags">
           {tags.length === 0 ? (
@@ -165,7 +163,7 @@ export function CardInfoPanel() {
                   type="button"
                   className="cardbox-card-info-tag-remove"
                   onClick={() => onRemoveTag(t)}
-                  title="移除此 tag"
+                  title="移除這個標籤"
                 >
                   ×
                 </button>

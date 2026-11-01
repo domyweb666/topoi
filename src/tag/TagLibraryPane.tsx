@@ -93,7 +93,7 @@ export function TagLibraryPane() {
     setDraftName('')
     if (!newTag || newTag === oldTag) return
     if (!isValidTag(newTag)) {
-      appToast('Tag 名稱不合法(只能用中英數 / _ / -)', 'error')
+      appToast('標籤名稱只能用中文、英文、數字、_ 和 -', 'error')
       return
     }
     // tag 存 metadata.tags:把 oldTag 換 newTag(去重)。
@@ -119,7 +119,7 @@ export function TagLibraryPane() {
     const msg = count === 0
       ? `要刪除 #${tag} 嗎?`
       : `要刪除 #${tag} 嗎?(會從 ${count} 張卡片裡移除)`
-    if (!(await appConfirm(msg, { title: '刪除 Tag', danger: true }))) return
+    if (!(await appConfirm(msg, { title: '刪除標籤', danger: true }))) return
     if (count > 0) {
       const store = useCardStore.getState()
       const entries: MetadataBatchEntry[] = []
@@ -141,7 +141,7 @@ export function TagLibraryPane() {
     setDraftNew('')
     if (!name) return
     if (!isValidTag(name)) {
-      appToast('Tag 名稱不合法(只能用中英數 / _ / -)', 'error')
+      appToast('標籤名稱只能用中文、英文、數字、_ 和 -', 'error')
       return
     }
     registerTag(name)
@@ -294,7 +294,7 @@ function TagRow(p: TagRowProps) {
             type="button"
             className={'cardbox-tag-row-action' + (p.isFiltered ? ' is-on' : '')}
             onClick={p.onToggleFilter}
-            title="用此 tag 篩選白板"
+            title="用這個標籤篩選白板"
           >
             ⌕
           </button>
@@ -310,7 +310,7 @@ function TagRow(p: TagRowProps) {
             type="button"
             className="cardbox-tag-row-action is-danger"
             onClick={p.onRemove}
-            title="刪除這個 tag"
+            title="刪除這個標籤"
           >
             ×
           </button>

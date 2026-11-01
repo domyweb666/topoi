@@ -56,8 +56,8 @@ test('批次 A3:Ctrl+\\ 開 sidebar 看到 backlinks / outgoing', async ({ page 
   await page.keyboard.press('Control+\\')
   await page.waitForTimeout(150)
   await expect(page.locator('.cardbox-sidebar')).toBeVisible()
-  // C2 後改成分頁式,Backlinks 是其中一個 tab 按鈕
-  await expect(page.locator('[data-sidebar-tab="backlinks"]')).toContainText('Backlinks')
+  // C2 後改成分頁式,反向連結是其中一個 tab 按鈕(2026-11-01 詞彙表:Backlinks → 反向連結)
+  await expect(page.locator('[data-sidebar-tab="backlinks"]')).toContainText('反向連結')
   await page.screenshot({ path: path.join(SHOTS, 'a3-sidebar.png'), fullPage: false })
 
   // Esc 直接關 sidebar(RightSidebar 自帶 Esc-close;
