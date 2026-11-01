@@ -1846,6 +1846,10 @@ g[data-link]:hover > path:last-child {
   overscroll-behavior: contain;
   padding: 10px var(--split-pad-x) 14px;
   scrollbar-width: thin;
+  /* 永遠預留捲軸的位置(2026-11-01 多米回報「點了一直抖」):Windows 的捲軸佔寬度,
+     內容剛好卡在要不要出捲軸時,捲軸一出來字變窄、多換一行、卡片自動長高、捲軸消失、
+     字變寬、卡片縮回、捲軸又出來……無限來回。預覽與編輯中兩邊都要有,斷行才一致 */
+  scrollbar-gutter: stable;
 }
 .cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:first-child {
   position: absolute;
@@ -1905,6 +1909,7 @@ g[data-link]:hover > path:last-child {
   overscroll-behavior: contain;
   padding: 10px var(--split-pad-x) 14px;
   scrollbar-width: thin;
+  scrollbar-gutter: stable; /* 同上一條:跟編輯中一樣預留捲軸位置 */
 }
 .is-split-preview > .cardbox-source,
 .is-split-preview.is-qa-preview > .cardbox-qa {
