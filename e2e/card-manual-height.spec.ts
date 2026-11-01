@@ -1,25 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 
+// 右鍵空白 → 空白卡片。用空白卡片而不是新卡片:新卡片套三格筆記模板、會封頂在 720,
+// 拉長拉短的行為要在「沒有原文區、會一路長高」的卡上測才看得出來。
+// 空白卡片是標題帶版位,捲動的是第二格(contenteditable 本身),外框永遠 overflow:hidden
 async function newCardViaMenu(page: Page, x = 600, y = 240): Promise<void> {
   await page.locator('#cardbox-canvas-root').click({ button: 'right', position: { x, y } })
   await page.waitForSelector('.cardbox-canvas-menu')
-  await page.locator('.cardbox-canvas-menu-item', { hasText: '新卡片' }).click()
+  await page.locator('.cardbox-canvas-menu-item', { hasText: '空白卡片' }).click()
   await page.waitForSelector('.cardbox-card-editor')
-  // 新卡會套用預設模板(標題 / 子彈 / 虛線 / 原文區,2026-08-26)。
-  // 這幾個測試要的是「空白卡」的行為,先清空再重建一個空標題,
-  // 讓起始狀態跟模板出現前一致。
-  // 等 toggle 出現(模板整棵掛好)再動手。Ctrl+A 仍可能早於編輯器拿到焦點,
-  // 所以重試幾次直到真的清空 —— 見 batch-a-dnd 早年就踩過的同一個賽跑。
-  await page.locator('[data-editing="true"] .cardbox-source').waitFor()
-  const blocks = page.locator('[data-editing="true"] .cardbox-block-wrap')
-  for (let i = 0; i < 5; i++) {
-    await page.keyboard.press('Control+a')
-    await page.keyboard.press('Backspace')
-    if ((await blocks.count()) <= 1) break
-    await page.waitForTimeout(200)
-  }
-  await expect(blocks).toHaveCount(1)
-  await page.keyboard.type('# ')
 }
 
 async function dragHandleBy(page: Page, handle: ReturnType<Page['locator']>, dy: number) {
@@ -40,7 +28,7 @@ test('拉下緣把手把長卡拉短:高度記住 + 卡內可捲動;雙擊回自
   await newCardViaMenu(page)
 
   const card = page.locator('[data-editing="true"]').first()
-  const editor = page.locator('.cardbox-card-editor').first()
+  const notes = card.locator('[contenteditable="true"]')
 
   // 打進內容把卡撐高,但控制在視窗內(下緣把手要拖得到)
   await page.keyboard.type('標題 5555')
@@ -59,8 +47,8 @@ test('拉下緣把手把長卡拉短:高度記住 + 卡內可捲動;雙擊回自
   const shortH = (await card.boundingBox())!.height
   expect(shortH).toBeLessThan(tallH - 120)
 
-  // 手動模式:編輯器 overflow 變 auto,且內容超出 → 可捲動(scrollHeight > clientHeight)
-  const manual = await editor.evaluate((el) => ({
+  // 手動模式:內容格 overflow 是 auto,且內容超出 → 可捲動(scrollHeight > clientHeight)
+  const manual = await notes.evaluate((el) => ({
     overflowY: getComputedStyle(el).overflowY,
     scrollable: el.scrollHeight > el.clientHeight + 2,
   }))
@@ -79,6 +67,7 @@ test('拉下緣把手把長卡拉短:高度記住 + 卡內可捲動;雙擊回自
     .toBeGreaterThan(shortH + 150)
 
   // 回自動後不再捲動(clientHeight 已涵蓋 scrollHeight)
-  const backAuto = await editor.evaluate((el) => el.scrollHeight <= el.clientHeight + 2)
-  expect(backAuto).toBe(true)
+  await expect
+    .poll(() => notes.evaluate((el) => el.scrollHeight <= el.clientHeight + 2))
+    .toBe(true)
 })
