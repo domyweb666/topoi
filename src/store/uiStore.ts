@@ -30,9 +30,10 @@ function writeLsDebounced(key: string, value: string): void {
   )
 }
 
-// 原文區面板高度的上下限(2026-10-31 多米:要能拖著調上下兩格的比例)
+// 原文區面板高度的上下限(2026-10-31 多米:要能拖著調上下兩格的比例)。
+// 上限只是防呆:原本 900,原文格長到那裡就拉不下去(2026-11-01 多米回報),卡高本來就跟著格子長
 export const SOURCE_PANE_MIN_H = 80
-export const SOURCE_PANE_MAX_H = 900
+export const SOURCE_PANE_MAX_H = 4000
 export const SOURCE_PANE_DEFAULT_H = 360
 
 function applySourcePaneVar(h: number): void {

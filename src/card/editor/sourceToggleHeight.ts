@@ -40,17 +40,23 @@ export function startPaneResize(cardId: string, dir: string): PaneResize {
   const collapsed =
     body.classList.contains('is-source-collapsed') ||
     (pane.tagName === 'DETAILS' && !(pane as HTMLDetailsElement).open)
-  if (dir.includes('s') && !collapsed) return { field: 'sourcePaneH', h0: sourcePaneHeightOf(cardId) }
+  // 起點量畫面上的高,不讀 metadata:預覽的卡高沒重算過時,第三格可能被壓得比記的值矮,
+  // 從記的值起算會先有一段「拉了沒反應」(2026-11-01 多米:第三區塊拉不上去)
+  if (dir.includes('s') && !collapsed) {
+    return { field: 'sourcePaneH', h0: pane.offsetHeight || sourcePaneHeightOf(cardId) }
+  }
   const notes = body.querySelector<HTMLElement>(':scope > [contenteditable], :scope > .cardbox-split-notes')
   return { field: 'notesPaneH', h0: notes?.offsetHeight ?? NOTES_MIN_H }
 }
 
-// 拖的過程就寫進 metadata:CardView 依它更新 --cb-source-h,編輯中的 auto-fit 也拿同一個值算卡高
-export function applyPaneResize(cardId: string, r: PaneResize, dHeight: number): void {
-  if (!r) return
+// 拖的過程就寫進 metadata:CardView 依它更新 --cb-source-h,編輯中的 auto-fit 也拿同一個值算卡高。
+// 回傳格子實際變了多少:碰到上下限時卡高要跟著停,不然卡高跟格子各走各的,
+// 多出來的高被第二格吃掉(2026-11-01 多米:拉下緣反而是區塊二在長)
+export function applyPaneResize(cardId: string, r: NonNullable<PaneResize>, dHeight: number): number {
   const h =
     r.field === 'sourcePaneH'
       ? Math.round(Math.min(SOURCE_PANE_MAX_H, Math.max(SOURCE_PANE_MIN_H, r.h0 + dHeight)))
       : Math.round(Math.min(NOTES_MAX_H, Math.max(NOTES_MIN_H, r.h0 + dHeight)))
   useCardStore.getState().setMetadata(cardId, { [r.field]: h })
+  return h - r.h0
 }

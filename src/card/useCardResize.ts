@@ -13,6 +13,7 @@ import { applyPaneResize, startPaneResize, type PaneResize } from './editor/sour
 const MIN_W = 140
 const MIN_H = 80
 const MAX_W = 1200
+// 有第三格的卡不吃這個上限:卡高 = 三格加起來,由格子自己的上下限管(2026-11-01 多米:第三區塊拉到一半就停)
 const MAX_H = 1200
 
 interface ResizeState {
@@ -79,16 +80,21 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
     if (!r || r.pointerId !== e.pointerId) return
     const zoom = useCameraStore.getState().zoom
     const dx = (e.clientX - r.startClientX) / zoom
-    const dy = (e.clientY - r.startClientY) / zoom
+    let dy = (e.clientY - r.startClientY) / zoom
+    if (r.pane) {
+      // 先讓格子改高(含上下限),卡高再照格子實際變的量走:卡高永遠 = 三格加起來
+      const south = r.dir.includes('s')
+      const grown = applyPaneResize(cardId, r.pane, south ? dy : -dy)
+      dy = south ? grown : -grown
+    }
     const next = applyResize(
       { x: r.startX, y: r.startY, width: r.startW, height: r.startH },
       r.dir,
       dx,
       dy,
-      { minW: MIN_W, minH: MIN_H, maxW: MAX_W, maxH: MAX_H },
+      { minW: MIN_W, minH: MIN_H, maxW: MAX_W, maxH: r.pane ? Infinity : MAX_H },
     )
     useCardStore.getState().setPlacementBox(cardId, next.x, next.y, next.width, next.height)
-    applyPaneResize(cardId, r.pane, next.height - r.startH)
   }
 
   const onResizeUp = (e: ReactPointerEvent<HTMLDivElement>) => {

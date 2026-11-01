@@ -35,7 +35,7 @@ const SPLIT_NOTES_PAD = 24 // 筆記格上下內距
 const SPLIT_COLLAPSED_SRC = 39 // 原文收合後只剩標題列(量不到時的退路,= App.css --split-collapsed-h)
 export const NOTES_MIN_H = 44
 export const NOTES_AUTO_MAX_H = 480
-export const NOTES_MAX_H = 2000
+export const NOTES_MAX_H = 4000
 
 function splitNaturalHeight(cardId: string, wrapper: HTMLElement, editable: HTMLElement): number {
   const kids = Array.from(editable.children) as HTMLElement[]

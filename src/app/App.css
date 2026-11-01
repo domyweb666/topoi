@@ -1896,9 +1896,12 @@ g[data-link]:hover > path:last-child {
   border-bottom: 1px solid var(--ap-border);
 }
 .is-split-preview > .cardbox-split-notes {
-  /* 第二格吃掉標題與第三格以外的空間(跟編輯中的 --split-notes-box 同一個意思) */
-  flex: 1 1 auto;
-  min-height: 0;
+  /* 第二格吃掉標題與第三格以外的空間(跟編輯中的 --split-notes-box 同一個意思)。
+     basis 一定要 0 不能 auto:auto 是照筆記內容高,卡高不夠時 flex 會照比例同時壓兩格,
+     第三格就比記的高度矮、卡高一變兩格一起伸縮(2026-11-01 多米:拉下緣反而是區塊二在長、
+     第三區塊拉不上去)。basis 0 + 最小 44 跟編輯中一樣:第三格照記的高,不夠時才壓第三格 */
+  flex: 1 1 0;
+  min-height: 44px;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 10px var(--split-pad-x) 14px;
