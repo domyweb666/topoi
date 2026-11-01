@@ -4163,7 +4163,7 @@ g[data-link]:hover > path:last-child {
 .cardbox-contact-title {
   font-size: 14px;
   font-weight: 600;
-  color: #2a2a33;
+  color: var(--ap-text);
 }
 .cardbox-contact-sub {
   font-size: 12px;
@@ -4172,7 +4172,7 @@ g[data-link]:hover > path:last-child {
 .cardbox-contact-icon {
   flex: none;
   font-size: 16px;
-  color: #9a9aa6;
+  color: var(--ap-text-3);
 }
 
 /* ─────── 左右側收合邊條 tab(panel 收起時顯示) ─────── */

@@ -3,7 +3,6 @@ import { VoiceSettingsPanel } from '../voice/VoiceSettingsPanel'
 import { useAiSettings } from '../ai/aiSettingsStore'
 import { testClaudeConnection, testCodexConnection } from '../ai/cliBridge'
 import { OpenAiSettingsPanel } from './OpenAiSettingsPanel'
-import { fieldStyle, testBtn } from './aiSettingsStyles'
 import { isTauri } from '../persistence/tauriEnv'
 
 // 「AI 供應商」設定分頁(2026-07-02;2026-07-13 改卡片式視覺;2026-07-16 加 codex)。
@@ -34,38 +33,7 @@ const CLI_INFO: Record<
   },
 }
 
-// 卡片式供應商選項:選中的用深色粗框凸顯(圖1形式)
-const cardBase: React.CSSProperties = {
-  flex: 1,
-  display: 'flex',
-  gap: 8,
-  alignItems: 'flex-start',
-  padding: '12px 14px',
-  border: '1.5px solid #e0ded6',
-  borderRadius: 10,
-  background: '#fbfaf7',
-  cursor: 'pointer',
-}
-const cardActive: React.CSSProperties = { borderColor: '#2a2a33', background: '#fff' }
-
-const codeBox: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  background: '#f4f2ec',
-  border: '1px solid #e6e4dd',
-  borderRadius: 8,
-  padding: '8px 10px',
-  marginTop: 6,
-}
-const codeText: React.CSSProperties = {
-  flex: 1,
-  overflowX: 'auto',
-  whiteSpace: 'nowrap',
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-  fontSize: 12.5,
-  color: '#2a2a33',
-}
+// 卡片式供應商選項,選中用藕荷框(樣式在 theme-apple-settings.css)
 function ProviderCard(props: {
   title: string
   subtitle: string
@@ -73,21 +41,11 @@ function ProviderCard(props: {
   onSelect: () => void
 }) {
   return (
-    <label style={props.checked ? { ...cardBase, ...cardActive } : cardBase}>
-      <input
-        type="radio"
-        name="ai-provider"
-        checked={props.checked}
-        onChange={props.onSelect}
-        style={{ marginTop: 2 }}
-      />
+    <label className={'cardbox-settings-option' + (props.checked ? ' is-active' : '')}>
+      <input type="radio" name="ai-provider" checked={props.checked} onChange={props.onSelect} />
       <span>
-        <span style={{ display: 'block', fontSize: 14, fontWeight: 600, color: '#2a2a33' }}>
-          {props.title}
-        </span>
-        <span style={{ display: 'block', fontSize: 12, color: 'var(--hb-text-muted)', marginTop: 2 }}>
-          {props.subtitle}
-        </span>
+        <span className="cardbox-settings-option-title">{props.title}</span>
+        <span className="cardbox-settings-option-sub">{props.subtitle}</span>
       </span>
     </label>
   )
@@ -131,10 +89,10 @@ function CliProviderPanel({ kind }: { kind: CliKind }) {
       <p className="cardbox-import-hint" style={{ margin: 0 }}>
         呼叫這台電腦上的 <code>{info.loginCmd.split(' ')[0]}</code> 指令,用你已登入的訂閱身分,
         不用另外填 API key。
-        {!desktop && <span style={{ color: '#d9534f' }}> (僅桌面版可用,目前是瀏覽器版)</span>}
+        {!desktop && <span className="cardbox-settings-error"> (僅桌面版可用,目前是瀏覽器版)</span>}
       </p>
 
-      <div className="cardbox-import-hint" style={{ fontWeight: 600, color: '#2a2a33' }}>
+      <div className="cardbox-import-hint" style={{ fontWeight: 600, color: 'var(--ap-text)' }}>
         第一次用要先在這台電腦把它準備好:
       </div>
       <ol className="cardbox-import-hint" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.9 }}>
@@ -143,9 +101,9 @@ function CliProviderPanel({ kind }: { kind: CliKind }) {
         </li>
         <li>
           開終端機,貼上這行安裝:
-          <div style={codeBox}>
-            <code style={codeText}>{info.installCmd}</code>
-            <button type="button" style={{ flex: 'none' }} onClick={() => void copyCmd()}>
+          <div className="cardbox-settings-code">
+            <code>{info.installCmd}</code>
+            <button type="button" className="cardbox-settings-btn is-small" onClick={() => void copyCmd()}>
               {copied ? '✓ 已複製' : '📋 複製'}
             </button>
           </div>
@@ -157,11 +115,11 @@ function CliProviderPanel({ kind }: { kind: CliKind }) {
       </ol>
 
       {kind === 'codex' && (
-        <label className="cardbox-import-hint" style={{ display: 'block' }}>
+        <label className="cardbox-settings-label">
           模型名稱(選填,留空用 codex 預設)
           <input
             type="text"
-            style={fieldStyle}
+            className="cardbox-settings-field"
             value={codexModel}
             placeholder="留空即可;要指定再填,照 OpenAI 文件"
             onChange={(e) => update({ codexModel: e.target.value })}
@@ -173,7 +131,7 @@ function CliProviderPanel({ kind }: { kind: CliKind }) {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button
           type="button"
-          style={testing || !desktop ? { ...testBtn, opacity: 0.5, cursor: 'default' } : testBtn}
+          className="cardbox-settings-btn"
           disabled={testing || !desktop}
           onClick={() => void onTest()}
         >
@@ -181,7 +139,7 @@ function CliProviderPanel({ kind }: { kind: CliKind }) {
           {testing ? '測試中…' : '測試連線'}
         </button>
         {!desktop && (
-          <span className="cardbox-import-hint" style={{ color: '#d9534f' }}>
+          <span className="cardbox-import-hint cardbox-settings-error">
             瀏覽器版沒有 CLI 可測,請用桌面版
           </span>
         )}

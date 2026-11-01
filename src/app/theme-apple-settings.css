@@ -1,0 +1,198 @@
+/* ===== 設定頁內部元件(2026-11-01,Windows UIUX 第四次審查第 3、4 條) =====
+   為什麼另開一檔:四個分頁原本各寫各的 —— 行內樣式、瀏覽器預設的直角灰按鈕、
+   兩種區段標題、三種說明字級、兩種錯誤紅。收在這裡讓設定頁只有一套樣子。
+   選擇器都掛在設定頁底下,不外溢到白板。 */
+
+/* 區段標題:四頁同一種(原本新手上路、快捷鍵是 11px 灰大寫,AI、資料是 13px 黑粗)。
+   只統一字,不動 margin —— 新手上路的標題在分組框裡,間距是框自己的 */
+.cardbox-settings-content h3,
+.cardbox-settings-content h4 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ap-text);
+}
+
+/* 說明、欄位標籤:12px 次要灰,四頁同一種 */
+.cardbox-settings-content .cardbox-import-hint,
+.cardbox-settings-label {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ap-text-2);
+}
+.cardbox-settings-label {
+  display: block;
+  margin-bottom: 4px;
+}
+/* 跟說明同權重會被蓋掉(同一個元素常常兩個 class 都掛),所以掛在 content 底下 */
+.cardbox-settings-content .cardbox-settings-error {
+  color: var(--ap-danger);
+}
+
+/* 按鈕:沿用卡片庫「匯入」那顆的樣子。透明邊線是給 Windows 對比主題用的 ——
+   強制色彩模式會把它畫成看得見的框,border: 0 的話按鈕會只剩一行字 */
+.cardbox-settings-btn {
+  flex: none;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--ap-fill);
+  color: var(--ap-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease, transform 80ms ease;
+}
+.cardbox-settings-btn:hover:not(:disabled) {
+  background: var(--ap-fill-hover);
+}
+.cardbox-settings-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.cardbox-settings-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cardbox-settings-btn.is-small {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* 文字欄位與下拉:同一個框 */
+.cardbox-settings-field,
+.cardbox-settings-content select {
+  box-sizing: border-box;
+  border: 1px solid var(--hb-border-strong);
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: var(--ap-text);
+  font: inherit;
+  font-size: 13px;
+}
+.cardbox-settings-field {
+  width: 100%;
+  padding: 6px 10px;
+}
+textarea.cardbox-settings-field {
+  min-height: 56px;
+  resize: vertical;
+}
+.cardbox-settings-content select {
+  height: 30px;
+  padding: 0 30px 0 10px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23636366' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  cursor: pointer;
+}
+.cardbox-settings-content input[type='radio'],
+.cardbox-settings-content input[type='checkbox'] {
+  accent-color: var(--cb-accent);
+}
+
+/* 分組:語音輸入接在 AI 引擎下面,用一條細分隔線 */
+.cardbox-settings-group {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 0.5px solid var(--ap-sep);
+}
+
+/* AI 供應商三選一的卡片:選中用藕荷框(主色 = 選中,跟白板一致) */
+.cardbox-settings-option {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1.5px solid var(--hb-border);
+  border-radius: 10px;
+  background: #ffffff;
+  cursor: pointer;
+}
+.cardbox-settings-option:hover {
+  border-color: var(--hb-border-strong);
+}
+.cardbox-settings-option.is-active {
+  border-color: var(--cb-accent);
+  background: var(--cb-accent-bg);
+}
+.cardbox-settings-option input {
+  margin-top: 2px;
+}
+.cardbox-settings-option-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ap-text);
+}
+.cardbox-settings-option-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ap-text-2);
+}
+
+/* 安裝指令框 */
+.cardbox-settings-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 8px;
+  background: var(--ap-fill);
+}
+.cardbox-settings-code code {
+  flex: 1;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+  font-size: 12px;
+  color: var(--ap-text);
+}
+
+/* 端點速查、模型清單:可點的小標籤 */
+.cardbox-settings-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cardbox-settings-chips.is-scroll {
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--ap-fill);
+}
+.cardbox-settings-chip {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--hb-border);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ap-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.cardbox-settings-chip:hover {
+  border-color: var(--hb-border-strong);
+}
+.cardbox-settings-chip.is-active {
+  border-color: var(--cb-accent);
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent-deep);
+  font-weight: 600;
+}
+.cardbox-settings-chip.is-mono {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+}

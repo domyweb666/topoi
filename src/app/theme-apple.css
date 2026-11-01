@@ -12,6 +12,7 @@
   --ap-text-body: #3a3a3c;
   --ap-text-2: #636366;
   --ap-text-3: #8e8e93;
+  --ap-danger: #d70015; /* 刪除、錯誤;右鍵選單的「刪除卡片」就是這個 */
   --ap-sep: rgba(60, 60, 67, 0.16);
   --ap-sep-soft: rgba(60, 60, 67, 0.1);
   --ap-fill: rgba(118, 118, 128, 0.12);

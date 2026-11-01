@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useAiSettings, DEFAULT_OPENAI_BASE_URL } from '../ai/aiSettingsStore'
 import { testOpenAiConnection } from '../ai/openaiBridge'
 import { fetchModelList } from '../ai/modelList'
-import { fieldStyle, testBtn, disabledBtn } from './aiSettingsStyles'
 
 // 「自訂 API」面板:OpenAI 相容端點的 baseUrl + key + 模型名稱。
 // 2026-07-26 由 AiProviderSettings.tsx 拆出(主檔逼近 400 行上限,見 CLAUDE.md §2.1),
@@ -18,29 +17,6 @@ const PRESETS: { label: string; baseUrl: string; note?: string }[] = [
   { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1' },
   { label: 'Ollama(本機)', baseUrl: 'http://localhost:11434/v1', note: 'key 隨便填' },
 ]
-
-const chipBox: React.CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  gap: 6,
-  maxHeight: 150,
-  overflowY: 'auto',
-  padding: 8,
-  border: '1px solid #e6e4dd',
-  borderRadius: 8,
-  background: '#faf9f5',
-}
-const chip: React.CSSProperties = {
-  flex: 'none',
-  padding: '3px 9px',
-  border: '1px solid #e0e0e8',
-  borderRadius: 6,
-  background: '#fff',
-  cursor: 'pointer',
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-  fontSize: 12,
-}
-const chipActive: React.CSSProperties = { ...chip, borderColor: '#2a2a33', fontWeight: 600 }
 
 // 模型清單區塊:按鈕 + 抓到的清單。抓失敗只顯示訊息,不擋手填那條路。
 function ModelPicker({ current, onPick }: { current: string; onPick: (id: string) => void }) {
@@ -66,7 +42,7 @@ function ModelPicker({ current, onPick }: { current: string; onPick: (id: string
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button
           type="button"
-          style={loading ? disabledBtn : testBtn}
+          className="cardbox-settings-btn"
           disabled={loading}
           onClick={() => void onFetch()}
         >
@@ -86,12 +62,12 @@ function ModelPicker({ current, onPick }: { current: string; onPick: (id: string
       </div>
 
       {models && (
-        <div style={chipBox}>
+        <div className="cardbox-settings-chips is-scroll">
           {models.map((id) => (
             <button
               key={id}
               type="button"
-              style={id === current ? chipActive : chip}
+              className={'cardbox-settings-chip is-mono' + (id === current ? ' is-active' : '')}
               onClick={() => onPick(id)}
             >
               {id}
@@ -130,13 +106,12 @@ export function OpenAiSettingsPanel() {
 
   return (
     <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      <div className="cardbox-settings-chips">
         {PRESETS.map((p) => (
           <button
             key={p.label}
             type="button"
-            className={'cardbox-sidebar-tab' + (baseUrl === p.baseUrl ? ' is-active' : '')}
-            style={{ flex: 'none', padding: '4px 10px', border: '1px solid #e0e0e8', borderRadius: 6 }}
+            className={'cardbox-settings-chip' + (baseUrl === p.baseUrl ? ' is-active' : '')}
             onClick={() => update({ openaiBaseUrl: p.baseUrl })}
           >
             {p.label}
@@ -144,11 +119,11 @@ export function OpenAiSettingsPanel() {
         ))}
       </div>
 
-      <label className="cardbox-import-hint" style={{ display: 'block' }}>
+      <label className="cardbox-settings-label">
         Base URL
         <input
           type="text"
-          style={fieldStyle}
+          className="cardbox-settings-field"
           value={baseUrl}
           placeholder={DEFAULT_OPENAI_BASE_URL}
           onChange={(e) => update({ openaiBaseUrl: e.target.value })}
@@ -156,29 +131,30 @@ export function OpenAiSettingsPanel() {
         />
       </label>
 
-      <label className="cardbox-import-hint" style={{ display: 'block' }}>
+      <label className="cardbox-settings-label">
         API Key{presetNote && `(${presetNote})`}
         <span style={{ display: 'flex', gap: 6 }}>
           <input
             type={showKey ? 'text' : 'password'}
-            style={{ ...fieldStyle, flex: 1 }}
+            className="cardbox-settings-field"
+            style={{ flex: 1 }}
             value={apiKey}
             placeholder="sk-…"
             onChange={(e) => update({ openaiApiKey: e.target.value })}
             spellCheck={false}
             autoComplete="off"
           />
-          <button type="button" onClick={() => setShowKey((v) => !v)}>
+          <button type="button" className="cardbox-settings-btn" onClick={() => setShowKey((v) => !v)}>
             {showKey ? '隱藏' : '顯示'}
           </button>
         </span>
       </label>
 
-      <label className="cardbox-import-hint" style={{ display: 'block' }}>
+      <label className="cardbox-settings-label">
         模型名稱(各家不同,可以直接抓端點現行清單)
         <input
           type="text"
-          style={fieldStyle}
+          className="cardbox-settings-field"
           value={model}
           placeholder="照廠商文件填,或按下面「抓取模型清單」"
           onChange={(e) => update({ openaiModel: e.target.value })}
@@ -191,7 +167,7 @@ export function OpenAiSettingsPanel() {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button
           type="button"
-          style={testing || !apiKey.trim() || !model.trim() ? disabledBtn : testBtn}
+          className="cardbox-settings-btn"
           disabled={testing || !apiKey.trim() || !model.trim()}
           onClick={() => void onTest()}
         >

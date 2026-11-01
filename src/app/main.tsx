@@ -8,6 +8,7 @@ import './theme-apple-overlays.css'
 import './theme-apple-chrome.css'
 import './theme-apple-sheets.css'
 import './theme-apple-illustrations.css'
+import './theme-apple-settings.css'
 
 // 左下的效能統計列(cards / DOM / canvas / draw)是開發用的,正式版不給使用者看
 // (2026-10-29 對照設計稿:主畫面左下不該有一條等寬字的除錯資訊)。

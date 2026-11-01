@@ -119,10 +119,10 @@ export function DataBackupSettings() {
         {custom ? '（自訂）' : '（預設）'}
       </div>
       <div className="cardbox-import-pick" style={{ flexDirection: 'row', gap: 8 }}>
-        <button type="button" disabled={!desktop || busy !== null} onClick={onChoose}>
+        <button type="button" className="cardbox-settings-btn" disabled={!desktop || busy !== null} onClick={onChoose}>
           {busy === 'choose' ? '處理中…' : '選擇資料夾…'}
         </button>
-        <button type="button" disabled={!desktop || !custom || busy !== null} onClick={onReset}>
+        <button type="button" className="cardbox-settings-btn" disabled={!desktop || !custom || busy !== null} onClick={onReset}>
           改回預設
         </button>
       </div>
@@ -135,10 +135,10 @@ export function DataBackupSettings() {
         適合離線保險或不想用雲端同步時。
       </p>
       <div className="cardbox-import-pick" style={{ flexDirection: 'row', gap: 8 }}>
-        <button type="button" disabled={!desktop || busy !== null} onClick={onExport}>
+        <button type="button" className="cardbox-settings-btn" disabled={!desktop || busy !== null} onClick={onExport}>
           {busy === 'export' ? '匯出中…' : '匯出備份 .zip'}
         </button>
-        <button type="button" disabled={!desktop || busy !== null} onClick={onImport}>
+        <button type="button" className="cardbox-settings-btn" disabled={!desktop || busy !== null} onClick={onImport}>
           {busy === 'import' ? '還原中…' : '匯入備份…'}
         </button>
       </div>
