@@ -5,6 +5,7 @@
 // 第一版(多米選「連入最多 30 張」)只給有人連進來的卡、最多 30 張;多米實際看了問「為什麼有些卡沒有標題」,
 // 改成每張卡都是候選、不設上限,擠不下的才讓位,連入多的先放。只看視口內的卡
 import type { Card } from '../store/cardStore'
+import { fromKindOf, toKindOf, type Link } from '../link/linkStore'
 import { TITLE_FONT, TITLE_MIN_CARD_W, layoutTitleLines, titleMeasure, wayfindingTitle } from './cardCanvasWayfinding'
 import { pal } from './canvasPalette'
 
@@ -58,6 +59,32 @@ function idHash(id: string): number {
 // 給候選排序用的名次:有連入的照排名,沒有的排後面
 export function landmarkOrder(rank: Map<string, number>, id: string): number {
   return rank.get(id) ?? UNLINKED_BASE + idHash(id)
+}
+
+// 鄰居的名次排在所有人前面:擠的時候它們先放、別人讓位
+export const NEIGHBOR_RANK = -1
+
+// 選取或懸停的卡(focus)的鄰居:跟它有連線的卡(2026-11-02,設計文件第 4 期「選取或懸停時鄰居標題
+// 一律畫出來」當時沒做完)。結構層裡自己不畫標題的鄰居,地標優先放、框成強調色,
+// 拉遠看一張卡連到哪些卡時不用一張張滑過去。群組端點不算(群組有自己的膠囊標題)
+export function focusNeighbors(
+  focus: Iterable<string>,
+  linkIdsByNodeId: Map<string, Set<string>>,
+  links: Map<string, Link>,
+): Set<string> {
+  const out = new Set<string>()
+  for (const id of focus) {
+    const ids = linkIdsByNodeId.get(id)
+    if (!ids) continue
+    for (const linkId of ids) {
+      const l = links.get(linkId)
+      if (!l) continue
+      if (l.fromId === id && toKindOf(l) === 'card') out.add(l.toId)
+      else if (l.toId === id && fromKindOf(l) === 'card') out.add(l.fromId)
+    }
+  }
+  for (const id of focus) out.delete(id)
+  return out
 }
 
 // 重疊檢查用的格子:幾千個候選逐一跟已放的標籤比會是平方級,改成只看標籤蓋到的格子
@@ -151,7 +178,13 @@ export function landmarkLabel(ctx: CanvasRenderingContext2D, card: Card | undefi
 }
 
 // 畫在螢幕座標(ctx 只乘 dpr),疊在色塊與選取框之上;字的起點與基線取整到裝置像素,平移中也銳利
-export function drawLandmarks(ctx: CanvasRenderingContext2D, labels: LandmarkLabel[], dpr: number): void {
+// emphasis 裡的(鄰居)框成強調色、線粗一點,跟一般地標分得開
+export function drawLandmarks(
+  ctx: CanvasRenderingContext2D,
+  labels: LandmarkLabel[],
+  dpr: number,
+  emphasis?: { ids: Set<string>; color: string },
+): void {
   if (labels.length === 0) return
   ctx.save()
   ctx.globalAlpha = 1
@@ -162,6 +195,13 @@ export function drawLandmarks(ctx: CanvasRenderingContext2D, labels: LandmarkLab
   ctx.strokeStyle = pal().labelBorder
   ctx.lineWidth = 1
   ctx.stroke()
+  if (emphasis && emphasis.ids.size > 0) {
+    ctx.beginPath()
+    for (const l of labels) if (emphasis.ids.has(l.id)) ctx.roundRect(l.x, l.y, l.w, l.h, 4)
+    ctx.strokeStyle = emphasis.color
+    ctx.lineWidth = 2
+    ctx.stroke()
+  }
   ctx.font = TITLE_FONT
   ctx.fillStyle = pal().text
   ctx.textBaseline = 'middle'

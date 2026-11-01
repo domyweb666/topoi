@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { CardPlacement } from '../store/cardStore'
 import type { Section } from '../section/sectionStore'
-import { landmarkOrder, landmarkRank, pickLandmarks, type LandmarkCandidate } from './landmarks'
+import { NEIGHBOR_RANK, focusNeighbors, landmarkOrder, landmarkRank, pickLandmarks, type LandmarkCandidate } from './landmarks'
+import type { Link } from '../link/linkStore'
 
 // 卡片上下緣:預設給很矮的卡(上下就在中心附近),替代位置緊貼中間那格
 const c = (id: string, rank: number, cx: number, cy: number): LandmarkCandidate => ({ id, rank, cx, cy, top: cy - 2, bottom: cy + 2 })
@@ -145,5 +146,41 @@ describe('cardGroupCache', () => {
     expect(groupOfNode('a', p1, sections)).toBe('s1')
     const p2 = new Map([['a', place('a', 5000, 5000)]])
     expect(groupOfNode('a', p2, sections)).toBe(null)
+  })
+})
+
+describe('focusNeighbors(2026-11-02)', () => {
+  const link = (id: string, fromId: string, toId: string, extra: Partial<Link> = {}): Link => ({
+    id, fromId, toId, type: 'manual', createdAt: 0, ...extra,
+  })
+  const index = (links: Link[]) => {
+    const byNode = new Map<string, Set<string>>()
+    for (const l of links) {
+      for (const n of [l.fromId, l.toId]) {
+        if (!byNode.has(n)) byNode.set(n, new Set())
+        byNode.get(n)?.add(l.id)
+      }
+    }
+    return { byNode, map: new Map(links.map((l) => [l.id, l])) }
+  }
+
+  it('連進來、連出去的卡都算鄰居,群組端點與自己不算', () => {
+    const { byNode, map } = index([
+      link('l1', 'a', 'b'),
+      link('l2', 'c', 'a'),
+      link('l3', 'a', 's1', { toKind: 'section' }),
+      link('l4', 'x', 'y'),
+    ])
+    expect([...focusNeighbors(['a'], byNode, map)].sort()).toEqual(['b', 'c'])
+    // 兩張互連的卡一起選:彼此不算對方的鄰居標籤(它們是焦點)
+    expect([...focusNeighbors(['a', 'b'], byNode, map)].sort()).toEqual(['c'])
+  })
+
+  it('鄰居的名次排在最前,擠的時候別人讓位', () => {
+    const placed = pickLandmarks(
+      [c('top', 0, 100, 100), c('nb', NEIGHBOR_RANK, 105, 100)],
+      (id) => label(id === 'top' ? '連入最多' : '鄰居'),
+    )
+    expect(placed[0].id).toBe('nb')
   })
 })

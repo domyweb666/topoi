@@ -17,7 +17,9 @@ import { noteStatus } from '../card/noteStatus'
 import { drawCard } from './cardCanvasNote'
 import { TITLE_MIN_CARD_W, WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
 import {
+  NEIGHBOR_RANK,
   drawLandmarks,
+  focusNeighbors,
   landmarkLabel,
   landmarkOrder,
   landmarkRank,
@@ -120,6 +122,17 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       // 結構層地標(第 4 期):自己窄到不畫標題的卡,迴圈後照連入數挑、擠得下的都掛標題
       const rank = wayfinding ? landmarkRank(useLinkStore.getState().inboundCountByCardId) : null
       const landmarkCands: LandmarkCandidate[] = []
+      // 懸停或選取的卡,它的鄰居地標排第一、框成強調色(2026-11-02)
+      const focus = useSelectionStore.getState().selectedIds
+      const hoverTitleId = useHoverTitle.getState().id
+      const neighbors =
+        rank !== null && (focus.size > 0 || hoverTitleId !== null)
+          ? focusNeighbors(
+              hoverTitleId !== null ? [...focus, hoverTitleId] : focus,
+              useLinkStore.getState().linkIdsByNodeId,
+              useLinkStore.getState().links,
+            )
+          : null
 
       const n = allIds.length
       for (let i = 0; i < n; i++) {
@@ -144,7 +157,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
           tagFilter !== null && card !== undefined && !extractCardTags(card).includes(tagFilter)
         if (dimmed) ctx.globalAlpha = 0.18
         if (rank !== null && !dimmed && sw < TITLE_MIN_CARD_W) {
-          landmarkCands.push({ id, rank: landmarkOrder(rank, id), cx: sx + sw / 2, cy: sy + sh / 2, top: sy, bottom: sy + sh })
+          const order = neighbors?.has(id) ? NEIGHBOR_RANK : landmarkOrder(rank, id)
+          landmarkCands.push({ id, rank: order, cx: sx + sw / 2, cy: sy + sh / 2, top: sy, bottom: sy + sh })
         }
 
         // 卡片底色跟著 metadata.color 走(對齊 DOM 卡的淡染),拉遠到 canvas 層也看得到顏色。
@@ -258,7 +272,12 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
 
       // 地標疊在最上面,選取框、落點框都不該壓到字
       if (landmarkCands.length > 0) {
-        drawLandmarks(ctx, pickLandmarks(landmarkCands, (id) => landmarkLabel(ctx, cards.get(id))), dpr)
+        drawLandmarks(
+          ctx,
+          pickLandmarks(landmarkCands, (id) => landmarkLabel(ctx, cards.get(id))),
+          dpr,
+          neighbors ? { ids: neighbors, color: selectColor() } : undefined,
+        )
       }
 
       noteCanvasDrawMs(performance.now() - drawStart)
