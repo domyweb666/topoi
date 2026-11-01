@@ -28,7 +28,10 @@ async function setupThreeBlocks(page: Page) {
   }
   await expect(blocks).toHaveCount(1)
   await page.keyboard.type('# ')
-  await page.keyboard.type('AAA-first') // 新卡自帶 '# ',這行是 heading
+  // 第一行的 H1 是固定標題、沒有把手(2026-11-01 起),拖的是後面三段
+  await page.keyboard.type('TTT-title')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('AAA-first')
   await page.keyboard.press('Enter')
   await page.keyboard.type('BBB-second')
   await page.keyboard.press('Enter')
@@ -86,16 +89,17 @@ async function dragBlock(page: Page, sourceIdx: number, targetIdx: number) {
 test('批次 A2:block 拖曳重排(順序對換)', async ({ page }) => {
   const card = await setupThreeBlocks(page)
   const blocks = card.locator('.cardbox-block-wrap')
-  await expect(blocks).toHaveCount(3)
+  await expect(blocks).toHaveCount(4)
 
-  await dragBlock(page, 0, 2)
+  await dragBlock(page, 1, 3)
   await page.waitForTimeout(200)
 
   const texts = await blocks.allInnerTexts()
-  // 把第 0 拖到第 2 的後面 → 預期 BBB / CCC / AAA
-  expect(texts[0]).toContain('BBB-second')
-  expect(texts[1]).toContain('CCC-third')
-  expect(texts[2]).toContain('AAA-first')
+  // 把第 1 拖到第 3 的後面 → 預期 TTT / BBB / CCC / AAA
+  expect(texts[0]).toContain('TTT-title')
+  expect(texts[1]).toContain('BBB-second')
+  expect(texts[2]).toContain('CCC-third')
+  expect(texts[3]).toContain('AAA-first')
 })
 
 // 原本測「F5 後仍對」,但 e2e 跑瀏覽器記憶體 adapter,reload 必清空(同 smoke.spec 註記)。
@@ -103,7 +107,7 @@ test('批次 A2:block 拖曳重排(順序對換)', async ({ page }) => {
 // 寫回 cardStore;桌面版持久化由 autosave 對 cardStore 的訂閱接手,屬同一條路徑。
 test('批次 A2:block 拖曳重排退出編輯後仍對', async ({ page }) => {
   await setupThreeBlocks(page)
-  await dragBlock(page, 0, 2)
+  await dragBlock(page, 1, 3)
   await page.waitForTimeout(200)
 
   // 退出編輯觸發 unmount flush

@@ -83,28 +83,41 @@ async function dragBlock(page: Page, sourceIdx: number, targetIdx: number, frac 
 }
 
 // ── 連續兩次拖:第二次必須用即時索引,不能吃到第一次重排後的過期 path ──
+// 第一行的 H1 是固定標題、沒有把手(2026-11-01 起),所以從第 1 塊開始拖
 test('連續兩次拖曳都落在正確位置(過期 path 回歸)', async ({ page }) => {
   await newCard(page)
-  await page.keyboard.type('AAA') // heading
+  await page.keyboard.type('TTT') // heading
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('AAA')
   await page.keyboard.press('Enter')
   await page.keyboard.type('BBB')
   await page.keyboard.press('Enter')
   await page.keyboard.type('CCC')
-  await page.keyboard.press('Enter')
-  await page.keyboard.type('DDD')
   await page.waitForTimeout(150)
   await expect(editingCard(page).locator('.cardbox-block-wrap')).toHaveCount(4)
 
-  // 第一次:AAA(0)→ 最後 → BBB CCC DDD AAA
-  await dragBlock(page, 0, 3, 0.85)
+  // 第一次:AAA(1)→ 最後 → TTT BBB CCC AAA
+  await dragBlock(page, 1, 3, 0.85)
   let texts = await blockTexts(page)
-  expect(texts.map((t) => t.trim())).toEqual(['BBB', 'CCC', 'DDD', 'AAA'])
+  expect(texts.map((t) => t.trim())).toEqual(['TTT', 'BBB', 'CCC', 'AAA'])
 
-  // 第二次:緊接著把新的第 0(BBB)拖到最後 → CCC DDD AAA BBB
+  // 第二次:緊接著把新的第 1(BBB)拖到最後 → TTT CCC AAA BBB
   // 舊 bug:第二次會吃到過期 path,搬錯 block。
-  await dragBlock(page, 0, 3, 0.85)
+  await dragBlock(page, 1, 3, 0.85)
   texts = await blockTexts(page)
-  expect(texts.map((t) => t.trim())).toEqual(['CCC', 'DDD', 'AAA', 'BBB'])
+  expect(texts.map((t) => t.trim())).toEqual(['TTT', 'CCC', 'AAA', 'BBB'])
+})
+
+test('第一行的 H1 標題沒有拖曳把手', async ({ page }) => {
+  await newCard(page)
+  await page.keyboard.type('TTT')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('AAA')
+  await page.waitForTimeout(150)
+  const wraps = editingCard(page).locator('.cardbox-block-wrap')
+  await expect(wraps).toHaveCount(2)
+  await expect(wraps.nth(0).locator('.cardbox-block-handle')).toHaveCount(0)
+  await expect(wraps.nth(1).locator('.cardbox-block-handle')).toHaveCount(1)
 })
 
 // ── 整片拖:父清單項連同縮排子項一起搬 ──
@@ -135,16 +148,18 @@ test('整片拖:父 bullet 連同縮排子項一起移動', async ({ page }) => 
 // ── 各型別混排重排(heading / paragraph / quote)──
 test('各型別混排也能重排(heading / 段落 / 引言)', async ({ page }) => {
   await newCard(page)
-  await page.keyboard.type('HHH') // heading
+  await page.keyboard.type('TTT') // 第一行 H1 是固定標題,拖的是後面的 H2
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('## HHH') // "## " → heading-2
   await page.keyboard.press('Enter')
   await page.keyboard.type('PPP') // paragraph
   await page.keyboard.press('Enter')
   await page.keyboard.type('> QQQ') // "> " → quote
   await page.waitForTimeout(150)
-  await expect(editingCard(page).locator('.cardbox-block-wrap')).toHaveCount(3)
+  await expect(editingCard(page).locator('.cardbox-block-wrap')).toHaveCount(4)
 
-  // heading(0)→ 最後 → PPP QQQ HHH
-  await dragBlock(page, 0, 2, 0.85)
+  // heading-2(1)→ 最後 → TTT PPP QQQ HHH
+  await dragBlock(page, 1, 3, 0.85)
   const texts = (await blockTexts(page)).map((t) => t.trim())
   const iH = texts.findIndex((t) => t.includes('HHH'))
   const iP = texts.findIndex((t) => t.includes('PPP'))
