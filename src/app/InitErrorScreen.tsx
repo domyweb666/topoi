@@ -64,7 +64,7 @@ export function InitErrorScreen({
           padding: '6px 20px',
           fontSize: 'var(--fs-body)',
           borderRadius: 6,
-          border: '1px solid #d0d0d6',
+          border: '1px solid var(--ap-border-strong)',
           background: 'var(--ap-surface)',
           color: 'var(--ap-text)',
           cursor: 'pointer',

@@ -8,6 +8,7 @@
     "build": "tsc -b && node scripts/clean-dist.mjs && vite build",
     "lint": "eslint .",
     "lint:tokens": "node scripts/check-tokens.mjs",
+    "prepare": "node scripts/install-hooks.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "test:e2e:desktop": "node scripts/desktop-e2e.mjs",

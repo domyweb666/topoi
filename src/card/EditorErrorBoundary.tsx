@@ -38,7 +38,7 @@ export class EditorErrorBoundary extends Component<Props, State> {
             marginTop: 6,
             padding: '4px 8px',
             fontSize: 'var(--fs-caption)',
-            border: '1px solid #e8e8ed',
+            border: '1px solid var(--ap-border)',
             background: 'var(--ap-surface)',
             borderRadius: 4,
             cursor: 'pointer',

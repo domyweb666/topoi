@@ -72,7 +72,7 @@ export function SectionEditor({
         // 層級由 App.css :root 的 z-index 層級表統一管理(L16)
         zIndex: 'var(--z-canvas-menu)',
         background: 'var(--ap-surface)',
-        border: '1px solid #e8e8ed',
+        border: '1px solid var(--ap-border)',
         borderRadius: 8,
         boxShadow: '0 8px 24px rgba(15, 15, 30, 0.15)',
         padding: 16,
@@ -96,7 +96,7 @@ export function SectionEditor({
         style={{
           width: '100%',
           padding: '6px 8px',
-          border: '1px solid #e8e8ed',
+          border: '1px solid var(--ap-border)',
           borderRadius: 4,
           fontSize: 'var(--fs-body)',
           fontFamily: 'inherit',
@@ -133,7 +133,7 @@ export function SectionEditor({
           onClick={() => void remove()}
           style={{
             padding: '6px 10px',
-            border: '1px solid #e8e8ed',
+            border: '1px solid var(--ap-border)',
             background: 'var(--ap-surface)',
             borderRadius: 4,
             cursor: 'pointer',
@@ -150,7 +150,7 @@ export function SectionEditor({
             onClick={onClose}
             style={{
               padding: '6px 10px',
-              border: '1px solid #e8e8ed',
+              border: '1px solid var(--ap-border)',
               background: 'var(--ap-surface)',
               borderRadius: 4,
               cursor: 'pointer',

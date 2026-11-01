@@ -2,6 +2,9 @@
 // 畫面只准用 theme-apple.css 開頭的代號;真的要寫死,在那一行加「例外:原因」。
 // 為什麼不靠 lint 規則:CSS 沒有 eslint,而且例外要寫原因,規則外掛表達不了。
 // 用法:node scripts/check-tokens.mjs(npm run lint:tokens)。有命中就 exit 1。
+//   --staged:只查這次要 commit 的檔(git 暫存區裡的內容),給 commit 前檢查(.githooks/pre-commit)用。
+//   同一個資料夾常有別的會話在改檔,掃整個工作目錄會被別人還沒 commit 的改動擋下來
+import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
@@ -19,7 +22,8 @@ const SKIP_DIRS = ['canvas/'] // canvas 2D 只吃色碼字串
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/
 const CSS_PX = /font-size:\s*[0-9.]+px/
-const TSX_HEX = /\b(color|background|backgroundColor|border|borderColor|fill|stroke)\s*:\s*['"]#[0-9a-fA-F]{3,8}['"]/
+// 色碼可以不在字串開頭:`outline: '2px solid #8b5a71'` 這種寫法以前漏抓(2026-11-01 手動找到兩處)
+const TSX_HEX = /\b(color|background\w*|border\w*|outline\w*|boxShadow|textShadow|fill|stroke)\s*:\s*['"`][^'"`]*#[0-9a-fA-F]{3,8}\b/
 const TSX_FS = /fontSize:\s*[0-9]/
 
 function walk(dir, out = []) {
@@ -31,14 +35,25 @@ function walk(dir, out = []) {
   return out
 }
 
+// 要查的檔:[相對 src/ 的路徑, 讀內容的函式]
+function targets() {
+  if (!process.argv.includes('--staged')) {
+    return walk(SRC).map((file) => [relative(SRC, file).split(sep).join('/'), () => readFileSync(file, 'utf8')])
+  }
+  const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  return git('diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z', '--', 'src')
+    .split('\0')
+    .filter(Boolean)
+    .map((path) => [path.slice('src/'.length), () => git('show', `:${path}`)])
+}
+
 const hits = []
-for (const file of walk(SRC)) {
-  const rel = relative(SRC, file).split(sep).join('/')
+for (const [rel, read] of targets()) {
   if (rel.includes('.test.') || SKIP_FILES.includes(rel) || SKIP_DIRS.some((d) => rel.startsWith(d))) continue
   const isCss = rel.endsWith('.css')
   if (!isCss && !/\.tsx?$/.test(rel)) continue
   let inRoot = false
-  readFileSync(file, 'utf8')
+  read()
     .split('\n')
     .forEach((line, i) => {
       const s = line.trim()

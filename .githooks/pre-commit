@@ -1,0 +1,8 @@
+#!/bin/sh
+# commit 前檢查(2026-11-01 多米選掛在這裡):只查這次要 commit 的 src/ 檔,
+# 有寫死的色碼或 px 字級就擋下。規則與例外寫法見 scripts/check-tokens.mjs。
+# 真的要先 commit 再修:git commit --no-verify
+if ! node scripts/check-tokens.mjs --staged; then
+  echo "[pre-commit] reason: lint:tokens 擋下,上面列的那幾行改用 --ap-* / --cb-* / --fs-* 代號,或在那一行寫「例外:原因」" >&2
+  exit 1
+fi
