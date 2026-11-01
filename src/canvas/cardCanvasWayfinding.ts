@@ -2,9 +2,9 @@
 // (2026-11-01,docs/lod-redesign-2026-11-01.md 第 1 期)。
 //
 // 多米找卡靠標題跟位置。以前中景整張卡等比縮小,標題 16 × 0.3 ≈ 5px 讀不到;這裡改成地圖的做法:
-// 框、底色、三格色帶照 zoom 等比縮(位置與形狀是空間記憶的錨),標題用固定 12px 螢幕字級畫、
-// 擠不下就「…」,內文換成灰線(cardCanvasGreek)。12 = 16 × 0.75:第 2 期門檻上移到 0.75 之後,
-// DOM 標題在交界處剛好也是 12px,兩層切換不跳字級。
+// 框、底色、三格色帶照 zoom 等比縮(位置與形狀是空間記憶的錨),標題用螢幕字級畫(33 × zoom,最小 10px)、
+// 擠不下就「…」,內文換成灰線(cardCanvasGreek)。標題字級在完整卡片的門檻處跟 DOM 的 h1 一樣大,
+// 兩層切換不跳字級(cardCanvasTitle 的 TITLE_PX)。
 //
 // 每個部件各自有「螢幕上夠大才畫」的門檻,所以沒有 0.2 那條硬邊界:卡片越小部件越少,
 // 最後只剩 CanvasLayer 畫的色塊。
@@ -45,7 +45,8 @@ import {
   wayfindingTitle,
 } from './cardCanvasTitle'
 
-// 卡片窄於這個螢幕寬就只剩白卡片(標題、灰線、角標都不畫):兩邊各 6 的內距 + 兩個 12px 的字。
+// 卡片窄於這個螢幕寬就只剩白卡片(標題、灰線、角標都不畫):兩邊各 6 的內距 + 24px 字寬
+// (定的時候標題最小 12px、剛好兩個字;同日降到 10px 後兩個字還留 4px,門檻沒跟著動,白卡片的倍率不變)。
 // 2026-11-02 多米拿掉結構層時先降到 24(一個字),多米看了 6% 的畫面說只剩一個字沒意義,改成一行至少兩個字;
 // 480 寬的卡約在 zoom 0.075 以下變白卡片
 export const TITLE_MIN_CARD_W = 36
@@ -100,7 +101,7 @@ export function drawCardWayfinding(
   if (!card.md) return
   const tm = titleMetricsAt(zoom)
   if (collapsed) {
-    // 摺疊的卡 DOM 標題在工具列那一條、字級固定,不跟著 h1 放大,維持 12px
+    // 摺疊的卡 DOM 標題在工具列那一條、字級固定,不跟著 h1 放大,用最小字級
     const ctm = titleMetrics(TITLE_PX)
     if (sw < TITLE_MIN_CARD_W || sh < TITLE_PX) return
     const { text } = wayfindingTitle(card)

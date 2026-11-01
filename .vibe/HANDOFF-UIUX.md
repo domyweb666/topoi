@@ -25,7 +25,7 @@
 **11-02 晚上追加**:
 - 拆檔(純搬家，行為不變):`cardCanvasWayfinding.ts` 386 → 236,標題的取法 / 斷行 / 量字 / 基線 / 畫字搬到新檔 `canvas/cardCanvasTitle.ts`(測試跟著改名 `cardCanvasTitle.test.ts`;`landmarks.ts`、`HoverTitle.tsx` 改從這裡 import)。`CanvasLayer.tsx` 350 → 127,每幀畫什麼搬到 `canvas/canvasLayerDraw.ts` 的 `drawCanvasLayer`,元件只留 rAF 排程與 store 訂閱。`lod-seam.mjs` 拆前拆後逐張一模一樣(「無法觀察主體，如何察覺？」字頂差 2px 是原本就有的)
 - 新圖示換上(`9ba3801`):多米用 ChatGPT 生的藕片描成向量，三個 SVG 與 16 逐像素都換了;對照圖 `.uiux-win/05-設計代號/圖示參考/新圖示-工作列對照.png`。app 內 logo(`BrandLogo.tsx`、`ouji-mark.svg`)和 `tauri icon` 產的其他尺寸(Mac、開始功能表磚)還是舊藕片，問過多米要不要一起換、還沒回
-- 完整卡片門檻改成設定值，預設 30%(設定 → 外觀 → 完整卡片);卡片窄到一行放不下兩個字只畫白卡片(約 7.5% 以下)。四種樣子與所有門檻整理在 `docs/縮放層級總表.md`,量測在 DECISIONS.md 同日最後一條
+- 完整卡片門檻改成設定值，預設 30%(設定 → 外觀 → 完整卡片);卡片窄到一行放不下兩個字只畫白卡片(約 7.5% 以下)。四種樣子與所有門檻整理在 `docs/縮放層級總表.md`;找路卡片標題最小字級同日降到 10px 對齊 30% 交界,量測在 DECISIONS.md 同日最後一條
 - 結構層拿掉(多米選):拉多遠都畫卡片裡的標題、灰線、全部連線，見 DECISIONS.md 同日最後一條。`landmarks.ts`、`cardGroupCache.ts` 刪了
 - 舊的:圖示重生：多米要用 ChatGPT 重畫藕片(現在的正圓孔像膠卷盤)。參考圖 `.uiux-win/05-設計代號/圖示參考/`、提示詞 `app圖示生圖提示詞.md`。只請它畫透明底單色藕片，底與圓角由程式套
 

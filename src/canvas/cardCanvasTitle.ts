@@ -6,14 +6,14 @@ import { getParsedLines } from './cardMarkdownParse'
 import { FONT_FAMILY, STYLES, baselineIn } from './cardCanvasStyles'
 import { pal } from './canvasPalette'
 
-export const TITLE_PX = 12
-// 行高與字重照 DOM 的 h1(行高比例、700):交界處兩邊的行框一樣高,兩行標題的行距也接得上。
-// TITLE_PX 改 13 時行高自動跟著變。TITLE_LINE_H / TITLE_FONT 是 12px 那組(地標標籤用)
-export const TITLE_LINE_H = TITLE_PX * (STYLES.h1.lineHeight / STYLES.h1.fontPx)
-export const TITLE_FONT = `${STYLES.h1.weight} ${TITLE_PX}px ${FONT_FAMILY}`
+// 找路卡片標題的最小字級。11-01 定 12(Windows 規範的最小字級,也剛好是舊 DOM 標題 16 × 0.75);
+// 2026-11-02 完整卡片門檻改成 30% 後,DOM 的 h1 在交界處是 33 × 0.3 ≈ 10px,canvas 還畫 12 的話跨過去標題縮 2px。
+// 多米選降到 10 對齊交界(低於 Windows 的 12px 下限,DECISIONS.md 同日)
+export const TITLE_PX = 10
 
-// 卡片自己的標題字級跟著 zoom 走,縮到 TITLE_PX 為止(2026-11-02):DOM 的 h1 改成 33px 後,
-// 交界處 zoom 0.75 的 DOM 標題約 25px,canvas 還畫固定 12px 的話一跨過門檻標題就縮一半。
+// 卡片自己的標題字級跟著 zoom 走(33 × zoom),縮到 TITLE_PX 為止(2026-11-02):完整卡片門檻在 30% 以上時,
+// 交界處兩邊的標題一樣大(門檻 75% 時兩邊約 25px、30% 時約 10px);門檻設得比 30% 低,canvas 停在 10px、DOM 更小。
+// 行高與字重照 DOM 的 h1(行高比例、700),交界處兩邊的行框一樣高,兩行標題的行距也接得上。
 // 取整數 px:交界附近最多十幾種字級,量字 / 斷行 / 基線的快取照字級分開存,不會每個 zoom 刻度都重量
 export type TitleMetrics = { px: number; lineH: number; font: string }
 const titleMetricsCache = new Map<number, TitleMetrics>()
