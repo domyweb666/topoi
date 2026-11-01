@@ -24,11 +24,13 @@
 
 **11-02 晚上追加**:
 - 拆檔(純搬家，行為不變):`cardCanvasWayfinding.ts` 386 → 236,標題的取法 / 斷行 / 量字 / 基線 / 畫字搬到新檔 `canvas/cardCanvasTitle.ts`(測試跟著改名 `cardCanvasTitle.test.ts`;`landmarks.ts`、`HoverTitle.tsx` 改從這裡 import)。`CanvasLayer.tsx` 350 → 127,每幀畫什麼搬到 `canvas/canvasLayerDraw.ts` 的 `drawCanvasLayer`,元件只留 rAF 排程與 store 訂閱。`lod-seam.mjs` 拆前拆後逐張一模一樣(「無法觀察主體，如何察覺？」字頂差 2px 是原本就有的)
-- 圖示重生：多米要用 ChatGPT 重畫藕片(現在的正圓孔像膠卷盤)。參考圖 `.uiux-win/05-設計代號/圖示參考/`、提示詞 `app圖示生圖提示詞.md`。只請它畫透明底單色藕片，底與圓角由程式套
+- 新圖示換上(`9ba3801`):多米用 ChatGPT 生的藕片描成向量，三個 SVG 與 16 逐像素都換了;對照圖 `.uiux-win/05-設計代號/圖示參考/新圖示-工作列對照.png`。app 內 logo(`BrandLogo.tsx`、`ouji-mark.svg`)和 `tauri icon` 產的其他尺寸(Mac、開始功能表磚)還是舊藕片，問過多米要不要一起換、還沒回
+- 結構層拿掉(多米選):拉多遠都畫卡片裡的標題、灰線、全部連線，見 DECISIONS.md 同日最後一條。`landmarks.ts`、`cardGroupCache.ts` 刪了
+- 舊的:圖示重生：多米要用 ChatGPT 重畫藕片(現在的正圓孔像膠卷盤)。參考圖 `.uiux-win/05-設計代號/圖示參考/`、提示詞 `app圖示生圖提示詞.md`。只請它畫透明底單色藕片，底與圓角由程式套
 
 ## 🚧 還沒做完 / 待決定
 
-1. **新圖示**:等多米用 ChatGPT 生好 `ouji-mark-new.png`(可選 `ouji-mark-small-new.png`)放進 `.uiux-win/05-設計代號/圖示參考/`。接手:描成單色 SVG → 換 `ouji-app-icon-light.svg` / `-dark.svg`(深色藕片 #d4a5b8)、`ouji-icon-small.svg`、16 的 `PIXELS_16` 重畫 → `node scripts/build-icons.mjs --preview` 給多米看對照圖 → 他再上工作列實機看
+1. **新圖示**:已換上，等多米工作列實機看(深色工作列藕荷偏暗就換亮一階)。原本:等多米用 ChatGPT 生好 `ouji-mark-new.png`(可選 `ouji-mark-small-new.png`)放進 `.uiux-win/05-設計代號/圖示參考/`。接手:描成單色 SVG → 換 `ouji-app-icon-light.svg` / `-dark.svg`(深色藕片 #d4a5b8)、`ouji-icon-small.svg`、16 的 `PIXELS_16` 重畫 → `node scripts/build-icons.mjs --preview` 給多米看對照圖 → 他再上工作列實機看
 2. **多米桌面版實機看三件**(`npm run tauri:dev`):
    - 卡高貼合後疊在一起的 6 組,多米說自己挪:選擇，有價值觀 / 人類天性第三定律;獲利為放棄一樣東西… / 跟他人打交道;消費者是唯一決定者 / 荒島;操縱者不會發生 / 產品不會自動銷售;擺脫運氣… / 服務價格取決於他人評價;從「別人的期待」到「我的判斷」 / 搭建信念的旅程
    - 對比主題水色 ↔ 夜空切換,拉遠的畫面有沒有跟著換色(只在無頭模擬過)

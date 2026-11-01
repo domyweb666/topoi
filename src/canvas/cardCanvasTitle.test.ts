@@ -43,6 +43,11 @@ describe('layoutTitleLines', () => {
     expect(layoutTitleLines(measure, '   ', 100, 2)).toEqual([])
     expect(layoutTitleLines(measure, '標題', 100, 0)).toEqual([])
   })
+
+  it('塞得下一個字但塞不下「字…」,不畫一個孤零零的「…」', () => {
+    expect(layoutTitleLines(measure, '三個字', 20, 1)).toEqual([])
+    expect(layoutTitleLines(measure, '三個字', 24, 1)).toEqual(['三…'])
+  })
 })
 
 describe('wayfindingTitle', () => {

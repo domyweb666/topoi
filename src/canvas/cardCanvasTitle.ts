@@ -1,5 +1,5 @@
 // 找路層的卡片標題:挑哪一行當標題、斷成幾行、量字寬、基線放哪、畫出來(2026-11-02 從
-// cardCanvasWayfinding 拆出來)。地標標籤(landmarks)與滑過標題(HoverTitle)也用這裡的取標題與量字
+// cardCanvasWayfinding 拆出來)。滑過標題(HoverTitle)也用這裡的取標題
 import type { Card } from '../store/cardStore'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { getParsedLines } from './cardMarkdownParse'
@@ -64,6 +64,8 @@ export function layoutTitleLines(measureText: MeasureText, title: string, maxW: 
       end--
       w -= widths[end]
     }
+    // 退到一個字都不剩:只畫一個「…」沒有意義,這行不畫
+    if (end === start) return lines
     lines.push(chars.slice(start, end).join('') + ELLIPSIS)
     return lines
   }

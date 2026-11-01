@@ -55,11 +55,15 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, dev
 await page.goto(`http://localhost:${port}/?e2e=1${extra}`)
 await page.waitForSelector('.cardbox-hud')
 await page.waitForTimeout(600)
-await page.evaluate(({ cards, placements, sections }) => {
+const links = (index.links ?? []).filter((l) => have.has(l.fromId) || have.has(l.toId))
+await page.evaluate(async ({ cards, placements, sections, links }) => {
   const t = window.__cardboxTest
   t.cardStore.getState().hydrate(cards, placements)
   t.sectionStore.getState().hydrate(sections)
-}, { cards, placements, sections })
+  // 連線 store 測試掛勾沒給,跟相機一樣從 dev server 的模組實例拿
+  const m = await import('/src/link/linkStore.ts')
+  m.useLinkStore.getState().hydrate(links)
+}, { cards, placements, sections, links })
 await page.waitForTimeout(400)
 const goto = async (z) => {
   await page.evaluate(async ([x, y, z]) => {

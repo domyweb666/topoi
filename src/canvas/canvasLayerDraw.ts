@@ -1,30 +1,18 @@
 // CanvasLayer 每一幀畫什麼(2026-11-02 從 CanvasLayer.tsx 拆出來):卡片底色與外框、找路層或舊畫法的內容、
-// 草稿虛線框、選取框、拉線落點框、結構層地標。元件那邊只管 rAF 排程與 store 訂閱;這裡的 store 都從
+// 草稿虛線框、選取框、拉線落點框。元件那邊只管 rAF 排程與 store 訂閱;這裡的 store 都從
 // getState 即時拿,不訂閱
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { useLinkDraft } from '../link/linkDraft'
-import { useLinkStore } from '../link/linkStore'
 import { extractCardTags } from '../card/tags'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { cardBgFill } from '../card/cardColors'
 import { pal, selectColor } from './canvasPalette'
 import { noteStatus } from '../card/noteStatus'
 import { drawCard } from './cardCanvasNote'
-import { TITLE_MIN_CARD_W, WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
-import {
-  NEIGHBOR_RANK,
-  drawLandmarks,
-  focusNeighbors,
-  landmarkLabel,
-  landmarkOrder,
-  landmarkRank,
-  pickLandmarks,
-  type LandmarkCandidate,
-} from './landmarks'
-import { useHoverTitle } from './hoverTitleStore'
+import { WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
 import { cardHeaderH } from './cardHeaderH'
 import { noteCanvasDrawMs } from './canvasDrawStats'
 import { highTierAt } from './foveaIds'
@@ -79,20 +67,6 @@ export function drawCanvasLayer(canvas: HTMLCanvasElement, { allIds, domIds, siz
   const sourcePaneH = useUiStore.getState().sourcePaneH
   // 草稿卡的螢幕矩形(x, y, w, h 攤平),迴圈結束後統一補虛線框
   const draftRects: number[] = []
-  // 結構層地標(第 4 期):自己窄到不畫標題的卡,迴圈後照連入數挑、擠得下的都掛標題
-  const rank = wayfinding ? landmarkRank(useLinkStore.getState().inboundCountByCardId) : null
-  const landmarkCands: LandmarkCandidate[] = []
-  // 懸停或選取的卡,它的鄰居地標排第一、框成強調色(2026-11-02)
-  const focus = useSelectionStore.getState().selectedIds
-  const hoverTitleId = useHoverTitle.getState().id
-  const neighbors =
-    rank !== null && (focus.size > 0 || hoverTitleId !== null)
-      ? focusNeighbors(
-          hoverTitleId !== null ? [...focus, hoverTitleId] : focus,
-          useLinkStore.getState().linkIdsByNodeId,
-          useLinkStore.getState().links,
-        )
-      : null
 
   const n = allIds.length
   for (let i = 0; i < n; i++) {
@@ -116,10 +90,6 @@ export function drawCanvasLayer(canvas: HTMLCanvasElement, { allIds, domIds, siz
     const dimmed =
       tagFilter !== null && card !== undefined && !extractCardTags(card).includes(tagFilter)
     if (dimmed) ctx.globalAlpha = 0.18
-    if (rank !== null && !dimmed && sw < TITLE_MIN_CARD_W) {
-      const order = neighbors?.has(id) ? NEIGHBOR_RANK : landmarkOrder(rank, id)
-      landmarkCands.push({ id, rank: order, cx: sx + sw / 2, cy: sy + sh / 2, top: sy, bottom: sy + sh })
-    }
 
     // 卡片底色跟著 metadata.color 走(對齊 DOM 卡的淡染),拉遠到 canvas 層也看得到顏色。
     // 草稿卡(筆記三區沒填滿)紙色灰一點,虛線框留到迴圈後補畫(內容會蓋掉邊線);
@@ -228,16 +198,6 @@ export function drawCanvasLayer(canvas: HTMLCanvasElement, { allIds, domIds, siz
       ctx.strokeStyle = pal().cardStroke
       ctx.lineWidth = 1
     }
-  }
-
-  // 地標疊在最上面,選取框、落點框都不該壓到字
-  if (landmarkCands.length > 0) {
-    drawLandmarks(
-      ctx,
-      pickLandmarks(landmarkCands, (id) => landmarkLabel(ctx, cards.get(id))),
-      dpr,
-      neighbors ? { ids: neighbors, color: selectColor() } : undefined,
-    )
   }
 
   noteCanvasDrawMs(performance.now() - drawStart)

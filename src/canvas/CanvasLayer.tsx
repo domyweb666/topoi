@@ -9,7 +9,6 @@ import { useLinkSelection } from '../link/linkSelection'
 import { useLinkStore } from '../link/linkStore'
 import { useThemeStore } from '../app/themeStore'
 import { useAccentStore } from '../app/accentStore'
-import { useHoverTitle } from './hoverTitleStore'
 import { drawCanvasLayer } from './canvasLayerDraw'
 
 interface Props {
@@ -84,10 +83,6 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     const unsubTheme = useThemeStore.subscribe(schedule)
     // 換系統強調色:選取框與選中連線的色換了
     const unsubAccent = useAccentStore.subscribe(schedule)
-    // 結構層懸停一張卡,它的連線全部畫出來(linkCanvas)
-    const unsubHover = useHoverTitle.subscribe((s, prev) => {
-      if (s.id !== prev.id) schedule()
-    })
     return () => {
       scheduleRef.current = null
       if (rafId !== null) cancelAnimationFrame(rafId)
@@ -100,7 +95,6 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       unsubEditing()
       unsubTheme()
       unsubAccent()
-      unsubHover()
     }
   }, [])
 

@@ -12,7 +12,7 @@ import { startEdgeAutoPan, type EdgeAutoPan } from './edgeAutoPan'
 import { useSectionStore } from '../section/sectionStore'
 import { sectionAtPoint, useDropTarget } from '../section/dropTargetStore'
 import { jumpToCard } from '../app/canvasNav'
-import { TITLE_MIN_CARD_W, WAYFINDING_OFF } from './cardCanvasWayfinding'
+import { HOVER_TITLE_BELOW_W, WAYFINDING_OFF } from './cardCanvasWayfinding'
 import { useHoverTitle } from './hoverTitleStore'
 
 // 同一張找路層的卡兩次按下相隔這麼久以內算雙擊
@@ -274,7 +274,7 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
           const hit = hitCardAtPoint(w.x, w.y)
           over = hit !== null
           const p = hit !== null ? useCardStore.getState().placements.get(hit) : undefined
-          if (p && p.width * cam.zoom < TITLE_MIN_CARD_W && !WAYFINDING_OFF) titleId = hit
+          if (p && p.width * cam.zoom < HOVER_TITLE_BELOW_W && !WAYFINDING_OFF) titleId = hit
         }
       }
       useHoverTitle.getState().set(titleId, sx, sy)

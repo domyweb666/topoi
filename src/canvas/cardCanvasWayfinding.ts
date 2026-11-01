@@ -45,13 +45,16 @@ import {
   wayfindingTitle,
 } from './cardCanvasTitle'
 
-// 卡片窄於這個螢幕寬就不畫標題(480 寬的卡約是 zoom 0.13)
-export const TITLE_MIN_CARD_W = 64
-// 一行內文在螢幕上矮於這個就連灰線也不畫(14px 字約 zoom 0.17)。量過 3:zoom 0.15 四百張全畫,
-// 平移每幀從 2.2 變 4.6ms,換來的只是肉眼勉強看得出的紋理;4 以下只留色帶與原文格
-export const GREEK_MIN_LINE_PX = 4
-// 比這更小的卡只剩色塊:連色帶 / 原文格底色都省,鳥瞰五千張時每張只剩兩個 fillRect
-const PANES_MIN_W = 40
+// 卡片窄於這個螢幕寬就不畫標題:兩邊各 6 的內距 + 一個 12px 的字。再寬一點的卡標題會被「…」截短,
+// 但字還在卡片裡(2026-11-02 多米拿掉結構層:以前 64 以下標題改成浮在卡片上的地標泡泡)
+export const TITLE_MIN_CARD_W = 24
+// 卡片窄於這個螢幕寬,滑過時浮出完整標題(HoverTitle):卡片裡只剩一兩個字加「…」,認不出是哪張
+export const HOVER_TITLE_BELOW_W = 64
+// 一行內文在螢幕上矮於這個就連灰線也不畫。11-01 定 4(內文行高 30.6 約 zoom 0.13),剛好跟結構層同一個
+// 倍率切換,多米看成「卡片一下子變空白」;2026-11-02 拿掉結構層時降到 2(約 zoom 0.065),
+// 灰線跟標題一起畫到很遠,5000 張平移量過不比結構層慢(DECISIONS.md 同日)
+export const GREEK_MIN_LINE_PX = 2
+// 比這更矮的卡只剩色塊(摺疊卡另走一行標題的畫法)
 const PANES_MIN_H = 24
 
 const EMPTY_WRAPS: InlineSpan[][][] = []
@@ -109,7 +112,7 @@ export function drawCardWayfinding(
     drawTitleLines(ctx, lines, sx + (sw - w) / 2, sy + (sh - ctm.lineH) / 2, dpr, ctm)
     return
   }
-  if (sw < PANES_MIN_W || sh < PANES_MIN_H) return
+  if (sw < TITLE_MIN_CARD_W || sh < PANES_MIN_H) return
 
   const layout = cardLayout(card)
   const banded = layout !== 'flat'

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
-// 結構層懸停提示(2026-11-01,第 4 期):游標停在一塊沒畫標題的色塊上,顯示它的標題。
-// useCanvasTierPointer 的 hover 命中查詢 set 這裡,HoverTitle 畫出來,CanvasLayer 拿 id 把那張卡的連線全畫出來。
+// 懸停提示(2026-11-01,第 4 期):游標停在一張窄到標題只剩一兩個字或沒畫標題的卡上,顯示完整標題。
+// useCanvasTierPointer 的 hover 命中查詢 set 這裡,HoverTitle 畫出來(2026-11-02 結構層拿掉後只剩這個用途)。
 // x / y 是游標在畫布容器裡的螢幕座標
 type State = {
   id: string | null

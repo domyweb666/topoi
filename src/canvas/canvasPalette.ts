@@ -28,9 +28,6 @@ export type CanvasPalette = {
   accentBg: string
   backlinkBg: string
   link: string
-  structure: string
-  labelBg: string
-  labelBorder: string
   srcPaper: string
   noteBand: string // --cb-note-band
   srcHeadBand: string // 原文標題列底
@@ -75,9 +72,6 @@ const LIGHT: CanvasPalette = {
   accentBg: 'rgba(139, 90, 113, 0.12)',
   backlinkBg: 'rgba(139, 90, 113, 0.10)',
   link: '#8e8e93',
-  structure: 'rgba(139, 90, 113, 0.5)',
-  labelBg: 'rgba(255, 255, 255, 0.92)',
-  labelBorder: 'rgba(139, 90, 113, 0.35)',
   srcPaper: '#fbfaf8',
   noteBand: 'rgba(0, 0, 0, 0)', // = --cb-note-band(2026-11-02 改透明)
   srcHeadBand: 'rgba(139, 90, 113, 0.12)',
@@ -123,9 +117,6 @@ const DARK: CanvasPalette = {
   accentBg: 'rgba(148, 98, 122, 0.24)',
   backlinkBg: 'rgba(148, 98, 122, 0.22)',
   link: '#6c6c72', // = 深色的 --ap-text-3,SVG 連線(LinkRenderer)用同一個
-  structure: 'rgba(211, 155, 181, 0.5)',
-  labelBg: 'rgba(40, 40, 43, 0.92)',
-  labelBorder: 'rgba(211, 155, 181, 0.4)',
   srcPaper: '#1c1c1f',
   noteBand: 'rgba(0, 0, 0, 0)',
   srcHeadBand: 'rgba(148, 98, 122, 0.24)',
@@ -186,9 +177,6 @@ function buildForced(): CanvasPalette {
     accentBg: bg,
     backlinkBg: bg,
     link: fg,
-    structure: hi,
-    labelBg: bg,
-    labelBorder: fg,
     srcPaper: bg,
     noteBand: bg,
     srcHeadBand: bg,
