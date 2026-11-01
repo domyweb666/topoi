@@ -22,6 +22,7 @@ import { useNewCardFlash } from '../card/newCardFlash'
 import { useCanvasKeyboard } from './useCanvasKeyboard'
 import { useLinkDraftGlobal } from './useLinkDraftGlobal'
 import { useCanvasTierPointer } from './useCanvasTierPointer'
+import { HoverTitle } from './HoverTitle'
 import { useBoxSelect } from './useBoxSelect'
 import { useCanvasTiers } from './useCanvasTiers'
 import { useWorldTransform } from './useWorldTransform'
@@ -258,6 +259,8 @@ export function InfiniteCanvas() {
         size={size}
         focusMode={focusMode}
       />
+      {/* 結構層懸停提示:游標下那塊沒畫標題的色塊叫什麼(第 4 期) */}
+      <HoverTitle />
 
       {/* 框選矩形 — 只在 shift+drag 期間顯示 */}
       {boxRect && (

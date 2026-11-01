@@ -12,7 +12,9 @@ import { firstLineTitle } from '../card/firstLineTitle'
 import { DONE_EDGE, DONE_EDGE_W, DRAFT_BORDER, DRAFT_PAPER, cardBgFill } from '../card/cardColors'
 import { noteStatus } from '../card/noteStatus'
 import { drawCard } from './cardCanvasNote'
-import { WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
+import { TITLE_MIN_CARD_W, WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
+import { drawLandmarks, landmarkLabel, landmarkRank, pickLandmarks, type LandmarkCandidate } from './landmarks'
+import { useHoverTitle } from './hoverTitleStore'
 import { cardHeaderH } from './cardHeaderH'
 import { noteCanvasDrawMs } from './canvasDrawStats'
 import { highTierAt } from './foveaIds'
@@ -107,6 +109,9 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       const draftRects: number[] = []
       // 完成卡的螢幕矩形,迴圈後補左側色條(要畫在內容之上,不然被標題色帶蓋掉)
       const doneRects: number[] = []
+      // 結構層地標(第 4 期):自己窄到不畫標題、又有人連進來的卡,迴圈後挑出最多 30 張掛標題
+      const rank = wayfinding ? landmarkRank(useLinkStore.getState().inboundCountByCardId) : null
+      const landmarkCands: LandmarkCandidate[] = []
 
       const n = allIds.length
       for (let i = 0; i < n; i++) {
@@ -130,6 +135,10 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         const dimmed =
           tagFilter !== null && card !== undefined && !extractCardTags(card).includes(tagFilter)
         if (dimmed) ctx.globalAlpha = 0.18
+        if (rank !== null && !dimmed && sw < TITLE_MIN_CARD_W) {
+          const r = rank.get(id)
+          if (r !== undefined) landmarkCands.push({ id, rank: r, cx: sx + sw / 2, cy: sy + sh / 2 })
+        }
 
         // 卡片底色跟著 metadata.color 走(對齊 DOM 卡的淡染),拉遠到 canvas 層也看得到顏色。
         // 草稿卡(筆記三區沒填滿)紙色灰一點,虛線框留到迴圈後補畫(內容會蓋掉邊線);
@@ -249,6 +258,11 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
         }
       }
 
+      // 地標疊在最上面,選取框、落點框都不該壓到字
+      if (landmarkCands.length > 0) {
+        drawLandmarks(ctx, pickLandmarks(landmarkCands, (id) => landmarkLabel(ctx, cards.get(id))), dpr)
+      }
+
       noteCanvasDrawMs(performance.now() - drawStart)
     }
 
@@ -272,6 +286,10 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     const unsubLinkSel = useLinkSelection.subscribe(schedule)
     const unsubDraft = useLinkDraft.subscribe(schedule)
     const unsubEditing = useEditingStore.subscribe(schedule)
+    // 結構層懸停一張卡,它的連線全部畫出來(linkCanvas)
+    const unsubHover = useHoverTitle.subscribe((s, prev) => {
+      if (s.id !== prev.id) schedule()
+    })
     return () => {
       scheduleRef.current = null
       if (rafId !== null) cancelAnimationFrame(rafId)
@@ -282,6 +300,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       unsubLinkSel()
       unsubDraft()
       unsubEditing()
+      unsubHover()
     }
   }, [])
 

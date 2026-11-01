@@ -130,7 +130,7 @@ export function wayfindingTitle(card: Card): TitleInfo {
 // 幾百張卡 × 十幾個字都要拼一次一百多字元的字串
 const titleCharW = new Map<string, number>()
 const MAX_TITLE_CHARS = 20000
-function titleMeasure(ctx: CanvasRenderingContext2D, text: string): number {
+export function titleMeasure(ctx: CanvasRenderingContext2D, text: string): number {
   const hit = titleCharW.get(text)
   if (hit !== undefined) return hit
   ctx.font = TITLE_FONT

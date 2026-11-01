@@ -11,12 +11,18 @@ import { useSectionStore } from '../section/sectionStore'
 import type { Bezier } from '../link/linkGeometry'
 import { useLinkSelection } from '../link/linkSelection'
 import { useLinkStore } from '../link/linkStore'
+import { useSelectionStore } from '../store/selectionStore'
 import { linkCurveFrame, type LinkCurve } from './linkCurveCache'
+import { isInsideOneGroup } from './cardGroupCache'
+import { STRUCTURE_BELOW_ZOOM } from './landmarks'
+import { useHoverTitle } from './hoverTitleStore'
 
 // 跟 LinkRenderer 同一組色與粗細(SVG 的粗細是世界單位、跟著 zoom 縮,這裡照樣乘 zoom,但給下限,
 // 鳥瞰時還看得到一根髮絲)
 const LINK_COLOR = '#8e8e93'
 const ACCENT_COLOR = '#8b5a71'
+// 結構層(第 4 期,多米選淡藕荷):剩下的都是跨群組的線,整批用主色降透明度,跟灰色的近景線分得出來
+const STRUCTURE_COLOR = 'rgba(139, 90, 113, 0.5)'
 const NORMAL_W = 1.6
 const ACCENT_W = 2.6
 const MIN_W = 0.6
@@ -80,6 +86,14 @@ export function drawLinks(
   const editingId = useEditingStore.getState().editingCardId
   const focusIds = editingId ? linkIdsByNodeId.get(editingId) ?? null : null
   const { zoom, x: camX, y: camY } = cam
+  // 結構層:群組內部的線不畫(位置已經說明它們相關),只留跨群組的;選取中或懸停的卡例外,
+  // 它的線全部畫出來而且強調(focus + context)
+  const structure = zoom < STRUCTURE_BELOW_ZOOM
+  // 每幀幾千條線都會走到這裡:沒有群組、沒有焦點時整段判斷都省掉(交錯 A/B 量到每條線多查兩次 Set 就是每幀 0.4ms)
+  const groupFilter = structure && sections.size > 0
+  const selectedIds = useSelectionStore.getState().selectedIds
+  const hoverId = useHoverTitle.getState().id
+  const anyFocus = structure && (hoverId !== null || selectedIds.size > 0)
   const straight = zoom < STRAIGHT_BELOW_ZOOM
   const arrowPx = ARROW_WORLD * zoom
   const wantArrows = arrowPx >= ARROW_MIN_PX
@@ -108,9 +122,18 @@ export function drawLinks(
       // 四個點的螢幕範圍完全在視口外就跳過
       if (c.maxX * zoom + camX < minX || c.minX * zoom + camX > maxX) return
       if (c.maxY * zoom + camY < minY || c.minY * zoom + camY > maxY) return
+      let focused = false
+      if (anyFocus || groupFilter) {
+        const { fromId, toId } = hit.link
+        focused =
+          anyFocus && (fromId === hoverId || toId === hoverId || selectedIds.has(fromId) || selectedIds.has(toId))
+        if (groupFilter && !focused && isInsideOneGroup(fromId, toId, placements, sections)) return
+      }
       drawn++
       const isAccent =
-        linkId === selectedLinkId || (focusIds !== null && focusIds.has(linkId) && hit.link.fromId === editingId)
+        focused ||
+        linkId === selectedLinkId ||
+        (focusIds !== null && focusIds.has(linkId) && hit.link.fromId === editingId)
       if (isAccent) {
         accent.push(c)
         return
@@ -124,7 +147,7 @@ export function drawLinks(
 
   // 聚焦模式:沒被強調的線整批淡掉(對齊 LinkRenderer 的 0.12)
   if (focusIds !== null) ctx.globalAlpha *= DIM_ALPHA
-  ctx.strokeStyle = LINK_COLOR
+  ctx.strokeStyle = structure ? STRUCTURE_COLOR : LINK_COLOR
   ctx.lineWidth = Math.max(MIN_W, NORMAL_W * zoom)
   ctx.lineCap = 'round'
   ctx.stroke()

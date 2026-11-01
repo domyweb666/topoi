@@ -12,6 +12,8 @@ import { startEdgeAutoPan, type EdgeAutoPan } from './edgeAutoPan'
 import { useSectionStore } from '../section/sectionStore'
 import { sectionAtPoint, useDropTarget } from '../section/dropTargetStore'
 import { jumpToCard } from '../app/canvasNav'
+import { TITLE_MIN_CARD_W, WAYFINDING_OFF } from './cardCanvasWayfinding'
+import { useHoverTitle } from './hoverTitleStore'
 
 // 同一張找路層的卡兩次按下相隔這麼久以內算雙擊
 const DOUBLE_CLICK_MS = 400
@@ -251,6 +253,10 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
       const e = hoverEvent
       if (!e) return
       let over = false
+      // 結構層懸停提示(第 4 期):命中的卡在螢幕上窄到自己不畫標題,才顯示
+      let titleId: string | null = null
+      let sx = 0
+      let sy = 0
       // 拖曳中 / 拉線中不改游標(各自有 cursor 處理);壓在 DOM 元素上交給 DOM
       if (!drag && useLinkDraft.getState().fromId === null) {
         const t = e.target as HTMLElement | null
@@ -262,10 +268,16 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
         if (!onDomThing) {
           const rect = container.getBoundingClientRect()
           const cam = useCameraStore.getState()
-          const w = screenToWorld(e.clientX - rect.left, e.clientY - rect.top, cam)
-          over = hitCardAtPoint(w.x, w.y) !== null
+          sx = e.clientX - rect.left
+          sy = e.clientY - rect.top
+          const w = screenToWorld(sx, sy, cam)
+          const hit = hitCardAtPoint(w.x, w.y)
+          over = hit !== null
+          const p = hit !== null ? useCardStore.getState().placements.get(hit) : undefined
+          if (p && p.width * cam.zoom < TITLE_MIN_CARD_W && !WAYFINDING_OFF) titleId = hit
         }
       }
+      useHoverTitle.getState().set(titleId, sx, sy)
       if (over !== lastOver) {
         lastOver = over
         setIsOverFarCard(over)
@@ -275,7 +287,13 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
       hoverEvent = e
       if (hoverRafId === null) hoverRafId = requestAnimationFrame(flushHover)
     }
+    // 滾輪縮放、鍵盤平移時游標沒動,底下的卡卻換了:相機一動就拿上一個游標位置重查
+    const unsubCam = useCameraStore.subscribe(() => {
+      if (hoverEvent && hoverRafId === null) hoverRafId = requestAnimationFrame(flushHover)
+    })
     const onLeave = () => {
+      hoverEvent = null
+      useHoverTitle.getState().set(null)
       if (lastOver) {
         lastOver = false
         setIsOverFarCard(false)
@@ -289,6 +307,8 @@ export function useCanvasTierPointer(container: HTMLDivElement | null): boolean 
       container.removeEventListener('pointerdown', onDownCapture, true)
       container.removeEventListener('pointermove', onHoverMove)
       container.removeEventListener('pointerleave', onLeave)
+      unsubCam()
+      useHoverTitle.getState().set(null)
       if (hoverRafId !== null) cancelAnimationFrame(hoverRafId)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
