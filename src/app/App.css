@@ -15,7 +15,7 @@
   --cb-qa-ref-bg: #ece2e7;
   --cb-qa-ref-bg-hover: #e2d3da;
   --cb-qa-mark-line: #c3b1b9;
-  --cb-qa-mark-text: #8a7b82;
+  --cb-qa-mark-text: #6e5a63; /* 原 #8a7b82 只有 3.84:1,11-01 多米選加深到 6.09:1 */
   --cb-qa-bar: #e2d8dc;
 
   /* ===== z-index 層級表(L16)=====
