@@ -33,6 +33,8 @@ export const STYLES: Record<LineKind, LineStyle> = {
   sourceHead: line(13, 600, 20.8, () => pal().accentDeep),
   // 問題(.cardbox-question):沒答的字重 500,掃一眼就知道哪幾條還掛著
   question: line(17, 500, 30.6, () => pal().textBody),
+  // 子問題:一條細左線的補充說明,字小一號、顏色退一階
+  subQuestion: line(14, 500, 22.4, () => pal().text2),
 }
 
 // 問題列(.cardbox-question,2026-11-02 量):上下內距各 11、文字從列左 36 起;
@@ -53,6 +55,12 @@ export const PADDING_BOTTOM = 20
 export const PADDING_LEFT = 22
 export const PADDING_RIGHT = 22
 export const INDENT_PX = 23.8 // 每層 indent 縮排(對齊 .cardbox-edit-li 的 margin-left: 1.4em,17px 字)
+// 子問題:縮排是 14px 字的 1.4em(19.6,不是上面照 17px 算的 23.8),
+// 再 2px 左線 + 14 內距,文字剛好跟問題文字切齊(列左 35.6);上下內距 2、下距 4
+export const SUBQ_INDENT = 19.6
+export const SUBQ_PREFIX_W = SUBQ_INDENT + 16 - INDENT_PX
+export const SUBQ_PAD_Y = 2
+const SUBQ_GAP = 4
 // 清單三種在 DOM 都是 .cardbox-edit-li 的 padding-left: 22px,文字一律從 22 起
 export const LIST_PREFIX_W = 22
 // 清單圓點的圓心 y(行頂往下):對齊 .cardbox-edit-li::before 的 top 11 + 半徑 4
@@ -115,10 +123,13 @@ export function blockMargins(line: ParsedLine, compactEmpty: boolean): { top: nu
     case 'numbered':
     case 'todo':
       return { top: 0, bottom: LIST_GAP }
+    // DOM 的問題列是 padding 不是 margin,不會合併。這裡把「這列下內距 + 下一列上內距」整段放進下距
+    // (下一列假設是問題,上內距 11);下一列是子問題時,它的上距 -9 跟這段合併成 11 + 2。
+    // 第一列的上內距由畫問題模組的人自己加(cardCanvasQa.qaListTop)
     case 'question':
-      // DOM 是 padding 不是 margin,不會合併:上一列的下內距 + 這列的上內距都放進下距,
-      // 第一列的上內距由畫問題模組的人自己加(cardCanvasQa)
       return { top: 0, bottom: QUESTION_PAD_Y * 2 + (line.checked ? QUESTION_ANSWER_H : 0) }
+    case 'subQuestion':
+      return { top: SUBQ_PAD_Y - QUESTION_PAD_Y, bottom: SUBQ_PAD_Y + SUBQ_GAP + QUESTION_PAD_Y }
     case 'p':
       if (compactEmpty && line.spans.length === 0) return { top: -PARA_GAP, bottom: -PARA_GAP }
       return { top: PARA_GAP, bottom: PARA_GAP }
@@ -157,6 +168,8 @@ export function prefixWidth(ctx: CanvasRenderingContext2D, line: ParsedLine, fon
       return QUOTE_PREFIX_W
     case 'question':
       return QUESTION_PREFIX_W
+    case 'subQuestion':
+      return SUBQ_PREFIX_W
     default:
       return 0
   }

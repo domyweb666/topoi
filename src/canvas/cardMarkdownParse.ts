@@ -8,11 +8,12 @@ import type { HighlightColor } from '../card/markdown/types'
 
 // sourceHead:原文區(筆記卡第三格)的標題列。不是文字行,cardCanvasNote 自己畫成一條帶子;
 // 它後面的行就是原文內容(收合時沒有後面的行)
-// question:問題集的一條問題(`- [?] `,2026-11-02)。numberedIndex 是頂層問題的編號,
-// checked 是「答過了沒」(行內有沒有指向卡片的 wikilink,跟 card/questionSet.ts 同一個判準)
+// question:問題集的一條頂層問題(`- [?] `,2026-11-02)。numberedIndex 是編號,
+// checked 是「答過了沒」(行內有沒有指向卡片的 wikilink,跟 card/questionSet.ts 同一個判準),
+// refs 是答案卡的 id(畫在問題底下的小標籤)。subQuestion:縮排的子問題,只是一條細左線的補充
 export type LineKind =
   | 'h1' | 'h2' | 'h3' | 'p' | 'list' | 'numbered' | 'todo' | 'quote' | 'divider' | 'sourceHead'
-  | 'question'
+  | 'question' | 'subQuestion'
 export interface InlineSpan {
   text: string
   bold?: boolean
@@ -30,6 +31,8 @@ export interface ParsedLine {
   numberedIndex?: number
   // 只給 sourceHead:原文區收著(DOM 是「▶ 原文」一條小面板,內容看不見)
   collapsed?: boolean
+  // 只給 question:答案卡的 id
+  refs?: string[]
 }
 
 // 行內 marks:***both***, **bold**, `code`, *italic*, ==highlight==, [[wikilink|alias]]
@@ -94,8 +97,7 @@ const SUMMARY_LINE_RE = /^\s*<summary>(.*)<\/summary>\s*$/i
 const DIVIDER_RE = /^-{3,}$/
 // 問題行與「答過」的判準,跟 card/markdown/parser.ts、card/questionSet.ts 同一套
 const QUESTION_RE = /^- \[\?\] ?(.*)$/
-const QUESTION_ANSWER_RE = /\[\[[a-zA-Z0-9_-]{6,}\]\]/
-const QUESTION_ANSWER_G_RE = /\[\[[a-zA-Z0-9_-]{6,}(?:\|[^\]]*)?\]\]/g
+const QUESTION_ANSWER_G_RE = /\[\[([a-zA-Z0-9_-]{6,})(?:\|[^\]]*)?\]\]/g
 
 function parseLines(md: string): ParsedLine[] {
   const out: ParsedLine[] = []
@@ -176,14 +178,14 @@ function parseLines(md: string): ParsedLine[] {
     } else if (QUESTION_RE.test(stripped)) {
       // wikilink 在 DOM 是問題底下另一列的卡片小標籤,不在問題那行字裡:遠景只畫問題本身
       const text = (QUESTION_RE.exec(stripped)?.[1] ?? '').trim()
-      if (indent === 0) questionNo += 1
-      out.push({
-        kind: 'question',
-        indent,
-        checked: QUESTION_ANSWER_RE.test(text),
-        numberedIndex: indent === 0 ? questionNo : undefined,
-        spans: parseInline(text.replace(QUESTION_ANSWER_G_RE, '').trim()),
-      })
+      const spans = parseInline(text.replace(QUESTION_ANSWER_G_RE, '').trim())
+      if (indent > 0) {
+        out.push({ kind: 'subQuestion', indent, spans })
+      } else {
+        questionNo += 1
+        const refs = Array.from(text.matchAll(QUESTION_ANSWER_G_RE), (m) => m[1])
+        out.push({ kind: 'question', indent, checked: refs.length > 0, numberedIndex: questionNo, refs, spans })
+      }
       numbered = 0
       continue
     } else {

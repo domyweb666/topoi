@@ -15,6 +15,8 @@ import {
   PADDING_LEFT,
   PADDING_RIGHT,
   STYLES,
+  SUBQ_INDENT,
+  SUBQ_PAD_Y,
   blockMargins,
   collapseMargins,
   measure,
@@ -24,6 +26,7 @@ import {
 } from './cardCanvasStyles'
 import { lineHeightOf } from './cardCanvasRenderer'
 import { pal } from './canvasPalette'
+import { answerChips } from './cardCanvasQa'
 
 export type GreekRect = { x: number; y: number; w: number; h: number }
 
@@ -112,6 +115,10 @@ function pushPrefixMark(model: GreekModel, line: ParsedLine, x: number, y: numbe
       // 圓章 24×24、頂在行頂往下 1(cardCanvasQa.drawQuestionMark)
       model.marks.push({ x, y: y + 1, w: 24, h: 24 })
       return
+    case 'subQuestion':
+      // 左邊 2px 細線,縮排照 14px 字算(cardCanvasStyles 的 SUBQ_INDENT)
+      model.marks.push({ x: x - line.indent * (INDENT_PX - SUBQ_INDENT), y: y - SUBQ_PAD_Y, w: 2, h: lineHeight + SUBQ_PAD_Y * 2 })
+      return
     case 'quote':
       model.marks.push({ x, y: y - 2, w: 2, h: lineHeight + 4 })
       return
@@ -155,6 +162,14 @@ export function buildGreekModel(
     let textStartX = PADDING_LEFT + line.indent * INDENT_PX
     pushPrefixMark(model, line, textStartX, cy, style.lineHeight)
     textStartX += prefixWidth(ctx, line, style.fontPx)
+    if (line.refs && line.refs.length > 0) {
+      // 答案卡小標籤拉遠成一小塊,位置與寬度同近景(cardCanvasQa.drawAnswerChips)
+      let chipX = textStartX
+      for (const chip of answerChips(ctx, line.refs)) {
+        model.marks.push({ x: chipX, y: cy + h + 8, w: chip.w, h: 24 })
+        chipX += chip.w + 6
+      }
+    }
     if (line.kind === 'numbered') {
       // 編號本身也是一小段字:畫成跟內文同高的短灰線
       const markerW = prefixWidth(ctx, line, style.fontPx) - 4

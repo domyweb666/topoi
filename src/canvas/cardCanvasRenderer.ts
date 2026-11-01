@@ -27,6 +27,7 @@ import {
   QUESTION_PAD_RIGHT,
   QUESTION_PREFIX_W,
   QUOTE_PREFIX_W,
+  SUBQ_PREFIX_W,
   STYLES,
   blockMargins,
   collapseMargins,
@@ -35,7 +36,7 @@ import {
   spanFont,
 } from './cardCanvasStyles'
 import { pal } from './canvasPalette'
-import { drawQuestionMark } from './cardCanvasQa'
+import { drawAnswerChips, drawQaRowUnder, drawQuestionMark } from './cardCanvasQa'
 
 // 把 span 流按 max width 切成多個 visual line(每行各自一組 span)
 // 用 measureText 做 char-by-char accumulate,wrap 點跟 DOM 接近(雖然 DOM 用 word-aware 演算法)
@@ -205,8 +206,15 @@ export function drawLines(
 
     let textStartX = PADDING_LEFT + line.indent * INDENT_PX
 
-    // prefix:bullet / numbered / todo / quote
+    // 問題列的底(答過的淡底、子問題的左線)墊在章與字下面;答案卡小標籤在字底下一行
+    if (line.kind === 'question' || line.kind === 'subQuestion') {
+      drawQaRowUnder(ctx, line, wraps[i].length, PADDING_LEFT, cy, designW)
+    }
+    // prefix:bullet / numbered / todo / quote / 問題章
     textStartX += drawLinePrefix(ctx, line, textStartX, cy, style.fontPx, style.lineHeight, style.color, zoom)
+    if (line.refs && line.refs.length > 0) {
+      drawAnswerChips(ctx, line.refs, textStartX, cy + lineHeightOf(line, wraps[i], compactEmpty), designW - PADDING_RIGHT)
+    }
 
     // 空 spans → 視為空行,只佔一行高度(不畫任何東西)
     if (line.spans.length === 0) {
@@ -322,6 +330,8 @@ function drawLinePrefix(
       drawQuestionMark(ctx, line, x, y, zoom)
       ctx.fillStyle = textColor
       return QUESTION_PREFIX_W
+    case 'subQuestion':
+      return SUBQ_PREFIX_W
     case 'quote': {
       // 對齊 .cardbox-card-body blockquote:左側 2px 灰條(#c8c8d0),上下 padding 2px 已算進
       // topMargin / bottomMargin,條子就畫滿整行外加那 2px

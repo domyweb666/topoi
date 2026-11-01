@@ -4960,6 +4960,12 @@ g[data-link]:hover > path:last-child {
 .cardbox-card .cardbox-qa .cardbox-edit-li[style*='margin-left']::before {
   content: none;
 }
+/* 子問題也只留細左線(2026-11-02 多米):第十二輪的「?」章跟第十輪的左線撞在一起,
+   章掉到文字左下、壓在線上、突出到下一列。遠景 canvas 同樣不畫章(cardCanvasQa) */
+.cardbox-card .is-qa .cardbox-question[style*='margin-left'] > .cardbox-question-mark,
+.cardbox-card .cardbox-qa .cardbox-question[style*='margin-left'] > .cardbox-question-mark {
+  display: none;
+}
 /* 拉線把手:hover 到那一列才浮出來,按住拖到別張卡上放開 */
 .cardbox-question-link {
   position: absolute;

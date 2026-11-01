@@ -37,8 +37,16 @@ export type CanvasPalette = {
   border: string // --ap-border
   srcBorder: string
   qaBg: string // 問題模組底(--ap-surface-2,2026-11-02)
-  qaBar: string // 問題模組進度條的軌道(--cb-qa-bar)
+  qaBar: string // 問題模組進度條的軌道、子問題的左線(--cb-qa-bar)
   onAccent: string // 藕荷實心圓章上的號碼(--ap-text-on-color)
+  qaMarkLine: string // 沒答的圓章框(--cb-qa-mark-line)
+  qaMarkText: string // 沒答的圓章號碼(--cb-qa-mark-text)
+  qaMarkFill: string // 答過的圓章底(--cb-accent,深色下跟 accent 不同)
+  qaRowBg: string // 答過那一列的淡底
+  qaRefBg: string // 答案卡小標籤的底(--cb-qa-ref-bg)
+  text2: string // 子問題的字(--ap-text-2)
+  danger: string // 找不到答案卡的小標籤(--ap-danger)
+  dangerBg: string
   dotRgb: string // 點陣底,alpha 由 DotGridLayer 依縮放給
   minimapBg: string
   minimapBorder: string
@@ -78,6 +86,14 @@ const LIGHT: CanvasPalette = {
   qaBg: '#fafafa',
   qaBar: '#e2d8dc',
   onAccent: '#ffffff',
+  qaMarkLine: '#c3b1b9',
+  qaMarkText: '#6e5a63',
+  qaMarkFill: '#8b5a71',
+  qaRowBg: 'rgba(139, 90, 113, 0.06)',
+  qaRefBg: '#ece2e7',
+  text2: '#636366',
+  danger: '#d70015',
+  dangerBg: '#fdecee',
   dotRgb: '212, 212, 218',
   // 小地圖的卡片:灰色實心塊(2026-11-02 照展示圖,推翻 05-11 的白紙細邊)
   minimapBg: '#c9c9ce',
@@ -118,6 +134,14 @@ const DARK: CanvasPalette = {
   qaBg: '#1c1c1f',
   qaBar: '#3a3037',
   onAccent: '#ffffff',
+  qaMarkLine: '#674958',
+  qaMarkText: '#c4a8b5',
+  qaMarkFill: '#94627a',
+  qaRowBg: 'rgba(139, 90, 113, 0.06)',
+  qaRefBg: '#45363f',
+  text2: '#aeaeb2',
+  danger: '#ff6b62',
+  dangerBg: 'rgba(255, 69, 58, 0.16)',
   dotRgb: '82, 82, 90',
   minimapBg: '#4a4a50',
   minimapBorder: '#4a4a50',
@@ -171,8 +195,16 @@ function buildForced(): CanvasPalette {
     border: fg,
     srcBorder: fg,
     qaBg: bg,
-    qaBar: bg,
+    qaBar: fg,
     onAccent: bg,
+    qaMarkLine: fg,
+    qaMarkText: fg,
+    qaMarkFill: hi,
+    qaRowBg: bg,
+    qaRefBg: bg,
+    text2: fg,
+    danger: fg,
+    dangerBg: bg,
     dotRgb: rgbOf(gray).join(', '),
     minimapBg: bg,
     minimapBorder: fg,
