@@ -211,6 +211,10 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
         // 給 CSS 讀:toggle(原文區)自己捲動時,sticky 的 summary 要有跟卡片同色的底,
         // 不然底下滾過去的字會透出來
         ['--card-bg' as string]: cardBg,
+        // 上了色的卡,原文格與問題模組跟著染(見 cardColors.sourcePaneFill);沒上色的不設,CSS 退回 --ap-surface-2
+        ['--card-surface-2' as string]: colorAccent
+          ? `color-mix(in srgb, ${colorAccent} 22%, var(--ap-surface-2))`
+          : undefined,
         // 原文格高度每張卡各自記(metadata.sourcePaneH);沒記過的卡不設,
         // 讓 CSS 往上找 :root 的全域預設
         ['--cb-source-h' as string]:

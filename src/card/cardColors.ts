@@ -28,6 +28,22 @@ export function cardBgFill(accent: string | null | undefined): string {
   return `rgb(${mix(m[1])}, ${mix(m[2])}, ${mix(m[3])})`
 }
 
+// 原文格 / 問題模組的底色(多米 11-01:改卡片顏色要整張都改,不能只改上半部)。
+// 沒上色的卡用 CSS 的 --ap-surface-2(#fafafa,canvas 那邊是 SRC_PAPER);上了色的卡跟底色同一個公式,
+// 只是白換成 #fafafa —— 比卡片底色深一階,三格照樣分得出來,又是同一個色系。
+// DOM 用 `color-mix(in srgb, accent 22%, var(--ap-surface-2))`,canvas 用這支算出同一個 rgb
+const srcFillCache = new Map<string, string | null>()
+export function sourcePaneFill(accent: string | null | undefined): string | null {
+  if (!accent) return null
+  const hit = srcFillCache.get(accent)
+  if (hit !== undefined) return hit
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(accent.trim())
+  const mix = (hex: string) => Math.round(parseInt(hex, 16) * 0.22 + 250 * 0.78)
+  const fill = m ? `rgb(${mix(m[1])}, ${mix(m[2])}, ${mix(m[3])})` : null
+  srcFillCache.set(accent, fill)
+  return fill
+}
+
 // 草稿卡的紙色:比白紙灰一點、比畫布底(#f5f5f7)亮一點點,靠虛線框跟「草稿」小字認,
 // 不靠底色硬區分(底色差太多會搶掉卡片內容)。DOM 與 canvas 兩邊共用
 export const DRAFT_PAPER = '#f8f8f6'

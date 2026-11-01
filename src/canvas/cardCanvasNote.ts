@@ -3,6 +3,7 @@ import { getParsedLines, type ParsedLine } from './cardMarkdownParse'
 import { drawCardContent, drawLines, layoutCard, measureLines } from './cardCanvasRenderer'
 import { FONT_FAMILY, PADDING_LEFT, PADDING_RIGHT, STYLES } from './cardCanvasStyles'
 import { cardLayout } from '../card/cardLayout'
+import { sourcePaneFill } from '../card/cardColors'
 
 // 筆記卡(有原文區)在遠景 canvas 層的三格版位(2026-11-01,docs/feel-audit-2026-10-31.md 3b)。
 // 多米的卡大多是三格筆記卡;以前 canvas 層把它畫成一張平的 markdown,拉遠到 0.4 以下
@@ -123,7 +124,7 @@ export function drawCard(
       ctx.restore()
     }
     const srcTop = notesTop + notesH
-    ctx.fillStyle = SRC_PAPER
+    ctx.fillStyle = sourcePaneFill(card.metadata.color) ?? SRC_PAPER
     ctx.fillRect(0, srcTop, designW, srcH)
     drawSourceHead(ctx, srcTop, designW, false, tooSmall)
     const bodyTop = srcTop + SRC_HEAD_H

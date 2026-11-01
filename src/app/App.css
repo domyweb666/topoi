@@ -1637,7 +1637,7 @@ g[data-link]:hover > path:last-child {
   margin: 30px 0 0;
   border: 1px solid var(--ap-border);
   border-radius: 10px;
-  background: var(--ap-surface-2);
+  background: var(--card-surface-2, var(--ap-surface-2));
 }
 .cardbox-source::before {
   content: '';
@@ -1945,7 +1945,7 @@ g[data-link]:hover > path:last-child {
 .is-split-preview > .cardbox-source[open] {
   border: 0;
   border-radius: 0;
-  background: var(--ap-surface-2);
+  background: var(--card-surface-2, var(--ap-surface-2));
 }
 .cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head,
 .is-split-preview > .cardbox-source[open] > .cardbox-source-head {
@@ -4695,7 +4695,7 @@ g[data-link]:hover > path:last-child {
 
 /* 模組容器 */
 .cardbox-qa {
-  --qa-bg: var(--ap-surface-2);
+  --qa-bg: var(--card-surface-2, var(--ap-surface-2));
   display: flex;
   flex-direction: column;
   box-sizing: border-box;

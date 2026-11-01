@@ -11,6 +11,7 @@
 import type { Card } from '../store/cardStore'
 import { cardLayout } from '../card/cardLayout'
 import { firstLineTitle } from '../card/firstLineTitle'
+import { sourcePaneFill } from '../card/cardColors'
 import { getParsedLines, type InlineSpan, type ParsedLine } from './cardMarkdownParse'
 import { layoutCard } from './cardCanvasRenderer'
 import { FONT_FAMILY, PADDING_LEFT, PADDING_RIGHT, PADDING_TOP, STYLES } from './cardCanvasStyles'
@@ -298,7 +299,7 @@ export function drawCardWayfinding(
       const srcH = Math.min(bodyH - TITLE_BORDER, Math.min(sourcePaneH, SRC_BASIS_MAX_RATIO * bodyH))
       const srcTop = designH - srcH
       if (srcTop > notesTop) {
-        ctx.fillStyle = SRC_PAPER
+        ctx.fillStyle = sourcePaneFill(card.metadata.color) ?? SRC_PAPER
         ctx.fillRect(sx, sy + srcTop * zoom, sw, srcH * zoom)
         ctx.fillStyle = BORDER
         ctx.fillRect(sx, sy + srcTop * zoom, sw, 1)
@@ -344,7 +345,7 @@ export function drawCardWayfinding(
       }
     }
     const srcTop = notesTop + notesH
-    ctx.fillStyle = SRC_PAPER
+    ctx.fillStyle = sourcePaneFill(card.metadata.color) ?? SRC_PAPER
     ctx.fillRect(0, srcTop, designW, srcH)
     drawSourceHead(ctx, srcTop, designW, false, true)
     const bodyTop = srcTop + SRC_HEAD_H
