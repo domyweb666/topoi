@@ -1,16 +1,10 @@
 // 手感零星四條的無頭驗證(docs/feel-audit-2026-10-31.md B3 / C6 / C7 / F4)。先 npm run dev,再
+// F4(小地圖視框扣側欄)那段 2026-11-02 拿掉:右下角小地圖不掛了,量不到;要找回去看 git log 這支檔
 //   TOPOI_PORT=5174 node scripts/feel-probes/verify-batch4.mjs
 // 每一項印出 ok / 實測值;ok 全 true 才算過。
 import { chromium } from 'playwright'
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
-await page.addInitScript(() => {
-  const orig = CanvasRenderingContext2D.prototype.strokeRect
-  CanvasRenderingContext2D.prototype.strokeRect = function (x, y, w, h) {
-    if (this.canvas.classList.contains('cardbox-minimap')) window.__mmFrame = { left: x, top: y, right: x + w, bottom: y + h, w, h }
-    return orig.call(this, x, y, w, h)
-  }
-})
 await page.goto(`http://localhost:${process.env.TOPOI_PORT ?? 5173}/?seed=40&links=1`)
 await page.waitForSelector('.cardbox-hud')
 
@@ -105,27 +99,6 @@ out.arrowPan = {
   ok: k1.x - k0.x === -40 && k2.y - k1.y === -40 && k3.x - k2.x === Math.round(1280 / 3) && k4.y - k3.y === Math.round((800 - 52) / 3) && n1.top - n0.top === 1 && k6.x === k5.x && k6.y === k5.y,
 }
 await esc(2)
-
-// ---- F4 小地圖視框扣側欄:開卡片庫後框的左緣右移、寬度同量縮、右緣不動;點框外一點,框中心落到點的位置 ----
-// 小地圖的視口框是用 strokeRect 畫的;描邊 1.5px 反鋸齒後邊緣像素認不準,改在頁面載入前攔住
-// strokeRect 把最後一次畫在 .cardbox-minimap 上的矩形記下來(見上面 addInitScript)
-const frame = () => page.evaluate(() => window.__mmFrame ?? null)
-await goto(1095, 945, 0.7, 600)
-const f0 = await frame()
-await page.click('button[aria-label="開啟卡片庫"]'); await page.waitForTimeout(400)
-const f1 = await frame()
-const sidebarW = await page.evaluate(() => document.querySelector('.cardbox-left-sidebar, aside')?.getBoundingClientRect().width ?? null)
-// 點框外一點(小地圖右下四分之一處),等飛行結束,框中心要落在點的位置
-const mm = await page.evaluate(() => { const r = document.querySelector('canvas.cardbox-minimap').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height } })
-const px = mm.w * 0.5, py = mm.h * 0.5
-await page.mouse.click(mm.x + px, mm.y + py); await page.waitForTimeout(1200)
-const f2 = await frame()
-out.minimapFrameExcludesSidebar = {
-  closed: f0, open: f1, afterClick: f2, sidebarW,
-  expectedShift: f0 && sidebarW && +(sidebarW * f0.w / 1280).toFixed(1), leftShift: f1 && f0 && +(f1.left - f0.left).toFixed(1), widthShrink: f1 && f0 && +(f0.w - f1.w).toFixed(1), rightMove: f1 && f0 && +(f1.right - f0.right).toFixed(1),
-  clickedAt: [+px.toFixed(1), +py.toFixed(1)], frameCenterAfterClick: f2 && [+((f2.left + f2.right) / 2).toFixed(1), +((f2.top + f2.bottom) / 2).toFixed(1)],
-  ok: !!f0 && !!f1 && !!f2 && near(f1.left - f0.left, sidebarW * f0.w / 1280, 1) && near(f0.w - f1.w, f1.left - f0.left, 0.5) && near(f1.right, f0.right, 0.5) && near((f2.left + f2.right) / 2, px, 1.5) && near((f2.top + f2.bottom) / 2, py, 1.5),
-}
 
 const allOk = Object.values(out).every((v) => typeof v !== 'object' || v === null || v.ok !== false)
 console.log(JSON.stringify(out, null, 1))
