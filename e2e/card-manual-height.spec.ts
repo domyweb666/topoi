@@ -25,14 +25,15 @@ async function dragHandleBy(page: Page, handle: ReturnType<Page['locator']>, dy:
 test('拉下緣把手把長卡拉短:高度記住 + 卡內可捲動;雙擊回自動', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
-  await newCardViaMenu(page)
+  // 建在偏上方:2026-11-02 卡片字級放大(內文 17 / 行高 1.8)後卡片長高,下緣把手要留在 720 高的視窗內
+  await newCardViaMenu(page, 600, 150)
 
   const card = page.locator('[data-editing="true"]').first()
   const notes = card.locator('[contenteditable="true"]')
 
   // 打進內容把卡撐高,但控制在視窗內(下緣把手要拖得到)
   await page.keyboard.type('標題 5555')
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 6; i++) {
     await page.keyboard.press('Enter')
     await page.keyboard.type(`第 ${i} 行 424242`)
   }

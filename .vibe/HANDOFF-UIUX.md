@@ -68,7 +68,9 @@
 2. ~~第三次審查第 5 條:窄視窗頂列重疊~~(2026-11-01 做完:搜尋收放大鏡、聚焦才展開;360 以下收進「更多」)
 3. 鍵盤 B 方案(白板一個 Tab 停點 + 純方向鍵走卡);會推翻微移與「→ 進工具列」,要先問
 4. app 圖示 16 / 32 / 256 三張等多米畫,規格在 `.uiux-win/05-設計代號/app圖示規格.md`
-5. `fsAdapter.ts` 392 行,下次動它先拆(候選:loadIndex / 升級檢查拆成 indexFile.ts)
+5. 另一條線(找路層)回來時要知道:2026-11-02 改了 `cardCanvasStyles.ts` 的字級與段距、`cardCanvasWayfinding.ts` 的卡片標題改成跟著 zoom 縮放(`titleMetricsAt`),見 DECISIONS.md 同日「卡片整張白、小地圖灰塊、卡片字級」
+6. `e2e/block-dnd.spec.ts` 兩條(連續兩次拖曳、各型別混排)在 11-02 前就失敗:標題那塊找不到拖曳把手,待查
+7. `fsAdapter.ts` 392 行,下次動它先拆(候選:loadIndex / 升級檢查拆成 indexFile.ts)
 
 ## 🗑️ 這次會話的雜訊(下次別重新討論)
 

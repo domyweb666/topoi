@@ -37,10 +37,27 @@ import {
 import { pal } from './canvasPalette'
 
 export const TITLE_PX = 12
-// 行高與字重照 DOM 的 h1(25.6 / 16、700):交界處 zoom 0.75 兩邊的行框一樣高,兩行標題的行距也接得上。
-// TITLE_PX 改 13 時行高自動跟著變
+// 行高與字重照 DOM 的 h1(行高比例、700):交界處兩邊的行框一樣高,兩行標題的行距也接得上。
+// TITLE_PX 改 13 時行高自動跟著變。TITLE_LINE_H / TITLE_FONT 是 12px 那組(地標標籤用)
 export const TITLE_LINE_H = TITLE_PX * (STYLES.h1.lineHeight / STYLES.h1.fontPx)
 export const TITLE_FONT = `${STYLES.h1.weight} ${TITLE_PX}px ${FONT_FAMILY}`
+
+// 卡片自己的標題字級跟著 zoom 走,縮到 TITLE_PX 為止(2026-11-02):DOM 的 h1 改成 33px 後,
+// 交界處 zoom 0.75 的 DOM 標題約 25px,canvas 還畫固定 12px 的話一跨過門檻標題就縮一半。
+// 取整數 px:交界附近最多十幾種字級,量字 / 斷行 / 基線的快取照字級分開存,不會每個 zoom 刻度都重量
+type TitleMetrics = { px: number; lineH: number; font: string }
+const titleMetricsCache = new Map<number, TitleMetrics>()
+function titleMetrics(px: number): TitleMetrics {
+  let m = titleMetricsCache.get(px)
+  if (!m) {
+    m = { px, lineH: px * (STYLES.h1.lineHeight / STYLES.h1.fontPx), font: `${STYLES.h1.weight} ${px}px ${FONT_FAMILY}` }
+    titleMetricsCache.set(px, m)
+  }
+  return m
+}
+function titleMetricsAt(zoom: number): TitleMetrics {
+  return titleMetrics(Math.max(TITLE_PX, Math.round(STYLES.h1.fontPx * zoom)))
+}
 const TITLE_MAX_LINES = 2
 const ELLIPSIS = '…'
 // 卡片窄於這個螢幕寬就不畫標題(480 寬的卡約是 zoom 0.13)
@@ -120,17 +137,22 @@ export function wayfindingTitle(card: Card): TitleInfo {
   return info
 }
 
-// 標題字寬:字級固定,直接以字元為 key。不走 measure():它的 key 是「整串 font|字」,縮放時每幀
+// 標題字寬:每種字級一張表,以字元為 key。不走 measure():它的 key 是「整串 font|字」,縮放時每幀
 // 幾百張卡 × 十幾個字都要拼一次一百多字元的字串
-const titleCharW = new Map<string, number>()
+const titleCharW = new Map<number, Map<string, number>>()
 const MAX_TITLE_CHARS = 20000
-export function titleMeasure(ctx: CanvasRenderingContext2D, text: string): number {
-  const hit = titleCharW.get(text)
+export function titleMeasure(ctx: CanvasRenderingContext2D, text: string, px = TITLE_PX): number {
+  let table = titleCharW.get(px)
+  if (!table) {
+    table = new Map()
+    titleCharW.set(px, table)
+  }
+  const hit = table.get(text)
   if (hit !== undefined) return hit
-  ctx.font = TITLE_FONT
+  ctx.font = titleMetrics(px).font
   const w = ctx.measureText(text).width
-  if (titleCharW.size >= MAX_TITLE_CHARS) titleCharW.clear()
-  titleCharW.set(text, w)
+  if (table.size >= MAX_TITLE_CHARS) table.clear()
+  table.set(text, w)
   return w
 }
 
@@ -146,7 +168,7 @@ function sourceHeadIndexOf(card: Card, lines: ParsedLine[]): number {
 
 // 斷行結果快取:同卡、同可用寬(取整)、同行數上限 → 同一份。平移時全部命中;縮放時每張卡
 // 一幀重算一次,十幾個字的查表,便宜
-type TitleLayout = { maxW: number; maxLines: number; lines: string[] }
+type TitleLayout = { maxW: number; maxLines: number; px: number; lines: string[] }
 const titleLayoutCache = new WeakMap<Card, TitleLayout>()
 
 function titleLinesFor(
@@ -155,39 +177,49 @@ function titleLinesFor(
   title: string,
   maxW: number,
   maxLines: number,
+  px: number,
 ): string[] {
   const w = Math.round(maxW)
   const hit = titleLayoutCache.get(card)
-  if (hit && hit.maxW === w && hit.maxLines === maxLines) return hit.lines
-  const lines = layoutTitleLines((t) => titleMeasure(ctx, t), title, w, maxLines)
-  titleLayoutCache.set(card, { maxW: w, maxLines, lines })
+  if (hit && hit.maxW === w && hit.maxLines === maxLines && hit.px === px) return hit.lines
+  const lines = layoutTitleLines((t) => titleMeasure(ctx, t, px), title, w, maxLines)
+  titleLayoutCache.set(card, { maxW: w, maxLines, px, lines })
   return lines
 }
 
 // 基線在行框裡的位置,照 CSS 排一行字的方式:半行距 + 主字型的 ascent(fontBoundingBox 跟 DOM 的
 // line box 用同一份字型度量)。以前用 textBaseline 'top' 貼行框頂,交界處字比 DOM 的 h1 高好幾 px,
-// 而且高多少看平台字型。字級固定,算一次就好
-let titleBaseline = -1
-function titleBaselineOffset(ctx: CanvasRenderingContext2D): number {
-  if (titleBaseline >= 0) return titleBaseline
-  ctx.font = TITLE_FONT
+// 而且高多少看平台字型。每種字級算一次就好
+const titleBaselines = new Map<number, number>()
+function titleBaselineOffset(ctx: CanvasRenderingContext2D, tm: TitleMetrics): number {
+  const hit = titleBaselines.get(tm.px)
+  if (hit !== undefined) return hit
+  ctx.font = tm.font
   const m = ctx.measureText('字')
   // 沒有 fontBoundingBox 的環境(測試的假 canvas)退回常見的 ascent 0.9em / descent 0.25em
-  const ascent = Number.isFinite(m.fontBoundingBoxAscent) ? m.fontBoundingBoxAscent : TITLE_PX * 0.9
-  const descent = Number.isFinite(m.fontBoundingBoxDescent) ? m.fontBoundingBoxDescent : TITLE_PX * 0.25
-  titleBaseline = (TITLE_LINE_H - ascent - descent) / 2 + ascent
-  return titleBaseline
+  const ascent = Number.isFinite(m.fontBoundingBoxAscent) ? m.fontBoundingBoxAscent : tm.px * 0.9
+  const descent = Number.isFinite(m.fontBoundingBoxDescent) ? m.fontBoundingBoxDescent : tm.px * 0.25
+  const base = (tm.lineH - ascent - descent) / 2 + ascent
+  titleBaselines.set(tm.px, base)
+  return base
 }
 
 // 標題畫在螢幕座標,y 是第一行行框的頂;基線取整到裝置像素:canvas 的字不跟卡片一起做次像素平移,平移中也銳利
-function drawTitleLines(ctx: CanvasRenderingContext2D, lines: string[], x: number, y: number, dpr: number): void {
-  const base = titleBaselineOffset(ctx)
-  ctx.font = TITLE_FONT
+function drawTitleLines(
+  ctx: CanvasRenderingContext2D,
+  lines: string[],
+  x: number,
+  y: number,
+  dpr: number,
+  tm: TitleMetrics,
+): void {
+  const base = titleBaselineOffset(ctx, tm)
+  ctx.font = tm.font
   ctx.fillStyle = pal().text
   ctx.textBaseline = 'alphabetic'
   const rx = Math.round(x * dpr) / dpr
   for (let i = 0; i < lines.length; i++) {
-    const ry = Math.round((y + i * TITLE_LINE_H + base) * dpr) / dpr
+    const ry = Math.round((y + i * tm.lineH + base) * dpr) / dpr
     ctx.fillText(lines[i], rx, ry)
   }
 }
@@ -215,16 +247,19 @@ export function drawCardWayfinding(
   collapsed: boolean,
 ): void {
   if (!card.md) return
+  const tm = titleMetricsAt(zoom)
   if (collapsed) {
+    // 摺疊的卡 DOM 標題在工具列那一條、字級固定,不跟著 h1 放大,維持 12px
+    const ctm = titleMetrics(TITLE_PX)
     if (sw < TITLE_MIN_CARD_W || sh < TITLE_PX) return
     const { text } = wayfindingTitle(card)
     const padL = Math.max(6, PADDING_LEFT * zoom)
-    const lines = titleLinesFor(ctx, card, text, sw - padL * 2, 1)
+    const lines = titleLinesFor(ctx, card, text, sw - padL * 2, 1, ctm.px)
     if (lines.length === 0) return
     // 置中:DOM 的摺疊標題在工具列中段、text-align: center,交界處才不會從中間跳到左邊
     let w = 0
-    for (const ch of lines[0]) w += titleMeasure(ctx, ch)
-    drawTitleLines(ctx, lines, sx + (sw - w) / 2, sy + (sh - TITLE_LINE_H) / 2, dpr)
+    for (const ch of lines[0]) w += titleMeasure(ctx, ch, ctm.px)
+    drawTitleLines(ctx, lines, sx + (sw - w) / 2, sy + (sh - ctm.lineH) / 2, dpr, ctm)
     return
   }
   if (sw < PANES_MIN_W || sh < PANES_MIN_H) return
@@ -252,12 +287,12 @@ export function drawCardWayfinding(
 
   const { text: title, index: titleIdx } = wayfindingTitle(card)
   let titleLines: string[] = []
-  if (title.length > 0 && sw >= TITLE_MIN_CARD_W && sh >= padT + TITLE_LINE_H + 4) {
-    const maxLines = sh >= padT + 2 * TITLE_LINE_H + 6 ? TITLE_MAX_LINES : 1
+  if (title.length > 0 && sw >= TITLE_MIN_CARD_W && sh >= padT + tm.lineH + 4) {
+    const maxLines = sh >= padT + 2 * tm.lineH + 6 ? TITLE_MAX_LINES : 1
     const titleMaxW = sw - padL * 2 - (topBadge ? topBadgeW + 8 : 0)
-    titleLines = titleLinesFor(ctx, card, title, titleMaxW, maxLines)
+    titleLines = titleLinesFor(ctx, card, title, titleMaxW, maxLines, tm.px)
   }
-  const titleBlockPx = titleLines.length > 0 ? padT + titleLines.length * TITLE_LINE_H + 4 : 0
+  const titleBlockPx = titleLines.length > 0 ? padT + titleLines.length * tm.lineH + 4 : 0
 
   const designW = Math.round(sw / zoom)
   const designH = sh / zoom
@@ -274,7 +309,7 @@ export function drawCardWayfinding(
     const titleH = TITLE_PAD_TOP + rows * STYLES.h1.lineHeight + TITLE_PAD_BOTTOM + TITLE_BORDER
     bandDesignH = Math.max(headerH + titleH, titleBlockPx / zoom)
   }
-  if (titleLines.length > 0) drawTitleLines(ctx, titleLines, sx + padL, sy + padT, dpr)
+  if (titleLines.length > 0) drawTitleLines(ctx, titleLines, sx + padL, sy + padT, dpr, tm)
   if (topBadge) drawBadge(ctx, topBadge, sx + sw - 8, sy + 6, dpr)
 
   // 內文從哪一行、哪個高度(設計 px)開始

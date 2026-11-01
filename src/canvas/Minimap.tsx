@@ -143,7 +143,7 @@ export function Minimap() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, MM_W, MM_H)
 
-    // 卡片用「白紙 + 淺灰細邊」風格(2026-05-11 多米要求 minimap 純粹是白紙感,不顯示文字);深色時是深灰紙
+    // 卡片畫成灰色實心塊(2026-11-02 照展示圖;05-11 是白紙 + 淺灰細邊),不顯示文字
     ctx.fillStyle = pal().minimapBg
     ctx.strokeStyle = pal().minimapBorder
     ctx.lineWidth = 1

@@ -15,6 +15,7 @@ import { CARD_HEADER_H } from './cardHeaderH'
 import { getParsedLines, type InlineSpan, type ParsedLine } from './cardMarkdownParse'
 import { DEFAULT_HIGHLIGHT_COLOR, HIGHLIGHT_BG } from '../card/markdown/highlightColors'
 import {
+  BULLET_CY,
   COMPACT_EMPTY_H,
   FONT_FAMILY,
   INDENT_PX,
@@ -271,17 +272,17 @@ function drawLinePrefix(
 ): number {
   switch (line.kind) {
     case 'list': {
-      // 對齊 .cardbox-edit-li::before(theme-apple.css):8×8 藕荷圓點,left 5 / top 7,
-      // 也就是圓心在 (9, 11);第一層實心、子層 2px 空心環(多米 2026-09-11)
+      // 對齊 .cardbox-edit-li::before(theme-apple.css):8×8 藕荷圓點,left 5 / top 11,
+      // 也就是圓心在 (9, BULLET_CY);第一層實心、子層 2px 空心環(多米 2026-09-11)
       ctx.beginPath()
       if (line.indent > 0) {
         ctx.strokeStyle = pal().accent
         ctx.lineWidth = 2
-        ctx.arc(x + 9, y + 11, 3, 0, Math.PI * 2)
+        ctx.arc(x + 9, y + BULLET_CY, 3, 0, Math.PI * 2)
         ctx.stroke()
       } else {
         ctx.fillStyle = pal().accent
-        ctx.arc(x + 9, y + 11, 4, 0, Math.PI * 2)
+        ctx.arc(x + 9, y + BULLET_CY, 4, 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.fillStyle = textColor

@@ -5,8 +5,8 @@ import { pal } from './canvasPalette'
 // 它貼著 400 行上限)。數字全部對齊 theme-apple.css / App.css 在 Chromium 量到的 computed style,
 // 改 DOM 的字級 / 內距時這裡要跟著改,不然跨過 zoom 0.4 整張卡會換一種長相。
 
-// 白板卡字級(2026-10-31 第五輪):h1 16/25.6、h2 15/24、h3 14/22.4;
-// 內文 14/23.8(2026-11-01 行高 1.6 → 1.7,段距 0 → 8.4,見 theme-apple.css 同日註解)
+// 白板卡字級(2026-11-02 照網站文章頁規格的手機那組,見 theme-apple.css 同日註解):
+// h1 33/46.2、h2 24/33.6、h3 21/31.5;內文 17/30.6,段距 22.1(1.3em),清單每項下距 10
 // 顏色用 getter 從 canvasPalette 取(2026-11-01 深色模式):呼叫端照樣讀 STYLES.h1.color,
 // 切主題後下一次畫就換色,不必到處改
 type LineStyle = { fontPx: number; weight: number; lineHeight: number; readonly color: string }
@@ -19,16 +19,16 @@ const line = (fontPx: number, weight: number, lineHeight: number, color: () => s
   },
 })
 export const STYLES: Record<LineKind, LineStyle> = {
-  h1: line(16, 700, 25.6, () => pal().text),
-  h2: line(15, 700, 24, () => pal().text),
-  h3: line(14, 700, 22.4, () => pal().text),
-  p: line(14, 400, 23.8, () => pal().textBody),
-  list: line(14, 400, 23.8, () => pal().textBody),
-  numbered: line(14, 400, 23.8, () => pal().textBody),
-  todo: line(14, 400, 23.8, () => pal().textBody),
-  quote: line(14, 400, 23.8, () => pal().textQuote),
+  h1: line(33, 700, 46.2, () => pal().text),
+  h2: line(24, 700, 33.6, () => pal().text),
+  h3: line(21, 700, 31.5, () => pal().text),
+  p: line(17, 400, 30.6, () => pal().textBody),
+  list: line(17, 400, 30.6, () => pal().textBody),
+  numbered: line(17, 400, 30.6, () => pal().textBody),
+  todo: line(17, 400, 30.6, () => pal().textBody),
+  quote: line(17, 400, 30.6, () => pal().textQuote),
   // divider 沒有文字,fontPx 只用來過「縮太遠就不畫」的門檻
-  divider: line(14, 400, 23.8, () => pal().divider),
+  divider: line(17, 400, 30.6, () => pal().divider),
   // 原文區的標題列:不走一般行的繪製,cardCanvasNote 自己畫;這裡只是讓 Record 完整
   sourceHead: line(13, 600, 20.8, () => pal().accentDeep),
 }
@@ -42,13 +42,17 @@ export const PADDING_TOP = 18
 export const PADDING_BOTTOM = 20
 export const PADDING_LEFT = 22
 export const PADDING_RIGHT = 22
-export const INDENT_PX = 19.6 // 每層 indent 縮排(對齊 .cardbox-edit-li 的 margin-left: 1.4em,14px 字)
+export const INDENT_PX = 23.8 // 每層 indent 縮排(對齊 .cardbox-edit-li 的 margin-left: 1.4em,17px 字)
 // 清單三種在 DOM 都是 .cardbox-edit-li 的 padding-left: 22px,文字一律從 22 起
 export const LIST_PREFIX_W = 22
+// 清單圓點的圓心 y(行頂往下):對齊 .cardbox-edit-li::before 的 top 11 + 半徑 4
+export const BULLET_CY = 15
+// 清單每項的下距(.cardbox-edit-li 的 margin-bottom)
+export const LIST_GAP = 10
 // blockquote:border-left 2px + padding-left 12px
 export const QUOTE_PREFIX_W = 14
-// 原文格裡的空段落(貼進來的原文常帶空行)DOM 壓成 line-height 0.8 = 11.2px,不佔整行
-export const COMPACT_EMPTY_H = 11.2
+// 原文格裡的空段落(貼進來的原文常帶空行)DOM 壓成 line-height 0.8 = 13.6px(17px 字),不佔整行
+export const COMPACT_EMPTY_H = 13.6
 
 // measureText 結果快取:key = `${font}|${text}` → width。
 // 量測一律在設計座標(fontPx 是 STYLES 的固定字級,不乘 zoom),key 與 zoom 無關,
@@ -80,22 +84,27 @@ export function measureCached(text: string, font: string): number | undefined {
   return measureCache.get(`${font}|${text}`)
 }
 
-// 段距:p 的 margin 0.6em × 14px(theme-apple.css 的 --cb-para-gap)
-export const PARA_GAP = 8.4
+// 段距:p 的 margin 1.3em × 17px(theme-apple.css 的 --cb-para-gap)
+export const PARA_GAP = 22.1
 
-// 每個區塊的上下 margin,對齊 DOM CSS(theme-apple.css):h1 margin 0 0 4px;h2 / h3 margin 0.4em 0 0;
-// 段落上下各 PARA_GAP;blockquote 是 App.css 的 margin 0.5em 0 + padding 2px 0,量出來上下各 9px。
+// 每個區塊的上下 margin,對齊 DOM CSS(theme-apple.css):h1 margin 0 0 4px;h2 1.6em / 0.7em(24px 字);
+// h3 1.4em / 0.9em(21px 字);段落上下各 PARA_GAP;清單每項下距 LIST_GAP;
+// blockquote 是 App.css 的 margin 0.5em 0 + padding 2px 0,17px 字下上下各 10.5px。
 // 原文格的空段落(compactEmpty)margin 是負的段距,跟相鄰段落的正段距抵銷成 0
 export function blockMargins(line: ParsedLine, compactEmpty: boolean): { top: number; bottom: number } {
   switch (line.kind) {
     case 'h1':
       return { top: 0, bottom: 4 }
     case 'h2':
-      return { top: 6, bottom: 0 }
+      return { top: 38.4, bottom: 16.8 }
     case 'h3':
-      return { top: 5.6, bottom: 0 }
+      return { top: 29.4, bottom: 18.9 }
     case 'quote':
-      return { top: 9, bottom: 9 }
+      return { top: 10.5, bottom: 10.5 }
+    case 'list':
+    case 'numbered':
+    case 'todo':
+      return { top: 0, bottom: LIST_GAP }
     case 'p':
       if (compactEmpty && line.spans.length === 0) return { top: -PARA_GAP, bottom: -PARA_GAP }
       return { top: PARA_GAP, bottom: PARA_GAP }

@@ -12,9 +12,10 @@
   --cb-accent-text: #8b5a71;     /* 藕荷色的字、連結 */
   --cb-accent-bg: rgba(139, 90, 113, 0.12);
   --cb-accent-bg-hover: rgba(139, 90, 113, 0.18);
-  /* 筆記卡第一格(工具列 + 標題)的底色帶:比選中底色淡一半,一眼看得出是另一塊,
-     又不會搶過內容(2026-10-31 多米選 A 案) */
-  --cb-note-band: rgba(139, 90, 113, 0.07);
+  /* 筆記卡第一格(工具列 + 標題)的底色帶。2026-11-02 多米實機看:淡藕荷帶跟群組的淡藕荷底幾乎同色,
+     卡片上緣跟背景糊在一起;照展示圖改成整張卡同一個白,標題靠底下那條線分開。
+     推翻 2026-10-31 的 A 案;代號留著,要再上色改這裡(canvasPalette 的 noteBand 同步) */
+  --cb-note-band: transparent;
   /* 問題集的藕荷實色(10-31 多米調過,畫在問題模組底色上要實色才不會疊出花紋) */
   --cb-qa-ref-bg: #ece2e7;
   --cb-qa-ref-bg-hover: #e2d3da;
@@ -737,20 +738,57 @@ body.cardbox-panning .cardbox-canvas * {
   margin: 0 auto;
 }
 
-/* 全螢幕內的 CardEditor 字級放大,對齊 Heptabase 全螢幕視覺 */
+/* 放大編輯的字級照網站文章頁規格的電腦那組(2026-11-02 多米,domyweb-main/docs/文章頁字體規格.md):
+   欄寬 720 跟文章頁一樣。H1 44 / H2 30 / H3 25 / H4 19 / 內文 18、行高 1.9、字距 0.02em,
+   段距 1.5em,清單每項下距 10px。這裡沒有 canvas 對應,字距可以照規格加 */
 .cardbox-fullscreen-body .cardbox-card-body {
-  font-size: 16px; /* 例外:卡片內容 */
-  line-height: 1.75;
+  font-size: 18px; /* 例外:卡片內容 */
+  line-height: 1.9;
+  letter-spacing: 0.02em;
   padding: 0;
 }
 
 .cardbox-fullscreen-body .cardbox-card-body h1 {
-  font-size: 32px; /* 例外:卡片內容 */
+  font-size: 44px; /* 例外:卡片內容 */
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.5px;
   margin: 0 0 18px;
   color: var(--ap-text);
-  line-height: 1.25;
+  line-height: 1.4;
+}
+.cardbox-fullscreen-body .cardbox-card-body h2 {
+  font-size: 30px; /* 例外:卡片內容 */
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  margin: 2.2em 0 0.7em;
+}
+.cardbox-fullscreen-body .cardbox-card-body h3 {
+  font-size: 25px; /* 例外:卡片內容 */
+  line-height: 1.5;
+  margin: 2em 0 0.9em;
+}
+.cardbox-fullscreen-body .cardbox-card-body h4 {
+  font-size: 19px; /* 例外:卡片內容 */
+  line-height: 1.5;
+  margin: 2.4em 0 1.6em;
+}
+.cardbox-fullscreen-body .cardbox-card-body p {
+  font-size: 18px; /* 例外:卡片內容 */
+  line-height: 1.9;
+  margin: 1.5em 0;
+}
+.cardbox-fullscreen-body .cardbox-card-body .cardbox-edit-li {
+  font-size: 18px; /* 例外:卡片內容 */
+  line-height: 1.9;
+  margin: 0 0 10px;
+}
+/* 圓點置中於 18px × 1.9 = 34.2px 行盒 */
+.cardbox-fullscreen-body .cardbox-card-body .cardbox-edit-li::before {
+  top: 12.5px;
+}
+.cardbox-fullscreen-body .cardbox-card-body table {
+  font-size: 15px; /* 例外:卡片內容 */
+  line-height: 1.8;
 }
 
 /* 8 向 resize:透明 hit area,沿邊 / 角放,完全靠 cursor 提示 */

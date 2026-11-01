@@ -68,14 +68,15 @@ const LIGHT: CanvasPalette = {
   labelBg: 'rgba(255, 255, 255, 0.92)',
   labelBorder: 'rgba(139, 90, 113, 0.35)',
   srcPaper: '#fbfaf8',
-  noteBand: 'rgba(139, 90, 113, 0.07)',
+  noteBand: 'rgba(0, 0, 0, 0)', // = --cb-note-band(2026-11-02 改透明)
   srcHeadBand: 'rgba(139, 90, 113, 0.12)',
   border: 'rgba(60, 60, 67, 0.14)',
   srcBorder: '#e2e4e2',
   dotRgb: '212, 212, 218',
-  minimapBg: '#ffffff',
-  minimapBorder: '#d0d4dc',
-  minimapView: 'rgba(139, 90, 113, 0.10)',
+  // 小地圖的卡片:灰色實心塊(2026-11-02 照展示圖,推翻 05-11 的白紙細邊)
+  minimapBg: '#c9c9ce',
+  minimapBorder: '#c9c9ce',
+  minimapView: 'rgba(139, 90, 113, 0.12)',
 }
 
 const DARK: CanvasPalette = {
@@ -104,13 +105,13 @@ const DARK: CanvasPalette = {
   labelBg: 'rgba(40, 40, 43, 0.92)',
   labelBorder: 'rgba(211, 155, 181, 0.4)',
   srcPaper: '#1c1c1f',
-  noteBand: 'rgba(148, 98, 122, 0.14)',
+  noteBand: 'rgba(0, 0, 0, 0)',
   srcHeadBand: 'rgba(148, 98, 122, 0.24)',
   border: 'rgba(235, 235, 245, 0.14)',
   srcBorder: '#3a3a3e',
   dotRgb: '82, 82, 90',
-  minimapBg: '#232326',
-  minimapBorder: '#3a3a3e',
+  minimapBg: '#4a4a50',
+  minimapBorder: '#4a4a50',
   minimapView: 'rgba(211, 155, 181, 0.14)',
 }
 

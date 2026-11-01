@@ -135,7 +135,7 @@
   --cb-accent-deep: #e6bfd0;
   --cb-accent-bg: rgba(148, 98, 122, 0.24);
   --cb-accent-bg-hover: rgba(148, 98, 122, 0.32);
-  --cb-note-band: rgba(148, 98, 122, 0.14);
+  --cb-note-band: transparent;
   --cb-qa-ref-bg: #45363f;
   --cb-qa-ref-bg-hover: #523d49;
   --cb-qa-mark-line: #674958;
@@ -173,14 +173,15 @@ select {
   border-color: var(--ap-border);
   border-radius: 14px;
   color: var(--ap-text-body);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 2px 8px rgba(0, 0, 0, 0.05);
+  /* 2026-11-02 加深一階(原 0.03 / 0.05):卡片放在群組的淡底上也要浮得起來 */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 6px 18px rgba(0, 0, 0, 0.07);
   transition:
     border-color 160ms ease,
     box-shadow 240ms var(--ap-spring);
 }
 .cardbox-card:not(:has([contenteditable='true'])):hover {
   border-color: var(--ap-border);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 18px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 22px rgba(0, 0, 0, 0.1);
 }
 /* 選中 / 編輯中:外框已經是 2px 藕荷(CardView inline outline),再補設計稿那層
    浮起來的大陰影,選中的卡看起來是被「拿起來」的 */
@@ -224,56 +225,61 @@ select {
    2026-11-01 多米回報整張卡讀起來像一面牆,行距與段距改照中文排版慣例:
    內文行高 1.6 → 1.7(《中文排版需求》行間半字到一字,即 1.5–2.0),段距 0 → 0.6em
    (14px 下 8.4px,約半行;網頁常規是半行到一行),卡片字距 -0.005em → 0(負字距只會
-   讓中文擠在一起)。標題行高維持 1.6。改這裡要同步 cardCanvasStyles.ts,不然跨 zoom 0.4 換長相 */
+   讓中文擠在一起)。標題行高維持 1.6。改這裡要同步 cardCanvasStyles.ts,不然跨 zoom 0.4 換長相
+   2026-11-02 多米給了網站文章頁的字體規格(domyweb-main/docs/文章頁字體規格.md),選 A:
+   白板卡照規格的手機那組(卡片內文寬約 436px,接近手機欄寬 327px),字型維持微軟正黑體:
+   H1 33 / H2 24 / H3 21 / 內文 17、行高 1.8,段距 1.3em,清單每項下距 10px,
+   H2 上 1.6em 下 0.7em、H3 上 1.4em 下 0.9em。放大編輯照電腦那組(App.css)。
+   跟規格不同的兩處:字距不加(canvas 量字不吃 CSS 字距,加了遠近交界會差斷行);
+   H4 以下跟內文同大(canvas 把 #### 當段落畫)。上面 10-31 / 11-01 的數字已作廢 */
 .cardbox-card {
   letter-spacing: 0;
 }
 .cardbox-card .cardbox-card-body {
-  --cb-para-gap: 0.6em;
+  --cb-para-gap: 1.3em;
   --split-pad-x: 22px;
   padding: 18px 22px 20px;
-  font-size: 14px; /* 例外:卡片內容 */
-  line-height: 1.7;
+  font-size: 17px; /* 例外:卡片內容 */
+  line-height: 1.8;
 }
 .cardbox-card .cardbox-card-body h1 {
-  font-size: 16px; /* 例外:卡片內容 */
+  font-size: 33px; /* 例外:卡片內容 */
   font-weight: 700;
-  line-height: 1.6;
-  letter-spacing: -0.01em;
+  line-height: 1.4;
   margin: 0 0 4px;
 }
 .cardbox-card .cardbox-card-body h2 {
-  font-size: 15px; /* 例外:卡片內容 */
+  font-size: 24px; /* 例外:卡片內容 */
   font-weight: 700;
-  line-height: 1.6;
-  margin: 0.4em 0 0;
+  line-height: 1.4;
+  margin: 1.6em 0 0.7em;
 }
 .cardbox-card .cardbox-card-body h3 {
-  font-size: 14px; /* 例外:卡片內容 */
+  font-size: 21px; /* 例外:卡片內容 */
   font-weight: 700;
-  line-height: 1.6;
-  margin: 0.4em 0 0;
+  line-height: 1.5;
+  margin: 1.4em 0 0.9em;
 }
 .cardbox-card .cardbox-card-body h4,
 .cardbox-card .cardbox-card-body h5,
 .cardbox-card .cardbox-card-body h6 {
-  font-size: 14px; /* 例外:卡片內容 */
-  line-height: 1.6;
-  margin: 0.4em 0 0;
+  font-size: 17px; /* 例外:卡片內容 */
+  line-height: 1.8;
+  margin: var(--cb-para-gap) 0;
 }
 .cardbox-card .cardbox-card-body p {
-  font-size: 14px; /* 例外:卡片內容 */
-  line-height: 1.7;
+  font-size: 17px; /* 例外:卡片內容 */
+  line-height: 1.8;
   margin: var(--cb-para-gap) 0;
 }
 .cardbox-card .cardbox-card-body table {
-  font-size: 14px; /* 例外:卡片內容 */
-  line-height: 1.7;
+  font-size: 15px; /* 例外:卡片內容 */
+  line-height: 1.8;
 }
 /* 原文格的段落也走同一套,不再比筆記小半號 */
 .cardbox-card .cardbox-source-body p {
-  font-size: 14px; /* 例外:卡片內容 */
-  line-height: 1.7;
+  font-size: 17px; /* 例外:卡片內容 */
+  line-height: 1.8;
   margin: var(--cb-para-gap) 0;
 }
 /* 段距只留在段與段之間:每一格的第一塊不留上距、最後一塊不留下距,不然格子上下多一截空白,
@@ -297,21 +303,21 @@ select {
   margin-bottom: 0;
 }
 .cardbox-card .cardbox-edit-li {
-  font-size: 14px; /* 例外:卡片內容 */
-  line-height: 1.7;
-  margin: 0;
+  font-size: 17px; /* 例外:卡片內容 */
+  line-height: 1.8;
+  margin: 0 0 10px;
   padding-left: 22px;
 }
-/* 圓點跟著行高重新置中:14px × 1.7 ≈ 23.8px 行盒,8px 圓點 → top 8 */
+/* 圓點跟著行高重新置中:17px × 1.8 = 30.6px 行盒,8px 圓點 → top 11(canvas 的 BULLET_CY 15 同步) */
 .cardbox-card .cardbox-edit-li::before {
   left: 5px;
-  top: 8px;
+  top: 11px;
   width: 8px;
   height: 8px;
 }
-/* 問號章 17px 置中於 22.4px 行盒 */
+/* 問號章 17px 置中於 30.6px 行盒 */
 .cardbox-card .cardbox-question-mark {
-  top: 3px;
+  top: 7px;
 }
 
 /* ---------- 搜尋列:置頂的毛玻璃膠囊 ---------- */
@@ -505,11 +511,10 @@ select {
 }
 .cardbox-minimap {
   border: 0;
-  border-radius: 12px;
-  background: var(--ap-material);
-  backdrop-filter: var(--ap-blur);
-  -webkit-backdrop-filter: var(--ap-blur);
-  box-shadow: var(--ap-shadow-float);
+  border-radius: 14px;
+  /* 2026-11-02 照展示圖:實心白底,卡片畫成灰色實心塊(canvasPalette 的 minimap*),不透出白板 */
+  background: var(--ap-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 6px 18px rgba(0, 0, 0, 0.08);
   overflow: hidden;
 }
 .cardbox-minimap:hover {

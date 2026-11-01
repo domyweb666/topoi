@@ -64,9 +64,9 @@ describe('buildGreekModel', () => {
     const ctx = fakeCtx()
     const c = card('三十個字'.repeat(10))
     const lines = getParsedLines(c)
-    // 內文寬 140 → 一行 10 個中文字,40 個字折成 4 行
-    const wraps = layoutCard(ctx, c, 140)
-    const model = buildGreekModel(ctx, lines, wraps, 0, lines.length, 184)
+    // 內文 17px 字(2026-11-02),寬 170 → 一行 10 個中文字,40 個字折成 4 行
+    const wraps = layoutCard(ctx, c, 170)
+    const model = buildGreekModel(ctx, lines, wraps, 0, lines.length, 214)
     expect(model.bars).toHaveLength(4)
     expect(new Set(model.bars.map((b) => b.y)).size).toBe(4)
   })
