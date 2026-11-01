@@ -6,7 +6,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { useCardZOrderStore } from '../store/cardZOrderStore'
 import { applyResize, type ResizeDir } from './resizeHandles'
 import { pushHistory } from '../history/historyStore'
-import { syncSourcePaneHeight } from './editor/sourceToggleHeight'
+import { applyPaneResize, startPaneResize, type PaneResize } from './editor/sourceToggleHeight'
 
 // 從 CardView 抽出 — 遷就 CLAUDE.md 400 行上限。邏輯一字未改。
 
@@ -27,6 +27,8 @@ interface ResizeState {
   // pointerdown 時是否「把 manualHeight 從 false 翻成 true」(M5):
   // 沒真的拖出高度變化就放開 → 還原,避免點一下把手就永久關掉 auto-fit
   touchedManualHeight: boolean
+  // 有第三格的卡:拉上下緣時高度算給哪一格(見 sourceToggleHeight.startPaneResize)
+  pane: PaneResize
 }
 
 interface Result {
@@ -67,6 +69,7 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
         startW: placement.width,
         startH: placement.height,
         touchedManualHeight,
+        pane: startPaneResize(cardId, dir),
       }
       setIsResizing(true)
     }
@@ -85,6 +88,7 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
       { minW: MIN_W, minH: MIN_H, maxW: MAX_W, maxH: MAX_H },
     )
     useCardStore.getState().setPlacementBox(cardId, next.x, next.y, next.width, next.height)
+    applyPaneResize(cardId, r.pane, next.height - r.startH)
   }
 
   const onResizeUp = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -110,7 +114,6 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
     }
     const after = useCardStore.getState().placements.get(cardId)
     const heightChanged = !!after && after.height !== r.startH
-    if (heightChanged) syncSourcePaneHeight(cardId)
     // 按住上下把手但沒真的改高度(點一下就放開):還原 manualHeight,
     // 不讓一次誤觸永久關掉「高度自動貼合」(M5)
     if (r.touchedManualHeight && !heightChanged) {

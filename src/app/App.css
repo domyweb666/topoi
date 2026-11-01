@@ -731,14 +731,6 @@ body.cardbox-panning .cardbox-canvas * {
   height: auto !important;
   min-height: 100%;
 }
-/* 放大編輯是來寫筆記的:原文格維持它的高度(--split-src),筆記格吃掉其餘。
-   白板卡的算法是筆記格照內容高、原文格填到底,搬到放大編輯就變成筆記只剩一行、
-   原文格空著一大片(2026-11-01 多米回報) */
-.cardbox-fullscreen-body .cardbox-card-body.cardbox-card-editor.is-split {
-  --split-notes-box: calc(
-    100% - var(--split-title-h, 64px) - var(--split-src) - var(--split-gap) - var(--split-bottom)
-  );
-}
 
 .cardbox-fullscreen-body > * {
   max-width: 720px;
@@ -1784,8 +1776,10 @@ g[data-link]:hover > path:last-child {
    - 預覽:DOM 自己畫,直接包成三個框,用 flex 排出同樣的結果 */
 .cardbox-card-body.cardbox-card-editor.is-split,
 .cardbox-card-body.is-split-preview {
-  /* 原文格至少這麼高:使用者拖出來的值,但不超過卡高一半多一點,筆記格至少留得下幾行 */
-  --split-src: min(var(--cb-source-h, 360px), 55%);
+  /* 第三格的高度:這張卡自己的值(metadata.sourcePaneH → CardView 的 inline 變數),沒有就全域預設。
+     不再用卡高百分比封頂(2026-11-01 多米:第三區塊拉不下去、也拉不上來);
+     卡高本來就是三格加起來(useEditorAutoFit / usePaneDrag / useCardResize),不會擠到第二格 */
+  --split-src: var(--cb-source-h, 360px);
   /* 第四輪(多米選 A 版):原文格不再是內縮的卡中卡,改成跟筆記格同寬、貼齊卡片
      左右與底部的一層,上緣一條拖曳帶。所以筆記與原文之間、原文底下都不留白。
      收合時的「▶ 原文」也是第三格,釘在卡片底,高度就是那條標題列 */
@@ -1829,12 +1823,11 @@ g[data-link]:hover > path:last-child {
 
 /* ── 編輯中 ── */
 .cardbox-card-body.cardbox-card-editor.is-split {
-  --split-notes-box: min(
-    calc(
-      100% - var(--split-title-h, 64px) - var(--split-src) - var(--split-gap) -
-        var(--split-bottom)
-    ),
-    var(--split-notes-h, 100%)
+  /* 第二格 = 卡片扣掉標題與第三格剩下的:卡高是三格加起來算的,剩下的就剛好是第二格自己的高
+     (拖過中間那條的值,或內容高)。放大編輯同一條公式:容器高是視窗給的,第二格吃掉其餘 */
+  --split-notes-box: max(
+    44px,
+    calc(100% - var(--split-title-h, 64px) - var(--split-src) - var(--split-gap) - var(--split-bottom))
   );
 }
 .cardbox-card-editor.is-split > [contenteditable] {
@@ -1903,7 +1896,8 @@ g[data-link]:hover > path:last-child {
   border-bottom: 1px solid var(--ap-border);
 }
 .is-split-preview > .cardbox-split-notes {
-  flex: 0 1 auto;
+  /* 第二格吃掉標題與第三格以外的空間(跟編輯中的 --split-notes-box 同一個意思) */
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1913,14 +1907,11 @@ g[data-link]:hover > path:last-child {
 }
 .is-split-preview > .cardbox-source,
 .is-split-preview.is-qa-preview > .cardbox-qa {
-  flex: 1 0 var(--split-src);
+  flex: 0 1 var(--split-src);
   min-height: 0;
   margin: 0;
 }
 /* 收合:「▶ 原文」那條是第三格、貼卡片底,筆記格吃滿中間(對齊編輯中的排法) */
-.is-split-preview:has(> .cardbox-source:not([open])) > .cardbox-split-notes {
-  flex: 1 1 auto;
-}
 .is-split-preview > .cardbox-source:not([open]) {
   flex: none;
 }

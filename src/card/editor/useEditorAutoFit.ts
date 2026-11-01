@@ -16,10 +16,6 @@ type FullEditor = BaseEditor & ReactEditor & HistoryEditor
 // 讓卡片跟著內容一路長高(Heptabase 模式);上限只是防呆,避免異常內容撐出天文數字。
 const AUTOFIT_MIN_H = 80
 const AUTOFIT_MAX_H = 20000
-// 有原文區的筆記卡改走「上下兩格」版位(2026-10-31 多米):卡片本身是一扇固定
-// 大小的窗,標題釘在上面、原文面板釘在下面,中間的筆記自己捲。所以高度要封頂 ——
-// 不封頂的話卡片會一路長高把原文面板推到視線外,兩格就同時看不到了。
-export const SPLIT_CARD_MAX_H = 720
 // .cardbox-card-editor 的上下 padding(20 + 24),量內容高時要加回去
 const EDITOR_PAD_V = 44
 // 底部緩衝:Chromium 對 contenteditable 捲動容器的 scrollHeight 會比實際
@@ -28,14 +24,18 @@ const EDITOR_PAD_V = 44
 // 加一點緩衝讓 clientHeight ≥ scrollHeight 恆成立,順便當編輯器底部留白(對齊 Heptabase 手感)。
 const EDITOR_BOTTOM_SLACK = 16
 
-// 三格版位(見 useSplitLayout)的自然高度 = 標題格 + 筆記內容 + 原文格。
-// 不能量 contenteditable:它在三格下是固定高的捲動框,量到的是框不是內容。
-// 原文格用設定的高度而不是量出來的 —— 那格的實際高度會被 CSS 用卡高百分比封頂,
-// 拿量的值回頭算卡高會互相追著跑好幾輪。
+// 三格版位(見 useSplitLayout)的卡高 = 標題格 + 第二格 + 第三格,三格各有自己的高度
+// (2026-11-01 多米:區塊二、區塊三是分開的,拉中間是拉區塊二、拉下緣是拉區塊三,
+// 一格變大不擠另一格,卡片跟著長高):
+//  - 第二格:拖過中間那條就用拖出來的高(metadata.notesPaneH);沒拖過照筆記內容高,
+//    但最多 NOTES_AUTO_MAX,再長就在格子裡捲,卡片不會一路長下去
+//  - 第三格:metadata.sourcePaneH(沒有就全域預設);收合時只剩那條標題列
+// 不能量 contenteditable:它在三格下是固定高的捲動框,量到的是框不是內容
 const SPLIT_NOTES_PAD = 24 // 筆記格上下內距
-const SPLIT_GAP = 12 // 筆記格與原文格之間
-const SPLIT_BOTTOM = 14 // 原文面板底下的白邊(App.css --split-bottom)
-const SPLIT_COLLAPSED_SRC = 44 // 原文收合後只剩標題列(量不到時的退路)
+const SPLIT_COLLAPSED_SRC = 39 // 原文收合後只剩標題列(量不到時的退路,= App.css --split-collapsed-h)
+export const NOTES_MIN_H = 44
+export const NOTES_AUTO_MAX_H = 480
+export const NOTES_MAX_H = 2000
 
 function splitNaturalHeight(cardId: string, wrapper: HTMLElement, editable: HTMLElement): number {
   const kids = Array.from(editable.children) as HTMLElement[]
@@ -50,16 +50,23 @@ function splitNaturalHeight(cardId: string, wrapper: HTMLElement, editable: HTML
     const last = notes[notes.length - 1]
     notesH = last.offsetTop + last.offsetHeight - first.offsetTop
   }
-  // 標題帶卡(is-split-plain)沒有第三格:標題格 + 內文就是全部
+  // 標題帶卡(is-split-plain)沒有第三格:標題格 + 內文就是全部,照內容長高
   if (wrapper.classList.contains('is-split-plain')) return titleH + notesH + SPLIT_NOTES_PAD
-  // 收合時「▶ 原文」那條釘在卡片底當第三格(2026-11-01),直接量它;
-  // 展開時原文格用設定的高度,外加面板底下那圈白邊
+  const notesBox =
+    notesPaneHeightOf(cardId) ??
+    Math.max(NOTES_MIN_H, Math.min(NOTES_AUTO_MAX_H, notesH + SPLIT_NOTES_PAD))
   if (wrapper.classList.contains('is-source-collapsed')) {
     const bar = kids.find(isSource)?.offsetHeight ?? SPLIT_COLLAPSED_SRC
-    return titleH + notesH + SPLIT_NOTES_PAD + bar
+    return titleH + notesBox + bar
   }
-  const srcH = sourcePaneHeightOf(cardId)
-  return titleH + notesH + SPLIT_NOTES_PAD + SPLIT_GAP + srcH + SPLIT_BOTTOM
+  return titleH + notesBox + sourcePaneHeightOf(cardId)
+}
+
+// 第二格拖出來的高度。存在 metadata 的擴充欄(CardMetadata 的 index signature),
+// 讀的時候自己檢查型別;沒拖過回 null,由內容決定
+export function notesPaneHeightOf(cardId: string): number | null {
+  const v = useCardStore.getState().cards.get(cardId)?.metadata.notesPaneH
+  return typeof v === 'number' && v > 0 ? v : null
 }
 
 // 原文格的高度:這張卡自己拖出來的值優先,沒有就用全域預設(跟 CSS 的
@@ -149,7 +156,9 @@ export function useEditorAutoFit(
     const cardEl = wrapper.closest<HTMLElement>('[data-card]')
     const fit = () => {
       // 使用者拉過上下高度的卡片:尊重手動高度,auto-fit 不再覆蓋。
-      if (useCardStore.getState().cards.get(cardId)?.metadata.manualHeight) return
+      const paned = wrapper.classList.contains('is-split') && !wrapper.classList.contains('is-split-plain')
+      // 有第三格的卡不看 manualHeight:卡高就是三格加起來,拉上下緣改的也是格子高(useCardResize)
+      if (!paned && useCardStore.getState().cards.get(cardId)?.metadata.manualHeight) return
       const toolbar = cardEl?.querySelector<HTMLElement>('.cardbox-card-toolbar')
       const toolbarH = toolbar?.offsetHeight ?? 0
       const natural = wrapper.classList.contains('is-split')

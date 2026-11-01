@@ -47,7 +47,7 @@ export function SourcePaneHead({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       {...handlers}
-      title={collapsed ? '展開原文' : '點一下收合;上下拖調整筆記與原文的比例'}
+      title={collapsed ? '展開原文' : '點一下收合;上下拖調整筆記格的高度'}
     >
       <span className="cardbox-source-chevron">{collapsed ? '▶' : '▼'}</span>
       <span className="cardbox-source-title">原文</span>

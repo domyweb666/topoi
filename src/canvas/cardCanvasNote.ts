@@ -22,7 +22,6 @@ export const NOTES_PAD_BOTTOM = 14
 export const SRC_HEAD_H = 38.8
 export const SRC_BODY_PAD_TOP = 4
 const SRC_BODY_PAD_BOTTOM = 14
-export const SRC_BASIS_MAX_RATIO = 0.55
 export const COLLAPSED_GAP = 12
 const COLLAPSED_RADIUS = 9
 const CHEVRON_PX = 9
@@ -106,9 +105,8 @@ export function drawCard(
     if (panelY + SRC_HEAD_H <= designH) drawSourceHead(ctx, panelY, designW, true, tooSmall)
     ctx.restore()
   } else {
-    const notesNatural = NOTES_PAD_TOP + measureLines(lines, wraps, notesFrom, srcIdx) + NOTES_PAD_BOTTOM
-    const basis = Math.min(sourcePaneH, SRC_BASIS_MAX_RATIO * bodyH)
-    const srcH = Math.min(bodyH - TITLE_BORDER, Math.max(basis, bodyH - titleH - notesNatural))
+    // 第三格照自己的高、第二格吃剩下的(跟 DOM 的 --split-notes-box 同一條,2026-11-01 兩格分開)
+    const srcH = Math.max(0, Math.min(bodyH - titleH - TITLE_BORDER, sourcePaneH))
     const notesH = Math.max(0, bodyH - titleH - srcH)
     if (!tooSmall && notesH > NOTES_PAD_TOP) {
       ctx.save()

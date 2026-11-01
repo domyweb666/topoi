@@ -19,7 +19,7 @@ import { toggleMark } from './marks'
 import { DragGhostPortal } from './DragGhostPortal'
 import { BlockActionMenu } from './BlockActionMenu'
 import { useCardScrollMemory } from './useCardScrollMemory'
-import { useEditorAutoFit, useEditorAutoFocus, SPLIT_CARD_MAX_H } from './useEditorAutoFit'
+import { useEditorAutoFit, useEditorAutoFocus } from './useEditorAutoFit'
 import { useSplitPanes, scrollCaretWithinPane } from './useSplitLayout'
 import { useVoiceInsert } from './useVoiceInsert'
 import { useEditorFind } from './useEditorFind'
@@ -81,8 +81,8 @@ export function CardEditor({ card }: { card: Card }) {
   useCardScrollMemory(card.id, wrapperRef, splitLayout)
   // 進編輯立即 place caret + 邊打字邊把卡高貼合內容(抽到 hook,見 useEditorAutoFit.ts)
   useEditorAutoFocus(editor)
-  // 有第三格的卡高度封頂(不封頂第三格會被推出視線);標題帶卡沒有第三格,照內容長高
-  useEditorAutoFit(card.id, wrapperRef, hasSource || isQa ? SPLIT_CARD_MAX_H : undefined)
+  // 有第三格的卡:卡高 = 三格各自的高度加起來(第二格自己封頂再捲,見 useEditorAutoFit),不再整張封頂
+  useEditorAutoFit(card.id, wrapperRef)
   useSplitPanes(card.id, wrapperRef, splitLayout)
   useVoiceInsert(card.id, editor)
 

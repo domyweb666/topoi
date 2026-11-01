@@ -50,9 +50,10 @@ test('編輯卡片打多行:不出現右側捲軸,卡片改為長高', async ({ 
     .toBeLessThanOrEqual(2)
 })
 
-// 筆記卡(新卡片,有原文區)是一扇固定大小的窗:卡高封頂在 SPLIT_CARD_MAX_H,
-// 標題與原文兩格釘住,中間的筆記格自己捲(2026-10-31 多米)
-test('筆記卡打多行:卡高封頂,筆記格自己捲', async ({ page }) => {
+// 筆記卡(新卡片,有原文區):三格各有自己的高(2026-11-01 多米:區塊二、三分開)。
+// 筆記格沒拖過時照內容長高,但封頂在 NOTES_AUTO_MAX_H(480),再長就自己捲;
+// 原文格維持它自己的高,不會被筆記推出去
+test('筆記卡打多行:筆記格封頂後自己捲,原文格不被擠掉', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   await newCardViaMenu(page, '新卡片')
@@ -70,7 +71,7 @@ test('筆記卡打多行:卡高封頂,筆記格自己捲', async ({ page }) => {
   await expect
     .poll(() => notes.evaluate((el) => el.scrollHeight > el.clientHeight + 2))
     .toBe(true)
-  expect((await card.boundingBox())!.height).toBeLessThanOrEqual(720 + 2)
+  expect((await notes.boundingBox())!.height).toBeLessThanOrEqual(480 + 2)
   expect(await notes.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto')
   // 原文格還在卡片裡看得到,沒被筆記推出去
   const src = (await card.locator('.cardbox-source').boundingBox())!

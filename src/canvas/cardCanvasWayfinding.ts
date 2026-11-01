@@ -17,7 +17,6 @@ import { FONT_FAMILY, PADDING_LEFT, PADDING_RIGHT, PADDING_TOP, STYLES } from '.
 import {
   NOTES_PAD_BOTTOM,
   NOTES_PAD_TOP,
-  SRC_BASIS_MAX_RATIO,
   SRC_BODY_PAD_TOP,
   SRC_HEAD_H,
   TITLE_BORDER,
@@ -310,8 +309,8 @@ export function drawCardWayfinding(
     const model = greekModelFor(ctx, card, lines, wraps, notesFrom, srcIdx, designW)
     const notesNatural = NOTES_PAD_TOP + model.height + NOTES_PAD_BOTTOM
     const titleH = bandDesignH - headerH
-    const basis = Math.min(sourcePaneH, SRC_BASIS_MAX_RATIO * bodyH)
-    const srcH = Math.min(bodyH - TITLE_BORDER, Math.max(basis, bodyH - titleH - notesNatural))
+    // 第三格照自己的高、第二格吃剩下的(跟 DOM 的 --split-notes-box 同一條,2026-11-01 兩格分開)
+    const srcH = Math.max(0, Math.min(bodyH - titleH - TITLE_BORDER, sourcePaneH))
     const notesH = Math.max(0, bodyH - titleH - srcH)
     if (notesH > NOTES_PAD_TOP) {
       if (notesNatural > notesH) {
