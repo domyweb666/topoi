@@ -120,17 +120,20 @@ test('10000 卡:Tag 庫開著打字,updateMd flush 不卡頓', async ({ page }) 
 
   // 雙擊進編輯(Slate lazy load,等 contenteditable 出現)。
   // 左側面板佔 360px,要挑一張完全在面板右邊的卡,不然 dblclick 被面板攔掉
+  // 用滑鼠座標點卡片上半部,不用 locator.dblclick:卡高照三格貼合後(2026-11-02)常常比視窗還高,
+  // locator 會先試著把整張卡捲進畫面,白板不能捲、被拉回原位,Playwright 就一直等不到「穩定」
   const cards = page.locator('[data-card]')
   const total = await cards.count()
-  let card = cards.first()
+  let at: { x: number; y: number } | null = null
   for (let i = 0; i < total; i++) {
     const b = await cards.nth(i).boundingBox()
-    if (b && b.x > 420 && b.x + b.width < 1260 && b.y > 60 && b.y + 60 < 780) {
-      card = cards.nth(i)
+    if (b && b.x > 420 && b.x + b.width < 1260 && b.y > 60 && b.y + 120 < 780) {
+      at = { x: b.x + b.width / 2, y: b.y + 100 }
       break
     }
   }
-  await card.dblclick()
+  if (!at) throw new Error('找不到在左側面板右邊的卡')
+  await page.mouse.dblclick(at.x, at.y)
   const editable = page.locator('[data-card] [contenteditable="true"]')
   await editable.waitFor({ timeout: 30_000 })
   await editable.click()

@@ -6,7 +6,7 @@ import { ReactEditor } from 'slate-react'
 import type { HistoryEditor } from 'slate-history'
 import { useCardStore } from '../../store/cardStore'
 import { useEditingStore } from '../../store/editingStore'
-import { useUiStore } from '../../store/uiStore'
+import { SPLIT_COLLAPSED_SRC, blocksSpan, splitCardHeight } from '../splitHeight'
 
 // CardEditor 實際用的 editor 是 withMarkdownShortcuts(withHistory(withReact(...)))
 // — 同時是 ReactEditor 與 HistoryEditor。Transforms / Editor 需要完整交集型別才不報錯。
@@ -24,56 +24,28 @@ const EDITOR_PAD_V = 44
 // 加一點緩衝讓 clientHeight ≥ scrollHeight 恆成立,順便當編輯器底部留白(對齊 Heptabase 手感)。
 const EDITOR_BOTTOM_SLACK = 16
 
-// 三格版位(見 useSplitLayout)的卡高 = 標題格 + 第二格 + 第三格,三格各有自己的高度
-// (2026-11-01 多米:區塊二、區塊三是分開的,拉中間是拉區塊二、拉下緣是拉區塊三,
-// 一格變大不擠另一格,卡片跟著長高):
-//  - 第二格:拖過中間那條就用拖出來的高(metadata.notesPaneH);沒拖過照筆記內容高,
-//    但最多 NOTES_AUTO_MAX,再長就在格子裡捲,卡片不會一路長下去
-//  - 第三格:metadata.sourcePaneH(沒有就全域預設);收合時只剩那條標題列
+// 三格版位(見 useSplitLayout)的卡高算法在 ../splitHeight.ts(預覽也要用,不能放在會拉進 Slate 的檔)。
 // 不能量 contenteditable:它在三格下是固定高的捲動框,量到的是框不是內容
-const SPLIT_NOTES_PAD = 24 // 筆記格上下內距
-const SPLIT_COLLAPSED_SRC = 39 // 原文收合後只剩標題列(量不到時的退路,= App.css --split-collapsed-h)
-export const NOTES_MIN_H = 44
-export const NOTES_AUTO_MAX_H = 480
-export const NOTES_MAX_H = 4000
+export {
+  NOTES_AUTO_MAX_H,
+  NOTES_MAX_H,
+  NOTES_MIN_H,
+  notesPaneHeightOf,
+  sourcePaneHeightOf,
+} from '../splitHeight'
 
 function splitNaturalHeight(cardId: string, wrapper: HTMLElement, editable: HTMLElement): number {
   const kids = Array.from(editable.children) as HTMLElement[]
   // 第三格:原文區或問題模組(2026-11-01),兩者的高度共用 metadata.sourcePaneH
   const isSource = (k: HTMLElement) => k.querySelector(':scope > .cardbox-source, :scope > .cardbox-qa') !== null
-  const title = kids[0]
-  const notes = kids.slice(1).filter((k) => !isSource(k))
-  const titleH = title?.offsetHeight ?? 0
-  let notesH = 0
-  if (notes.length > 0) {
-    const first = notes[0]
-    const last = notes[notes.length - 1]
-    notesH = last.offsetTop + last.offsetHeight - first.offsetTop
-  }
-  // 標題帶卡(is-split-plain)沒有第三格:標題格 + 內文就是全部,照內容長高
-  if (wrapper.classList.contains('is-split-plain')) return titleH + notesH + SPLIT_NOTES_PAD
-  const notesBox =
-    notesPaneHeightOf(cardId) ??
-    Math.max(NOTES_MIN_H, Math.min(NOTES_AUTO_MAX_H, notesH + SPLIT_NOTES_PAD))
-  if (wrapper.classList.contains('is-source-collapsed')) {
-    const bar = kids.find(isSource)?.offsetHeight ?? SPLIT_COLLAPSED_SRC
-    return titleH + notesBox + bar
-  }
-  return titleH + notesBox + sourcePaneHeightOf(cardId)
-}
-
-// 第二格拖出來的高度。存在 metadata 的擴充欄(CardMetadata 的 index signature),
-// 讀的時候自己檢查型別;沒拖過回 null,由內容決定
-export function notesPaneHeightOf(cardId: string): number | null {
-  const v = useCardStore.getState().cards.get(cardId)?.metadata.notesPaneH
-  return typeof v === 'number' && v > 0 ? v : null
-}
-
-// 原文格的高度:這張卡自己拖出來的值優先,沒有就用全域預設(跟 CSS 的
-// `--cb-source-h` 讀法一致:卡片 inline 變數蓋過 :root 的)
-export function sourcePaneHeightOf(cardId: string): number {
-  const own = useCardStore.getState().cards.get(cardId)?.metadata.sourcePaneH
-  return typeof own === 'number' && own > 0 ? own : useUiStore.getState().sourcePaneH
+  return splitCardHeight(cardId, {
+    titleH: kids[0]?.offsetHeight ?? 0,
+    notesH: blocksSpan(kids.slice(1).filter((k) => !isSource(k))),
+    plain: wrapper.classList.contains('is-split-plain'),
+    collapsedBarH: wrapper.classList.contains('is-source-collapsed')
+      ? (kids.find(isSource)?.offsetHeight ?? SPLIT_COLLAPSED_SRC)
+      : null,
+  })
 }
 
 // 把螢幕座標轉成 DOM Range。WebView2 / Chromium 走 caretRangeFromPoint;

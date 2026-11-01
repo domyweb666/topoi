@@ -1,9 +1,51 @@
 import { useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useCardStore } from '../store/cardStore'
 import type { Card } from '../store/cardStore'
 import { MarkdownView } from './MarkdownView'
 import { getCardScroll, saveCardScroll } from './cardScrollMemory'
 import { sourceScrollKey } from './editor/useSplitLayout'
 import { cardLayout } from './cardLayout'
+import { blocksSpan, splitCardHeight } from './splitHeight'
+
+// 預覽也照三格算卡高(2026-11-02 多米):以前只有編輯中(useEditorAutoFit)會貼合,
+// 卡高比三格加起來矮的舊卡(11-02 字級放大後幾乎每張都是),預覽時第二格被壓到最小 44,
+// 點進去編輯一次才對齊。量法跟編輯中同一套(splitHeight.ts),進出編輯卡高不會跳。
+// 只在內容、metadata 變了或標題格換行時重算;拖下緣時卡高跟格子一起走,算出來本來就一樣
+function usePreviewAutoFit(card: Card, ref: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const root = ref.current
+    const cardEl = root?.closest<HTMLElement>('[data-card]')
+    const title = root?.querySelector<HTMLElement>(':scope > .cardbox-split-title')
+    if (!root || !cardEl || !title) return
+    const plain = cardLayout(card) === 'titled'
+    // 標題帶卡拉過上下緣就尊重手動高度(同編輯中);有第三格的卡,卡高就是三格加起來
+    if (plain && card.metadata.manualHeight) return
+    const fit = () => {
+      const notes = root.querySelector<HTMLElement>(':scope > .cardbox-split-notes')
+      const collapsed = root.querySelector<HTMLElement>(':scope > .cardbox-source:not([open])')
+      // 80 = 編輯中 AUTOFIT_MIN_H,兩邊夾一樣的下限
+      const natural = Math.max(
+        80,
+        (cardEl.querySelector<HTMLElement>('.cardbox-card-toolbar')?.offsetHeight ?? 0) +
+          splitCardHeight(card.id, {
+            titleH: title.offsetHeight,
+            notesH: blocksSpan(notes ? (Array.from(notes.children) as HTMLElement[]) : []),
+            plain,
+            collapsedBarH: collapsed ? collapsed.offsetHeight : null,
+          }),
+      )
+      const cur = useCardStore.getState().placements.get(card.id)
+      if (!cur || Math.abs(cur.height - natural) <= 1) return
+      useCardStore.getState().resizePlacement(card.id, cur.width, natural)
+    }
+    fit()
+    // 字型晚載入、卡片變寬變窄時標題會換行,標題格一變就重算
+    const ro = new ResizeObserver(fit)
+    ro.observe(title)
+    return () => ro.disconnect()
+  }, [card, ref])
+}
 
 // 筆記卡沒在編輯時的樣子:跟編輯中一樣分成標題 / 筆記 / 原文三格,
 // 筆記與原文各自停在剛剛捲到的地方(多米 2026-10-31 第三輪:編輯前後要一樣)。
@@ -32,6 +74,8 @@ export function SplitCardBody({ card }: { card: Card }) {
       source?.removeEventListener('scroll', onSource)
     }
   }, [card.id, card.md])
+
+  usePreviewAutoFit(card, ref)
 
   return (
     <div
