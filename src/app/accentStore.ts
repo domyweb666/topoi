@@ -25,9 +25,10 @@ const VARS: Record<keyof AccentVars, string> = {
 
 function readPref(): AccentPref {
   try {
-    return window.localStorage.getItem(LS_KEY) === 'brand' ? 'brand' : 'system'
+    // 預設藕荷(2026-11-02 多米實機看完:新卡片鈕要品牌色);想跟系統的人到設定 → 外觀選
+    return window.localStorage.getItem(LS_KEY) === 'system' ? 'system' : 'brand'
   } catch {
-    return 'system'
+    return 'brand'
   }
 }
 

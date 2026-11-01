@@ -12,8 +12,8 @@ const OPTIONS: { id: ThemePref; title: string; sub: string }[] = [
 
 // 強調色(2026-11-01 多米):只在讀得到 Windows 強調色時出現(mac、瀏覽器版固定藕荷)
 const ACCENTS: { id: AccentPref; title: string; sub: string }[] = [
-  { id: 'system', title: '跟隨 Windows', sub: '按鈕、勾選、選取框用 Windows 的強調色' },
   { id: 'brand', title: '藕荷', sub: '整個 app 都用藕記的藕荷色' },
+  { id: 'system', title: '跟隨 Windows', sub: '按鈕、勾選、選取框改用 Windows 的強調色' },
 ]
 
 export function AppearanceSettings() {

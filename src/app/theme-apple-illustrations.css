@@ -124,69 +124,28 @@
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
   box-shadow: var(--ap-shadow-float);
-  max-width: min(520px, calc(100vw - 32px));
+  /* 2026-11-01:整張提示可點(跳回那張卡);它是 button,把 UA 樣式歸零 */
+  max-width: 320px;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   z-index: var(--z-searchbar);
   animation: ap-hud 260ms var(--ap-spring);
 }
-/* 6 秒後縮成只剩「回到剛剛的位置」與 ×:返回的路要一直在,但不能一直佔著畫面 */
-.cardbox-timemachine-hud.is-compact {
-  padding: 4px 4px 4px 4px;
-  gap: 2px;
-  border-radius: 12px;
-}
-.cardbox-timemachine-hud button {
-  border: 0;
-  font: inherit;
-  background: transparent;
-  cursor: pointer;
-}
-/* 2026-11-01:插圖 + 標題那塊可點(跳回那張卡) */
-.cardbox-timemachine-main {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 0;
-  text-align: left;
-  color: inherit;
+.cardbox-timemachine-hud:hover {
+  box-shadow: var(--ap-shadow-menu);
 }
 .cardbox-timemachine-hud img {
   width: 56px;
   height: 56px;
   flex: none;
 }
-.cardbox-timemachine-text {
+.cardbox-timemachine-hud div {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-}
-.cardbox-timemachine-hud .cardbox-timemachine-back {
-  flex: none;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: var(--ap-fill);
-  color: var(--ap-text);
-  font-size: var(--fs-body);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.cardbox-timemachine-hud .cardbox-timemachine-back:hover {
-  background: var(--ap-fill-hover);
-}
-.cardbox-timemachine-hud .cardbox-timemachine-close {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 13px;
-  color: var(--ap-text-2);
-  font-size: var(--fs-heading);
-  line-height: 1;
-}
-.cardbox-timemachine-hud .cardbox-timemachine-close:hover {
-  background: var(--ap-fill);
-  color: var(--ap-text);
 }
 /* 第一行是卡片標題(超過一行截尾),第二行是多久沒動 */
 .cardbox-timemachine-hud strong {
@@ -197,7 +156,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cardbox-timemachine-text > span {
+.cardbox-timemachine-hud span {
   font-size: var(--fs-small);
   color: var(--ap-text-2);
 }
