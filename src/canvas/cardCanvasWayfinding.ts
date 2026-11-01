@@ -240,6 +240,10 @@ export function drawCardWayfinding(
   const banded = layout !== 'flat'
   const lines = getParsedLines(card)
   const hasH1 = lines[0]?.kind === 'h1'
+  // 上了色的卡拉遠就是一整塊顏色:色帶、原文格紙色、原文標題列都不畫(2026-11-01 多米)。
+  // 三層半透明疊在卡片底色上會變成三種深淺,鳥瞰時看起來是好幾張卡;灰線、標題、角標照畫。
+  // 格子的位置照算,灰線才落在跟 DOM 一樣的地方
+  const solid = Boolean(card.metadata.color)
 
   // 標題(螢幕 px)的行框跟著幾何版位走:交界處 zoom 0.75 跟 DOM 的 h1 落在同一格(lod-seam.mjs 量),
   // 拉遠時跟著卡片等比往左上角收;下限讓縮再遠標題也不貼邊
@@ -277,11 +281,13 @@ export function drawCardWayfinding(
     const rows = hasH1 ? (showBody ? Math.max(1, wraps[0]?.length ?? 1) : 1) : 0
     const titleH = TITLE_PAD_TOP + rows * STYLES.h1.lineHeight + TITLE_PAD_BOTTOM + TITLE_BORDER
     bandDesignH = Math.max(headerH + titleH, titleBlockPx / zoom)
-    const bandPx = bandDesignH * zoom
-    ctx.fillStyle = BAND
-    ctx.fillRect(sx, sy, sw, bandPx - 1)
-    ctx.fillStyle = BORDER
-    ctx.fillRect(sx, sy + bandPx - 1, sw, 1)
+    if (!solid) {
+      const bandPx = bandDesignH * zoom
+      ctx.fillStyle = BAND
+      ctx.fillRect(sx, sy, sw, bandPx - 1)
+      ctx.fillStyle = BORDER
+      ctx.fillRect(sx, sy + bandPx - 1, sw, 1)
+    }
   }
   if (titleLines.length > 0) drawTitleLines(ctx, titleLines, sx + padL, sy + padT, dpr)
   if (topBadge) drawBadge(ctx, topBadge, sx + sw - 8, sy + 6, dpr)
@@ -295,7 +301,7 @@ export function drawCardWayfinding(
   if (!showBody) {
     // 字太小連灰線都省,只留原文格的紙色,拉遠還認得出「這是三格筆記卡」。螢幕座標直接畫,
     // 不進 save / translate / scale:鳥瞰幾百張時這條路每張卡只剩兩個 fillRect
-    if (srcIdx >= 0 && !lines[srcIdx].collapsed) {
+    if (!solid && srcIdx >= 0 && !lines[srcIdx].collapsed) {
       const srcH = Math.min(bodyH - TITLE_BORDER, Math.min(sourcePaneH, SRC_BASIS_MAX_RATIO * bodyH))
       const srcTop = designH - srcH
       if (srcTop > notesTop) {
@@ -325,7 +331,7 @@ export function drawCardWayfinding(
     const panelY = notesTop + NOTES_PAD_TOP + model.height + COLLAPSED_GAP
     if (panelY + SRC_HEAD_H > designH) clipRect(ctx, 0, notesTop, designW, designH - notesTop)
     drawGreek(ctx, model, notesTop + NOTES_PAD_TOP)
-    if (panelY + SRC_HEAD_H <= designH) drawSourceHead(ctx, panelY, designW, true, true)
+    if (!solid && panelY + SRC_HEAD_H <= designH) drawSourceHead(ctx, panelY, designW, true, true)
   } else {
     // 三格:跟 cardCanvasNote.drawCard 同一套分格公式,只是內文換成灰線模型的自然高度
     const model = greekModelFor(ctx, card, lines, wraps, notesFrom, srcIdx, designW)
@@ -345,9 +351,11 @@ export function drawCardWayfinding(
       }
     }
     const srcTop = notesTop + notesH
-    ctx.fillStyle = sourcePaneFill(card.metadata.color) ?? SRC_PAPER
-    ctx.fillRect(0, srcTop, designW, srcH)
-    drawSourceHead(ctx, srcTop, designW, false, true)
+    if (!solid) {
+      ctx.fillStyle = sourcePaneFill(card.metadata.color) ?? SRC_PAPER
+      ctx.fillRect(0, srcTop, designW, srcH)
+      drawSourceHead(ctx, srcTop, designW, false, true)
+    }
     const bodyTop = srcTop + SRC_HEAD_H
     if (srcH - SRC_HEAD_H > SRC_BODY_PAD_TOP) {
       const srcModel = greekModelFor(ctx, card, lines, wraps, srcIdx + 1, lines.length, designW, {
