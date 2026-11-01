@@ -43,17 +43,18 @@
 .cardbox-context-menu button.danger {
   color: var(--ap-danger);
 }
+/* 滑過只上淡紅底、字維持紅(2026-11-02 多米:整塊鮮紅太突兀)。實心紅留給確認框裡真的要按下去的那顆 */
 .cardbox-context-menu button.danger:hover {
-  background: var(--ap-danger-fill);
-  color: var(--ap-text-on-color);
+  background: var(--ap-danger-bg);
+  color: var(--ap-danger);
 }
 /* 群組選單的「刪除群組」:以前只有 inline 紅字,hover 吃到上面的藕荷底,紅字壓在藕荷上看不清(多米 11-01) */
 .cardbox-canvas-menu-item.danger {
   color: var(--ap-danger);
 }
 .cardbox-canvas-menu-item.danger:hover:not(:disabled) {
-  background: var(--ap-danger-fill);
-  color: var(--ap-text-on-color);
+  background: var(--ap-danger-bg);
+  color: var(--ap-danger);
 }
 .cardbox-context-menu-divider,
 .cardbox-canvas-menu-divider,
@@ -96,8 +97,8 @@
   color: var(--ap-accent-on);
 }
 .cardbox-context-menu button.danger:hover .shortcut {
-  background: rgba(255, 255, 255, 0.22);
-  color: var(--ap-text-on-color);
+  background: var(--ap-surface);
+  color: var(--ap-danger);
 }
 .cardbox-context-menu-section-label {
   padding: 6px 10px 4px;

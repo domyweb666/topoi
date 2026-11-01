@@ -20,7 +20,7 @@ export const TITLE_BORDER = 1
 export const NOTES_PAD_TOP = 10
 export const NOTES_PAD_BOTTOM = 14
 export const SRC_HEAD_H = 38.8
-export const SRC_BODY_PAD_TOP = 4
+export const SRC_BODY_PAD_TOP = 10 // = .cardbox-source-body 的上內距(2026-11-02 4 → 10)
 const SRC_BODY_PAD_BOTTOM = 14
 export const COLLAPSED_GAP = 12
 const COLLAPSED_RADIUS = 9

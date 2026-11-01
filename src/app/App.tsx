@@ -11,7 +11,6 @@ import { LinkContextMenu } from '../link/LinkContextMenu'
 import { SectionContextMenu } from '../section/SectionContextMenu'
 import { FullscreenCard } from '../card/FullscreenCard'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
-import { Minimap } from '../canvas/Minimap'
 import { LeftSidebar } from './LeftSidebar'
 import { TopToolbar } from './TopToolbar'
 import { ZoomControl } from './ZoomControl'
@@ -288,7 +287,7 @@ export default function App() {
       <TopToolbar />
       <LeftSidebar />
       <InfiniteCanvas />
-      <Minimap />
+      {/* 右下角小地圖 2026-11-02 拿掉(多米);canvas/Minimap.tsx 留著,要恢復把元件掛回這裡 */}
       <ZoomControl />
       <EmptyBoard />
       <TimeMachineHud />

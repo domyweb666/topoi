@@ -45,15 +45,11 @@ test('SearchBar 切到語意分頁徽章先顯示載模型', async ({ page }) =>
   await expect(page.locator('.cardbox-searchbar .badge')).toBeVisible()
 })
 
-test('Minimap 在內容超出視口時出現', async ({ page }) => {
-  // minimap 只在「縮太遠」或「內容範圍大於視口」時顯示(Minimap.tsx shouldShow)。
-  // 3 張歡迎卡塞得進視口 → 不顯示;seed 一堆卡讓內容鋪滿超出視口 → 才會出現。
-  // 11-01 起預設收合,只露一顆地圖鈕;點開才有 canvas
+// 右下角小地圖 2026-11-02 拿掉(多米);確認它真的不在畫面上,也沒留下那顆地圖鈕
+test('右下角沒有小地圖', async ({ page }) => {
   await page.goto('/?seed=500')
   await page.waitForSelector('[data-card]')
-  await expect(page.locator('canvas.cardbox-minimap')).toHaveCount(0)
-  await page.locator('.cardbox-minimap-toggle').click()
-  await expect(page.locator('canvas.cardbox-minimap')).toBeVisible()
+  await expect(page.locator('.cardbox-minimap-wrap')).toHaveCount(0)
 })
 
 test('右鍵空白 → 新卡片 會新增一張卡', async ({ page }) => {

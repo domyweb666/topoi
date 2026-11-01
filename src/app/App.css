@@ -1940,6 +1940,9 @@ g[data-link]:hover > path:last-child {
      第三區塊拉不上去)。basis 0 + 最小 44 跟編輯中一樣:第三格照記的高,不夠時才壓第三格 */
   flex: 1 1 0;
   min-height: 44px;
+  /* 最小 44 要含上下內距,跟編輯中的 contenteditable(border-box)同一個量法。
+     以前是 content-box:實際最小 68,短筆記的卡第三格被擠矮 13px、子彈底下多一截空白(2026-11-02 多米) */
+  box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 10px var(--split-pad-x) 14px;
@@ -2043,9 +2046,11 @@ g[data-link]:hover > path:last-child {
 .cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head.is-resizing::before {
   opacity: 1;
 }
+/* 上內距跟筆記區一樣 10px(2026-11-02 多米:原文內文貼著標題列,字放大後更擠;以前 4px)。
+   canvas 的 SRC_BODY_PAD_TOP 同步 */
 .cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-body,
 .is-split-preview > .cardbox-source[open] > .cardbox-source-body {
-  padding: 4px var(--split-pad-x) 14px;
+  padding: 10px var(--split-pad-x) 14px;
 }
 /* 收合的「▶ 原文」:跟展開時同一條標題列(橫滿、平的、上緣一條線),不再是筆記格裡
    一塊有框有圓角的小面板(多米第五輪:兩個狀態看起來不像同一個東西) */
