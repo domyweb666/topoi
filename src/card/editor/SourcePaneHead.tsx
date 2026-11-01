@@ -1,5 +1,7 @@
 import { useRef } from 'react'
+import type { MouseEvent as ReactMouseEvent } from 'react'
 import { usePaneDrag } from './usePaneDrag'
+import { resizeCardForSourceToggle } from './sourceToggleHeight'
 
 // 原文區面板的標題列,展開時整條就是拖桿(多米 2026-10-31 第六輪,設計稿方案 A):
 //  - 按著上下拖:調整筆記格與原文格的比例。滑過時上緣線變藕荷、正中央浮出藥丸握把
@@ -28,11 +30,13 @@ export function SourcePaneHead({
     swallowClick.current = moved
   })
 
-  const onClick = () => {
+  const onClick = (e: ReactMouseEvent<HTMLDivElement>) => {
     if (swallowClick.current) {
       swallowClick.current = false
       return
     }
+    // 先照目前(開合前)的高度算卡片要長 / 縮多少,再切換
+    resizeCardForSourceToggle(e.currentTarget, !collapsed)
     onToggle()
   }
 

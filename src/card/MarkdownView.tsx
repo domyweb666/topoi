@@ -298,17 +298,15 @@ function MarkdownViewImpl({ md, split = false }: { md: string; split?: boolean }
   const paneIdx = srcIdx >= 0 ? srcIdx : blocks.findIndex((b) => b.type === 'question-set')
   const notes = blocks.filter((_b, i) => i !== paneIdx && !(hasTitle && i === 0))
   const source = paneIdx >= 0 ? renderBlock(blocks[paneIdx], paneIdx, blocks) : null
-  // 原文收合時,「▶ 原文」那條排在筆記格裡面、接在筆記後面 —— 編輯中就是這樣排的
-  // (那邊它是 contenteditable 的一般子節點),兩邊位置才會對得上
-  const collapsed = srcIdx >= 0 && (blocks[srcIdx] as SourceElement).collapsed === true
+  // 原文收合時「▶ 原文」那條也是第三格,貼在卡片底(2026-11-01 多米:它是第三區塊,
+  // 不該接在筆記後面、底下空一塊)。編輯中由 CSS 把它釘到底,兩邊位置對得上
   return (
     <>
       <div className="cardbox-split-title">{hasTitle ? renderBlock(blocks[0], 0, blocks) : null}</div>
       <div className="cardbox-split-notes" data-scroll-region="">
         {notes.map((node, i) => renderBlock(node, i, notes))}
-        {collapsed ? source : null}
       </div>
-      {collapsed ? null : source}
+      {source}
     </>
   )
 }

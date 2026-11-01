@@ -52,11 +52,11 @@ function splitNaturalHeight(cardId: string, wrapper: HTMLElement, editable: HTML
   }
   // 標題帶卡(is-split-plain)沒有第三格:標題格 + 內文就是全部
   if (wrapper.classList.contains('is-split-plain')) return titleH + notesH + SPLIT_NOTES_PAD
-  // 收合時「▶ 原文」那條排在筆記格裡面(接在筆記後面),直接量它;
+  // 收合時「▶ 原文」那條釘在卡片底當第三格(2026-11-01),直接量它;
   // 展開時原文格用設定的高度,外加面板底下那圈白邊
   if (wrapper.classList.contains('is-source-collapsed')) {
     const bar = kids.find(isSource)?.offsetHeight ?? SPLIT_COLLAPSED_SRC
-    return titleH + notesH + SPLIT_NOTES_PAD + SPLIT_GAP + bar
+    return titleH + notesH + SPLIT_NOTES_PAD + bar
   }
   const srcH = sourcePaneHeightOf(cardId)
   return titleH + notesH + SPLIT_NOTES_PAD + SPLIT_GAP + srcH + SPLIT_BOTTOM

@@ -768,7 +768,28 @@ body.cardbox-panning .cardbox-canvas * {
    左右(e/w)是唯一實際在用的 resize(高度交給內容自動貼合),
    加寬到 14px(外 7 內 7)— 原本 8px 要滑很準才抓得到 */
 .cardbox-resize-n { left: 8px; right: 8px; top: -3px; height: 8px; }
-.cardbox-resize-s { left: 8px; right: 8px; bottom: -3px; height: 8px; }
+/* 下緣多吃進卡片裡一點(卡片 overflow: hidden,外面那截點不到):筆記卡往下拉就是
+   第三格往下長(2026-11-01 多米:第三區塊拉不下去),原本卡內只剩 5px 很難抓 */
+.cardbox-resize-s { left: 8px; right: 8px; bottom: -3px; height: 11px; }
+/* 筆記卡滑過下緣浮出藥丸握把,跟原文標題列的握把同一種:看得到才知道能往下拉 */
+.cardbox-card[data-note-status] > .cardbox-resize-s::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 40px;
+  height: 4px;
+  margin-left: -20px;
+  border-radius: 2px;
+  background: var(--cb-accent);
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+.cardbox-card[data-note-status] > .cardbox-resize-s:hover::after,
+.cardbox-card[data-note-status] > .cardbox-resize-s:active::after {
+  opacity: 1;
+}
 .cardbox-resize-e { top: 8px; bottom: 8px; right: -7px; width: 14px; }
 .cardbox-resize-w { top: 8px; bottom: 8px; left: -7px; width: 14px; }
 /* 角:12×12 正方形,蓋過邊 handle 確保斜角 cursor 優先 */
@@ -1668,8 +1689,8 @@ g[data-link]:hover > path:last-child {
   cursor: pointer;
   user-select: none;
   list-style: none;
-  /* 標題列是一條淡綠帶子,底下一條細線跟原文內容分開 */
-  background: rgba(139, 90, 113, 0.08);
+  /* 標題列是一條藕荷帶子,底下一條細線跟原文內容分開;比筆記卡標題帶(0.07)深一階,第三區塊一眼認得出來 */
+  background: rgba(139, 90, 113, 0.12);
   border-bottom: 1px solid var(--ap-sep-soft);
   border-radius: 9px 9px 0 0;
 }
@@ -1763,10 +1784,10 @@ g[data-link]:hover > path:last-child {
   --split-src: min(var(--cb-source-h, 360px), 55%);
   /* 第四輪(多米選 A 版):原文格不再是內縮的卡中卡,改成跟筆記格同寬、貼齊卡片
      左右與底部的一層,上緣一條拖曳帶。所以筆記與原文之間、原文底下都不留白。
-     收合時的「▶ 原文」仍是筆記格裡的一條小面板,用 --split-collapsed-gap 隔開 */
+     收合時的「▶ 原文」也是第三格,釘在卡片底,高度就是那條標題列 */
   --split-gap: 0px;
   --split-bottom: 0px;
-  --split-collapsed-gap: 12px;
+  --split-collapsed-h: 39px;
   /* 左右內距:放大編輯沿用原本的 32,白板卡跟 theme-apple 的 22 */
   --split-pad-x: 32px;
 }
@@ -1844,24 +1865,21 @@ g[data-link]:hover > path:last-child {
   box-sizing: border-box;
   padding: 0;
 }
-/* 收合原文:第二格吃滿到卡片底,「▶ 原文」那條回到正常排版,接在筆記後面。
-   標題帶卡(is-split-plain,2026-11-01:第一行是 H1、沒原文沒問題的卡,空白卡片就是)
-   根本沒有第三格,第二格同樣吃滿 */
-.cardbox-card-editor.is-split.is-source-collapsed > [contenteditable],
+/* 收合原文:「▶ 原文」那條釘在卡片底當第三格,第二格吃滿到它上緣(2026-11-01 多米:
+   它是第三區塊,不該接在筆記後面、底下空一塊)。
+   標題帶卡(is-split-plain:第一行是 H1、沒原文沒問題的卡,空白卡片就是)根本沒有第三格,
+   第二格吃滿到卡片底 */
+.cardbox-card-editor.is-split.is-source-collapsed > [contenteditable] {
+  height: calc(100% - var(--split-title-h, 64px) - var(--split-collapsed-h));
+}
 .cardbox-card-editor.is-split.is-split-plain > [contenteditable] {
   height: calc(100% - var(--split-title-h, 64px));
 }
 .cardbox-card-editor.is-split.is-source-collapsed
   > [contenteditable]
   > .cardbox-block-wrap:has(> .cardbox-source) {
-  position: relative;
   top: auto;
-  left: auto;
-  right: auto;
-  bottom: auto;
-  /* 左右吃掉第二格的內距,跟展開時一樣橫滿整張卡(多米第五輪:收合與展開要是同一個東西) */
-  margin: var(--split-collapsed-gap) calc(-1 * var(--split-pad-x)) 0;
-  padding: 0;
+  height: var(--split-collapsed-h);
 }
 
 /* ── 預覽 ── */
@@ -1890,15 +1908,12 @@ g[data-link]:hover > path:last-child {
   min-height: 0;
   margin: 0;
 }
-/* 收合:「▶ 原文」在筆記格裡面,筆記格吃滿到卡片底(對齊編輯中的排法) */
-.is-split-preview > .cardbox-split-notes:has(> .cardbox-source) {
+/* 收合:「▶ 原文」那條是第三格、貼卡片底,筆記格吃滿中間(對齊編輯中的排法) */
+.is-split-preview:has(> .cardbox-source:not([open])) > .cardbox-split-notes {
   flex: 1 1 auto;
 }
-.is-split-preview > .cardbox-split-notes > .cardbox-source {
-  margin: var(--split-collapsed-gap) calc(-1 * var(--split-pad-x)) 0;
-}
-.is-split-preview > .cardbox-split-notes > .cardbox-source::before {
-  display: none;
+.is-split-preview > .cardbox-source:not([open]) {
+  flex: none;
 }
 
 /* ── 兩邊共用 ── */
@@ -1963,7 +1978,8 @@ g[data-link]:hover > path:last-child {
 .is-split-preview > .cardbox-source[open] > .cardbox-source-head {
   position: relative;
   border-radius: 0;
-  border-top: 1px solid var(--ap-border);
+  /* 第三區塊的上緣用深一階的線,一眼分得出筆記與原文(2026-11-01 多米:第三區塊明顯一點) */
+  border-top: 1px solid var(--ap-border-strong);
   padding: 8px var(--split-pad-x);
 }
 .cardbox-card-editor.is-split:not(.is-source-collapsed) .cardbox-source-head {
@@ -1993,15 +2009,18 @@ g[data-link]:hover > path:last-child {
 /* 收合的「▶ 原文」:跟展開時同一條標題列(橫滿、平的、上緣一條線),不再是筆記格裡
    一塊有框有圓角的小面板(多米第五輪:兩個狀態看起來不像同一個東西) */
 .cardbox-card-editor.is-split.is-source-collapsed .cardbox-source,
-.is-split-preview > .cardbox-split-notes > .cardbox-source {
+.is-split-preview > .cardbox-source:not([open]) {
   border: 0;
-  border-top: 1px solid var(--ap-border);
+  border-top: 1px solid var(--ap-border-strong);
   border-radius: 0;
   background: transparent;
+  height: var(--split-collapsed-h);
+  box-sizing: border-box;
 }
 .cardbox-card-editor.is-split.is-source-collapsed .cardbox-source-head,
-.is-split-preview > .cardbox-split-notes > .cardbox-source > .cardbox-source-head {
+.is-split-preview > .cardbox-source:not([open]) > .cardbox-source-head {
   border-radius: 0;
+  border-bottom: 0;
   padding: 8px var(--split-pad-x);
 }
 /* 藥丸握把:純視覺,騎在標題列上緣的線正中央,滑過 / 拖曳中才浮出來;

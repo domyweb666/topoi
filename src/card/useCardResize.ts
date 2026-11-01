@@ -6,6 +6,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { useCardZOrderStore } from '../store/cardZOrderStore'
 import { applyResize, type ResizeDir } from './resizeHandles'
 import { pushHistory } from '../history/historyStore'
+import { syncSourcePaneHeight } from './editor/sourceToggleHeight'
 
 // 從 CardView 抽出 — 遷就 CLAUDE.md 400 行上限。邏輯一字未改。
 
@@ -109,6 +110,7 @@ export function useCardResize(cardId: string, placement: CardPlacement): Result 
     }
     const after = useCardStore.getState().placements.get(cardId)
     const heightChanged = !!after && after.height !== r.startH
+    if (heightChanged) syncSourcePaneHeight(cardId)
     // 按住上下把手但沒真的改高度(點一下就放開):還原 manualHeight,
     // 不讓一次誤觸永久關掉「高度自動貼合」(M5)
     if (r.touchedManualHeight && !heightChanged) {
