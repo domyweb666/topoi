@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { useCardStore } from '../store/cardStore'
 import { appToast } from './dialogStore'
 import { jumpToCard } from './canvasNav'
+import { useCameraStore } from '../store/cameraStore'
+import { animateCameraTo } from '../canvas/cameraAnimation'
 import { firstLineTitle } from '../card/firstLineTitle'
 
 // 時光機:隨機冒出一張很久沒動過的舊卡(CLAUDE.md 原罪 2「沒有偶然性」的解方之一)。
@@ -39,9 +41,32 @@ export function pickTimeMachineCard(now = Date.now()): string | null {
 // 2026-11-01 多米:要寫出是哪張卡 —— 帶標題,點提示卡可以再跳回那張卡。
 // nonce 讓連按時就算抽到相同天數也會重新計時。
 export type TimeMachineNotice = { cardId: string; title: string; days: number | null; nonce: number }
-export const useTimeMachineNotice = create<{ notice: TimeMachineNotice | null; clear: () => void }>(
-  (set) => ({ notice: null, clear: () => set({ notice: null }) }),
-)
+
+// 跳走之前的鏡頭(2026-11-01 第三次審查第 1 條:時光機跳走之後沒有路回來)。
+// 連按時光機會一層層疊上去,「回到剛剛的位置」/ Esc 一次退一層
+type CameraPos = { x: number; y: number; zoom: number }
+const BACK_LIMIT = 20
+
+type TimeMachineState = {
+  notice: TimeMachineNotice | null
+  back: CameraPos[]
+  // 全部收掉:提示卡與退回的路一起丟(按 ×)
+  clear: () => void
+}
+export const useTimeMachineNotice = create<TimeMachineState>((set) => ({
+  notice: null,
+  back: [],
+  clear: () => set({ notice: null, back: [] }),
+}))
+
+export function returnFromTimeMachine(): void {
+  const { back } = useTimeMachineNotice.getState()
+  const pos = back[back.length - 1]
+  if (!pos) return
+  const rest = back.slice(0, -1)
+  useTimeMachineNotice.setState(rest.length > 0 ? { back: rest } : { back: [], notice: null })
+  animateCameraTo(pos, { duration: 'auto' })
+}
 
 export function openTimeMachine(): void {
   const id = pickTimeMachineCard()
@@ -50,10 +75,13 @@ export function openTimeMachine(): void {
     return
   }
   const card = useCardStore.getState().cards.get(id)
+  const { x, y, zoom } = useCameraStore.getState()
+  const back = [...useTimeMachineNotice.getState().back, { x, y, zoom }].slice(-BACK_LIMIT)
   jumpToCard(id, true)
   const days = card ? Math.floor((Date.now() - card.updatedAt) / (24 * 60 * 60 * 1000)) : 0
   const title = card ? firstLineTitle(card.md) || '無標題卡片' : '無標題卡片'
   useTimeMachineNotice.setState({
     notice: { cardId: id, title, days: days >= 1 ? days : null, nonce: Date.now() },
+    back,
   })
 }

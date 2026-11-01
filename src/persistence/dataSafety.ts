@@ -51,16 +51,32 @@ export function createDataSafety(abs: Abs) {
     const stamp = backupStamp()
     const src = await abs('cardbox/index.json')
     const dest = await abs(`cardbox/index.json.corrupt-${stamp}`)
+    // 訊息不提 index.json(第三次審查第 3 條:使用者不知道那是什麼、要備哪個資料夾),
+    // 直接給「打開資料夾」;壞檔的檔名在資料夾裡看得到
+    const openFolder = {
+      label: '打開資料夾',
+      onClick: () => {
+        void abs('cardbox')
+          .then(async (dir) => (await import('@tauri-apps/plugin-shell')).open(dir))
+          .catch((e) => console.error('[dataSafety] 打開資料夾失敗', e))
+      },
+    }
     try {
       await rename(src, dest)
       appToast(
-        `index.json 損毀,已備份為 index.json.corrupt-${stamp}。` +
-          `卡片內容安全,白板位置/連結請用備份還原。`,
+        '白板位置和連線的紀錄讀不出來,壞掉的那份已經另存起來,沒有刪掉。' +
+          '卡片內容都還在;要找回位置和連線,到設定 → 資料與備份,用備份還原。',
         'error',
+        { action: openFolder, durationMs: 20000 },
       )
     } catch (err) {
       console.error('[dataSafety] 備份壞掉的 index.json 失敗', err)
-      appToast('index.json 損毀且備份失敗,請先手動備份資料夾再操作。', 'error')
+      appToast(
+        '白板位置和連線的紀錄讀不出來,也沒辦法另存一份。卡片內容都還在。' +
+          '先別新增或移動卡片:按「打開資料夾」把整個資料夾複製到別處保存,再關掉藕記。',
+        'error',
+        { action: openFolder, durationMs: 30000 },
+      )
     }
   }
 

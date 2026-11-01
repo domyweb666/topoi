@@ -6,6 +6,7 @@ import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { copyCombinedCards } from '../persistence/combinedExport'
 import { appToast } from './dialogStore'
+import { failMessage } from './failMessage'
 import { ZOOM_STEP, fitAllCardsAnimated, fitSelectionAnimated, zoomAroundCenter, zoomTo } from './canvasNav'
 
 // App 層全域快捷鍵。原本整段住在 App.tsx 的 mount effect 裡,
@@ -152,7 +153,7 @@ function onKey(e: KeyboardEvent): void {
     e.preventDefault()
     void copyCombinedCards(ids).then((r) => {
       if (r.ok) appToast(`已複製 ${r.count} 張卡的筆記(不含原文區)`, 'success')
-      else if (r.reason) appToast(`複製失敗:${r.reason}`, 'error')
+      else if (r.reason) appToast(failMessage('複製', r.reason), 'error')
     })
     return
   }

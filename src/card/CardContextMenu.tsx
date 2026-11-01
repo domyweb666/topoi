@@ -14,6 +14,7 @@ import { useSelectionStore } from '../store/selectionStore'
 import { isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { suggestLinks } from '../ai/linkSuggest'
 import { appToast } from '../app/dialogStore'
+import { failMessage } from '../app/failMessage'
 import { ColorSwatchRow } from './ColorSwatchRow'
 import { IconAi, IconConnection, IconFit, IconFrame, IconImage, IconInfo, IconTrash } from './icons'
 import { IconDoc } from '../app/toolbarIcons'
@@ -64,11 +65,11 @@ export function CardContextMenu() {
       .then(fn)
       .then((r) => {
         if (r.ok) appToast(`已匯出${label}`, 'success')
-        else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
+        else if (r.reason && r.reason !== '已取消') appToast(failMessage('匯出', r.reason), 'error')
       })
       .catch((err) => {
         console.error('[context menu export]', err)
-        appToast('匯出失敗,請看 console', 'error')
+        appToast(failMessage('匯出', undefined, '再試一次;還是不行,換一個存檔的位置試試。'), 'error')
       })
   }
 

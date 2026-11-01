@@ -70,7 +70,7 @@ export function applySlashItem(
   } else if (item.type === 'toggle') {
     // 巢狀防護:游標若已在 toggle 內,拒絕再插一個
     if (isInsideToggle(editor)) {
-      appToast('Toggle 不支援巢狀,請先把游標移到 toggle 外面', 'error')
+      appToast('摺疊清單裡不能再放摺疊清單。先把游標移到摺疊清單外面,再插入一次。', 'error')
       return
     }
     // 不能直接 setNodes 把 paragraph 改 type='toggle',children 結構會壞掉

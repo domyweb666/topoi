@@ -91,7 +91,7 @@ export async function importBackup(): Promise<{
   )
   const hasIndex = zip.file('index.json') !== null
   if (cardFiles.length === 0 && !hasIndex) {
-    return { ok: false, reason: '這不像藕記備份檔(找不到 cards/ 或 index.json)' }
+    return { ok: false, reason: '這個檔案不是藕記的備份檔,資料沒有變動。請選「匯出備份 .zip」做出來的那個 .zip' }
   }
 
   // 先把 zip 內容「全部」解進記憶體,確認每個 entry 都完好才准動現有資料

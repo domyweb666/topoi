@@ -140,8 +140,8 @@ async function flush(): Promise<void> {
     if (!failureNotified) {
       failureNotified = true
       appToast(
-        `儲存失敗,資料尚未寫入磁碟,${RETRY_DELAY_MS / 1000} 秒後自動重試:` +
-          `${err instanceof Error ? err.message : String(err)}`,
+        `剛剛的修改還沒存進磁碟(${err instanceof Error ? err.message : String(err)}),` +
+          `畫面上的內容都還在,${RETRY_DELAY_MS / 1000} 秒後會自動再存一次。`,
         'error',
       )
     }

@@ -110,7 +110,9 @@ export async function chooseDataFolder(): Promise<{
       return {
         ok: false,
         changed: false,
-        reason: `複製資料到新資料夾失敗:${err instanceof Error ? err.message : String(err)}`,
+        reason:
+          `沒有搬過去(${err instanceof Error ? err.message : String(err)})。` +
+          '藕記還是用原本的資料夾,卡片都在;確認新資料夾可以寫入、空間夠,再試一次',
       }
     }
   }

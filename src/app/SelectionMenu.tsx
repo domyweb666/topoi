@@ -17,6 +17,7 @@ import { IconDoc, IconFolder } from './toolbarIcons'
 import { extractCardTags } from '../card/tags'
 import { useTagStore } from '../tag/tagStore'
 import { appConfirm, appToast } from './dialogStore'
+import { failMessage } from './failMessage'
 
 // 多選(≥2 張卡)的那一份選單 —— 浮動工具列的「⋯」和右鍵開的是同一份。
 // 2026-09-12 多米:之前兩個入口各有一套、功能不同、名字也不同,看起來像兩套東西。
@@ -44,11 +45,11 @@ export function SelectionMenu({ ids, onClose }: Props) {
       .then(fn)
       .then((r) => {
         if (r.ok) appToast(`已匯出${label}`, 'success')
-        else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
+        else if (r.reason && r.reason !== '已取消') appToast(failMessage('匯出', r.reason), 'error')
       })
       .catch((err) => {
         console.error('[selection export]', err)
-        appToast('匯出失敗,請看 console', 'error')
+        appToast(failMessage('匯出', undefined, '再試一次;還是不行,換一個存檔的位置試試。'), 'error')
       })
   }
 
@@ -57,7 +58,7 @@ export function SelectionMenu({ ids, onClose }: Props) {
     onClose()
     const r = await copyCombinedCards(ids)
     if (r.ok) appToast(`已複製 ${r.count} 張卡的筆記,到 Word 直接貼上`, 'success')
-    else if (r.reason) appToast(`複製失敗:${r.reason}`, 'error')
+    else if (r.reason) appToast(failMessage('複製', r.reason), 'error')
   }
 
   const summarize = () => {
@@ -76,7 +77,7 @@ export function SelectionMenu({ ids, onClose }: Props) {
     })
     const r = await exportCombinedCards(ids, md ? 'md' : 'txt')
     if (r.ok) appToast(`已匯出合併檔(${r.count} 卡)`, 'success')
-    else if (r.reason && r.reason !== '已取消') appToast(`匯出失敗:${r.reason}`, 'error')
+    else if (r.reason && r.reason !== '已取消') appToast(failMessage('匯出', r.reason), 'error')
   }
   const exportPdf = () => fire(` ${n} 頁 PDF`, () => exportCardsAsPdf(ids))
   const exportSeparate = () => fire(` ${n} 個 .md`, () => exportSelectedCardsAsSeparateFiles(ids))

@@ -2,6 +2,7 @@ import { useCardStore } from '../store/cardStore'
 import { askAi } from './askAi'
 import { buildSummaryPrompt, spawnAiCard } from './summarize'
 import { appToast } from '../app/dialogStore'
+import { failMessage } from '../app/failMessage'
 
 // 摘要選中的多張卡 → 生一張 AI 摘要卡放在選取範圍上方。
 // 從 CardContextMenu 搬出來(2026-09-12 多選選單合併成一份),浮動工具列與右鍵共用。
@@ -57,7 +58,14 @@ export async function summarizeSelection(ids: string[]): Promise<void> {
     appToast('已生成摘要卡', 'success')
   } catch (err) {
     console.error('[ai summary]', err)
-    appToast(`摘要失敗:${err instanceof Error ? err.message : String(err)}`, 'error')
+    appToast(
+      failMessage(
+        'AI 摘要',
+        err instanceof Error ? err.message : String(err),
+        '確認設定 → AI 供應商連得上,再試一次。',
+      ),
+      'error',
+    )
   } finally {
     inFlight = false
   }

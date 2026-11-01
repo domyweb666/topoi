@@ -8,6 +8,7 @@ import { isAiReady, aiUnavailableHint } from '../ai/askAi'
 import { copyCombinedCards } from '../persistence/combinedExport'
 import { useUiStore } from '../store/uiStore'
 import { appToast } from './dialogStore'
+import { failMessage } from './failMessage'
 import { IconAi, IconSection, IconMore, IconPalette } from '../card/icons'
 import { ColorSwatchRow } from '../card/ColorSwatchRow'
 import { SelectionMenu } from './SelectionMenu'
@@ -189,7 +190,7 @@ export function MultiSelectToolbar() {
     setPopover(null)
     const r = await copyCombinedCards(ids)
     if (r.ok) appToast(`已複製 ${r.count} 張卡的筆記,到 Word 直接貼上`, 'success')
-    else if (r.reason) appToast(`複製失敗:${r.reason}`, 'error')
+    else if (r.reason) appToast(failMessage('複製', r.reason), 'error')
   }
 
   // 浮動位置:bbox 頂端中央往上 56px
