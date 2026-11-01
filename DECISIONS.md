@@ -1728,3 +1728,19 @@ fsAdapter.ts 到 392 行,下次動它要先拆(候選:loadIndex / 升級檢查�
 **代價**:Tab 仍一張一張走、順序是 rbush 查詢順序;純鍵盤使用者要知道 Ctrl + 方向鍵(已寫進快捷鍵表與新手上路)。
 
 **何時推翻**:要照 Windows 準則把白板做成一個 Tab 停點(B:roving tabindex + 純方向鍵走卡),微移改 Ctrl + 方向鍵、工具列改 Shift+F10,這條的 Ctrl + 方向鍵就要讓出來。
+
+---
+
+## 2026-11-01 — lint:tokens 掛進 commit 前檢查,只查暫存的檔
+
+**背景**:`npm run lint:tokens`(擋寫死色碼與 px 字級)寫好後一直靠人記得跑,強調色那輪就漏了兩處 `outline: '2px solid #8b5a71'`。多米選掛在 commit 前。
+
+**選擇**:
+- 不裝 husky(新套件要先問),用 git 內建的 `core.hooksPath` 指到專案裡的 `.githooks/`;`package.json` 的 `prepare` 跑 `scripts/install-hooks.mjs`,`npm install` 時自動設好,不是 git 資料夾就安靜跳過
+- hook 跑 `check-tokens.mjs --staged`:只讀暫存區裡 `src/` 的內容。同一個資料夾常有兩條線同時改檔,掃整個工作目錄會被別人還沒 commit 的改動擋下來
+- 規則補上色碼不在字串開頭的 TSX 寫法(border / outline / boxShadow 等),清掉 6 處漏網的寫死邊框
+- `.gitattributes` 讓 `.githooks/*` 固定 LF:Windows 的 autocrlf 會把 `#!/bin/sh` 那行轉成 CRLF,hook 就跑不起來
+
+**代價**:每次 commit 多跑一次 node(暫存幾個檔,一秒內);被擋時要嘛改、要嘛 `--no-verify`。CI 沒掛,本機 hook 被繞過就沒人攔。
+
+**何時推翻**:常常有人 `--no-verify` 繞過 → 改掛 CI;規則誤擋太多 → 回頭收窄 TSX_HEX。
