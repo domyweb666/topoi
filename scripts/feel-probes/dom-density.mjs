@@ -2,10 +2,12 @@
 // 把多米的真卡片(~/Topoi/cardbox,只進瀏覽器記憶體)複製 COPIES 份鋪開(排法見下面 LAYOUT),
 // 在每個 zoom 量:畫面上幾張 DOM 卡、跳過去之後幾 ms 才全部掛上、平移與滾輪縮放的幀時間。
 //   TOPOI_PORT=5174 COPIES=40 ZOOMS=0.75,0.5,0.4,0.3,0.2 node scripts/feel-probes/dom-density.mjs [label]
-// 跑之前把 foveaIds 的 HIGH_TIER_EXIT_ZOOM 臨時壓到最低 zoom 以下,不然低倍率量到的是 canvas 層。
+// 完整卡片的門檻用 FULL 設(寫進 localStorage,跟設定頁同一個值,最低 0.2);ZOOMS 低於門檻的那幾列量到的是 canvas 層。
+// FADE=1 改量換層淡入淡出(見下面);SHOTS=<資料夾> 另外存過程截圖。
 // 幀時間照 perf-probe:關 vsync,幀間隔 ≈ 每幀工作量。無頭預設是軟體光柵,DOM 的字重光柵會被高估,
 // GPU=1 試著開 GPU 光柵(印出 WebGL renderer 確認有沒有真的開)
 import { chromium } from 'playwright'
+import sharp from 'sharp'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -15,6 +17,7 @@ const copies = Number(process.env.COPIES ?? 16)
 const zooms = (process.env.ZOOMS ?? '0.75,0.6,0.5,0.4,0.3').split(',').map(Number)
 const vw = Number(process.env.VW ?? 1920)
 const vh = Number(process.env.VH ?? 1080)
+const full = Number(process.env.FULL ?? 0.3)
 const dataDir = process.env.CARDBOX_DIR ?? path.join(os.homedir(), 'Topoi', 'cardbox')
 const index = JSON.parse(fs.readFileSync(path.join(dataDir, 'index.json'), 'utf8'))
 // 跟 src/persistence/cardFileCodec.ts 同一套 frontmatter 規則(key: JSON)
@@ -105,6 +108,7 @@ const page = await browser.newPage({ viewport: { width: vw, height: vh }, device
 page.on('pageerror', (e) => console.error('[pageerror]', e.message))
 page.on('framenavigated', (f) => { if (f === page.mainFrame()) console.error('[navigated]', f.url()) })
 page.on('crash', () => console.error('[crash]'))
+await page.addInitScript((z) => localStorage.setItem('cardbox.fullCardZoom', String(z)), full)
 await page.goto(`http://localhost:${port}/?e2e=1`)
 await page.waitForSelector('.cardbox-hud')
 await page.waitForTimeout(600)
@@ -147,6 +151,98 @@ const stats = (f) => {
 }
 const domCount = () => page.evaluate(() => Number(/DOM: (\d+)/.exec(document.querySelector('.cardbox-hud').textContent)?.[1] ?? -1))
 const jump = (z) => page.evaluate(([x, y, z]) => window.__cam.getState().panToWorld(x, y, z), [center.x, center.y, z])
+
+// FADE=1:量完整卡片門檻(FULL)換層淡入淡出那 0.4 秒的幀時間。同一頁先量有淡入淡出,再模擬 Windows 關掉
+// 動畫效果(直接切換)當對照。SHOTS 每隔幾十 ms 存一張畫布(toDataURL 很慢,存圖那輪不量幀時間)
+if (process.env.FADE === '1') {
+  // 門檻上下 10%:剛好在遲滯(上下 7%)外面,接近滾輪平滑縮放實際跨過交界的倍率
+  const lo = full * 0.9
+  const hi = full * 1.1
+  const windowStats = async (from, to) => {
+    await jump(from)
+    await page.waitForTimeout(2000)
+    // WHEEL=1:照實際操作用滾輪跨過交界(一格 150ms 平滑縮放,每 160ms 一格、共 3 格),淡入淡出期間倍率一直在變;
+    // 不然是直接跳過去停住
+    if (process.env.WHEEL === '1') {
+      const dy = to > from ? -100 : 100
+      return stats(await record(async () => {
+        for (let i = 0; i < 3; i++) {
+          await page.evaluate(([dy, x, y]) => {
+            const el = document.elementFromPoint(x, y)
+            el.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, deltaMode: 0, clientX: x, clientY: y, bubbles: true, cancelable: true }))
+          }, [dy, vw / 2, vh / 2])
+          await page.waitForTimeout(160)
+        }
+        await page.waitForTimeout(300)
+      }))
+    }
+    return stats(await record(async () => {
+      await jump(to)
+      await page.waitForTimeout(400)
+    }))
+  }
+  // 第一次跨過交界要量字、斷行(快取還是空的),比之後慢很多:先量的那一種會吃到這筆。
+  // WARM=1 先來回一趟再量,比的是快取熱了之後;ORDER=reduce 先量直接切換,看它吃到冷快取時有多慢
+  if (process.env.WARM === '1') {
+    await windowStats(lo, hi)
+    await windowStats(hi, lo)
+  }
+  const fade = {}
+  const motions = process.env.ORDER === 'reduce' ? ['reduce', 'no-preference'] : ['no-preference', 'reduce']
+  for (const motion of motions) {
+    await page.emulateMedia({ reducedMotion: motion })
+    fade[motion] = { enter: await windowStats(lo, hi), exit: await windowStats(hi, lo) }
+    console.error(motion === 'reduce' ? '直接切換' : '淡入淡出', JSON.stringify(fade[motion]))
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const shotsDir = process.env.SHOTS
+  if (shotsDir) {
+    fs.mkdirSync(shotsDir, { recursive: true })
+    // 截中間 900 × 520 那塊(對準的群組在畫面正中)
+    const crop = { left: Math.round(vw / 2 - 450), top: Math.round(vh / 2 - 260), width: 900, height: 520 }
+    for (const [name, from, to] of [['enter', lo, hi], ['exit', hi, lo]]) {
+      await jump(from)
+      await page.waitForTimeout(2000)
+      // 換層前的整頁(拉遠那輪是 DOM 真卡片),跟淡入淡出第一張比
+      const start = await sharp(await page.screenshot()).extract(crop).toBuffer()
+      const caps = await page.evaluate(async ([x, y, z]) => {
+        const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0]
+        const t0 = performance.now()
+        window.__cam.getState().panToWorld(x, y, z)
+        const want = [0, 40, 80, 120, 160, 210]
+        const got = []
+        await new Promise((resolve) => {
+          const step = () => {
+            const ms = performance.now() - t0
+            if (ms >= want[got.length]) got.push({ ms: Math.round(ms), url: canvas.toDataURL('image/png') })
+            if (got.length < want.length) requestAnimationFrame(step)
+            else resolve()
+          }
+          requestAnimationFrame(step)
+        })
+        return got
+      }, [center.x, center.y, to])
+      await page.waitForTimeout(800)
+      // 由上而下:換層前整頁、淡入淡出過程(只有 canvas)、淡完 0.8 秒後整頁
+      const tiles = [{ input: start, left: 0, top: 0 }]
+      for (const [i, c] of caps.entries()) {
+        const png = Buffer.from(c.url.split(',')[1], 'base64')
+        const img = await sharp(png).extract(crop).toBuffer()
+        tiles.push({ input: img, left: 0, top: (i + 1) * (crop.height + 6) })
+        console.error(`${name} 第 ${i + 1} 張:${c.ms}ms`)
+      }
+      const end = await sharp(await page.screenshot()).extract(crop).toBuffer()
+      tiles.push({ input: end, left: 0, top: (caps.length + 1) * (crop.height + 6) })
+      await sharp({ create: { width: crop.width, height: (caps.length + 2) * (crop.height + 6), channels: 3, background: '#888' } })
+        .composite(tiles)
+        .png()
+        .toFile(path.join(shotsDir, `${label}-${name}.png`))
+    }
+  }
+  console.log(JSON.stringify({ label, renderer, viewport: `${vw}x${vh}`, cards: cards.length, full, fade }, null, 1))
+  await browser.close()
+  process.exit(0)
+}
 
 const rows = []
 for (const z of zooms) {

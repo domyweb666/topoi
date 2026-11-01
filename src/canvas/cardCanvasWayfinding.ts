@@ -42,6 +42,7 @@ import {
   titleMeasure,
   titleMetrics,
   titleMetricsAt,
+  titleMetricsToward,
   wayfindingTitle,
 } from './cardCanvasTitle'
 
@@ -50,6 +51,10 @@ import {
 // 2026-11-02 多米拿掉結構層時先降到 24(一個字),多米看了 6% 的畫面說只剩一個字沒意義,改成一行至少兩個字;
 // 480 寬的卡約在 zoom 0.075 以下變白卡片
 export const TITLE_MIN_CARD_W = 36
+// 卡片從這個螢幕寬開始,字跟著變窄慢慢淡掉,窄到 TITLE_MIN_CARD_W 剛好淡完(2026-11-02 多米:找路卡片到白卡片
+// 要自然過渡)。跟著縮放走、不跟著時間走:地圖拉遠時地名也是這樣淡掉;滾輪一格本來就是 150ms 的平滑縮放,
+// 看起來是連續的。停在中間就停在半透明。480 寬的卡約 zoom 0.1 → 0.075
+const FADE_FROM_W = 48
 // 卡片窄於這個螢幕寬,滑過時浮出完整標題(HoverTitle):卡片裡只剩一兩個字加「…」,認不出是哪張
 export const HOVER_TITLE_BELOW_W = 64
 // 一行內文在螢幕上矮於這個就連灰線也不畫。11-01 定 4(內文行高 30.6 約 zoom 0.13),剛好跟結構層同一個
@@ -84,7 +89,11 @@ function clipRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number
 
 // 找路層畫一張卡。呼叫端(CanvasLayer)已經畫好底色與外框;ctx 是螢幕座標(只乘 dpr)。
 // (sx, sy, sw, sh) 是卡片的螢幕矩形;headerH 是這張卡 DOM 工具列的設計高度(cardHeaderH);
-// sourcePaneH 是原文格高度(metadata 或全域預設);collapsed 的卡只畫一行標題
+// sourcePaneH 是原文格高度(metadata 或全域預設);collapsed 的卡只畫一行標題。
+// blend:換層淡入淡出期間(canvasLayerDraw)灰線跟著淡(greekAlpha),標題與角標不透明、字級往完整卡片的漸變
+// (titleToFull,見 cardCanvasTitle.titleMetricsToward)。
+// 回傳標題區的底(螢幕 px,從卡片頂算;沒畫標題是 0):淡入淡出時完整卡片那一份從這裡以下才畫
+export type WayfindingBlend = { greekAlpha: number; titleToFull: number }
 export function drawCardWayfinding(
   ctx: CanvasRenderingContext2D,
   card: Card,
@@ -97,24 +106,51 @@ export function drawCardWayfinding(
   sourcePaneH: number,
   dpr: number,
   collapsed: boolean,
-): void {
-  if (!card.md) return
-  const tm = titleMetricsAt(zoom)
+  blend: WayfindingBlend | null = null,
+): number {
+  if (sw <= TITLE_MIN_CARD_W) return 0
+  const fade = (sw - TITLE_MIN_CARD_W) / (FADE_FROM_W - TITLE_MIN_CARD_W)
+  if (fade >= 1) {
+    return drawWayfindingContent(ctx, card, sx, sy, sw, sh, zoom, headerH, sourcePaneH, dpr, collapsed, blend)
+  }
+  const alpha = ctx.globalAlpha
+  ctx.globalAlpha = alpha * fade
+  const titleBottom = drawWayfindingContent(ctx, card, sx, sy, sw, sh, zoom, headerH, sourcePaneH, dpr, collapsed, blend)
+  ctx.globalAlpha = alpha
+  return titleBottom
+}
+
+function drawWayfindingContent(
+  ctx: CanvasRenderingContext2D,
+  card: Card,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  zoom: number,
+  headerH: number,
+  sourcePaneH: number,
+  dpr: number,
+  collapsed: boolean,
+  blend: WayfindingBlend | null,
+): number {
+  if (!card.md) return 0
+  const tm = blend ? titleMetricsToward(zoom, blend.titleToFull) : titleMetricsAt(zoom)
   if (collapsed) {
     // 摺疊的卡 DOM 標題在工具列那一條、字級固定,不跟著 h1 放大,用最小字級
     const ctm = titleMetrics(TITLE_PX)
-    if (sw < TITLE_MIN_CARD_W || sh < TITLE_PX) return
+    if (sw < TITLE_MIN_CARD_W || sh < TITLE_PX) return 0
     const { text } = wayfindingTitle(card)
     const padL = Math.max(6, PADDING_LEFT * zoom)
     const lines = titleLinesFor(ctx, card, text, sw - padL * 2, 1, ctm.px)
-    if (lines.length === 0) return
+    if (lines.length === 0) return 0
     // 置中:DOM 的摺疊標題在工具列中段、text-align: center,交界處才不會從中間跳到左邊
     let w = 0
     for (const ch of lines[0]) w += titleMeasure(ctx, ch, ctm.px)
     drawTitleLines(ctx, lines, sx + (sw - w) / 2, sy + (sh - ctm.lineH) / 2, dpr, ctm)
-    return
+    return sh
   }
-  if (sw < TITLE_MIN_CARD_W || sh < PANES_MIN_H) return
+  if (sw < TITLE_MIN_CARD_W || sh < PANES_MIN_H) return 0
 
   const layout = cardLayout(card)
   const banded = layout !== 'flat'
@@ -169,14 +205,16 @@ export function drawCardWayfinding(
   const notesTop = banded ? bandDesignH : Math.max(headerH + PADDING_TOP, titleBlockPx / zoom)
   const bodyH = designH - headerH
   const srcIdx = sourceHeadIndexOf(card, lines)
+  const titleBottom = Math.max(titleBlockPx, banded ? bandDesignH * zoom : 0)
 
   if (!showBody) {
     // 字太小連灰線都省,只剩底色、標題、角標
     drawBottomBadge()
-    return
+    return titleBottom
   }
 
   ctx.save()
+  if (blend) ctx.globalAlpha *= blend.greekAlpha
   ctx.translate(sx, sy)
   ctx.scale(zoom, zoom)
   // clip 只在內容真的比格子長才開:多數卡高度是貼著內容算的,省一個 clip 就省一次 clip stack 的進出
@@ -238,4 +276,5 @@ export function drawCardWayfinding(
   }
   ctx.restore()
   drawBottomBadge()
+  return titleBottom
 }

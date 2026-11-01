@@ -63,13 +63,16 @@ function drawArrows(ctx: CanvasRenderingContext2D, arrows: Arrow[], size: number
 }
 
 // 畫視口相關的連線,回傳畫了幾條(HUD / 探針用)。ctx 是螢幕座標(只乘 dpr);
-// 呼叫端(CanvasLayer)在畫卡片之前呼叫,線在卡片底下
+// 呼叫端(CanvasLayer)在畫卡片之前呼叫,線在卡片底下。
+// arrowAlpha:換層淡入淡出期間,箭頭跟著完整卡片那一側一起淡(SVG 連線一直有箭頭,canvas 箭頭小於 3px 不畫,
+// 不淡的話跨過交界箭頭會一下冒出來 / 消失);平常是 0,照 3px 的規則
 export function drawLinks(
   ctx: CanvasRenderingContext2D,
   visibleIds: string[],
   cam: Camera,
   sizeW: number,
   sizeH: number,
+  arrowAlpha = 0,
 ): number {
   const { links, linkIdsByNodeId } = useLinkStore.getState()
   if (links.size === 0) return 0
@@ -82,7 +85,8 @@ export function drawLinks(
   // 拉多遠都全部畫(2026-11-02 多米拿掉結構層:以前卡片窄到 64px 以下就只留跨群組的線,同群組的卡之間一條都不見)
   const straight = zoom < STRAIGHT_BELOW_ZOOM
   const arrowPx = ARROW_WORLD * zoom
-  const wantArrows = arrowPx >= ARROW_MIN_PX
+  const arrowA = arrowPx >= ARROW_MIN_PX ? 1 : arrowAlpha
+  const wantArrows = arrowA > 0
   const minX = -CULL_MARGIN
   const minY = -CULL_MARGIN
   const maxX = sizeW + CULL_MARGIN
@@ -129,7 +133,10 @@ export function drawLinks(
   ctx.lineWidth = Math.max(MIN_W, NORMAL_W * zoom)
   ctx.lineCap = 'round'
   ctx.stroke()
-  if (wantArrows) drawArrows(ctx, normalArrows, arrowPx, pal().link)
+  if (wantArrows) {
+    ctx.globalAlpha *= arrowA
+    drawArrows(ctx, normalArrows, arrowPx, pal().link)
+  }
   ctx.restore()
 
   if (accent.length > 0) {
@@ -143,7 +150,10 @@ export function drawLinks(
     ctx.lineWidth = Math.max(1.2, ACCENT_W * zoom)
     ctx.lineCap = 'round'
     ctx.stroke()
-    if (wantArrows) drawArrows(ctx, accentArrows, arrowPx, selectColor())
+    if (wantArrows) {
+      ctx.globalAlpha *= arrowA
+      drawArrows(ctx, accentArrows, arrowPx, selectColor())
+    }
     ctx.restore()
   }
   return drawn

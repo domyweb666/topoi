@@ -1,6 +1,7 @@
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import type { Camera } from '../store/cameraStore'
+import { reducedMotion } from './cameraAnimation'
 
 // LOD 閾值:卡片螢幕寬 < 此值改走 Canvas 2D。見 DECISIONS.md 2026-05-09。
 // 完整卡片門檻 30% 時只對窄於 200 設計 px 的卡有效,留著當保險
@@ -17,13 +18,30 @@ const FOVEA_DOM_CAP = 300
 // 遲滯照比例上下 7%(30% 時 0.279 / 0.321、75% 時 0.70 / 0.80),一格滾輪 ×1.16 跨得過去,停在交界附近不會來回跳
 const HIGH_TIER_BAND = 0.07
 let highTier = true
+// 換層淡入淡出(2026-11-02 多米:交界要自然過渡)。換層後 TIER_FADE_MS 內,canvas 同時畫找路卡片與
+// 完整卡片(cardCanvasNote 的近景畫法,長得跟 DOM 一樣)兩種樣子,一個淡出一個淡入。拉近時 DOM 等淡完才掛
+// (computeFoveaIds),掛上去那一幀看不出來;拉遠時 DOM 立刻拿掉,canvas 從完整卡片的樣子接著淡。
+// 兩種樣子都由同一張 canvas 在同一幀畫,縮放中也不會像 DOM 疊 canvas 那樣差一幀出現重影
+export const TIER_FADE_MS = 200
+let flipAt = -Infinity
 // 套遲滯後「這個 zoom 整層是不是 DOM 層」。computeFoveaIds 跟 CanvasLayer 都從這裡問:同一幀兩邊各自
 // 的 rAF 誰先跑不一定,同一個 zoom 問兩次答案一樣,所以 canvas 畫法跟 DOM 有沒有 mount 永遠同一幀對齊
 export function highTierAt(zoom: number): boolean {
   const t = useUiStore.getState().fullCardZoom
+  const was = highTier
   if (!highTier && zoom >= t * (1 + HIGH_TIER_BAND)) highTier = true
   else if (highTier && zoom < t * (1 - HIGH_TIER_BAND)) highTier = false
+  if (highTier !== was) {
+    // 淡到一半又換回來:從目前的混合比例接著淡回去,畫面不跳
+    const now = performance.now()
+    flipAt = now - Math.max(0, TIER_FADE_MS - (now - flipAt))
+  }
   return highTier
+}
+// 換層淡入淡出的進度:0 = 剛換層、1 = 淡完。Windows 關掉動畫效果時直接是 1
+export function tierFadeProgress(now: number): number {
+  const p = Math.min(1, (now - flipAt) / TIER_FADE_MS)
+  return p >= 1 || reducedMotion() ? 1 : p
 }
 
 // Hysteresis(2026-05-11):用「進入半徑」「離開半徑」兩個閾值避免邊界震盪。
@@ -93,16 +111,18 @@ export function computeFoveaIds({
   effectiveW,
   sizeH,
   editingId,
-}: Args): { closeIds: string[]; farCount: number; pending: boolean; fresh: number } {
+}: Args): { closeIds: string[]; farCount: number; pending: boolean; fresh: number; domTier: boolean } {
   const placements = useCardStore.getState().placements
-  // 遲滯(G2):跨過 0.42 才進 DOM 層、跌破 0.38 才整層離開
-  // 中景 → 全部走 canvas 找路層,只有編輯中的卡保留 DOM
-  if (!highTierAt(cam.zoom)) {
+  // 中景 → 全部走 canvas 找路層,只有編輯中的卡保留 DOM。拉近換層的淡入期間也一樣:canvas 在畫淡入,
+  // DOM 等淡完才掛;pending 讓呼叫端每幀再問一次,淡完那一幀就開始掛
+  const high = highTierAt(cam.zoom)
+  const fadingIn = high && tierFadeProgress(performance.now()) < 1
+  if (!high || fadingIn) {
     const closeIds = editingId && visibleIds.includes(editingId) ? [editingId] : []
     lastCloseIds = new Set(closeIds)
     const stable = reuseIfSame(closeIds)
     lastReturnedCloseIds = stable
-    return { closeIds: stable, farCount: visibleIds.length - stable.length, pending: false, fresh: 0 }
+    return { closeIds: stable, farCount: visibleIds.length - stable.length, pending: fadingIn, fresh: 0, domTier: false }
   }
 
   // 進/離開半徑(以視口中心為原點的螢幕距離平方)。視口越大,半徑越大
@@ -186,5 +206,5 @@ export function computeFoveaIds({
   lastCloseIds = new Set(closeIds)
   const stable = reuseIfSame(closeIds)
   lastReturnedCloseIds = stable
-  return { closeIds: stable, farCount: visibleIds.length - stable.length, pending, fresh }
+  return { closeIds: stable, farCount: visibleIds.length - stable.length, pending, fresh, domTier: true }
 }

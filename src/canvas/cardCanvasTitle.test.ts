@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../store/cardStore'
-import { layoutTitleLines, wayfindingTitle } from './cardCanvasTitle'
+import { TITLE_PX, layoutTitleLines, titleMetricsAt, titleMetricsToward, wayfindingTitle } from './cardCanvasTitle'
 
 // 中文一個字 12、ASCII 6、「…」12
 const measure = (t: string) => {
@@ -54,6 +54,16 @@ describe('layoutTitleLines', () => {
   it('塞得下一個字但塞不下「字…」,不畫一個孤零零的「…」', () => {
     expect(layoutTitleLines(measure, '三個字', 20, 1)).toEqual([])
     expect(layoutTitleLines(measure, '三個字', 24, 1)).toEqual(['三…'])
+  })
+})
+
+describe('titleMetricsToward', () => {
+  it('換層淡入淡出的兩端:0 是找路卡片的字級,1 是完整卡片的(33 × zoom,取到 0.1px)', () => {
+    // zoom 0.279(30% 門檻往下 7%):找路卡片停在最小字級,完整卡片的標題 9.2px
+    expect(titleMetricsToward(0.279, 0).px).toBe(titleMetricsAt(0.279).px)
+    expect(titleMetricsAt(0.279).px).toBe(TITLE_PX)
+    expect(titleMetricsToward(0.279, 1).px).toBe(9.2)
+    expect(titleMetricsToward(0.279, 0.5).px).toBe(9.6)
   })
 })
 

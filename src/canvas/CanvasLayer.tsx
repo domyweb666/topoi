@@ -56,7 +56,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     const draw = () => {
       rafId = null
       const canvas = canvasRef.current
-      if (canvas) drawCanvasLayer(canvas, propsRef.current)
+      // 換層淡入淡出還沒做完:鏡頭沒動也要接著畫下一幀
+      if (canvas && drawCanvasLayer(canvas, propsRef.current)) schedule()
     }
 
     const schedule = () => {

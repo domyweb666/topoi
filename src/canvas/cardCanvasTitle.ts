@@ -28,6 +28,14 @@ export function titleMetrics(px: number): TitleMetrics {
 export function titleMetricsAt(zoom: number): TitleMetrics {
   return titleMetrics(Math.max(TITLE_PX, Math.round(STYLES.h1.fontPx * zoom)))
 }
+// 換層淡入淡出期間(canvasLayerDraw),標題字級從找路卡片的(取整數、最小 TITLE_PX)漸變到完整卡片的(33 × zoom,
+// 不取整),toFull 0 → 1。兩端都跟另一層的標題一樣大:拉遠換層在門檻下 7%,完整卡片的標題比 TITLE_PX 還小,
+// 不漸變的話跨過去一行十幾個字尾巴差好幾 px。取到 0.1px:淡入淡出才 0.2 秒,快取不會每幀多一個字級
+export function titleMetricsToward(zoom: number, toFull: number): TitleMetrics {
+  const own = Math.max(TITLE_PX, Math.round(STYLES.h1.fontPx * zoom))
+  const px = own + (STYLES.h1.fontPx * zoom - own) * toFull
+  return titleMetrics(Math.round(px * 10) / 10)
+}
 export const TITLE_MAX_LINES = 2
 const ELLIPSIS = '…'
 
