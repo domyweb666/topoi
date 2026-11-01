@@ -14,6 +14,7 @@ import { useCameraStore } from '../store/cameraStore'
 import { jumpToCard, visibleCardIds, visibleRect } from '../app/canvasNav'
 import { cancelCameraAnimation } from './cameraAnimation'
 import { NUDGE_BIG_STEP, NUDGE_STEP, nudgeSelection } from './nudgeSelection'
+import { jumpToNeighborCard } from './jumpToNeighbor'
 
 // 沒選取時方向鍵一下平移的螢幕 px(B3)
 const PAN_STEP = 40
@@ -25,6 +26,7 @@ const PAN_STEP = 40
 // Enter:恰好選了一張卡 → 進編輯(框選完的卡沒有鍵盤焦點,cardKeyboard 那條路接不到)
 // 方向鍵:微移選取的卡 1px,Shift 22px(點陣一格);焦點在卡片根節點上時 ← → 歸 cardKeyboard
 //      (進工具列,2026-10-31 的鍵盤路),↑ ↓ 仍是微移;沒選取 → 平移白板 40px,Shift 三分之一視口(B3)
+// Ctrl + 方向鍵:跳到那個方向最近的卡,選取與焦點跟過去(2026-11-01,jumpToNeighbor.ts)
 // Del/Backspace:多選優先刪卡,否則刪 link
 // Ctrl+D:複製選取的卡;Ctrl+A:選取視口內所有卡(5000 張的白板全選整板太危險)
 // Ctrl+G:建 Section(2026-07-02 從沒掛載的 Toolbar.tsx 搬來,原 handler 是死碼)
@@ -107,6 +109,12 @@ export function useCanvasKeyboard() {
         return
       }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        // 焦點在卡片工具列的按鈕上也接(onControl 不擋):那顆鈕屬於某張卡,從那張卡起跳
+        if (mod && !e.shiftKey && !inEditable && useEditingStore.getState().editingCardId === null) {
+          const dir = e.key === 'ArrowLeft' ? 'left' : e.key === 'ArrowRight' ? 'right' : e.key === 'ArrowUp' ? 'up' : 'down'
+          if (jumpToNeighborCard(dir)) e.preventDefault()
+          return
+        }
         if (inEditable || onControl || e.ctrlKey || e.metaKey || e.altKey) return
         if (useEditingStore.getState().editingCardId !== null) return
         const sx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0

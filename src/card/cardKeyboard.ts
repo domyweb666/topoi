@@ -5,7 +5,7 @@
 // 第三次審查第 8 條:一張卡只佔一個 Tab 停點。工具列按鈕與反向連結徽章都是
 // tabIndex -1,停在卡上按 → / ← 才進工具列;工具列裡 ← → Home End 走動,Esc 回卡。
 //
-// 不接上下方向鍵:卡片之間的空間導覽要照版面排序,那是 src/canvas/ 的事,先不碰。
+// 不接上下方向鍵(↑ ↓ 是微移)。卡片之間移動是 Ctrl + 方向鍵,在 canvas/jumpToNeighbor.ts(2026-11-01)。
 
 export type CardKeyAction =
   | 'edit'

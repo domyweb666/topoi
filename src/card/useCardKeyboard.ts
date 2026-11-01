@@ -26,7 +26,8 @@ export function useCardKeyDown(
     if (!onCardItself && root) {
       const tools = cardTools(root)
       const i = tools.indexOf(target)
-      if (i >= 0) {
+      // Ctrl + 方向鍵是「跳到隔壁卡」(useCanvasKeyboard),工具列不攔
+      if (i >= 0 && !e.ctrlKey && !e.metaKey) {
         const action = toolbarKeyAction(e.key)
         if (action === null) return
         e.preventDefault()
