@@ -8,9 +8,10 @@ import type { Camera } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useSectionStore } from '../section/sectionStore'
-import { linkCurve, resolveNodeBox, type Bezier } from '../link/linkGeometry'
+import type { Bezier } from '../link/linkGeometry'
 import { useLinkSelection } from '../link/linkSelection'
-import { fromKindOf, toKindOf, useLinkStore } from '../link/linkStore'
+import { useLinkStore } from '../link/linkStore'
+import { linkCurveFrame, type LinkCurve } from './linkCurveCache'
 
 // 跟 LinkRenderer 同一組色與粗細(SVG 的粗細是世界單位、跟著 zoom 縮,這裡照樣乘 zoom,但給下限,
 // 鳥瞰時還看得到一根髮絲)
@@ -87,12 +88,13 @@ export function drawLinks(
   const maxX = sizeW + CULL_MARGIN
   const maxY = sizeH + CULL_MARGIN
 
-  const seen = new Set<string>()
   const normalArrows: Arrow[] = []
   const accentArrows: Arrow[] = []
   // 強調的線(選中的、聚焦卡連出去的)另外收,最後用藕荷色再 stroke 一次
-  const accent: Bezier[] = []
+  const accent: LinkCurve[] = []
   let drawn = 0
+  // 世界座標的曲線、外框、箭頭角度都從快取拿,平移縮放時不重算;同一條線這幀第二次走到會回 null(linkCurveCache)
+  const hitOf = linkCurveFrame(links, placements, sections)
 
   ctx.save()
   ctx.beginPath()
@@ -100,34 +102,21 @@ export function drawLinks(
     const ids = linkIdsByNodeId.get(nodeId)
     if (!ids) return
     ids.forEach((linkId) => {
-      if (seen.has(linkId)) return
-      seen.add(linkId)
-      const link = links.get(linkId)
-      if (!link) return
-      const from = resolveNodeBox(link.fromId, fromKindOf(link), placements, sections)
-      const to = resolveNodeBox(link.toId, toKindOf(link), placements, sections)
-      if (!from || !to) return
-      const b = linkCurve(from, to)
+      const hit = hitOf(linkId)
+      if (!hit) return
+      const c = hit.curve
       // 四個點的螢幕範圍完全在視口外就跳過
-      const lx = Math.min(b.x1, b.c1x, b.c2x, b.x2) * zoom + camX
-      const rx = Math.max(b.x1, b.c1x, b.c2x, b.x2) * zoom + camX
-      const ty = Math.min(b.y1, b.c1y, b.c2y, b.y2) * zoom + camY
-      const by = Math.max(b.y1, b.c1y, b.c2y, b.y2) * zoom + camY
-      if (rx < minX || lx > maxX || by < minY || ty > maxY) return
+      if (c.maxX * zoom + camX < minX || c.minX * zoom + camX > maxX) return
+      if (c.maxY * zoom + camY < minY || c.minY * zoom + camY > maxY) return
       drawn++
-      const isAccent = linkId === selectedLinkId || (focusIds !== null && focusIds.has(linkId) && link.fromId === editingId)
+      const isAccent =
+        linkId === selectedLinkId || (focusIds !== null && focusIds.has(linkId) && hit.link.fromId === editingId)
       if (isAccent) {
-        accent.push(b)
+        accent.push(c)
         return
       }
-      addCurve(ctx, b, zoom, camX, camY, straight)
-      if (wantArrows) {
-        normalArrows.push({
-          x: b.x2 * zoom + camX,
-          y: b.y2 * zoom + camY,
-          angle: Math.atan2(b.y2 - b.c2y, b.x2 - b.c2x),
-        })
-      }
+      addCurve(ctx, c.b, zoom, camX, camY, straight)
+      if (wantArrows) normalArrows.push({ x: c.b.x2 * zoom + camX, y: c.b.y2 * zoom + camY, angle: c.angle })
     })
   }
   for (let i = 0; i < visibleIds.length; i++) visit(visibleIds[i])
@@ -145,15 +134,9 @@ export function drawLinks(
   if (accent.length > 0) {
     ctx.save()
     ctx.beginPath()
-    for (const b of accent) {
-      addCurve(ctx, b, zoom, camX, camY, straight)
-      if (wantArrows) {
-        accentArrows.push({
-          x: b.x2 * zoom + camX,
-          y: b.y2 * zoom + camY,
-          angle: Math.atan2(b.y2 - b.c2y, b.x2 - b.c2x),
-        })
-      }
+    for (const c of accent) {
+      addCurve(ctx, c.b, zoom, camX, camY, straight)
+      if (wantArrows) accentArrows.push({ x: c.b.x2 * zoom + camX, y: c.b.y2 * zoom + camY, angle: c.angle })
     }
     ctx.strokeStyle = ACCENT_COLOR
     ctx.lineWidth = Math.max(1.2, ACCENT_W * zoom)
