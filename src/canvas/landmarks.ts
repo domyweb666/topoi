@@ -6,7 +6,8 @@
 // 改成每張卡都是候選、不設上限,擠不下的才讓位,連入多的先放。只看視口內的卡
 import type { Card } from '../store/cardStore'
 import { fromKindOf, toKindOf, type Link } from '../link/linkStore'
-import { TITLE_FONT, TITLE_MIN_CARD_W, layoutTitleLines, titleMeasure, wayfindingTitle } from './cardCanvasWayfinding'
+import { TITLE_FONT, layoutTitleLines, titleMeasure, wayfindingTitle } from './cardCanvasTitle'
+import { TITLE_MIN_CARD_W } from './cardCanvasWayfinding'
 import { pal } from './canvasPalette'
 
 // 結構層從這個 zoom 開始:標準寬 480 的卡窄到 TITLE_MIN_CARD_W 的倍率(約 0.133)。

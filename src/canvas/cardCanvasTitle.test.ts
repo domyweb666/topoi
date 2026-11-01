@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../store/cardStore'
-import { layoutTitleLines, wayfindingTitle } from './cardCanvasWayfinding'
+import { layoutTitleLines, wayfindingTitle } from './cardCanvasTitle'
 
 // 中文一個字 12、ASCII 6、「…」12
 const measure = (t: string) => {

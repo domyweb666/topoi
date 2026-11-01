@@ -1,5 +1,5 @@
 import { useCardStore } from '../store/cardStore'
-import { wayfindingTitle } from './cardCanvasWayfinding'
+import { wayfindingTitle } from './cardCanvasTitle'
 import { useHoverTitle } from './hoverTitleStore'
 
 // 結構層懸停提示:固定在螢幕上的一小塊 DOM,跟著游標走(第 4 期)。
