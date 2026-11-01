@@ -117,6 +117,18 @@ e2e 25 條裡 3 條紅(card-autofit、card-manual-height、smoke 小地圖),改�
 
 驗證:tsc -b / eslint / vitest 230 全過;verify-batch3、lod-shots、拖卡與摺疊後線跟著走的截圖。
 
+### 2026-11-01 多米實機回饋七項
+
+- 滑鼠在卡片上滾輪不再縮放(預覽卡也一樣);觸控板雙指平移、Ctrl / ⌘ + 滾輪照舊
+- 完成卡左側深色條拿掉(DOM 與 canvas 兩邊)
+- 草稿卡虛線框改成不透明的灰,不再像一圈透明的框
+- 群組右鍵選單:新卡片 / 問題集 / 空白卡片三種(走同一條建卡路,480 寬);「刪除群組」hover 改紅底白字
+- 問題集的第一、二格跟新卡片一樣:App.css 一行殘留的選擇器把問題集整個編輯器塗成標題帶色、多了內距
+- 結構層地標改成每張卡都是候選、不設上限(連入多的先放),中間撞了改放卡片正上方、正下方;標籤最多兩行,懸停提示也換行
+
+驗證:tsc -b / eslint / lint:tokens / vitest 全過;無頭驗證滾輪三種情境、兩種卡的編輯器底色、草稿框色、群組選單項目與 hover 色;
+lod-landmarks 真資料 zoom 0.1 每張卡都有標籤;e2e smoke / note-template / batch-b / c / undo / autofit / manual-height 31 條全綠。
+
 ### 2026-11-01 過期 e2e 三條修好
 
 card-autofit、card-manual-height 改用「空白卡片」,斷言改看實際會捲的第二格;另補一條鎖住筆記卡封頂 720、筆記格自己捲。
