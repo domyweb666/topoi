@@ -22,18 +22,22 @@
 
 驗證基準:tsc、eslint、vitest 265、e2e 58 全過;`lod-seam.mjs` 交界數字跟 11-02 早上一樣。
 
+**11-02 晚上追加**:
+- 拆檔(純搬家，行為不變):`cardCanvasWayfinding.ts` 386 → 236,標題的取法 / 斷行 / 量字 / 基線 / 畫字搬到新檔 `canvas/cardCanvasTitle.ts`(測試跟著改名 `cardCanvasTitle.test.ts`;`landmarks.ts`、`HoverTitle.tsx` 改從這裡 import)。`CanvasLayer.tsx` 350 → 127,每幀畫什麼搬到 `canvas/canvasLayerDraw.ts` 的 `drawCanvasLayer`,元件只留 rAF 排程與 store 訂閱。`lod-seam.mjs` 拆前拆後逐張一模一樣(「無法觀察主體，如何察覺？」字頂差 2px 是原本就有的)
+- 圖示重生：多米要用 ChatGPT 重畫藕片(現在的正圓孔像膠卷盤)。參考圖 `.uiux-win/05-設計代號/圖示參考/`、提示詞 `app圖示生圖提示詞.md`。只請它畫透明底單色藕片，底與圓角由程式套
+
 ## 🚧 還沒做完 / 待決定
 
-1. **多米桌面版實機看四件**(`npm run tauri:dev`):
-   - 新圖示在淺色 / 深色工作列、150% 縮放下認不認得出來;深色工作列藕荷偏暗,太暗就換亮一階
+1. **新圖示**:等多米用 ChatGPT 生好 `ouji-mark-new.png`(可選 `ouji-mark-small-new.png`)放進 `.uiux-win/05-設計代號/圖示參考/`。接手:描成單色 SVG → 換 `ouji-app-icon-light.svg` / `-dark.svg`(深色藕片 #d4a5b8)、`ouji-icon-small.svg`、16 的 `PIXELS_16` 重畫 → `node scripts/build-icons.mjs --preview` 給多米看對照圖 → 他再上工作列實機看
+2. **多米桌面版實機看三件**(`npm run tauri:dev`):
    - 卡高貼合後疊在一起的 6 組,多米說自己挪:選擇，有價值觀 / 人類天性第三定律;獲利為放棄一樣東西… / 跟他人打交道;消費者是唯一決定者 / 荒島;操縱者不會發生 / 產品不會自動銷售;擺脫運氣… / 服務價格取決於他人評價;從「別人的期待」到「我的判斷」 / 搭建信念的旅程
    - 對比主題水色 ↔ 夜空切換,拉遠的畫面有沒有跟著換色(只在無頭模擬過)
    - 子彈拖到標題上方會落在標題正下方
-2. **深色版插畫**:等多米用 ChatGPT 生(提示詞在 `.uiux-win/05-設計代號/深色插畫提示詞.md`),生好接上深色換圖、拿掉 `theme-apple-illustrations.css` 的壓暗
-3. **Store 版圖示 targetsize**:檔案丟進去不夠,`scripts/build-msix.ps1` 要多跑 `makepri` 產生 resources.pri,牽涉 CI,沒做
-4. **鍵盤 B 方案**:跟多米用白話解釋過,他同意先不做
-5. **拆檔**:`cardCanvasRenderer.ts` 388 行、`cardCanvasWayfinding.ts` 386 行、`CanvasLayer.tsx` 350 行,下次動先拆
-6. **另一條線要知道的事**(它回來時轉告):canvas 這兩天大改了字級(`cardCanvasStyles.ts`)、找路層標題跟 zoom 縮放、問題集卡模組(`cardCanvasQa.ts`)、鄰居地標、近景基線算法(`fontBox` / `baselineIn`,找路層標題也改用它)、`SRC_HEAD_H` 41.4、`SRC_BODY_PAD_TOP` 10、遠景解析修掉 details 前後空行
+3. **深色版插畫**:等多米用 ChatGPT 生(提示詞在 `.uiux-win/05-設計代號/深色插畫提示詞.md`),生好接上深色換圖、拿掉 `theme-apple-illustrations.css` 的壓暗
+4. **Store 版圖示 targetsize**:多米說暫時不碰(11-02),不用提
+5. **鍵盤 B 方案**:跟多米用白話解釋過,他同意先不做
+6. **拆檔**:剩 `cardCanvasRenderer.ts` 388 行，下次動先拆(`useGestures.ts` 343 也接近)
+7. **另一條線要知道的事**(它回來時轉告):找路層標題搬到 `cardCanvasTitle.ts`、CanvasLayer 的繪製搬到 `canvasLayerDraw.ts`;canvas 這兩天大改了字級(`cardCanvasStyles.ts`)、找路層標題跟 zoom 縮放、問題集卡模組(`cardCanvasQa.ts`)、鄰居地標、近景基線算法(`fontBox` / `baselineIn`,找路層標題也改用它)、`SRC_HEAD_H` 41.4、`SRC_BODY_PAD_TOP` 10、遠景解析修掉 details 前後空行
 
 已知限制:
 - 子問題縮排到第二層以上,遠景會差約 4px(照一層算)
@@ -63,8 +67,8 @@
 ## ⏭️ 下一步從哪繼續
 
 1. 讀這份
-2. 問多米「🚧 第 1 點」四件實機看了沒;有問題照項目修
-3. 沒回報的話可提議:拆 `cardCanvasWayfinding.ts` / `CanvasLayer.tsx`,或做 Store 版圖示的 makepri
+2. 問多米圖示生好沒(🚧 第 1 點)、三件實機看了沒(第 2 點);有問題照項目修
+3. 沒回報的話可提議:拆 `cardCanvasRenderer.ts`
 
 ## 🗑️ 這次會話的雜訊(下次別重新討論)
 
