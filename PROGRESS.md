@@ -117,6 +117,22 @@ e2e 25 條裡 3 條紅(card-autofit、card-manual-height、smoke 小地圖),改�
 
 驗證:tsc -b / eslint / vitest 230 全過;verify-batch3、lod-shots、拖卡與摺疊後線跟著走的截圖。
 
+### 2026-11-01 過期 e2e 三條修好
+
+card-autofit、card-manual-height 改用「空白卡片」,斷言改看實際會捲的第二格;另補一條鎖住筆記卡封頂 720、筆記格自己捲。
+smoke 的小地圖先斷言預設收合,點地圖鈕再看 canvas。batch-a A1 已經是綠的(另一個 commit 修過)。
+
+### 2026-11-01 找路層第 4 期(結構層地標、跨群組連線、懸停標題)
+
+多米選定:地標取連入最多 30 張、跨群組線用淡藕荷、「只畫跨群組」不做成設定。
+- 新檔 `canvas/landmarks.ts`:卡片窄到不畫自己的標題(螢幕寬 < 64px)時,視口內連入數最高的卡掛 12px 標籤,貪婪去重疊,最多 30 張
+- 新檔 `canvas/cardGroupCache.ts`:結構層(zoom < 0.133)群組內部的連線不畫,剩下的線改淡藕荷;選取或懸停的卡,它的線全部畫出來並強調
+- 新檔 `canvas/HoverTitle.tsx` + `hoverTitleStore.ts`:游標停在沒標題的色塊上顯示標題,滾輪縮放時跟著重查
+- 5000 張 + 8600 條鳥瞰平移,地標每幀約 0.3ms,連線那段跟改前一樣;細節見 DECISIONS.md 同日條目
+
+驗證:tsc -b / eslint / vitest 238 全過;新探針 `lod-landmarks.mjs`(seed 與多米真資料各拍一張、懸停三個時間點)、
+verify-batch3、lod-dblclick;e2e smoke / batch-a / c / d / perf-links 29 條全綠。
+
 ### 2026-10-31 多米五項需求批次
 
 | 需求 | 做了什麼 |
