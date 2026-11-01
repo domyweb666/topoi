@@ -116,6 +116,15 @@
   outline: 2px solid var(--cb-accent);
   outline-offset: 2px;
 }
+/* 色票本身是 <button>:`.cardbox-context-menu button` 的 width:100%、左右 10px 內距、7px 圓角權重比
+   .cardbox-color-swatch 高,八顆被撐成長方形擠出選單外(多米 11-01 回報)。疊一層選單 class 蓋回來 */
+.cardbox-context-menu .cardbox-color-swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+}
 
 /* 多選工具列:深色 HUD → 淺色毛玻璃膠囊 */
 .cardbox-multiselect-toolbar {
