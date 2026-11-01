@@ -1,4 +1,4 @@
-import { pal } from '../canvas/canvasPalette'
+import { isForcedColors, pal } from '../canvas/canvasPalette'
 
 // 卡片配色的唯一來源:右鍵選單 / 卡片工具列 / 多選工具列三處共用。
 // 「無色」放第一個讓使用者退回預設。
@@ -31,7 +31,7 @@ function mixOnto(accent: string, base: readonly [number, number, number]): strin
 
 export function cardBgFill(accent: string | null | undefined): string {
   const p = pal()
-  if (!accent) return p.cardFill
+  if (!accent || isForcedColors()) return p.cardFill
   return mixOnto(accent, p.surfaceRgb) ?? p.cardFill
 }
 
@@ -40,6 +40,6 @@ export function cardBgFill(accent: string | null | undefined): string {
 // 只是底換成 surface-2 —— 跟卡片底色差一階,三格照樣分得出來,又是同一個色系。
 // DOM 用 `color-mix(in srgb, accent 22%, var(--ap-surface-2))`,canvas 用這支算出同一個 rgb
 export function sourcePaneFill(accent: string | null | undefined): string | null {
-  if (!accent) return null
+  if (!accent || isForcedColors()) return null
   return mixOnto(accent, pal().surface2Rgb)
 }

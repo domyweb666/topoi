@@ -23,6 +23,8 @@ function readPref(): ThemePref {
 }
 
 const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null
+// Windows 對比主題(2026-11-01):CSS 由瀏覽器強制換成系統色,canvas 管不到,要自己換色票
+const forcedMedia = typeof window !== 'undefined' ? window.matchMedia('(forced-colors: active)') : null
 
 function resolve(pref: ThemePref): ResolvedTheme {
   if (pref !== 'system') return pref
@@ -42,6 +44,7 @@ function apply(pref: ThemePref, resolved: ResolvedTheme): void {
 type ThemeState = {
   pref: ThemePref
   resolved: ResolvedTheme
+  forced: boolean
   setPref: (p: ThemePref) => void
 }
 
@@ -50,6 +53,7 @@ export const useThemeStore = create<ThemeState>((set) => {
   return {
     pref,
     resolved: resolve(pref),
+    forced: forcedMedia?.matches ?? false,
     setPref: (p) => {
       try {
         window.localStorage.setItem(LS_KEY, p)
@@ -74,4 +78,5 @@ export function installTheme(): void {
     document.documentElement.dataset.theme = next
     useThemeStore.setState({ resolved: next })
   })
+  forcedMedia?.addEventListener('change', () => useThemeStore.setState({ forced: forcedMedia.matches }))
 }

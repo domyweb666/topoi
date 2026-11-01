@@ -1,0 +1,90 @@
+/* ===== Windows 對比主題(2026-11-01,Windows UIUX 審查第 15 / 18 條) =====
+   對比主題下瀏覽器把顏色全換成系統色:底色換成 Canvas、陰影與背景圖拿掉、框線換成 CanvasText。
+   藕記原本有三類東西只靠底色或陰影表達,換完就看不見:
+   1. 「選中 / 目前所在」只靠藕荷底 → 改用系統的 Highlight / HighlightText
+   2. 浮層、選單只靠陰影浮起來 → 補一圈邊框
+   3. 徽章、引用只靠淡底 → 補邊框
+   canvas 那層瀏覽器管不到,色票在 canvasPalette.ts 自己換。
+   這裡只用系統色關鍵字(Canvas、CanvasText、Highlight…),不用色碼,也不用代號:
+   代號的值在對比主題下本來就會被系統蓋掉 */
+@media (forced-colors: active) {
+  .cardbox-settings-nav-item.is-active,
+  .cardbox-sidebar-tab.is-active,
+  .cardbox-library-tab.is-active,
+  .cardbox-search-mode button.is-active,
+  .cardbox-settings-option.is-active,
+  .cardbox-settings-chip.is-active,
+  .cardbox-tag-picker-item.is-active,
+  .cardbox-search-result.is-active,
+  .cardbox-slash-menu button.is-active,
+  .cardbox-cardref-menu button.is-active,
+  .cardbox-bubble-block-menu button.is-active,
+  .cardbox-bubble-btn.is-active,
+  .cardbox-library-tile.is-selected {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  /* forced-color-adjust 會繼承:裡面的小字、圖示方塊不再被系統換色,要自己跟著換,
+     不然副標題沿用原本的灰 / 藕荷,壓在 Highlight 上讀不到 */
+  .cardbox-settings-nav-item.is-active *,
+  .cardbox-settings-option.is-active *,
+  .cardbox-library-tile.is-selected * {
+    color: HighlightText !important;
+    background: transparent !important;
+  }
+
+  /* 文字按鈕:平常是填色塊沒有框,對比主題下底色被拿掉就只剩一行字 */
+  .cardbox-toolbar-btn,
+  .cardbox-library-add-btn,
+  .cardbox-library-import-btn,
+  .cardbox-tag-add-btn,
+  .cardbox-confirm-actions button,
+  .cardbox-settings-close {
+    border: 1px solid ButtonText;
+  }
+
+  .cardbox-context-menu,
+  .cardbox-canvas-menu,
+  .cardbox-slash-menu,
+  .cardbox-cardref-menu,
+  .cardbox-block-menu,
+  .cardbox-bubble-menu,
+  .cardbox-settings,
+  .cardbox-confirm-box,
+  .cardbox-import-modal,
+  .cardbox-info-modal,
+  .cardbox-fullscreen,
+  .cardbox-ai-panel,
+  .cardbox-search-results,
+  .cardbox-minimap,
+  .cardbox-zoom,
+  .cardbox-toast,
+  .cardbox-multiselect-toolbar {
+    border: 1px solid CanvasText;
+  }
+
+  .cardbox-backlink-badge,
+  .cardbox-library-tile-badge,
+  .cardbox-draft-badge,
+  .cardbox-question-badge,
+  .cardbox-card-ref,
+  .cardbox-search-kbd {
+    border: 1px solid CanvasText;
+  }
+
+  /* 拖桿與下緣的藥丸握把是純色塊,色塊在對比主題下會變透明 */
+  .cardbox-source-grip,
+  .cardbox-card[data-note-status] > .cardbox-resize-s::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  /* 卡片選取 / 編輯中的外框:系統把 outline 換成 CanvasText,跟卡片本身的框同色;
+     加粗一點才分得出哪張被選了 */
+  .cardbox-card.is-lifted,
+  .cardbox-card[data-editing='true'] {
+    outline-width: 3px !important;
+  }
+}

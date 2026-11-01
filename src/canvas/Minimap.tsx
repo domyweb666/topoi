@@ -25,7 +25,7 @@ export function Minimap() {
   const camY = useCameraStore((s) => s.y)
   const camZoom = useCameraStore((s) => s.zoom)
   // 切深淺色要重烤卡片色塊(色票在 pal() 裡,effect 本身不認得)
-  const theme = useThemeStore((s) => s.resolved)
+  const theme = useThemeStore((s) => `${s.resolved}${s.forced ? '-forced' : ''}`)
   const collapsedPref = useUiStore((s) => s.minimapCollapsed)
   // 預設收合(多米 2026-11-01:右下角那塊很吃效能、平常也不看);點地圖鈕才展開,
   // 設過就記住。收合時下面的烤圖 / 視口框 / store 訂閱全部不跑,展開那一刻才畫

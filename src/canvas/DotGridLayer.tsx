@@ -36,7 +36,7 @@ export function DotGridLayer({ size }: Props) {
   const camY = useCameraStore((s) => s.y)
   const zoom = useCameraStore((s) => s.zoom)
   // 訂主題只為了切深淺色時重 render 換點色(點色從 pal() 取)
-  useThemeStore((s) => s.resolved)
+  useThemeStore((s) => `${s.resolved}${s.forced ? '-forced' : ''}`)
 
   // 靜止 200ms 才讓 baseZoom 追上 zoom:縮放中不重畫點陣,只 scale 圖層
   const [baseZoom, setBaseZoom] = useState(zoom)
