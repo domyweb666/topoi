@@ -22,14 +22,14 @@
 ## 🚧 還沒做完 / 待決定
 
 1. **多米實機看**(桌面版開著):
-   - 縮放手感:標題拉遠時放大、縮放中不重排、停手 0.2 秒後淡入新的斷行。嫌慢嫌快就調 `cardCanvasTitleBlock.ts` 的 `SETTLE_MS` 200、`SWAP_MS` 150、`REBASE` 1.6
+   - 縮放手感:11-02 中午多米看過「拉遠時放大」不喜歡,已改回跟著縮小(`e601e8e`)。縮放中不重排留著(10px 以下停手 0.2 秒才回到 10px),嫌慢嫌快就調 `cardCanvasTitleBlock.ts` 的 `SETTLE_MS` 200、`SWAP_MS` 150、`REBASE` 1.6
    - 完整卡片 ↔ 找路卡片的淡入淡出(50% 附近)、白卡片淡出(10% → 7.5%)
    - 新圖示在淺色 / 深色工作列、150% 縮放下認不認得出來(深色工作列藕荷偏暗就換亮一階)
    - 上次留下的三件:疊在一起的 6 組卡(多米說自己挪)、對比主題水色 ↔ 夜空切換時拉遠的畫面有沒有換色、子彈拖到標題上方會不會落在標題正下方
-2. **app 內 logo 還是舊藕片**:`src/app/BrandLogo.tsx`、`src/assets/brand/ouji-mark.svg`,以及 `tauri icon` 產的其他尺寸(Mac icns、開始功能表磚 Square150 等)。問過多米要不要一起換,還沒回
+2. ~~app 內 logo~~:11-02 中午換成新藕片(`a66e879`),Mac icns、開始功能表磚等也重產。重產方法寫在 `.uiux-win/05-設計代號/app圖示規格.md`。待多米看 Mac 版與開始功能表磚
 3. **深色版插畫**:等多米用 ChatGPT 生(提示詞 `.uiux-win/05-設計代號/深色插畫提示詞.md`),生好接上深色換圖、拿掉 `theme-apple-illustrations.css` 的壓暗
-4. **拆檔**:`cardCanvasRenderer.ts` 388 行,下次動先拆;`useGestures.ts` 343、`cardCanvasWayfinding.ts` 300 也接近
-5. **已知小問題**:第一次在某一區拉遠跨過完整卡片門檻有 2 幀約 35ms(完整卡片畫法第一次畫那些卡要量字);拉遠時標題縮放中先跟著卡片變小、停手才放大(刻意的,跟地圖一樣)
+4. **拆檔**:`cardCanvasRenderer.ts` 已拆成 266 + `cardCanvasLinePaint.ts` 134(`7895e78`);`useGestures.ts` 343、`cardCanvasWayfinding.ts` 300 接近上限
+5. **已知小問題**:第一次在某一區拉遠跨過完整卡片門檻有 2 幀約 35ms(完整卡片畫法第一次畫那些卡要量字);縮到 10px 以下時標題縮放中先跟著卡片變小、停手才回到 10px(刻意的,跟地圖一樣)
 6. **不用再提**:Store 版圖示 targetsize(多米說暫時不碰)、鍵盤 B 方案(先不做)
 7. **另一條線回來時轉告**:DOM 門檻改讀 `uiStore.fullCardZoom`(預設 0.5,`foveaIds.highTierAt` 遲滯上下 7%、`tierFadeProgress` 換層淡入淡出);`computeFoveaIds` 多回傳 `domTier`,淡入期間不掛 DOM;結構層與地標刪了;`drawCanvasLayer` 回傳下一幀要隔幾 ms(`CanvasLayer` 用 setTimeout 排);找路卡片標題字級由 `cardCanvasTitle.titleOwnPx` 與 `cardCanvasTitleBlock` 決定
 
@@ -39,7 +39,7 @@
 - 拉多遠都照找路卡片畫(標題在卡片裡、灰線、全部連線);沒有結構層、沒有地標泡泡
 - 完整卡片門檻是設定值,預設 50%;不加畫面上 DOM 卡張數上限(看自然排法,不看擠滿)
 - 卡片螢幕寬 < 36px 只畫白卡片,48px 起開始淡
-- 找路卡片的標題拉遠時放大、最小 10px、最多三行;縮放中不重排,停手後才重排
+- 找路卡片的標題跟著縮小(33 × 倍率)、最小 10px、最多兩行;縮放中不重排,停手後才重排。拉遠時放大試過,多米不要
 - 交界淡入淡出 0.2 秒、標題只畫一份;Windows 關掉動畫效果時直接切換
 - 新藕片:蛋形孔,上二中三下二;16px 版中孔 4×4 去角
 
