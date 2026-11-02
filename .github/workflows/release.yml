@@ -69,6 +69,8 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+          # productName 是中文(藕記),GitHub 會把非英數的檔名字元換掉,上傳檔名改用拼音
+          assetNamePattern: 'Ouji_[version]_[arch][setup][ext]'
 
       - name: 打 MSIX(Store 上架用,identity.json 沒填時自動略過)
         if: matrix.platform == 'windows-latest'

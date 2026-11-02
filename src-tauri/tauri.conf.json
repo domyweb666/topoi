@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Topoi",
-  "version": "0.2.0",
+  "productName": "藕記",
+  "version": "0.2.1",
   "identifier": "tw.domi.cardbox",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -57,6 +57,9 @@
     "windows": {
       "webviewInstallMode": {
         "type": "embedBootstrapper"
+      },
+      "wix": {
+        "language": "zh-TW"
       }
     },
     "icon": [

@@ -26,12 +26,12 @@
 
 | 系統 | 檔案 | 說明 |
 |---|---|---|
-| Windows 10 / 11 | `Topoi_x.y.z_x64-setup.exe` 或 `Topoi_x.y.z_x64_en-US.msi` | 兩個擇一裝就好,一般用 exe |
-| macOS(Intel 與 Apple 晶片) | `Topoi_x.y.z_universal.dmg` | 已簽章並通過 Apple 公證,打開 dmg 拖進「應用程式」就能用 |
+| Windows 10 / 11 | `Ouji_x.y.z_x64-setup.exe` 或 `Ouji_x.y.z_x64.msi` | 兩個擇一裝就好,一般用 exe |
+| macOS(Intel 與 Apple 晶片) | `Ouji_x.y.z_universal.dmg` | 已簽章並通過 Apple 公證,打開 dmg 拖進「應用程式」就能用 |
 
 Windows 安裝檔沒有買程式碼簽章憑證,第一次執行時 SmartScreen 會跳「Windows 已保護您的電腦」。按「其他資訊」→「仍要執行」就能裝。Microsoft Store 版(商店名稱「Topoi 卡片盒」)由微軟簽章,不會有這個提示。
 
-檔名和安裝後的程式名稱還是舊代號 Topoi,改了會被當成另一個 app,沒辦法覆蓋升級。
+從 0.2.0 和更早的版本升上來:那些版本的程式名稱是舊代號 Topoi,裝了 0.2.1 之後電腦裡會同時有「Topoi」和「藕記」,用藕記就好,舊的 Topoi 從「設定 → 應用程式」移除(Mac 把 Topoi.app 丟進垃圾桶)。Windows 移除時不要勾「Delete the application data」,勾了會清掉藕記的設定;卡片放在家目錄的資料夾,兩種情況都不受影響。
 
 升級直接裝新版蓋過去,卡片放在家目錄的資料夾裡,安裝、解除安裝、覆蓋升級都碰不到(見[資料存在哪](#資料存在哪))。
 

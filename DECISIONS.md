@@ -1941,3 +1941,19 @@ fsAdapter.ts 到 392 行,下次動它要先拆(候選:loadIndex / 升級檢查�
 **量測**:`title-zoom.mjs` 一行標題的卡 45% → 6.4%、兩行標題的卡 45% → 13.6%,逐幀斷行都沒變,只有等比縮小、第二行淡掉、右緣蓋字。
 
 **代價**:30% 以下長標題只看得到開頭幾個字(以前兩行加「…」),要看完整的靠滑過浮出(卡片窄於 64px 才有)。門檻設得比 30% 低時找路卡片全程一行,換層時完整卡片的第二行才出現。
+
+---
+
+## 2026-11-03 — productName 改成「藕記」(推翻 10-29 保留 Topoi 那條)
+
+**決定**:`tauri.conf.json` 的 `productName` 由 Topoi 改為「藕記」,從 0.2.1 起。多米看到桌面捷徑還叫 Topoi,問為什麼。
+
+**為什麼現在改**:10-29 留著 Topoi 是怕升級時安裝程式認不出舊版、裝成第二個 app。repo 是私人的,裝過的人很少,痛一次換來 Windows 捷徑、開始功能表、應用程式清單、Mac 的 app 名稱與 Dock 全部叫藕記。另一條路(productName 不動,用 NSIS 掛鉤改捷徑名)只顧得到 Windows,Mac 還是 Topoi.app,沒選。
+
+**一起改的**:
+- MSI 改用 `zh-TW` 語系:WiX 預設 en-US 是 1252 字碼頁,中文產品名稱打不出 msi。msi 檔名多了 `_zh-TW`
+- CI 上傳檔名改 `Ouji_[version]_[arch][setup][ext]`:GitHub 會把 release 檔名裡的非英數字元換掉
+
+**沒動的**:`identifier`(`tw.domi.cardbox`,設定與 WebView 資料跟著它)、預設資料夾 `$HOME/Topoi`、執行檔名 `topoi.exe`(cargo 套件名,`mainBinaryName` 沒設時不跟 productName)、MSIX 的 displayName(要先在 Partner Center 改名)。
+
+**代價**:裝 0.2.1 後電腦會同時有「Topoi」和「藕記」兩個 app,舊的要手動移除。移除舊 Topoi 時不要勾「刪除應用程式資料」:兩者 identifier 相同,勾了會清掉新版的設定(卡片在 `~/Topoi`,不受影響)。Mac 的 Topoi.app 也要自己丟垃圾桶。

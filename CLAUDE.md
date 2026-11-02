@@ -14,10 +14,9 @@
 
 ### 改名只改看得到的地方
 
-下面四樣刻意保留舊名,不要「順手改掉」(2026-10-29 決定,理由見 DECISIONS.md 同日條目):
+下面三樣刻意保留舊名,不要「順手改掉」(2026-10-29 決定,理由見 DECISIONS.md 同日條目):
 
 - `src-tauri/tauri.conf.json` 的 `identifier`(`tw.domi.cardbox`):一改就換了資料與 WebView 的儲存位置
-- 同檔的 `productName`(`Topoi`):牽動安裝程式的升級判定,改了可能裝成第二個 app 而不是覆蓋升級
 - 預設資料夾 `$HOME/Topoi`(`dataDirBases.ts` 的 `HOME_SUBDIR`):改了 app 會去找新資料夾、看到空的就 seed 歡迎卡,是 2026-09-04 事故的翻版
 - `msix/identity.json` 的 `displayName`:必須等於 Partner Center 保留名稱,要先在 Store 後台改名才能動
 
@@ -346,3 +345,4 @@ canvas: 加上滾輪縮放,以游標位置為錨點
 - 2026-07-11: 事實對齊(audit M29),不動任何規範 — 專案名 Cardbox→Topoi;核心決策 #3 改述為「LOD 只到 Canvas 2D 兩層,仍禁 WebGL」(對齊 DECISIONS.md 2026-05-09);技術棧持久化列 Dexie→Tauri plugin-fs + fsAdapter;§2.2 目錄結構補齊 ai/ history/ import/ library/ section/ tag/ 與 card 的 editor/ markdown/ 子目錄;階段 2 清單「Dexie 防抖儲存」改「防抖儲存(storage adapter)」
 - 2026-07-16: 「問 AI」例外條款加 codex CLI 第三供應商(多米核准,借鑑 llm-gateway 模組,見 DECISIONS.md 同日條目)
 - 2026-10-29: 改名「藕記」(多米核准,見 DECISIONS.md 同日條目)— 標題與 §0 專案名 Topoi→藕記,Topoi 降為技術代號;§0 新增「四樣刻意保留舊名」清單(tauri identifier、productName、預設資料夾 $HOME/Topoi、msix displayName),避免 AI 把它們當成漏改的地方順手統一掉。外觀同日改蘋果風、主色品牌綠 #1f8a5b→藕荷 #8b5a71,但那是 theme-apple*.css 疊加,沒有動本文件任何規範
+- 2026-11-03: `productName` 由 Topoi 改為「藕記」(多米核准,0.2.1 起,見 DECISIONS.md 同日條目)— §0 保留舊名清單從四樣減為三樣。捷徑、開始功能表、應用程式清單、Mac 的 app 名稱跟著變;執行檔仍是 cargo 名 `topoi.exe`,上傳檔名用拼音 `Ouji_`
