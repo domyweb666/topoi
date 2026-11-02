@@ -10,7 +10,8 @@
 - 大圖(淺色、深色)與小尺寸 SVG 用同一條 path;小尺寸放大到寬 30
 - 16 照新排法重新逐像素畫，中孔 4×4 去角、比旁邊大一圈。三孔一樣大的版本看起來像鬆餅格，沒用
 - 工作列對照圖：`圖示參考/新圖示-工作列對照.png`
-- app 裡的 logo(`src/app/BrandLogo.tsx`、`ouji-mark.svg`)還是舊藕片，沒換
+- app 裡的 logo(`src/app/BrandLogo.tsx`、`ouji-mark.svg`)同日換成同一條 path(多米同意)
+- 其他尺寸(Mac `icon.icns`、`icon.png`、`128x128*`、`64x64`、開始功能表磚 `Square*Logo`、`StoreLogo`、android / ios)用 `npx tauri icon src/assets/brand/ouji-app-icon-light.svg -o <暫存資料夾>` 產生，再複製回 `src-tauri/icons/`。**不要複製** `icon.ico`、`32x32.png`、`Square44x44Logo.png`:那三個是 `build-icons.mjs` 手調的小尺寸，`tauri icon` 會用大圖直接縮蓋掉
 
 ## 2026-11-02 做了什麼(較早)
 
