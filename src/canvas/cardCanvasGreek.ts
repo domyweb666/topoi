@@ -101,7 +101,7 @@ function pushVisualLine(
   }
 }
 
-// 前綴記號:對齊 cardCanvasRenderer.drawLinePrefix 的位置,只是全部簡化成小矩形
+// 前綴記號:對齊 cardCanvasLinePaint.drawLinePrefix 的位置,只是全部簡化成小矩形
 function pushPrefixMark(model: GreekModel, line: ParsedLine, x: number, y: number, lineHeight: number): void {
   switch (line.kind) {
     case 'list':
