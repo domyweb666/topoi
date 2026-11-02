@@ -186,7 +186,8 @@ function titleBaselineOffset(ctx: CanvasRenderingContext2D, tm: TitleMetrics): n
   return base
 }
 
-// 標題畫在螢幕座標,y 是第一行行框的頂;基線取整到裝置像素:canvas 的字不跟卡片一起做次像素平移,平移中也銳利
+// 標題畫在螢幕座標,y 是第一行行框的頂;基線取整到裝置像素:canvas 的字不跟卡片一起做次像素平移,平移中也銳利。
+// snap = false 不取整:縮放中整塊用 transform 等比縮放時(cardCanvasTitleBlock),座標不是螢幕 px
 export function drawTitleLines(
   ctx: CanvasRenderingContext2D,
   lines: string[],
@@ -194,11 +195,16 @@ export function drawTitleLines(
   y: number,
   dpr: number,
   tm: TitleMetrics,
+  snap = true,
 ): void {
   const base = titleBaselineOffset(ctx, tm)
   ctx.font = tm.font
   ctx.fillStyle = pal().text
   ctx.textBaseline = 'alphabetic'
+  if (!snap) {
+    for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], x, y + i * tm.lineH + base)
+    return
+  }
   const rx = Math.round(x * dpr) / dpr
   for (let i = 0; i < lines.length; i++) {
     const ry = Math.round((y + i * tm.lineH + base) * dpr) / dpr

@@ -40,11 +40,9 @@ import {
   titleLinesFor,
   titleMeasure,
   titleMetrics,
-  titleMetricsAt,
-  titleMetricsToward,
-  TITLE_MAX_LINES,
   wayfindingTitle,
 } from './cardCanvasTitle'
+import { drawTitleBlock, layoutTitleBlock, titleLayoutFrame, type TitleBlock } from './cardCanvasTitleBlock'
 
 // 卡片窄於這個螢幕寬就只剩白卡片(標題、灰線、角標都不畫):兩邊各 6 的內距 + 24px 字寬
 // (定的時候標題最小 12px、剛好兩個字;同日降到 10px 後兩個字還留 4px,門檻沒跟著動,白卡片的倍率不變)。
@@ -136,8 +134,6 @@ function drawWayfindingContent(
 ): number {
   if (!card.md) return 0
   const padL = Math.max(6, PADDING_LEFT * zoom)
-  const availW = sw - padL * 2
-  const tm = blend ? titleMetricsToward(zoom, availW, blend.titleToFull) : titleMetricsAt(zoom, availW)
   if (collapsed) {
     // 摺疊的卡 DOM 標題在工具列那一條、字級固定,不跟著 h1 放大,用最小字級
     const ctm = titleMetrics(TITLE_PX)
@@ -161,9 +157,9 @@ function drawWayfindingContent(
   // 疊在卡片底色(草稿灰、上色淡染)上會變成好幾種深淺,鳥瞰時一張卡看起來像好幾張;
   // 灰線、標題、角標照畫。格子的位置照算,灰線才落在跟 DOM 一樣的地方
 
-  // 標題(螢幕 px)的行框跟著幾何版位走:交界處 zoom 0.75 跟 DOM 的 h1 落在同一格(lod-seam.mjs 量),
-  // 拉遠時跟著卡片等比往左上角收;下限讓縮再遠標題也不貼邊
-  const padT = Math.max(4, (banded ? headerH + TITLE_PAD_TOP : headerH + PADDING_TOP) * zoom)
+  // 標題(螢幕 px)的行框跟著幾何版位走:交界處跟 DOM 的 h1 落在同一格(lod-seam.mjs 量),拉遠時跟著卡片等比往
+  // 左上角收;下限讓縮再遠標題也不貼邊(cardCanvasTitleBlock 照排版倍率算)
+  const padTopDesign = banded ? headerH + TITLE_PAD_TOP : headerH + PADDING_TOP
   // 角標(第 2 期):右上「問題集 N/M」或「草稿」、右下「↩ n」,卡片夠大才放;標題讓開右上角那顆
   const withBadges = sw >= BADGE_MIN_W && sh >= BADGE_MIN_H
   const topBadge = withBadges ? topBadgeFor(card) : null
@@ -173,15 +169,29 @@ function drawWayfindingContent(
     if (bottomBadge) drawBadge(ctx, bottomBadge, sx + sw - 8, sy + sh - 6 - BADGE_H, dpr)
   }
 
+  // 標題:換層淡入淡出中照現在的倍率排、字級往完整卡片的漸變;平常照排版倍率排好、整塊跟著卡片等比縮放,
+  // 縮放停手後重排時舊的淡出、新的淡入(cardCanvasTitleBlock)
   const { text: title, index: titleIdx } = wayfindingTitle(card)
-  let titleLines: string[] = []
-  if (title.length > 0 && sw >= TITLE_MIN_CARD_W && sh >= padT + tm.lineH + 4) {
-    let maxLines = 1
-    while (maxLines < TITLE_MAX_LINES && sh >= padT + (maxLines + 1) * tm.lineH + 6) maxLines++
-    const titleMaxW = sw - padL * 2 - (topBadge ? topBadgeW + 8 : 0)
-    titleLines = titleLinesFor(ctx, card, title, titleMaxW, maxLines, tm.px)
+  let block: TitleBlock | null = null
+  let prevBlock: TitleBlock | null = null
+  let swap = 1
+  if (title.length > 0 && sw >= TITLE_MIN_CARD_W) {
+    const reserve = topBadge ? topBadgeW + 8 : 0
+    const at = (lz: number, toFull: number | null) =>
+      layoutTitleBlock(ctx, card, title, lz, zoom, sx, sy, sw, sh, PADDING_LEFT, padTopDesign, reserve, toFull)
+    if (blend) {
+      block = at(zoom, blend.titleToFull)
+    } else {
+      const f = titleLayoutFrame()
+      block = at(f.zoom, null)
+      if (f.swap < 1) {
+        prevBlock = at(f.prevZoom, null)
+        swap = f.swap
+      }
+    }
   }
-  const titleBlockPx = titleLines.length > 0 ? padT + titleLines.length * tm.lineH + 4 : 0
+  const blockH = block ? block.bottom : 0
+  const titleBlockPx = prevBlock ? prevBlock.bottom + (blockH - prevBlock.bottom) * swap : blockH
 
   const designW = Math.round(sw / zoom)
   const designH = sh / zoom
@@ -198,11 +208,20 @@ function drawWayfindingContent(
     const titleH = TITLE_PAD_TOP + rows * STYLES.h1.lineHeight + TITLE_PAD_BOTTOM + TITLE_BORDER
     bandDesignH = Math.max(headerH + titleH, titleBlockPx / zoom)
   }
-  if (titleLines.length > 0) drawTitleLines(ctx, titleLines, sx + padL, sy + padT, dpr, tm)
+  if (prevBlock) {
+    const a = ctx.globalAlpha
+    ctx.globalAlpha = a * (1 - swap)
+    drawTitleBlock(ctx, prevBlock, dpr)
+    ctx.globalAlpha = a * swap
+    if (block) drawTitleBlock(ctx, block, dpr)
+    ctx.globalAlpha = a
+  } else if (block) {
+    drawTitleBlock(ctx, block, dpr)
+  }
   if (topBadge) drawBadge(ctx, topBadge, sx + sw - 8, sy + 6, dpr)
 
   // 內文從哪一行、哪個高度(設計 px)開始
-  const notesFrom = titleLines.length > 0 ? titleIdx + 1 : banded && hasH1 ? 1 : 0
+  const notesFrom = block || prevBlock ? titleIdx + 1 : banded && hasH1 ? 1 : 0
   const notesTop = banded ? bandDesignH : Math.max(headerH + PADDING_TOP, titleBlockPx / zoom)
   const bodyH = designH - headerH
   const srcIdx = sourceHeadIndexOf(card, lines)

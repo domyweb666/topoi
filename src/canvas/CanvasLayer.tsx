@@ -53,11 +53,21 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
   useEffect(() => {
     let rafId: number | null = null
 
+    // 鏡頭沒動也要再畫的那一幀:換層淡入淡出、標題重排的淡入淡出接著畫;縮放剛停手,等一下再畫一次讓標題重排
+    let wakeTimer: number | null = null
     const draw = () => {
       rafId = null
       const canvas = canvasRef.current
-      // 換層淡入淡出還沒做完:鏡頭沒動也要接著畫下一幀
-      if (canvas && drawCanvasLayer(canvas, propsRef.current)) schedule()
+      if (!canvas) return
+      const wait = drawCanvasLayer(canvas, propsRef.current)
+      if (wait === 0) schedule()
+      else if (wait !== Infinity) {
+        if (wakeTimer !== null) window.clearTimeout(wakeTimer)
+        wakeTimer = window.setTimeout(() => {
+          wakeTimer = null
+          schedule()
+        }, wait)
+      }
     }
 
     const schedule = () => {
@@ -91,6 +101,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     return () => {
       scheduleRef.current = null
       if (rafId !== null) cancelAnimationFrame(rafId)
+      if (wakeTimer !== null) window.clearTimeout(wakeTimer)
       unsubCard()
       unsubCam()
       unsubSelection()

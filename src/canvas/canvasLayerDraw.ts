@@ -15,6 +15,7 @@ import { pal, selectColor } from './canvasPalette'
 import { noteStatus } from '../card/noteStatus'
 import { drawCard } from './cardCanvasNote'
 import { WAYFINDING_OFF, drawCardWayfinding } from './cardCanvasWayfinding'
+import { stepTitleLayout } from './cardCanvasTitleBlock'
 import { cardHeaderH } from './cardHeaderH'
 import { noteCanvasDrawMs } from './canvasDrawStats'
 import { highTierAt, tierFadeProgress } from './foveaIds'
@@ -27,11 +28,12 @@ export type CanvasLayerFrame = {
   tagFilter: string | null
 }
 
-// 回傳 true = 換層淡入淡出還沒做完,呼叫端要再排一幀(鏡頭沒動也要繼續畫)
-export function drawCanvasLayer(canvas: HTMLCanvasElement, { allIds, domIds, size, tagFilter }: CanvasLayerFrame): boolean {
-  if (size.w === 0) return false
+// 回傳下一幀要隔幾 ms 再畫(鏡頭沒動也要畫):換層淡入淡出、標題重排的淡入淡出是 0;縮放剛停手、標題還照
+// 舊倍率排著,等停手夠久才重排;Infinity = 不用
+export function drawCanvasLayer(canvas: HTMLCanvasElement, { allIds, domIds, size, tagFilter }: CanvasLayerFrame): number {
+  if (size.w === 0) return Infinity
   const ctx = canvas.getContext('2d')
-  if (!ctx) return false
+  if (!ctx) return Infinity
   const drawStart = performance.now()
 
   // store 從 getState 即時拿,不訂閱
@@ -66,6 +68,9 @@ export function drawCanvasLayer(canvas: HTMLCanvasElement, { allIds, domIds, siz
   const fadeP = WAYFINDING_OFF ? 1 : tierFadeProgress(drawStart)
   const fading = fadeP < 1
   const wayW = high ? 1 - fadeP : fadeP
+  // 找路卡片的標題縮放中不重排(cardCanvasTitleBlock):每幀推進一次。這幀不是穩定的找路層(DOM 層、換層淡入淡出中)
+  // 就照現在的倍率排,不凍結
+  const titleWait = stepTitleLayout(camZoom, drawStart, wayW < 1)
   // 0.2 那條硬邊界只留給舊畫法:沒有找路卡片要畫、zoom 又低於它,就只畫色塊
   const tierIsContent = wayW > 0 || camZoom >= 0.2
   // DOM 蓋在上面的卡 canvas 不畫。DOM 層還沒好(找路層、拉近淡入中)時只有編輯中那張有 DOM:直接用這個判斷,
@@ -199,7 +204,7 @@ export function drawCanvasLayer(canvas: HTMLCanvasElement, { allIds, domIds, siz
   }
 
   noteCanvasDrawMs(performance.now() - drawStart)
-  return fading
+  return fading ? 0 : wayW > 0 ? titleWait : Infinity
 }
 
 // 完整卡片的 canvas 畫法:DOM 層裡還沒 mount 的卡、換層淡入淡出期間用,長得跟 DOM 一樣
