@@ -12,7 +12,7 @@ import { pal } from './canvasPalette'
 export const TITLE_PX = 10
 
 // 標題的字級與行框。行高與字重照 DOM 的 h1(行高比例、700),交界處兩邊的行框一樣高,多行標題的行距也接得上。
-// 平常取整數 px:同一個畫面最多十幾種字級,量字 / 斷行 / 基線的快取照字級分開存,不會每個 zoom 刻度都重量
+// 字級只有幾種(排版倍率那一種、一行模式的 TITLE_PX、換層淡入淡出取到 0.1px 的那幾種),量字 / 斷行 / 基線的快取照字級分開存
 export type TitleMetrics = { px: number; lineH: number; font: string }
 const titleMetricsCache = new Map<number, TitleMetrics>()
 export function titleMetrics(px: number): TitleMetrics {
@@ -22,23 +22,6 @@ export function titleMetrics(px: number): TitleMetrics {
     titleMetricsCache.set(px, m)
   }
   return m
-}
-// 找路卡片自己的標題字級(螢幕 px,取整數):跟著 zoom 走(33 × zoom),縮到 TITLE_PX 為止。
-// 交界處跟完整卡片的標題一樣大。2026-11-02 試過「拉遠時放大」(× √(門檻 / zoom),最大 28px、三行),
-// 多米實機看過不喜歡,改回這個(DECISIONS.md 同日)
-export function titleOwnPx(zoom: number): number {
-  return Math.max(TITLE_PX, Math.round(STYLES.h1.fontPx * zoom))
-}
-export function titleMetricsAt(zoom: number): TitleMetrics {
-  return titleMetrics(titleOwnPx(zoom))
-}
-// 換層淡入淡出期間(canvasLayerDraw),標題字級從找路卡片的(titleOwnPx)漸變到完整卡片的(33 × zoom,
-// 不取整),toFull 0 → 1。兩端都跟另一層的標題一樣大:門檻設得比 30% 低時,換層處完整卡片的標題比 TITLE_PX 還小,
-// 不漸變的話跨過去一行十幾個字尾巴差好幾 px。取到 0.1px:淡入淡出才 0.2 秒,快取不會每幀多一個字級
-export function titleMetricsToward(zoom: number, toFull: number): TitleMetrics {
-  const own = titleOwnPx(zoom)
-  const px = own + (STYLES.h1.fontPx * zoom - own) * toFull
-  return titleMetrics(Math.round(px * 10) / 10)
 }
 export const TITLE_MAX_LINES = 2
 const ELLIPSIS = '…'
@@ -179,7 +162,8 @@ function titleBaselineOffset(ctx: CanvasRenderingContext2D, tm: TitleMetrics): n
 }
 
 // 標題畫在螢幕座標,y 是第一行行框的頂;基線取整到裝置像素:canvas 的字不跟卡片一起做次像素平移,平移中也銳利。
-// snap = false 不取整:縮放中整塊用 transform 等比縮放時(cardCanvasTitleBlock),座標不是螢幕 px
+// snap = false 不取整:縮放中整塊用 transform 等比縮放時(cardCanvasTitleBlock),座標不是螢幕 px。
+// fill:一行模式右緣淡出用的漸層
 export function drawTitleLines(
   ctx: CanvasRenderingContext2D,
   lines: string[],
@@ -188,10 +172,11 @@ export function drawTitleLines(
   dpr: number,
   tm: TitleMetrics,
   snap = true,
+  fill: string | CanvasGradient = pal().text,
 ): void {
   const base = titleBaselineOffset(ctx, tm)
   ctx.font = tm.font
-  ctx.fillStyle = pal().text
+  ctx.fillStyle = fill
   ctx.textBaseline = 'alphabetic'
   if (!snap) {
     for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], x, y + i * tm.lineH + base)

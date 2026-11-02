@@ -22,7 +22,7 @@
 ## 🚧 還沒做完 / 待決定
 
 1. **多米實機看**(桌面版開著):
-   - 縮放手感:11-02 中午多米看過「拉遠時放大」不喜歡,已改回跟著縮小(`e601e8e`)。縮放中不重排留著(10px 以下停手 0.2 秒才回到 10px),嫌慢嫌快就調 `cardCanvasTitleBlock.ts` 的 `SETTLE_MS` 200、`SWAP_MS` 150、`REBASE` 1.6
+   - 縮放手感:11-02 中午多米看過「拉遠時放大」不要;又說 50% → 7% 標題一直變。改成縮放中完全不重排:30% 以上照門檻處的斷行等比縮放,以下 10px 一行、右緣淡出(DECISIONS 11-02 最後一條)。待多米實機看。要調就改 `cardCanvasTitleBlock.ts` 的 `TAIL_BAND` 1.25(第二行淡掉那段)、`FADE_W` 10(右緣淡出寬)
    - 完整卡片 ↔ 找路卡片的淡入淡出(50% 附近)、白卡片淡出(10% → 7.5%)
    - 新圖示在淺色 / 深色工作列、150% 縮放下認不認得出來(深色工作列藕荷偏暗就換亮一階)
    - 上次留下的三件:疊在一起的 6 組卡(多米說自己挪)、對比主題水色 ↔ 夜空切換時拉遠的畫面有沒有換色、子彈拖到標題上方會不會落在標題正下方
@@ -31,7 +31,7 @@
 4. **拆檔**:`cardCanvasRenderer.ts` 已拆成 266 + `cardCanvasLinePaint.ts` 134(`7895e78`);`useGestures.ts` 343、`cardCanvasWayfinding.ts` 300 接近上限
 5. **已知小問題**:第一次在某一區拉遠跨過完整卡片門檻有 2 幀約 35ms(完整卡片畫法第一次畫那些卡要量字);縮到 10px 以下時標題縮放中先跟著卡片變小、停手才回到 10px(刻意的,跟地圖一樣)
 6. **不用再提**:Store 版圖示 targetsize(多米說暫時不碰)、鍵盤 B 方案(先不做)
-7. **另一條線回來時轉告**:DOM 門檻改讀 `uiStore.fullCardZoom`(預設 0.5,`foveaIds.highTierAt` 遲滯上下 7%、`tierFadeProgress` 換層淡入淡出);`computeFoveaIds` 多回傳 `domTier`,淡入期間不掛 DOM;結構層與地標刪了;`drawCanvasLayer` 回傳下一幀要隔幾 ms(`CanvasLayer` 用 setTimeout 排);找路卡片標題字級由 `cardCanvasTitle.titleOwnPx` 與 `cardCanvasTitleBlock` 決定
+7. **另一條線回來時轉告**:DOM 門檻改讀 `uiStore.fullCardZoom`(預設 0.5,`foveaIds.highTierAt` 遲滯上下 7%、`tierFadeProgress` 換層淡入淡出);`computeFoveaIds` 多回傳 `domTier`,淡入期間不掛 DOM;結構層與地標刪了;`drawCanvasLayer` 回傳 true = 換層淡入淡出中要再排一幀(11-02 中午拿掉 setTimeout 那套);找路卡片的標題由 `cardCanvasTitleBlock` 決定(30% 以上照門檻處斷行等比縮放、以下一行右緣淡出,沒有模組狀態)
 
 ## 📌 關鍵決策(定下來了,下次別再爭論)
 
@@ -53,7 +53,7 @@
 
 - `docs/縮放層級總表.md`:四種樣子與所有門檻,改縮放相關的東西先看這份
 - `DECISIONS.md` 11-02 最後七條(拿掉結構層 → 縮放中標題不重排),每條有量測數字
-- `src/canvas/foveaIds.ts`(門檻、換層計時)、`canvasLayerDraw.ts`(兩種樣子怎麼疊)、`cardCanvasWayfinding.ts`、`cardCanvasTitle.ts`(`titleOwnPx`)、`cardCanvasTitleBlock.ts`(縮放中不重排)
+- `src/canvas/foveaIds.ts`(門檻、換層計時)、`canvasLayerDraw.ts`(兩種樣子怎麼疊)、`cardCanvasWayfinding.ts`、`cardCanvasTitle.ts`(斷行、量字)、`cardCanvasTitleBlock.ts`(標題怎麼跟著縮放)
 - `src/store/uiStore.ts`(`fullCardZoom`)、`src/app/AppearanceSettings.tsx`
 - `.uiux-win/05-設計代號/app圖示規格.md`、`scripts/build-icons.mjs`
 - 探針:`scripts/feel-probes/title-zoom.mjs`、`dom-density.mjs`、`lod-seam.mjs`、`lod-real-shots.mjs`
@@ -61,7 +61,7 @@
 ## ⏭️ 下一步從哪繼續
 
 1. 讀這份
-2. 問多米 🚧 第 1 點實機看的結果,縮放手感先問。要調就改 `cardCanvasTitleBlock.ts` 的三個常數,改完跑 `title-zoom.mjs` 逐幀確認(先 preview_start 開一個新的 vite,`TOPOI_PORT` 給它的 port)
+2. 問多米 🚧 第 1 點實機看的結果,縮放手感先問。要調就改 `cardCanvasTitleBlock.ts` 的兩個常數,改完跑 `title-zoom.mjs` 逐幀確認(先 preview_start 開一個新的 vite,`TOPOI_PORT` 給它的 port)
 3. 問 🚧 第 2 點 logo 要不要一起換新藕片
 4. 都沒回報的話,提議拆 `cardCanvasRenderer.ts`
 

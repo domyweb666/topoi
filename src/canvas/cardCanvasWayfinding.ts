@@ -2,9 +2,9 @@
 // (2026-11-01,docs/lod-redesign-2026-11-01.md 第 1 期)。
 //
 // 多米找卡靠標題跟位置。以前中景整張卡等比縮小,標題 16 × 0.3 ≈ 5px 讀不到;這裡改成地圖的做法:
-// 框、底色、三格色帶照 zoom 等比縮(位置與形狀是空間記憶的錨),標題用螢幕字級畫(33 × zoom,最小 10px,見
-// cardCanvasTitle.titleOwnPx)、擠不下就「…」,內文換成灰線(cardCanvasGreek)。標題字級在完整卡片的門檻處
-// 跟 DOM 的 h1 一樣大,兩層切換不跳字級。
+// 框、底色、三格色帶照 zoom 等比縮(位置與形狀是空間記憶的錨),標題 30% 以上照門檻處的斷行等比縮放、
+// 以下固定 10px 一行在右緣淡出(cardCanvasTitleBlock),內文換成灰線(cardCanvasGreek)。標題字級在完整卡片的
+// 門檻處跟 DOM 的 h1 一樣大,兩層切換不跳字級。
 //
 // 每個部件各自有「螢幕上夠大才畫」的門檻,所以沒有 0.2 那條硬邊界:卡片越小部件越少,
 // 最後只剩 CanvasLayer 畫的色塊。
@@ -42,7 +42,7 @@ import {
   titleMetrics,
   wayfindingTitle,
 } from './cardCanvasTitle'
-import { drawTitleBlock, layoutTitleBlock, titleLayoutFrame, type TitleBlock } from './cardCanvasTitleBlock'
+import { drawTitleBlock, layoutTitleBlock } from './cardCanvasTitleBlock'
 
 // 卡片窄於這個螢幕寬就只剩白卡片(標題、灰線、角標都不畫):兩邊各 6 的內距 + 24px 字寬
 // (定的時候標題最小 12px、剛好兩個字;同日降到 10px 後兩個字還留 4px,門檻沒跟著動,白卡片的倍率不變)。
@@ -88,8 +88,8 @@ function clipRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number
 // 找路層畫一張卡。呼叫端(CanvasLayer)已經畫好底色與外框;ctx 是螢幕座標(只乘 dpr)。
 // (sx, sy, sw, sh) 是卡片的螢幕矩形;headerH 是這張卡 DOM 工具列的設計高度(cardHeaderH);
 // sourcePaneH 是原文格高度(metadata 或全域預設);collapsed 的卡只畫一行標題。
-// blend:換層淡入淡出期間(canvasLayerDraw)灰線跟著淡(greekAlpha),標題與角標不透明、字級往完整卡片的漸變
-// (titleToFull,見 cardCanvasTitle.titleMetricsToward)。
+// blend:換層淡入淡出期間(canvasLayerDraw)灰線跟著淡(greekAlpha),標題與角標不透明;門檻比 30% 低時
+// 一行標題的字級往完整卡片的漸變(titleToFull,見 cardCanvasTitleBlock)。
 // 回傳標題區的底(螢幕 px,從卡片頂算;沒畫標題是 0):淡入淡出時完整卡片那一份從這裡以下才畫
 export type WayfindingBlend = { greekAlpha: number; titleToFull: number }
 export function drawCardWayfinding(
@@ -158,40 +158,39 @@ function drawWayfindingContent(
   // 灰線、標題、角標照畫。格子的位置照算,灰線才落在跟 DOM 一樣的地方
 
   // 標題(螢幕 px)的行框跟著幾何版位走:交界處跟 DOM 的 h1 落在同一格(lod-seam.mjs 量),拉遠時跟著卡片等比往
-  // 左上角收;下限讓縮再遠標題也不貼邊(cardCanvasTitleBlock 照排版倍率算)
+  // 左上角收;下限讓縮再遠標題也不貼邊
   const padTopDesign = banded ? headerH + TITLE_PAD_TOP : headerH + PADDING_TOP
   // 角標(第 2 期):右上「問題集 N/M」或「草稿」、右下「↩ n」,卡片夠大才放;標題讓開右上角那顆
   const withBadges = sw >= BADGE_MIN_W && sh >= BADGE_MIN_H
-  const topBadge = withBadges ? topBadgeFor(card) : null
-  const topBadgeW = topBadge ? badgeWidth(ctx, topBadge) : 0
+  const anyTopBadge = topBadgeFor(card)
+  const topBadge = withBadges ? anyTopBadge : null
+  const topBadgeW = anyTopBadge ? badgeWidth(ctx, anyTopBadge) : 0
   const bottomBadge = withBadges ? backlinkBadgeFor(card) : null
   const drawBottomBadge = () => {
     if (bottomBadge) drawBadge(ctx, bottomBadge, sx + sw - 8, sy + sh - 6 - BADGE_H, dpr)
   }
 
-  // 標題:換層淡入淡出中照現在的倍率排、字級往完整卡片的漸變;平常照排版倍率排好、整塊跟著卡片等比縮放,
-  // 縮放停手後重排時舊的淡出、新的淡入(cardCanvasTitleBlock)
+  // 標題:縮放中不重排(cardCanvasTitleBlock)。角標讓出來的寬:斷行照「這張卡有角標」留,一行模式照這一幀有沒有畫
   const { text: title, index: titleIdx } = wayfindingTitle(card)
-  let block: TitleBlock | null = null
-  let prevBlock: TitleBlock | null = null
-  let swap = 1
-  if (title.length > 0 && sw >= TITLE_MIN_CARD_W) {
-    const reserve = topBadge ? topBadgeW + 8 : 0
-    const at = (lz: number, toFull: number | null) =>
-      layoutTitleBlock(ctx, card, title, lz, zoom, sx, sy, sw, sh, PADDING_LEFT, padTopDesign, reserve, toFull)
-    if (blend) {
-      block = at(zoom, blend.titleToFull)
-    } else {
-      const f = titleLayoutFrame()
-      block = at(f.zoom, null)
-      if (f.swap < 1) {
-        prevBlock = at(f.prevZoom, null)
-        swap = f.swap
-      }
-    }
-  }
-  const blockH = block ? block.bottom : 0
-  const titleBlockPx = prevBlock ? prevBlock.bottom + (blockH - prevBlock.bottom) * swap : blockH
+  const block =
+    title.length > 0 && sw >= TITLE_MIN_CARD_W
+      ? layoutTitleBlock(
+          ctx,
+          card,
+          title,
+          zoom,
+          sx,
+          sy,
+          sw,
+          sh,
+          PADDING_LEFT,
+          padTopDesign,
+          anyTopBadge ? topBadgeW + 8 : 0,
+          topBadge ? topBadgeW + 8 : 0,
+          blend ? blend.titleToFull : null,
+        )
+      : null
+  const titleBlockPx = block ? block.bottom : 0
 
   const designW = Math.round(sw / zoom)
   const designH = sh / zoom
@@ -208,20 +207,11 @@ function drawWayfindingContent(
     const titleH = TITLE_PAD_TOP + rows * STYLES.h1.lineHeight + TITLE_PAD_BOTTOM + TITLE_BORDER
     bandDesignH = Math.max(headerH + titleH, titleBlockPx / zoom)
   }
-  if (prevBlock) {
-    const a = ctx.globalAlpha
-    ctx.globalAlpha = a * (1 - swap)
-    drawTitleBlock(ctx, prevBlock, dpr)
-    ctx.globalAlpha = a * swap
-    if (block) drawTitleBlock(ctx, block, dpr)
-    ctx.globalAlpha = a
-  } else if (block) {
-    drawTitleBlock(ctx, block, dpr)
-  }
+  if (block) drawTitleBlock(ctx, block, dpr)
   if (topBadge) drawBadge(ctx, topBadge, sx + sw - 8, sy + 6, dpr)
 
   // 內文從哪一行、哪個高度(設計 px)開始
-  const notesFrom = block || prevBlock ? titleIdx + 1 : banded && hasH1 ? 1 : 0
+  const notesFrom = block ? titleIdx + 1 : banded && hasH1 ? 1 : 0
   const notesTop = banded ? bandDesignH : Math.max(headerH + PADDING_TOP, titleBlockPx / zoom)
   const bodyH = designH - headerH
   const srcIdx = sourceHeadIndexOf(card, lines)
