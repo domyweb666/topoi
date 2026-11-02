@@ -8,6 +8,10 @@ import timeMachine from './time-machine.webp'
 import sinSpace from './sin-space.webp'
 import sinSerendipity from './sin-serendipity.webp'
 import sinLinks from './sin-links.webp'
+// 新手上路三張是不透明的照片場景,深色模式換另一組(2026-11-03 多米生的深色桌面版)
+import sinSpaceDark from './sin-space-dark.webp'
+import sinSerendipityDark from './sin-serendipity-dark.webp'
+import sinLinksDark from './sin-links-dark.webp'
 
 export const ILLUSTRATIONS = {
   emptyBoard,
@@ -17,4 +21,7 @@ export const ILLUSTRATIONS = {
   sinSpace,
   sinSerendipity,
   sinLinks,
+  sinSpaceDark,
+  sinSerendipityDark,
+  sinLinksDark,
 } as const

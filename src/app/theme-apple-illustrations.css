@@ -1,6 +1,6 @@
 /* ===== 藕記・蘋果風樣式層(五):插圖 =====
    空狀態(空白板、沒有標籤、沒有連結)、新手上路的三件事、時光機提示卡。
-   空狀態與時光機的插圖是透明背景 WebP;新手上路三張是不透明的照片場景,深色下壓暗(見該段)。 */
+   空狀態與時光機的插圖是透明背景 WebP;新手上路三張是不透明的照片場景,深色模式換深色桌面版(GettingStartedSettings 依主題選圖)。 */
 
 /* ---------- 空白板 ---------- */
 .cardbox-empty-board {
@@ -86,11 +86,6 @@
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
-}
-/* 這三張是白桌面上白卡片的照片場景,底色就是畫面,去不掉。深色模式下壓暗一點不刺眼
-   (2026-11-02);之後多米生了深色場景版再換圖 */
-:root[data-theme='dark'] .cardbox-guide-why-card img {
-  filter: brightness(0.72) saturate(0.9);
 }
 .cardbox-guide-why-card figcaption {
   display: flex;

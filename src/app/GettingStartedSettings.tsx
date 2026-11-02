@@ -1,5 +1,6 @@
 import { openExternal } from '../card/openExternal'
 import { ILLUSTRATIONS } from '../assets/illustrations'
+import { useThemeStore } from './themeStore'
 
 // 「新手上路」設定分頁(2026-07-06)。
 // 給第一次用的人一份操作對照,加上「聯絡作者」卡片(取代舊的 footer 連結)。
@@ -60,28 +61,32 @@ const GROUPS: Group[] = [
 const WHY = [
   {
     img: ILLUSTRATIONS.sinSpace,
+    imgDark: ILLUSTRATIONS.sinSpaceDark,
     title: '記得它在哪',
     body: '所有卡片在同一張白板上有固定位置,像實體桌面,你的眼睛會記得。',
   },
   {
     img: ILLUSTRATIONS.sinSerendipity,
+    imgDark: ILLUSTRATIONS.sinSerendipityDark,
     title: '順手翻到舊卡',
     body: '時光機和附近的卡,讓你在找東西時偶然遇到早就忘了的想法。',
   },
   {
     img: ILLUSTRATIONS.sinLinks,
+    imgDark: ILLUSTRATIONS.sinLinksDark,
     title: '連起意思相近的卡',
     body: '語意搜尋找得到用詞不同、意思相通的卡,跨領域的連結就從這裡來。',
   },
 ]
 
 export function GettingStartedSettings() {
+  const dark = useThemeStore((s) => s.resolved) === 'dark'
   return (
     <div className="cardbox-guide">
       <section className="cardbox-guide-why" aria-label="藕記想解決的三件事">
         {WHY.map((w) => (
           <figure key={w.title} className="cardbox-guide-why-card">
-            <img src={w.img} alt="" width={160} height={160} />
+            <img src={dark ? w.imgDark : w.img} alt="" width={160} height={160} />
             <figcaption>
               <strong>{w.title}</strong>
               <span>{w.body}</span>
