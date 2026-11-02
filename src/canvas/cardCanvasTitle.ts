@@ -3,6 +3,7 @@
 import type { Card } from '../store/cardStore'
 import { firstLineTitle } from '../card/firstLineTitle'
 import { getParsedLines } from './cardMarkdownParse'
+import { useUiStore } from '../store/uiStore'
 import { FONT_FAMILY, STYLES, baselineIn } from './cardCanvasStyles'
 import { pal } from './canvasPalette'
 
@@ -25,18 +26,35 @@ export function titleMetrics(px: number): TitleMetrics {
   }
   return m
 }
-export function titleMetricsAt(zoom: number): TitleMetrics {
-  return titleMetrics(Math.max(TITLE_PX, Math.round(STYLES.h1.fontPx * zoom)))
+// 找路卡片自己的標題字級(螢幕 px,取整數)。availW = 卡片螢幕寬扣掉左右內距。
+// 試用「拉遠時放大」(uiStore.titleGrow,2026-11-02 多米:50% 拉到 8% 標題應該越來越大,要比對看看):
+// 交界處跟完整卡片一樣大(33 × 門檻),拉遠一點放大一點(× √(門檻 / zoom)),最多 TITLE_GROW_MAX;
+// 卡片窄到一行放不下 TITLE_GROW_MIN_CHARS 個字就跟著卡片縮,最小 TITLE_PX
+export const TITLE_GROW_MAX = 28
+const TITLE_GROW_MIN_CHARS = 4
+export function titleOwnPx(zoom: number, availW: number): number {
+  const ui = useUiStore.getState()
+  if (!ui.titleGrow) return Math.max(TITLE_PX, Math.round(STYLES.h1.fontPx * zoom))
+  const t = ui.fullCardZoom
+  const grown = Math.min(TITLE_GROW_MAX, STYLES.h1.fontPx * t * Math.sqrt(t / zoom))
+  return Math.max(TITLE_PX, Math.round(Math.min(grown, availW / TITLE_GROW_MIN_CHARS)))
+}
+export function titleMetricsAt(zoom: number, availW: number): TitleMetrics {
+  return titleMetrics(titleOwnPx(zoom, availW))
 }
 // 換層淡入淡出期間(canvasLayerDraw),標題字級從找路卡片的(取整數、最小 TITLE_PX)漸變到完整卡片的(33 × zoom,
 // 不取整),toFull 0 → 1。兩端都跟另一層的標題一樣大:拉遠換層在門檻下 7%,完整卡片的標題比 TITLE_PX 還小,
 // 不漸變的話跨過去一行十幾個字尾巴差好幾 px。取到 0.1px:淡入淡出才 0.2 秒,快取不會每幀多一個字級
-export function titleMetricsToward(zoom: number, toFull: number): TitleMetrics {
-  const own = Math.max(TITLE_PX, Math.round(STYLES.h1.fontPx * zoom))
+export function titleMetricsToward(zoom: number, availW: number, toFull: number): TitleMetrics {
+  const own = titleOwnPx(zoom, availW)
   const px = own + (STYLES.h1.fontPx * zoom - own) * toFull
   return titleMetrics(Math.round(px * 10) / 10)
 }
 export const TITLE_MAX_LINES = 2
+// 試用「拉遠時放大」字變大,一行放得下的字變少,放寬到三行
+export function titleMaxLines(): number {
+  return useUiStore.getState().titleGrow ? 3 : TITLE_MAX_LINES
+}
 const ELLIPSIS = '…'
 
 type MeasureText = (text: string) => number

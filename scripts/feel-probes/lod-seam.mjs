@@ -1,7 +1,7 @@
 // 找路層交界處對齊:同一個 zoom 從下面上來(canvas 找路層)跟從上面下來(DOM)各拍一張,逐張卡比標題的墨水框。
 // 遲滯(門檻上下 7%)讓門檻那個 zoom 兩種畫法都拍得到,而且卡片在螢幕上的位置完全一樣,差幾 px 就是畫法的差。
-// zoom 給設定頁的「完整卡片」門檻(新瀏覽器沒設過就是預設 0.3)。
-//   TOPOI_PORT=5177 SHOT_DIR=<資料夾> node scripts/feel-probes/lod-seam.mjs [label] [zoom=0.3]
+// zoom 給設定頁的「完整卡片」門檻,探針會把同一個值寫進 localStorage。
+//   TOPOI_PORT=5177 SHOT_DIR=<資料夾> node scripts/feel-probes/lod-seam.mjs [label] [zoom=0.5]
 // 資料載入同 lod-real-shots.mjs(多米的 ~/Topoi/cardbox 只進瀏覽器記憶體),每個群組置中各拍一組。
 // 只比有標題帶的卡(筆記 / 問題集 / 標題帶)。輸出每張卡 canvas 減 DOM 的 dx(字的左緣)、dyTop(字頂)、
 // dyBottom(字底)與兩邊的字高;|d| ≤ 1 算對齊
@@ -10,7 +10,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 const label = process.argv[2] ?? 'seam'
-const zoom = Number(process.argv[3] ?? 0.3)
+const zoom = Number(process.argv[3] ?? 0.5)
 const port = process.env.TOPOI_PORT ?? 5173
 const extra = process.env.TOPOI_QUERY ?? ''
 const outDir = process.env.SHOT_DIR ?? path.join(os.tmpdir(), 'topoi-feel-probes')
@@ -53,6 +53,7 @@ const VIEW_H = 800
 const TOP_BAR = 52
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: VIEW_W, height: VIEW_H }, deviceScaleFactor: 1 })
+await page.addInitScript((z) => localStorage.setItem('cardbox.fullCardZoom', String(z)), zoom)
 await page.goto(`http://localhost:${port}/?e2e=1${extra}`)
 await page.waitForSelector('.cardbox-hud')
 await page.waitForTimeout(600)

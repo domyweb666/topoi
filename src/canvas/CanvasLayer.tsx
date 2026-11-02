@@ -84,6 +84,10 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     const unsubTheme = useThemeStore.subscribe(schedule)
     // 換系統強調色:選取框與選中連線的色換了
     const unsubAccent = useAccentStore.subscribe(schedule)
+    // 設定頁切換找路卡片的標題大小(試用):整張重畫
+    const unsubTitleGrow = useUiStore.subscribe((s, prev) => {
+      if (s.titleGrow !== prev.titleGrow) schedule()
+    })
     return () => {
       scheduleRef.current = null
       if (rafId !== null) cancelAnimationFrame(rafId)
@@ -96,6 +100,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       unsubEditing()
       unsubTheme()
       unsubAccent()
+      unsubTitleGrow()
     }
   }, [])
 

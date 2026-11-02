@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { Card } from '../store/cardStore'
-import { TITLE_PX, layoutTitleLines, titleMetricsAt, titleMetricsToward, wayfindingTitle } from './cardCanvasTitle'
+import { useUiStore } from '../store/uiStore'
+import { TITLE_GROW_MAX, TITLE_PX, layoutTitleLines, titleMetricsAt, titleMetricsToward, titleOwnPx, wayfindingTitle } from './cardCanvasTitle'
 
 // 中文一個字 12、ASCII 6、「…」12
 const measure = (t: string) => {
@@ -60,10 +61,28 @@ describe('layoutTitleLines', () => {
 describe('titleMetricsToward', () => {
   it('換層淡入淡出的兩端:0 是找路卡片的字級,1 是完整卡片的(33 × zoom,取到 0.1px)', () => {
     // zoom 0.279(30% 門檻往下 7%):找路卡片停在最小字級,完整卡片的標題 9.2px
-    expect(titleMetricsToward(0.279, 0).px).toBe(titleMetricsAt(0.279).px)
-    expect(titleMetricsAt(0.279).px).toBe(TITLE_PX)
-    expect(titleMetricsToward(0.279, 1).px).toBe(9.2)
-    expect(titleMetricsToward(0.279, 0.5).px).toBe(9.6)
+    expect(titleMetricsToward(0.279, 200, 0).px).toBe(titleMetricsAt(0.279, 200).px)
+    expect(titleMetricsAt(0.279, 200).px).toBe(TITLE_PX)
+    expect(titleMetricsToward(0.279, 200, 1).px).toBe(9.2)
+    expect(titleMetricsToward(0.279, 200, 0.5).px).toBe(9.6)
+  })
+})
+
+describe('titleOwnPx 試用「拉遠時放大」', () => {
+  afterEach(() => useUiStore.setState({ titleGrow: false, fullCardZoom: 0.5 }))
+
+  it('門檻 50%:交界處跟完整卡片一樣大,拉遠變大,卡片窄了跟著縮,最小 TITLE_PX', () => {
+    useUiStore.setState({ titleGrow: true, fullCardZoom: 0.5 })
+    expect(titleOwnPx(0.5, 1000)).toBe(17) // 33 × 0.5 = 16.5
+    expect(titleOwnPx(0.3, 1000)).toBe(21) // 16.5 × √(0.5 / 0.3) ≈ 21.3
+    expect(titleOwnPx(0.05, 1000)).toBe(TITLE_GROW_MAX)
+    expect(titleOwnPx(0.3, 60)).toBe(15) // 一行至少 4 個字:60 / 4
+    expect(titleOwnPx(0.1, 30)).toBe(TITLE_PX)
+  })
+
+  it('關掉時照舊跟著縮放(33 × zoom,最小 TITLE_PX)', () => {
+    expect(titleOwnPx(0.3, 1000)).toBe(TITLE_PX)
+    expect(titleOwnPx(0.4, 1000)).toBe(13)
   })
 })
 

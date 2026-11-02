@@ -35,7 +35,6 @@ import {
   topBadgeFor,
 } from './cardCanvasBadges'
 import {
-  TITLE_MAX_LINES,
   TITLE_PX,
   drawTitleLines,
   titleLinesFor,
@@ -43,6 +42,7 @@ import {
   titleMetrics,
   titleMetricsAt,
   titleMetricsToward,
+  titleMaxLines,
   wayfindingTitle,
 } from './cardCanvasTitle'
 
@@ -135,13 +135,14 @@ function drawWayfindingContent(
   blend: WayfindingBlend | null,
 ): number {
   if (!card.md) return 0
-  const tm = blend ? titleMetricsToward(zoom, blend.titleToFull) : titleMetricsAt(zoom)
+  const padL = Math.max(6, PADDING_LEFT * zoom)
+  const availW = sw - padL * 2
+  const tm = blend ? titleMetricsToward(zoom, availW, blend.titleToFull) : titleMetricsAt(zoom, availW)
   if (collapsed) {
     // 摺疊的卡 DOM 標題在工具列那一條、字級固定,不跟著 h1 放大,用最小字級
     const ctm = titleMetrics(TITLE_PX)
     if (sw < TITLE_MIN_CARD_W || sh < TITLE_PX) return 0
     const { text } = wayfindingTitle(card)
-    const padL = Math.max(6, PADDING_LEFT * zoom)
     const lines = titleLinesFor(ctx, card, text, sw - padL * 2, 1, ctm.px)
     if (lines.length === 0) return 0
     // 置中:DOM 的摺疊標題在工具列中段、text-align: center,交界處才不會從中間跳到左邊
@@ -162,7 +163,6 @@ function drawWayfindingContent(
 
   // 標題(螢幕 px)的行框跟著幾何版位走:交界處 zoom 0.75 跟 DOM 的 h1 落在同一格(lod-seam.mjs 量),
   // 拉遠時跟著卡片等比往左上角收;下限讓縮再遠標題也不貼邊
-  const padL = Math.max(6, PADDING_LEFT * zoom)
   const padT = Math.max(4, (banded ? headerH + TITLE_PAD_TOP : headerH + PADDING_TOP) * zoom)
   // 角標(第 2 期):右上「問題集 N/M」或「草稿」、右下「↩ n」,卡片夠大才放;標題讓開右上角那顆
   const withBadges = sw >= BADGE_MIN_W && sh >= BADGE_MIN_H
@@ -176,7 +176,9 @@ function drawWayfindingContent(
   const { text: title, index: titleIdx } = wayfindingTitle(card)
   let titleLines: string[] = []
   if (title.length > 0 && sw >= TITLE_MIN_CARD_W && sh >= padT + tm.lineH + 4) {
-    const maxLines = sh >= padT + 2 * tm.lineH + 6 ? TITLE_MAX_LINES : 1
+    const cap = titleMaxLines()
+    let maxLines = 1
+    while (maxLines < cap && sh >= padT + (maxLines + 1) * tm.lineH + 6) maxLines++
     const titleMaxW = sw - padL * 2 - (topBadge ? topBadgeW + 8 : 0)
     titleLines = titleLinesFor(ctx, card, title, titleMaxW, maxLines, tm.px)
   }

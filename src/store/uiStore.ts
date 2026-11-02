@@ -37,9 +37,9 @@ export const SOURCE_PANE_MAX_H = 4000
 export const SOURCE_PANE_DEFAULT_H = 360
 
 // 縮放到多少以上卡片才顯示完整內容(DOM 近景;以下是 canvas 畫的標題和灰線)。2026-11-02 多米:
-// 預設 30%、設定頁可調。11-01 定 75% 的理由是「75% 以下讀不到內文」;多米要的是 30–75% 也能直接操作卡片,
-// dom-density.mjs 量過自然排法 30% 一屏約 22 張、平移不掉幀(DECISIONS.md 同日)。選項跟設定頁下拉選單同一份
-export const FULL_CARD_ZOOM_DEFAULT = 0.3
+// 設定頁可調,先定 30%、同日改預設 50%。11-01 定 75% 的理由是「75% 以下讀不到內文」;多米要的是 75% 以下也能直接
+// 操作卡片,dom-density.mjs 量過自然排法 30% 一屏約 22 張、平移不掉幀(DECISIONS.md 同日)。選項跟設定頁下拉選單同一份
+export const FULL_CARD_ZOOM_DEFAULT = 0.5
 export const FULL_CARD_ZOOM_OPTIONS = [0.2, 0.25, 0.3, 0.35, 0.4, 0.5, 0.6, 0.75, 1] as const
 function readFullCardZoom(): number {
   const z = readNumLs('cardbox.fullCardZoom', FULL_CARD_ZOOM_DEFAULT)
@@ -101,6 +101,8 @@ type UiState = {
   wheelMode: WheelMode
   // 完整卡片從多大的縮放開始(foveaIds.highTierAt 每幀讀)
   fullCardZoom: number
+  // 試用:找路卡片的標題拉遠時放大(cardCanvasTitle.titleOwnPx),多米比對完再決定留哪一種
+  titleGrow: boolean
   toggleSidebar: () => void
   setSidebarOpen: (v: boolean) => void
   setSidebarTab: (t: SidebarTab) => void
@@ -121,6 +123,7 @@ type UiState = {
   setMinimapCollapsed: (v: boolean) => void
   setWheelMode: (m: WheelMode) => void
   setFullCardZoom: (z: number) => void
+  setTitleGrow: (v: boolean) => void
 }
 
 export type WheelMode = 'auto' | 'zoom' | 'pan'
@@ -166,6 +169,11 @@ export const useUiStore = create<UiState>((set) => ({
   setFullCardZoom: (z) => {
     writeLsDebounced('cardbox.fullCardZoom', String(z))
     set({ fullCardZoom: z })
+  },
+  titleGrow: typeof window !== 'undefined' && window.localStorage.getItem('cardbox.titleGrow') === '1',
+  setTitleGrow: (v) => {
+    writeLsDebounced('cardbox.titleGrow', v ? '1' : '0')
+    set({ titleGrow: v })
   },
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarOpen: (v) => set({ sidebarOpen: v }),
