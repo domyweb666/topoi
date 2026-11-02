@@ -25,10 +25,10 @@
    - 縮放手感:11-02 中午多米看過「拉遠時放大」不要;又說 50% → 7% 標題一直變。改成縮放中完全不重排:30% 以上照門檻處的斷行等比縮放,以下 10px 一行、右緣淡出(DECISIONS 11-02 最後一條)。待多米實機看。要調就改 `cardCanvasTitleBlock.ts` 的 `TAIL_BAND` 1.25(第二行淡掉那段)、`FADE_W` 10(右緣淡出寬)
    - 完整卡片 ↔ 找路卡片的淡入淡出(50% 附近)、白卡片淡出(10% → 7.5%)
    - 新圖示在淺色 / 深色工作列、150% 縮放下認不認得出來(深色工作列藕荷偏暗就換亮一階)
-   - 上次留下的三件:疊在一起的 6 組卡(多米說自己挪)、對比主題水色 ↔ 夜空切換時拉遠的畫面有沒有換色、子彈拖到標題上方會不會落在標題正下方
+   - ~~上次留下的三件~~:11-03 多米說都 ok
 2. ~~app 內 logo~~:11-02 中午換成新藕片(`a66e879`),Mac icns、開始功能表磚等也重產。重產方法寫在 `.uiux-win/05-設計代號/app圖示規格.md`。待多米看 Mac 版與開始功能表磚
-3. **深色版插畫**:等多米用 ChatGPT 生(提示詞 `.uiux-win/05-設計代號/深色插畫提示詞.md`),生好接上深色換圖、拿掉 `theme-apple-illustrations.css` 的壓暗
-4. **拆檔**:`cardCanvasRenderer.ts` 已拆成 266 + `cardCanvasLinePaint.ts` 134(`7895e78`);`useGestures.ts` 343、`cardCanvasWayfinding.ts` 300 接近上限
+3. ~~深色版插畫~~:11-03 接上。`sin-*-dark.webp` 三張(640px),`GettingStartedSettings` 依 `themeStore.resolved` 選圖,CSS 的壓暗拿掉。待多米在深色模式的新手上路看一眼
+4. **拆檔**:`cardCanvasRenderer.ts` 已拆成 266 + `cardCanvasLinePaint.ts` 134(`7895e78`);11-03 `useGestures.ts` 343 → 245,滾輪該交給誰搬到 `wheelRouting.ts`、平移縮放的 rAF 合併搬到 `cameraFrameBatch.ts`(純搬家)。剩 `cardCanvasWayfinding.ts` 300 接近上限
 5. **已知小問題**:第一次在某一區拉遠跨過完整卡片門檻有 2 幀約 35ms(完整卡片畫法第一次畫那些卡要量字);縮到 10px 以下時標題縮放中先跟著卡片變小、停手才回到 10px(刻意的,跟地圖一樣)
 6. **不用再提**:Store 版圖示 targetsize(多米說暫時不碰)、鍵盤 B 方案(先不做)
 7. **另一條線回來時轉告**:DOM 門檻改讀 `uiStore.fullCardZoom`(預設 0.5,`foveaIds.highTierAt` 遲滯上下 7%、`tierFadeProgress` 換層淡入淡出);`computeFoveaIds` 多回傳 `domTier`,淡入期間不掛 DOM;結構層與地標刪了;`drawCanvasLayer` 回傳 true = 換層淡入淡出中要再排一幀(11-02 中午拿掉 setTimeout 那套);找路卡片的標題由 `cardCanvasTitleBlock` 決定(30% 以上照門檻處斷行等比縮放、以下一行右緣淡出,沒有模組狀態)
@@ -62,8 +62,8 @@
 
 1. 讀這份
 2. 問多米 🚧 第 1 點實機看的結果,縮放手感先問。要調就改 `cardCanvasTitleBlock.ts` 的兩個常數,改完跑 `title-zoom.mjs` 逐幀確認(先 preview_start 開一個新的 vite,`TOPOI_PORT` 給它的 port)
-3. 問 🚧 第 2 點 logo 要不要一起換新藕片
-4. 都沒回報的話,提議拆 `cardCanvasRenderer.ts`
+3. 問 🚧 第 2 點 Mac 版與開始功能表磚、第 3 點深色插畫看起來如何
+4. 都沒回報的話,提議拆 `cardCanvasWayfinding.ts`(300 行)
 
 ## 🗑️ 這次會話的雜訊(下次別重新討論)
 
