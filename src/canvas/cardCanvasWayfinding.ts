@@ -2,9 +2,9 @@
 // (2026-11-01,docs/lod-redesign-2026-11-01.md 第 1 期)。
 //
 // 多米找卡靠標題跟位置。以前中景整張卡等比縮小,標題 16 × 0.3 ≈ 5px 讀不到;這裡改成地圖的做法:
-// 框、底色、三格色帶照 zoom 等比縮(位置與形狀是空間記憶的錨),標題用螢幕字級畫(33 × zoom,最小 10px)、
-// 擠不下就「…」,內文換成灰線(cardCanvasGreek)。標題字級在完整卡片的門檻處跟 DOM 的 h1 一樣大,
-// 兩層切換不跳字級(cardCanvasTitle 的 TITLE_PX)。
+// 框、底色、三格色帶照 zoom 等比縮(位置與形狀是空間記憶的錨),標題用螢幕字級畫(拉遠時放大,見
+// cardCanvasTitle.titleOwnPx)、擠不下就「…」,內文換成灰線(cardCanvasGreek)。標題字級在完整卡片的門檻處
+// 跟 DOM 的 h1 一樣大,兩層切換不跳字級。
 //
 // 每個部件各自有「螢幕上夠大才畫」的門檻,所以沒有 0.2 那條硬邊界:卡片越小部件越少,
 // 最後只剩 CanvasLayer 畫的色塊。
@@ -42,7 +42,7 @@ import {
   titleMetrics,
   titleMetricsAt,
   titleMetricsToward,
-  titleMaxLines,
+  TITLE_MAX_LINES,
   wayfindingTitle,
 } from './cardCanvasTitle'
 
@@ -176,9 +176,8 @@ function drawWayfindingContent(
   const { text: title, index: titleIdx } = wayfindingTitle(card)
   let titleLines: string[] = []
   if (title.length > 0 && sw >= TITLE_MIN_CARD_W && sh >= padT + tm.lineH + 4) {
-    const cap = titleMaxLines()
     let maxLines = 1
-    while (maxLines < cap && sh >= padT + (maxLines + 1) * tm.lineH + 6) maxLines++
+    while (maxLines < TITLE_MAX_LINES && sh >= padT + (maxLines + 1) * tm.lineH + 6) maxLines++
     const titleMaxW = sw - padL * 2 - (topBadge ? topBadgeW + 8 : 0)
     titleLines = titleLinesFor(ctx, card, title, titleMaxW, maxLines, tm.px)
   }

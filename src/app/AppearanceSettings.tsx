@@ -17,12 +17,6 @@ const ACCENTS: { id: AccentPref; title: string; sub: string }[] = [
   { id: 'system', title: '跟隨 Windows', sub: '按鈕、勾選、選取框改用 Windows 的強調色' },
 ]
 
-// 試用(2026-11-02 多米要比對):拉遠時卡片標題放大。比完留一種,這組選項跟 uiStore.titleGrow 一起拿掉
-const TITLE_SIZES: { grow: boolean; title: string; sub: string }[] = [
-  { grow: false, title: '跟著縮小', sub: '拉遠時標題跟卡片一起縮,最小 10px' },
-  { grow: true, title: '放大(試用)', sub: '拉遠時標題慢慢變大,卡片太窄才縮回來' },
-]
-
 export function AppearanceSettings() {
   const pref = useThemeStore((s) => s.pref)
   const setPref = useThemeStore((s) => s.setPref)
@@ -33,8 +27,6 @@ export function AppearanceSettings() {
   const accentFellBack = useAccentStore((s) => s.pref === 'system' && s.system !== null && s.current === null)
   const fullCardZoom = useUiStore((s) => s.fullCardZoom)
   const setFullCardZoom = useUiStore((s) => s.setFullCardZoom)
-  const titleGrow = useUiStore((s) => s.titleGrow)
-  const setTitleGrow = useUiStore((s) => s.setTitleGrow)
 
   return (
     <>
@@ -97,19 +89,6 @@ export function AppearanceSettings() {
       <p className="cardbox-import-hint">
         比這個比例小的時候,卡片只畫標題和灰線,平移比較順。比例設得越低,同一個畫面裡的完整卡片越多;卡片很多又擠在一起的地方,拖動白板可能會頓。
       </p>
-
-      <h4 style={{ margin: '20px 0 4px' }}>拉遠時的標題</h4>
-      <div role="radiogroup" aria-label="拉遠時的標題" style={{ display: 'flex', gap: 10, margin: '8px 0 4px' }}>
-        {TITLE_SIZES.map((o) => (
-          <label key={o.title} className={'cardbox-settings-option' + (titleGrow === o.grow ? ' is-active' : '')}>
-            <input type="radio" name="titleGrow" checked={titleGrow === o.grow} onChange={() => setTitleGrow(o.grow)} />
-            <span>
-              <span className="cardbox-settings-option-title">{o.title}</span>
-              <span className="cardbox-settings-option-sub">{o.sub}</span>
-            </span>
-          </label>
-        ))}
-      </div>
     </>
   )
 }

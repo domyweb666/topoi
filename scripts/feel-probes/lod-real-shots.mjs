@@ -1,6 +1,6 @@
 // 用多米的真實卡片(~/Topoi/cardbox,只讀進瀏覽器記憶體,不寫回磁碟)拍找路層截圖。
 //   TOPOI_PORT=5177 SHOT_DIR=<資料夾> node scripts/feel-probes/lod-real-shots.mjs [label] [群組名]
-// FULL=完整卡片門檻(預設 0.5)、TITLE_GROW=1 試用「拉遠時標題放大」:寫進 localStorage,跟設定頁同一個值
+// FULL=完整卡片門檻(預設 0.5):寫進 localStorage,跟設定頁同一個值
 // 走 ?e2e=1(非 seed 模式才有 __cardboxTest.cardStore / sectionStore),把卡片、版位、群組灌進 store,
 // 相機從 dev server 的模組實例拿(/src/store/cameraStore.ts 跟 app 是同一份),置中到指定群組
 import { chromium } from 'playwright'
@@ -53,10 +53,7 @@ const center = sec
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 })
-await page.addInitScript(([full, grow]) => {
-  localStorage.setItem('cardbox.fullCardZoom', full)
-  localStorage.setItem('cardbox.titleGrow', grow)
-}, [process.env.FULL ?? '0.5', process.env.TITLE_GROW === '1' ? '1' : '0'])
+await page.addInitScript((full) => localStorage.setItem('cardbox.fullCardZoom', full), process.env.FULL ?? '0.5')
 await page.goto(`http://localhost:${port}/?e2e=1${extra}`)
 await page.waitForSelector('.cardbox-hud')
 await page.waitForTimeout(600)

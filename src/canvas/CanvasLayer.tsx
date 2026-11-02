@@ -84,9 +84,9 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     const unsubTheme = useThemeStore.subscribe(schedule)
     // 換系統強調色:選取框與選中連線的色換了
     const unsubAccent = useAccentStore.subscribe(schedule)
-    // 設定頁切換找路卡片的標題大小(試用):整張重畫
-    const unsubTitleGrow = useUiStore.subscribe((s, prev) => {
-      if (s.titleGrow !== prev.titleGrow) schedule()
+    // 設定頁改完整卡片的門檻:找路卡片的標題字級從門檻算(cardCanvasTitle.titleOwnPx),鏡頭沒動也要重畫
+    const unsubFullZoom = useUiStore.subscribe((s, prev) => {
+      if (s.fullCardZoom !== prev.fullCardZoom) schedule()
     })
     return () => {
       scheduleRef.current = null
@@ -100,7 +100,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       unsubEditing()
       unsubTheme()
       unsubAccent()
-      unsubTitleGrow()
+      unsubFullZoom()
     }
   }, [])
 

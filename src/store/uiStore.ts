@@ -101,8 +101,6 @@ type UiState = {
   wheelMode: WheelMode
   // 完整卡片從多大的縮放開始(foveaIds.highTierAt 每幀讀)
   fullCardZoom: number
-  // 試用:找路卡片的標題拉遠時放大(cardCanvasTitle.titleOwnPx),多米比對完再決定留哪一種
-  titleGrow: boolean
   toggleSidebar: () => void
   setSidebarOpen: (v: boolean) => void
   setSidebarTab: (t: SidebarTab) => void
@@ -123,7 +121,6 @@ type UiState = {
   setMinimapCollapsed: (v: boolean) => void
   setWheelMode: (m: WheelMode) => void
   setFullCardZoom: (z: number) => void
-  setTitleGrow: (v: boolean) => void
 }
 
 export type WheelMode = 'auto' | 'zoom' | 'pan'
@@ -169,11 +166,6 @@ export const useUiStore = create<UiState>((set) => ({
   setFullCardZoom: (z) => {
     writeLsDebounced('cardbox.fullCardZoom', String(z))
     set({ fullCardZoom: z })
-  },
-  titleGrow: typeof window !== 'undefined' && window.localStorage.getItem('cardbox.titleGrow') === '1',
-  setTitleGrow: (v) => {
-    writeLsDebounced('cardbox.titleGrow', v ? '1' : '0')
-    set({ titleGrow: v })
   },
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setSidebarOpen: (v) => set({ sidebarOpen: v }),
