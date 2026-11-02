@@ -197,7 +197,7 @@ export function Minimap() {
   // 點 / 拖視口框 = 跳到該位置
   const dragRef = useRef<{ pointerId: number } | null>(null)
 
-  // 拖曳中的 pointermove 用 rAF 合併(照 useGestures.ts 的 pendingDx/rafId 模式):
+  // 拖曳中的 pointermove 用 rAF 合併(照 cameraFrameBatch.ts 的 pendingDx/rafId 模式):
   // 120Hz 滑鼠下每個事件直接 panToWorld 會每事件觸發一次整條 camera 訂閱鏈
   const pendingJumpRef = useRef<{ x: number; y: number } | null>(null)
   const jumpRafRef = useRef<number | null>(null)

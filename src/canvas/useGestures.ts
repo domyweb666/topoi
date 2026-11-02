@@ -1,27 +1,10 @@
 import { useEffect, useState } from 'react'
 import { isMac } from '../app/platform'
-import { useCameraStore } from '../store/cameraStore'
 import { useEditingStore } from '../store/editingStore'
-import { useUiStore } from '../store/uiStore'
 import { cancelCameraAnimation, smoothZoomBy } from './cameraAnimation'
+import { createCameraFrameBatch } from './cameraFrameBatch'
+import { hasScrollRoom, scrollRegionAtPoint, wheelIsPan } from './wheelRouting'
 
-// 無修飾鍵的 wheel 是「平移」還是「縮放」(2026-11-01 A5)。
-// 以前只有 mac 把它當平移;Windows 筆電的精準觸控板雙指一滑是縮放,跟 Windows 上每個 app 的
-// 慣例相反。改成看事件本身:滑鼠滾輪一格在 Chromium 是 wheelDeltaY = ±120 的倍數(或非像素模式),
-// 觸控板是任意小數、常帶 deltaX。平滑滾輪的滑鼠(自由滾動模式)會被當成觸控板,
-// 設定頁的「滾輪動作」可以強制。mac 維持原樣:無修飾鍵一律平移(系統慣例,滑鼠滾輪也是)
-function wheelIsPan(e: WheelEvent): boolean {
-  const mode = useUiStore.getState().wheelMode
-  if (mode === 'pan') return true
-  if (mode === 'zoom') return false
-  if (isMac) return true
-  if (e.deltaMode !== 0) return false
-  if (e.deltaX !== 0) return true
-  // 合成事件(e2e / 探針)的 wheelDeltaY 不是 120 的倍數,用 |deltaY| ≥ 50 補一道:一格是 100,觸控板通常是個位數到二三十
-  const legacy = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0
-  const fromMouse = (legacy !== 0 && legacy % 120 === 0) || Math.abs(e.deltaY) >= 50
-  return !fromMouse
-}
 // editingStore 在 wheel 處理裡用 .getState() 拿即時值,不訂閱(避免 wheel 期間 re-render)
 
 // 滾輪 = 縮放(以游標為錨);中鍵拖曳、空白鍵 + 左鍵拖曳 = 平移
@@ -36,67 +19,8 @@ export function useGestures(target: HTMLElement | null) {
   useEffect(() => {
     if (!target) return
 
-    // 滾輪 zoom 也走 rAF 合併:trackpad 一段手勢瞬間爆 60+ event,
-    // 一張幾百張卡時每次都 zoomAt 會把整個 store 訂閱鏈拉爆。
-    // 多次 event 之間累積 factor(乘法),anchor 用最新 event 座標。
-    let pendingFactor = 1
-    let pendingAnchorX = 0
-    let pendingAnchorY = 0
-    let zoomRafId: number | null = null
-    const flushZoom = () => {
-      zoomRafId = null
-      if (pendingFactor === 1) return
-      const f = pendingFactor
-      const ax = pendingAnchorX
-      const ay = pendingAnchorY
-      pendingFactor = 1
-      useCameraStore.getState().zoomAt(ax, ay, f)
-    }
-
-    // 累積本幀的位移,rAF 才真正套用到 cameraStore。
-    // 之前每個 pointermove(120Hz)直接 panBy → cameraStore 訂閱鏈整片炸開
-    // (InfiniteCanvas / CanvasLayer / Minimap / SectionRenderer 全部 re-render),
-    // 1000+ 卡時可感頓挫。mac 的 wheel 平移也共用這條 rAF 通道。
-    let pendingDx = 0
-    let pendingDy = 0
-    let rafId: number | null = null
-    const flushPan = () => {
-      rafId = null
-      if (pendingDx === 0 && pendingDy === 0) return
-      const dx = pendingDx
-      const dy = pendingDy
-      pendingDx = 0
-      pendingDy = 0
-      useCameraStore.getState().panBy(dx, dy)
-    }
-
-    // 這個方向還有沒有捲動空間;捲到底 / 頂就交棒出去(回到白板縮放 / 平移),不要卡住手感
-    const hasScrollRoom = (el: HTMLElement, dy: number): boolean =>
-      dy > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop > 1 : el.scrollTop > 1
-
-    // 找滑鼠底下「還捲得動」的卡內捲動區(筆記格、原文格)。
-    // 為什麼用座標命中而不是從 e.target 往上找:預覽狀態的卡片內容是 pointer-events:none
-    // (滑鼠事件要穿透給畫布手勢),e.target 落在哪一格看不出來,rect 比對不吃 pointer-events,
-    // 編輯中與預覽兩種狀態共用同一條路。
-    // scope 是游標底下那張卡(2026-11-01):捲動區一定在它自己的卡裡,只掃那張卡的兩三個框,
-    // 不必每個 wheel 事件對整個 document 的區塊逐一 getBoundingClientRect;
-    // 找不到卡才退回全頁掃(保險,行為跟以前一樣)
-    const scrollRegionAtPoint = (
-      scope: ParentNode,
-      x: number,
-      y: number,
-      dy: number,
-    ): HTMLElement | null => {
-      const regions = scope.querySelectorAll<HTMLElement>('[data-scroll-region]')
-      // 由後往前找:DOM 後面的卡通常疊在上面
-      for (let i = regions.length - 1; i >= 0; i--) {
-        const el = regions[i]
-        const r = el.getBoundingClientRect()
-        if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue
-        return hasScrollRoom(el, dy) ? el : null
-      }
-      return null
-    }
+    // 平移、縮放都先累積到下一幀才套用(理由見 cameraFrameBatch.ts)
+    const batch = createCameraFrameBatch()
 
     const onWheel = (e: WheelEvent) => {
       // 滾輪語意:
@@ -144,9 +68,7 @@ export function useGestures(target: HTMLElement | null) {
       // 2026-11-01 A5:不只 mac,Windows 觸控板的雙指捲動也走這裡(判斷在 wheelIsPan)
       if (!e.ctrlKey && !e.metaKey && wheelIsPan(e)) {
         cancelCameraAnimation()
-        pendingDx += -dx
-        pendingDy += -dy
-        if (rafId === null) rafId = requestAnimationFrame(flushPan)
+        batch.pan(-dx, -dy)
         return
       }
       // 縮放。錨點 = 游標在容器裡的位置
@@ -165,10 +87,7 @@ export function useGestures(target: HTMLElement | null) {
         return
       }
       cancelCameraAnimation()
-      pendingAnchorX = ax
-      pendingAnchorY = ay
-      pendingFactor *= factor
-      if (zoomRafId === null) zoomRafId = requestAnimationFrame(flushZoom)
+      batch.zoom(factor, ax, ay)
     }
 
     let dragging = false
@@ -254,29 +173,22 @@ export function useGestures(target: HTMLElement | null) {
         if (!prev) return
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
         if (touches.size === 1) {
-          pendingDx += e.clientX - prev.x
-          pendingDy += e.clientY - prev.y
-          if (rafId === null) rafId = requestAnimationFrame(flushPan)
+          batch.pan(e.clientX - prev.x, e.clientY - prev.y)
         } else if (touches.size === 2) {
           const [a, b] = Array.from(touches.values())
           const dist = Math.hypot(a.x - b.x, a.y - b.y)
           if (pinchDist !== null && pinchDist > 0 && dist > 0) {
             const rect = target.getBoundingClientRect()
-            pendingAnchorX = (a.x + b.x) / 2 - rect.left
-            pendingAnchorY = (a.y + b.y) / 2 - rect.top
-            pendingFactor *= dist / pinchDist
-            if (zoomRafId === null) zoomRafId = requestAnimationFrame(flushZoom)
+            batch.zoom(dist / pinchDist, (a.x + b.x) / 2 - rect.left, (a.y + b.y) / 2 - rect.top)
           }
           pinchDist = dist
         }
         return
       }
       if (!dragging) return
-      pendingDx += e.clientX - lastX
-      pendingDy += e.clientY - lastY
+      batch.pan(e.clientX - lastX, e.clientY - lastY)
       lastX = e.clientX
       lastY = e.clientY
-      if (rafId === null) rafId = requestAnimationFrame(flushPan)
     }
 
     const onPointerUp = (e: PointerEvent) => {
@@ -290,11 +202,7 @@ export function useGestures(target: HTMLElement | null) {
         }
         pinchDist = null
         if (touches.size === 0) {
-          if (rafId !== null) {
-            cancelAnimationFrame(rafId)
-            rafId = null
-            flushPan()
-          }
+          batch.flushPanNow()
           setIsPanning(false)
         }
         return
@@ -302,12 +210,7 @@ export function useGestures(target: HTMLElement | null) {
       if (!dragging) return
       dragging = false
       target.releasePointerCapture(e.pointerId)
-      // 放開前 flush 累積的位移(避免最後一格被吃掉)
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId)
-        rafId = null
-        flushPan()
-      }
+      batch.flushPanNow()
       document.body.classList.remove('cardbox-panning')
       setIsPanning(false)
     }
@@ -334,8 +237,7 @@ export function useGestures(target: HTMLElement | null) {
       window.removeEventListener('blur', onWindowBlur)
       setSpaceHeld(false)
       document.body.classList.remove('cardbox-panning')
-      if (rafId !== null) cancelAnimationFrame(rafId)
-      if (zoomRafId !== null) cancelAnimationFrame(zoomRafId)
+      batch.cancel()
     }
   }, [target])
 
