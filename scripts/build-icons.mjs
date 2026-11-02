@@ -94,13 +94,16 @@ const png = {
   256: await fromSvg(BIG, 256),
 }
 
+// 32 排第一張:tauri-codegen 2.6 的視窗圖示(標題列、工作列)直接拿 ico 的第一張。
+// 以前 16 排第一,工作列是 16 的逐像素版放大到 24,方孔又糊(2026-11-03)。
+// 檔案總管、開始功能表照尺寸挑,不看順序。
 fs.writeFileSync(
   path.join(icons, 'icon.ico'),
-  packIco([16, 20, 24, 32, 40, 48, 64, 256].map((size) => ({ size, png: png[size] }))),
+  packIco([32, 16, 20, 24, 40, 48, 64, 256].map((size) => ({ size, png: png[size] }))),
 )
 fs.writeFileSync(path.join(icons, '32x32.png'), png[32])
 fs.writeFileSync(path.join(icons, 'Square44x44Logo.png'), png[44])
-console.log('寫好 icon.ico(16 20 24 32 40 48 64 256)、32x32.png、Square44x44Logo.png')
+console.log('寫好 icon.ico(32 16 20 24 40 48 64 256)、32x32.png、Square44x44Logo.png')
 
 const at = process.argv.indexOf('--preview')
 if (at > 0) {
