@@ -1,7 +1,8 @@
 // 找路卡片的標題怎麼跟著縮放重排(2026-11-02)。
 //
-// 多米:「字體放大,然後滾輪縮放,字體會一直抽動」。拉遠時放大的標題(cardCanvasTitle.titleOwnPx)字級跟卡片寬
-// 往相反方向變,縮放的每一幀一行放得下的字數都在變,字在行與行之間跳;字級取整數,大小也一格一格跳。
+// 多米:「字體放大,然後滾輪縮放,字體會一直抽動」。當時試的「拉遠時放大」字級跟卡片寬往相反方向變,每一幀一行
+// 放得下的字數都在變。改回跟著縮小(cardCanvasTitle.titleOwnPx)後照樣有兩處會跳:字級取整數,大小一格一格跳;
+// 縮到最小字級以下卡片還在變窄、字不變,每一幀一行放得下的字數也在變。
 // 改成點陣底(DotGridLayer)同一個做法:縮放中照「排版倍率」排好的斷行與字級,整塊跟著卡片等比縮放;
 // 停手 SETTLE_MS 之後、或一路縮放差到 REBASE 倍,才照現在的倍率重排,SWAP_MS 內舊的淡出、新的淡入
 import type { Card } from '../store/cardStore'
@@ -80,7 +81,7 @@ export function layoutTitleBlock(
   const padL = Math.max(6, padLeftDesign * lz)
   const padT = Math.max(4, padTopDesign * lz)
   const availW = cardW - padL * 2
-  const tm = toFull === null ? titleMetricsAt(lz, availW) : titleMetricsToward(lz, availW, toFull)
+  const tm = toFull === null ? titleMetricsAt(lz) : titleMetricsToward(lz, toFull)
   if (cardH < padT + tm.lineH + 4) return null
   let maxLines = 1
   while (maxLines < TITLE_MAX_LINES && cardH >= padT + (maxLines + 1) * tm.lineH + 6) maxLines++

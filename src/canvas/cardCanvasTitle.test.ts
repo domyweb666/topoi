@@ -1,7 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { Card } from '../store/cardStore'
-import { useUiStore } from '../store/uiStore'
-import { TITLE_GROW_MAX, TITLE_PX, layoutTitleLines, titleMetricsAt, titleMetricsToward, titleOwnPx, wayfindingTitle } from './cardCanvasTitle'
+import { TITLE_PX, layoutTitleLines, titleMetricsAt, titleMetricsToward, titleOwnPx, wayfindingTitle } from './cardCanvasTitle'
 
 // 中文一個字 12、ASCII 6、「…」12
 const measure = (t: string) => {
@@ -59,35 +58,21 @@ describe('layoutTitleLines', () => {
 })
 
 describe('titleMetricsToward', () => {
-  afterEach(() => useUiStore.setState({ fullCardZoom: 0.5 }))
-
   it('換層淡入淡出的兩端:0 是找路卡片的字級,1 是完整卡片的(33 × zoom,取到 0.1px)', () => {
-    // 門檻 30%、zoom 0.279(門檻往下 7%):找路卡片停在最小字級,完整卡片的標題 9.2px
-    useUiStore.setState({ fullCardZoom: 0.3 })
-    expect(titleMetricsToward(0.279, 200, 0).px).toBe(titleMetricsAt(0.279, 200).px)
-    expect(titleMetricsAt(0.279, 200).px).toBe(TITLE_PX)
-    expect(titleMetricsToward(0.279, 200, 1).px).toBe(9.2)
-    expect(titleMetricsToward(0.279, 200, 0.5).px).toBe(9.6)
+    // zoom 0.279(門檻 30% 往下 7%):找路卡片停在最小字級,完整卡片的標題 9.2px
+    expect(titleMetricsToward(0.279, 0).px).toBe(titleMetricsAt(0.279).px)
+    expect(titleMetricsAt(0.279).px).toBe(TITLE_PX)
+    expect(titleMetricsToward(0.279, 1).px).toBe(9.2)
+    expect(titleMetricsToward(0.279, 0.5).px).toBe(9.6)
   })
 })
 
-describe('titleOwnPx 拉遠時放大', () => {
-  afterEach(() => useUiStore.setState({ fullCardZoom: 0.5 }))
-
-  it('門檻 50%:交界處跟完整卡片一樣大,拉遠變大,卡片窄了跟著縮,最小 TITLE_PX', () => {
-    useUiStore.setState({ fullCardZoom: 0.5 })
-    expect(titleOwnPx(0.5, 1000)).toBe(17) // 33 × 0.5 = 16.5
-    expect(titleOwnPx(0.3, 1000)).toBe(21) // 16.5 × √(0.5 / 0.3) ≈ 21.3
-    expect(titleOwnPx(0.05, 1000)).toBe(TITLE_GROW_MAX)
-    expect(titleOwnPx(0.3, 60)).toBe(15) // 一行至少 4 個字:60 / 4
-    expect(titleOwnPx(0.1, 30)).toBe(TITLE_PX)
-  })
-
-  it('門檻 30%:交界處約 10px,門檻設得比 30% 低時停在最小字級', () => {
-    useUiStore.setState({ fullCardZoom: 0.3 })
-    expect(titleOwnPx(0.3, 1000)).toBe(TITLE_PX)
-    useUiStore.setState({ fullCardZoom: 0.2 })
-    expect(titleOwnPx(0.19, 1000)).toBe(TITLE_PX)
+describe('titleOwnPx 跟著縮小', () => {
+  it('33 × zoom 取整數,縮到 TITLE_PX 為止;交界處跟完整卡片一樣大', () => {
+    expect(titleOwnPx(0.5)).toBe(17) // 33 × 0.5 = 16.5
+    expect(titleOwnPx(0.4)).toBe(13) // 13.2
+    expect(titleOwnPx(0.3)).toBe(TITLE_PX) // 9.9
+    expect(titleOwnPx(0.05)).toBe(TITLE_PX)
   })
 })
 
