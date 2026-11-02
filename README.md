@@ -1,41 +1,196 @@
-# 藕記(Topoi)
+<p align="center">
+  <img src="docs/brand/marketing/hero-16x9-1536x864.jpg" alt="藕記" width="100%">
+</p>
 
-> 還原盧曼卡片盒筆記法本質精神的數位工具。藕斷絲連:卡片拆開寫,想法連起來。
+<h1 align="center">藕記</h1>
 
-## 這是什麼
+<p align="center">
+  藕斷絲連:卡片拆開寫,想法連起來。<br>
+  一張無限大的白板,你所有的卡片筆記都攤在同一面上。
+</p>
 
-一張**單一無限白板**,容納 5000-10000 張卡片,流暢編輯,沒有「換白板」這個概念。
+<p align="center">
+  <a href="https://github.com/domyweb666/topoi/releases/latest">下載</a> ·
+  <a href="#畫面">畫面</a> ·
+  <a href="#功能">功能</a> ·
+  <a href="#常用操作">常用操作</a> ·
+  <a href="#資料存在哪">資料存在哪</a> ·
+  <a href="#開發">開發</a>
+</p>
 
-不是又一個 Heptabase / Obsidian 複製品。我們想解決現有筆記軟體的三大原罪:
+---
 
-1. **沒有空間記憶** → 用單一無限白板的固定空間位置 + minimap 還原
-2. **沒有偶然性** → 用時光機、附近卡片面板還原盧曼翻找卡片時的「順帶看到」
-3. **沒有跨領域抽象連結** → 用本地 embedding + 語意搜尋,搜「成本最底層」也能找到「第一性原理」
+## 下載
 
-## 技術棧
+到 [Releases](https://github.com/domyweb666/topoi/releases/latest) 下載最新版。
 
-React 19 + TypeScript + Vite,自己刻無限畫布(不用 tldraw),Slate 富文本(只給編輯中的卡片用),Zustand 狀態管理,rbush 空間索引,Tauri 2 桌面版 + plugin-fs 純 markdown 檔持久化(自寫 fsAdapter,卡片是 `cards/*.md`、位置與連結在 `index.json`),MiniSearch 全文搜尋,transformers.js 本地語意搜尋。測試:Vitest(單元)+ Playwright(E2E)。
+| 系統 | 檔案 | 說明 |
+|---|---|---|
+| Windows 10 / 11 | `Topoi_x.y.z_x64-setup.exe` 或 `Topoi_x.y.z_x64_en-US.msi` | 兩個擇一裝就好,一般用 exe |
+| macOS(Intel 與 Apple 晶片) | `Topoi_x.y.z_universal.dmg` | 已簽章並通過 Apple 公證,打開 dmg 拖進「應用程式」就能用 |
+
+Windows 安裝檔沒有買程式碼簽章憑證,第一次執行時 SmartScreen 會跳「Windows 已保護您的電腦」。按「其他資訊」→「仍要執行」就能裝。Microsoft Store 版(商店名稱「Topoi 卡片盒」)由微軟簽章,不會有這個提示。
+
+檔名和安裝後的程式名稱還是舊代號 Topoi,改了會被當成另一個 app,沒辦法覆蓋升級。
+
+升級直接裝新版蓋過去,卡片放在家目錄的資料夾裡,安裝、解除安裝、覆蓋升級都碰不到(見[資料存在哪](#資料存在哪))。
+
+## 為什麼做這個
+
+盧曼用一櫃紙卡寫出 70 本書。紙卡做得到、數位筆記反而弄丟的三件事,藕記想把它們做回來。
+
+<table>
+  <tr>
+    <td width="33%"><img src="src/assets/illustrations/sin-space.webp" alt="記得它在哪"></td>
+    <td width="33%"><img src="src/assets/illustrations/sin-serendipity.webp" alt="順手翻到舊卡"></td>
+    <td width="33%"><img src="src/assets/illustrations/sin-links.webp" alt="連起意思相近的卡"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>記得它在哪</b><br>每張卡片在同一張白板上有固定位置,像實體桌面,你的手記得「那張在右下角第三排」。</td>
+    <td valign="top"><b>順手翻到舊卡</b><br>翻找的路上會撞見忘記的舊卡。時光機和附近的卡,讓早就忘了的想法有機會回來。</td>
+    <td valign="top"><b>連起意思相近的卡</b><br>概念相近但用詞不同的想法,搜「第一性原理」,找得到那張寫「成本最底層是什麼」的卡。</td>
+  </tr>
+</table>
+
+## 畫面
+
+### 白板
+
+所有卡片在同一張白板上,沒有「換白板」這回事。卡片之間拉線就是連結,幾張相關的卡可以框成一個群組。
+
+![白板](docs/readme/board-light.webp)
+
+深色模式跟著系統切換,也可以在設定裡手動選。
+
+![白板(深色)](docs/readme/board-dark.webp)
+
+### 拉遠鳥瞰
+
+縮小到 5% 可以看到整張白板。這張圖是 5000 張卡片:拉遠之後卡片換成輕量的樣子畫,只留標題和連線,所以平移縮放一樣順。哪一區寫了什麼、哪幾群之間有線連著,一眼就看得到。
+
+![5000 張卡片鳥瞰](docs/readme/birdseye.webp)
+
+### 寫卡片
+
+點一下卡片就能寫,游標會落在你點的那個字上。打 `[[` 叫出卡片清單,選一張就連過去;打 `/` 叫出區塊選單(標題、清單、表格、程式碼…);打 `#` 開頭的字會變成標籤。
+
+![打 [[ 引用另一張卡](docs/readme/edit-link.webp)
+
+### 搜尋
+
+`Ctrl+K` 搜尋。全文搜尋找字面,語意搜尋找意思。語意模型在你的電腦上跑,第一次用會下載約 110MB 的模型,之後離線也能搜,筆記內容不會上傳到任何地方。
+
+![全文搜尋](docs/readme/search.webp)
+
+## 功能
+
+#### 白板與卡片
+
+- 單一無限白板,縮小到底可以鳥瞰全部卡片,5000 張卡片照樣順
+- 卡片之間拉線建立連結,可加盧曼編號(例如 `21/3d1`)
+- 群組框:框選幾張卡按 `Ctrl+G`,框起來取個名字、換個顏色
+- 選一段文字拖到卡外,那段會剪成一張新卡,並自動連回原本那張
+- 對齊參考線、方向鍵微移、`Ctrl + 方向鍵` 跳到那個方向最近的卡
+
+#### 編輯
+
+- markdown 編輯:標題、清單、待辦、引用、表格、程式碼、粗體斜體
+- `[[` 引用卡片、`#` 標籤、`/` 區塊選單
+- 中日韓輸入法組字時不會被打斷、不會存到一半的字
+- 卡片可以放大成整頁來寫
+- 每張卡有版本紀錄,改壞了可以挑一個舊版還原
+
+#### 找卡片
+
+- 全文搜尋 + 本機語意搜尋
+- 時光機:隨機翻出 30 天沒看過的舊卡
+- 卡片庫:所有卡片排成格子,還沒放上白板的卡可以拖上去
+- 標籤庫:列出所有標籤,看每個標籤底下有哪些卡
+- 卡片資訊:看反向連結、連出去的卡、標籤
+
+#### 問 AI(選用)
+
+- 對選中的卡片提問、整理摘要、找可能相關的卡
+- 只有你按下去才會送出。可以接本機的 Claude Code 或 Codex(用你自己的訂閱額度),或在設定頁填自己的 API key,接任何 OpenAI 相容的服務
+- 沒設定就不會有任何東西送出去
+
+#### 外觀
+
+- 淺色、深色、跟隨系統;Windows 對比主題也看得清楚
+- 可以調「拉遠到多少就換成輕量卡片」(設定 → 外觀 → 完整卡片)
+
+## 常用操作
+
+完整清單在 app 的「設定 → 快捷鍵」。
+
+| 操作 | 結果 |
+|---|---|
+| 工具列「新卡片」 | 在畫面中央建一張卡 |
+| 白板空白處按右鍵 | 在你點的位置建卡 |
+| 點一下卡片 | 進入編輯 |
+| `Esc` 或點空白 | 退出編輯 |
+| 滾輪 | 縮放,以游標位置為中心 |
+| 中鍵拖曳,或按住空白鍵拖曳 | 平移整張白板 |
+| `Ctrl+=` / `Ctrl+-` / `Ctrl+0` | 放大、縮小、回到 100% |
+| 左鍵拖白板空白處 | 框選多張卡 |
+| 拖卡片工具列的連線鈕到另一張卡 | 建立連線 |
+| `Ctrl+G` | 把選中的卡框成群組 |
+| `Ctrl+K` | 搜尋 |
+| `Ctrl+Z` | 復原上一步白板操作 |
+
+macOS 上 `Ctrl` 換成 `⌘`;觸控板雙指滑動是平移,捏合是縮放。
+
+## 資料存在哪
+
+你的卡片就是 markdown 純文字檔,存在你自己的電腦裡。哪天不用藕記了,筆記照樣打得開。
+
+預設資料夾在家目錄的 `Topoi`(Windows 是 `C:\Users\你的名字\Topoi`,macOS 是 `~/Topoi`):
+
+```
+Topoi/
+  cardbox/
+    cards/<卡片 id>.md    每張卡一個檔,開頭是 YAML frontmatter,下面是正文
+    index.json            卡片在白板上的位置、連線、群組框
+    embeddings.json       語意搜尋用的向量(刪掉會自動重算)
+    .versions/            每張卡的舊版
+    backups/              升級前的自動備份
+```
+
+「設定 → 資料與備份」可以把資料夾指到 Google Drive、Dropbox、OneDrive 的同步資料夾,兩台電腦開同一份卡片(同一時間只在一台電腦編輯,避免同步衝突);也可以把卡片匯出成一張張 `.md` 檔。
 
 ## 開發
 
-桌面版是資料真相所在,需要 Rust toolchain(cargo):
+需要 Node.js 22 和 Rust toolchain。
 
 ```bash
 npm install
-npm run tauri:dev    # 桌面版(讀寫 $APPDATA/tw.domi.cardbox/cardbox/)
+npm run tauri:dev      # 桌面版,讀寫 ~/Topoi
+npm run dev            # 純瀏覽器版,資料只在記憶體,重新整理就清空,拿來壓測和快速預覽
 ```
 
-純瀏覽器版只有記憶體資料(重新整理即清空),拿來壓測與快速預覽:
+檢查:
 
 ```bash
-npm run dev
+npx tsc -p tsconfig.app.json --noEmit
+npm run lint
+npx vitest run         # 單元測試
+npx playwright test    # E2E(輸入法、選取、拖曳)
 ```
 
-## 文件
+技術:React 19 + TypeScript + Vite。無限畫布自己寫,拉遠時卡片改用 Canvas 2D 畫;富文本用 Slate,全白板只有正在編輯的那一張卡掛編輯器,其他卡只畫靜態內容,5000 張卡也不會卡。狀態用 Zustand,視口內的卡片用 rbush 空間索引找;桌面版是 Tauri 2。全文搜尋 MiniSearch,語意搜尋 transformers.js 在本機跑。
 
-- [CLAUDE.md](./CLAUDE.md) — AI 協作規範(看這個)
-- [PROGRESS.md](./PROGRESS.md) — 開發進度
-- [DECISIONS.md](./DECISIONS.md) — 重要設計決策
+### 發版
+
+1. 版號五處要一致:`package.json`、`package-lock.json`(`npm version <版號> --no-git-tag-version`)、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`(`cargo update -p topoi --offline`)
+2. commit 後推 `v<版號>` tag,GitHub Actions 會打出 Windows exe/msi、macOS universal dmg(簽章 + 公證),放進 Release 草稿,另外產一顆給 Microsoft Store 的 MSIX
+3. 到 Releases 確認草稿後發布;MSIX 從 Actions 頁面下載,手動上傳 Partner Center
+
+### 文件
+
+- [CLAUDE.md](./CLAUDE.md):專案規範,改程式前先看
+- [PROGRESS.md](./PROGRESS.md):開發進度
+- [DECISIONS.md](./DECISIONS.md):做過的設計決策和理由
+- [docs/縮放層級總表.md](./docs/縮放層級總表.md):拉遠拉近時卡片的四種樣子與所有門檻
 
 ## License
 

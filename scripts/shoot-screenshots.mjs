@@ -1,12 +1,12 @@
 // 行銷截圖腳本(一次性工具,不進 CI)
 // 用法:先 npm run dev,再 node scripts/shoot-screenshots.mjs
 //   SEMANTIC=1 node scripts/shoot-screenshots.mjs  → 加拍語意搜尋(要下載 ~110MB 模型)
-// 產出:docs/screenshots/*.png(2x 解析度)
+// 產出:docs/screenshots/*.png(2x 解析度);OUT=<資料夾> 可改輸出位置
 import { chromium } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 
 const BASE = process.env.BASE_URL || 'http://localhost:5173'
-const OUT = 'docs/screenshots'
+const OUT = process.env.OUT || 'docs/screenshots'
 mkdirSync(OUT, { recursive: true })
 
 // HUD 是 debug 資訊列,行銷圖藏掉;快照進度條同理
@@ -41,7 +41,7 @@ const LINKS = [
   ['3a', '3b'],
 ].map(([f, t], i) => ({ id: `shot-link-${i}`, fromId: f, toId: t, type: 'manual', createdAt: now }))
 const SECTIONS = [
-  { id: 'shot-sec', label: '風險與安全邊際', x: 900, y: -110, width: 830, height: 750, color: '#1f8a5b', createdAt: now },
+  { id: 'shot-sec', label: '風險與安全邊際', x: 900, y: -110, width: 830, height: 750, color: '#8b5a71', createdAt: now },
 ]
 const SCENE = {
   cards: S.map((s) => s.card),
