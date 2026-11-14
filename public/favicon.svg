@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- 藕記 favicon — 藕荷底、白色蓮藕切面(小尺寸靠高對比撐清晰度) -->
-  <rect width="64" height="64" rx="14" fill="#8b5a71"/>
-  <g transform="translate(8 8) scale(1.5)">
-    <path d="M2 16a14 13 0 1 0 28 0a14 13 0 1 0 -28 0M12.8 16a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M13.6 8.2a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M20.2 11.8a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M20.200000000000003 20.2a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M13.4 23.8a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M7.0 20.2a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M6.6 11.8a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0" fill="#ffffff" fill-rule="evenodd"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="64" height="64">
+  <!-- 藕記 favicon:跟 app 圖示同一張(src/assets/brand/ouji-app-icon.svg,2026-11-14) -->
+  <defs><clipPath id="tile"><rect width="1024" height="1024" rx="228"/></clipPath></defs>
+  <g clip-path="url(#tile)"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A1F5E"/><stop offset="1" stop-color="#3A0A28"/></linearGradient></defs><rect id="bg" width="1024" height="1024" fill="url(#g)"/><g id="layer-rim" transform="translate(512 512) rotate(-14) scale(1) translate(-512 -518)"><circle cx="512" cy="548" r="400" fill="#D9B48E"/></g><g id="layer-slice" transform="translate(512 512) rotate(-14) scale(1) translate(-512 -518)"><circle cx="512" cy="490" r="400" fill="#F8E8D4"/><ellipse cx="512" cy="258" rx="66" ry="80" fill="#5A1240" transform="rotate(0 512 258)"/><ellipse cx="713" cy="374" rx="66" ry="80" fill="#5A1240" transform="rotate(60 713 374)"/><ellipse cx="713" cy="606" rx="66" ry="80" fill="#5A1240" transform="rotate(120 713 606)"/><ellipse cx="512" cy="722" rx="66" ry="80" fill="#5A1240" transform="rotate(180 512 722)"/><ellipse cx="311" cy="606" rx="66" ry="80" fill="#5A1240" transform="rotate(240 311 606)"/><ellipse cx="311" cy="374" rx="66" ry="80" fill="#5A1240" transform="rotate(300 311 374)"/><circle cx="512" cy="490" r="64" fill="#5A1240"/></g></g>
 </svg>

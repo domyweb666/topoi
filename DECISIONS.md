@@ -1987,3 +1987,21 @@ fsAdapter.ts 到 392 行,下次動它要先拆(候選:loadIndex / 升級檢查�
 **卡片陰影**:平常與滑過的原值都落在 float,滑過會沒反應;改成平常 float、滑過與抓起來 menu。平常沒有退回最淡的 card,保留 11-02「卡片在群組淡底上也要浮得起來」的加深。
 
 **順帶**:`check-tokens.mjs` 加擋寫死的圓角與陰影;domy-design v1.3.0 加 `shadow-modal`、`ring`,刪 `--ap-radius-card` / `--ap-radius-pill`。桌面版設計系統的 Artifact:https://claude.ai/artifact/MGsj7dBeqp8CYdurayY2TJ
+
+---
+
+## 2026-11-14 — app 圖示換成 v3(ouJi-round)
+
+**決定**:多米指定 `icons-v3-flat/ouJi-round.svg` 當藕記 app 圖示。深梅紅漸層方底、奶油色藕片斜放。Windows / Mac 不會自己切角,`src/assets/brand/ouji-app-icon.svg` 套圓角 228;ico、Store、Mac、android / ios 全部從這張重新產生,favicon 同一張。
+
+**小尺寸**:舊流程 32 以下用剪影、16 逐像素手畫,是為了淡藕荷底在工作列看不見。新圖深底淺藕片,直接縮到 16 還認得出,改成單一來源,`build-icons.mjs` 的 `PIXELS_16` 拿掉。
+
+**沒動的**:工具列的藕片 logo、介面藕荷色 `#8b5a71`(新圖示底色 `#8A1F5E` 偏桃紅,兩者不同,要不要統一待多米決定)。細節在 `.uiux-win/05-設計代號/app圖示規格.md`。
+
+---
+
+## 2026-11-14 — 紅色換赭紅、成功綠收斂
+
+**決定**:多米看設計系統的對話框、選單、toast、按鈕,嫌紅色 `#d70015` 太刺眼。從三組候選(磚紅、玫瑰紅、赭紅,對照圖 `.uiux-win/05-設計代號/紅色候選對照.png`)選 C 赭紅:淺色 `#9c4a42`、淡底 `#f3e9e7`、深色字 `#d9948a`;紅底按鈕與錯誤 toast 兩種主題都 `#9c4a42`(白字 6.1:1)。玫瑰紅沒選,它跟藕荷主要按鈕太像,刪除鍵分不出來。
+
+**一起改**:成功綠 `#248a3d` / `#30d158` 換 `#4d7556`,飽和度跟赭紅一樣收斂,白字 5.3:1,解掉成功 toast 白字對比不及格的舊問題。值改在 domy-design v1.4.0;`theme-apple-overlays.css` 的錯誤 / 成功 toast 是這兩色的 92% 不透明版。

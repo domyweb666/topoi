@@ -1,7 +1,7 @@
 // 由 domy-design/scripts/build-css.mjs 從 tokens/desktop.json 產生,不要手改。
 // 跟 css/domy-desktop*.css 同一組值。給讀不到 CSS 變數的地方用(canvas 2D、匯出圖檔)
 export const desktopTokens = {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "font": {
     "ui": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC', 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft JhengHei', sans-serif",
     "mono": "ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace"
@@ -54,10 +54,10 @@ export const desktopTokens = {
       "borderStrong": "rgba(60, 60, 67, 0.24)",
       "sep": "rgba(60, 60, 67, 0.16)",
       "sepSoft": "rgba(60, 60, 67, 0.1)",
-      "danger": "#d70015",
-      "dangerBg": "#fdecee",
-      "dangerFill": "#d70015",
-      "success": "#248a3d",
+      "danger": "#9c4a42",
+      "dangerBg": "#f3e9e7",
+      "dangerFill": "#9c4a42",
+      "success": "#4d7556",
       "warning": "#886200",
       "warningBg": "#fff3cd",
       "highlight": "#fde68a",
@@ -90,10 +90,10 @@ export const desktopTokens = {
       "borderStrong": "rgba(235, 235, 245, 0.26)",
       "sep": "rgba(235, 235, 245, 0.16)",
       "sepSoft": "rgba(235, 235, 245, 0.1)",
-      "danger": "#ff6b62",
-      "dangerBg": "rgba(255, 69, 58, 0.16)",
-      "dangerFill": "#d70015",
-      "success": "#30d158",
+      "danger": "#d9948a",
+      "dangerBg": "rgba(217, 148, 138, 0.16)",
+      "dangerFill": "#9c4a42",
+      "success": "#4d7556",
       "warning": "#ffd60a",
       "warningBg": "rgba(255, 214, 10, 0.14)",
       "highlight": "rgba(253, 230, 138, 0.3)",

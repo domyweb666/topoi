@@ -291,11 +291,13 @@
   box-shadow: var(--ap-shadow-menu);
   animation: ap-sheet var(--dur-slow) var(--ap-spring);
 }
+/* 錯誤、成功 toast 是 --ap-danger-fill(#9c4a42)與 --ap-success(#4d7556)的 92% 不透明版,
+   毛玻璃要半透明所以不能直接用代號(2026-11-14 紅綠收斂,多米選赭紅) */
 .cardbox-toast.is-error {
-  background: rgba(215, 0, 21, 0.92);
+  background: rgba(156, 74, 66, 0.92);
 }
 .cardbox-toast.is-success {
-  background: rgba(36, 138, 61, 0.92);
+  background: rgba(77, 117, 86, 0.92);
 }
 
 /* AI 面板輸入框:打字區跟底下的卡片標籤、送出鈕是同一個框(composer),

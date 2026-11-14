@@ -2,6 +2,17 @@
 
 藕記的圖示是一片藕(圓形、七個孔),藕荷色,放在淡藕荷的圓角方塊上。這份寫 Windows 需要哪些尺寸、哪幾張要多米親手畫、畫好放哪裡。
 
+## 2026-11-14 換成 v3 圖示(現行)
+
+多米指定 `icons-v3-flat/ouJi-round.svg`:深梅紅漸層底(`#8A1F5E` → `#3A0A28`)、奶油色藕片(`#F8E8D4`,邊 `#D9B48E`)斜 14 度、七個梅紅孔(`#5A1240`,中間一個加外圈六個蛋形)。
+
+- 原圖是 iPhone 規格的滿版方形,系統會自己切角。Windows、Mac 不切,所以 `src/assets/brand/ouji-app-icon.svg` 在原圖外套圓角 228(跟舊圖示同一個圓角),所有尺寸都從這張來
+- 小尺寸不再另做剪影和逐像素的 16:舊圖淡藕荷底在工作列看不見才需要;新圖深底淺藕片,放大看 16 孔擠在一起但圓盤和方框都在,20 以上清楚。對照圖 `圖示參考/v3圖示-工作列對照.png`
+- 產生方式不變:`npx tauri icon src/assets/brand/ouji-app-icon.svg -o <暫存>` 複製回 `src-tauri/icons/`(跳過 `icon.ico`、`32x32.png`、`Square44x44Logo.png`),再跑 `node scripts/build-icons.mjs --preview <資料夾>`。`public/favicon.svg` 同一張
+- 舊的 `ouji-app-icon-light.svg`、`ouji-app-icon-dark.svg` 刪了(git 裡找得到)。工具列左上角的藕片 logo(`ouji-mark.svg`、`BrandLogo.tsx`)和介面的藕荷色這次沒動
+- 提醒:七個孔排成一圈加中心,是 11-02 嫌「像膠卷盤」換掉的排法;新圖孔是蛋形、整片斜放,多米看過選了這張
+- 還沒做:多米在淺色、深色工作列、150% / 200% 縮放、對比主題下看一次;Mac Dock 上滿版圓角方塊比其他 app 大一圈(Mac 慣例是四周留白),要不要另做 Mac 版待定
+
 ## 2026-11-02 晚上換藕片
 
 舊藕片是七個正圓孔排成鐘面，看起來像膠卷盤。多米用 ChatGPT 照 `app圖示生圖提示詞.md` 生了一張(`圖示參考/ouji-mark-new.png`):蛋形孔，上兩個、中間三個、下兩個。

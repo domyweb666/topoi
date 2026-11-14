@@ -1,9 +1,8 @@
-// 產生 Windows 用的 app 圖示(2026-11-02,規格見 .uiux-win/05-設計代號/app圖示規格.md)。
+// 產生 Windows 用的 app 圖示(規格見 .uiux-win/05-設計代號/app圖示規格.md)。
 //   node scripts/build-icons.mjs [--preview <資料夾>]
-// 三個來源,小尺寸不從大圖縮(縮圖不會幫你刪細節,孔會糊成網子):
-//   256 / 64 / 48 / 40  ← src/assets/brand/ouji-app-icon-light.svg(圓角方底 + 藕片)
-//   32 / 24 / 20 / 44   ← src/assets/brand/ouji-icon-small.svg(沒有底,藕片吃滿、孔放大)
-//   16                  ← 下面的 PIXELS_16,逐像素對齊,沒有半透明邊
+// 2026-11-14 換新圖示(icons-v3-flat/ouJi-round):深梅紅圓角方底 + 奶油色藕片。所有尺寸都從
+// src/assets/brand/ouji-app-icon.svg 產生。舊版小尺寸另有剪影與逐像素的 16,是因為舊圖淡藕荷底在
+// 工作列上看不見、孔會糊;新圖深底淺藕片,縮到 16 還認得出(放大對照圖見 --preview)。
 // 寫出 src-tauri/icons/icon.ico(八張 PNG 包成一個 ico)、32x32.png、Square44x44Logo.png。
 // --preview 另外在指定資料夾放一張淺色 / 深色工作列底的放大對照圖
 import fs from 'node:fs'
@@ -12,51 +11,12 @@ import sharp from 'sharp'
 
 const root = path.resolve(import.meta.dirname, '..')
 const icons = path.join(root, 'src-tauri/icons')
-const BIG = path.join(root, 'src/assets/brand/ouji-app-icon-light.svg')
-const SMALL = path.join(root, 'src/assets/brand/ouji-icon-small.svg')
-const PLUM = [0x8b, 0x5a, 0x71]
-
-// 16×16:藕片 14 寬、14 高,孔對齊像素格。7 個孔照大圖的排法(2026-11-02 換新藕片):上兩個、中間三個、
-// 下兩個。中孔做成 4×4 去角,比旁邊 2×2 的大一圈(大圖的中孔也最大);孔一樣大的版本看起來像鬆餅格
-const PIXELS_16 = [
-  '................',
-  '.....######.....',
-  '...##########...',
-  '..###..##..###..',
-  '..###..##..###..',
-  '.##############.',
-  '.######..######.',
-  '.##..#....#..##.',
-  '.##..#....#..##.',
-  '.######..######.',
-  '.##############.',
-  '..###..##..###..',
-  '..###..##..###..',
-  '...##########...',
-  '.....######.....',
-  '................',
-]
+const SRC = path.join(root, 'src/assets/brand/ouji-app-icon.svg')
 
 // 先畫成目標的 4 倍再縮,邊緣的抗鋸齒比直接畫小圖乾淨。SVG 原本的寬是 72 dpi 下的像素數
 async function fromSvg(file, size) {
   const svgW = Number(/width="(\d+)"/.exec(fs.readFileSync(file, 'utf8'))?.[1] ?? size)
   return sharp(file, { density: (72 * size * 4) / svgW }).resize(size, size).png().toBuffer()
-}
-
-async function pixelArt(rows) {
-  const n = rows.length
-  const buf = Buffer.alloc(n * n * 4)
-  rows.forEach((row, y) => {
-    for (let x = 0; x < n; x++) {
-      if (row[x] !== '#') continue
-      const i = (y * n + x) * 4
-      buf[i] = PLUM[0]
-      buf[i + 1] = PLUM[1]
-      buf[i + 2] = PLUM[2]
-      buf[i + 3] = 255
-    }
-  })
-  return sharp(buf, { raw: { width: n, height: n, channels: 4 } }).png().toBuffer()
 }
 
 // ICO 可以直接裝 PNG(Vista 起):6 bytes 標頭 + 每張 16 bytes 目錄 + PNG 本體
@@ -82,17 +42,8 @@ function packIco(entries) {
   return Buffer.concat([header, dir, ...entries.map((e) => e.png)])
 }
 
-const png = {
-  16: await pixelArt(PIXELS_16),
-  20: await fromSvg(SMALL, 20),
-  24: await fromSvg(SMALL, 24),
-  32: await fromSvg(SMALL, 32),
-  40: await fromSvg(BIG, 40),
-  44: await fromSvg(SMALL, 44),
-  48: await fromSvg(BIG, 48),
-  64: await fromSvg(BIG, 64),
-  256: await fromSvg(BIG, 256),
-}
+const png = {}
+for (const size of [16, 20, 24, 32, 40, 44, 48, 64, 256]) png[size] = await fromSvg(SRC, size)
 
 // 32 排第一張:tauri-codegen 2.6 的視窗圖示(標題列、工作列)直接拿 ico 的第一張。
 // 以前 16 排第一,工作列是 16 的逐像素版放大到 24,方孔又糊(2026-11-03)。

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- 藕記 app 圖示(2026-11-14 換成 icons-v3-flat/ouJi-round.svg,多米指定)。
+       原圖是 iPhone 規格的滿版方形,系統會自己切角;Windows / Mac 不切,這裡套圓角 228(跟舊圖示同一個圓角)。
+       所有尺寸都從這張產生:scripts/build-icons.mjs(ico、32、44)與 npx tauri icon(其餘) -->
+  <defs><clipPath id="tile"><rect width="1024" height="1024" rx="228"/></clipPath></defs>
+  <g clip-path="url(#tile)"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A1F5E"/><stop offset="1" stop-color="#3A0A28"/></linearGradient></defs><rect id="bg" width="1024" height="1024" fill="url(#g)"/><g id="layer-rim" transform="translate(512 512) rotate(-14) scale(1) translate(-512 -518)"><circle cx="512" cy="548" r="400" fill="#D9B48E"/></g><g id="layer-slice" transform="translate(512 512) rotate(-14) scale(1) translate(-512 -518)"><circle cx="512" cy="490" r="400" fill="#F8E8D4"/><ellipse cx="512" cy="258" rx="66" ry="80" fill="#5A1240" transform="rotate(0 512 258)"/><ellipse cx="713" cy="374" rx="66" ry="80" fill="#5A1240" transform="rotate(60 713 374)"/><ellipse cx="713" cy="606" rx="66" ry="80" fill="#5A1240" transform="rotate(120 713 606)"/><ellipse cx="512" cy="722" rx="66" ry="80" fill="#5A1240" transform="rotate(180 512 722)"/><ellipse cx="311" cy="606" rx="66" ry="80" fill="#5A1240" transform="rotate(240 311 606)"/><ellipse cx="311" cy="374" rx="66" ry="80" fill="#5A1240" transform="rotate(300 311 374)"/><circle cx="512" cy="490" r="64" fill="#5A1240"/></g></g>
+</svg>
