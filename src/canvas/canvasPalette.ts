@@ -1,9 +1,11 @@
 import { systemColor, useThemeStore } from '../app/themeStore'
 import { canvasSelectColor } from '../app/accentStore'
+import { desktopTokens } from '../design/desktopTokens'
 
-// canvas 層的色票(2026-11-01 深色模式):canvas 2D 讀不到 CSS 變數,這裡放跟
-// theme-apple.css 的 :root / :root[data-theme='dark'] 同一組值。改那邊的代號要回來改這裡,
-// 不然拉遠拉近(DOM ↔ canvas)會換一種顏色。
+// canvas 層的色票(2026-11-01 深色模式):canvas 2D 讀不到 CSS 變數,拉遠拉近(DOM ↔ canvas)
+// 要同一個顏色。有 CSS 代號的(2026-11-14 起)直接讀 domy-design 產生的 desktopTokens,
+// 跟 DOM 那邊同一份來源,不用再手抄;寫死的是 canvas 自己才有的色(點陣、小地圖、灰線),
+// 還有藕記自己的問題集色(對應 App.css 開頭的 --cb-qa-*,改那邊要回來改這裡)。
 // 每次畫都從 pal() 取,不快取 —— 切主題時 CanvasLayer 訂 themeStore 重畫一次就換好。
 
 export type CanvasPalette = {
@@ -50,15 +52,25 @@ export type CanvasPalette = {
   minimapView: string
 }
 
+const L = desktopTokens.neutral.light
+const D = desktopTokens.neutral.dark
+const LT = desktopTokens.themes.plum.light
+const DT = desktopTokens.themes.plum.dark
+
+function rgbHex(hex: string): readonly [number, number, number] {
+  const n = parseInt(hex.slice(1), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
 const LIGHT: CanvasPalette = {
-  surfaceRgb: [255, 255, 255],
-  surface2Rgb: [250, 250, 250],
-  cardFill: '#ffffff',
+  surfaceRgb: rgbHex(L.surface),
+  surface2Rgb: rgbHex(L.surface2),
+  cardFill: L.surface,
   cardStroke: '#e8e8ed',
-  draftPaper: '#f8f8f6',
+  draftPaper: L.draftPaper,
   draftBorder: '#b6b6b8',
-  text: '#1d1d1f',
-  textBody: '#3a3a3c',
+  text: L.text,
+  textBody: L.textBody,
   textQuote: '#5b5b6b',
   textMuted: '#86868b',
   divider: '#c9cdd4',
@@ -67,27 +79,27 @@ const LIGHT: CanvasPalette = {
   codeBg: '#f3f4f6',
   todoBox: '#9ca3af',
   hrLine: '#c8c8d0',
-  accent: '#8b5a71',
-  accentDeep: '#6e4459',
-  accentBg: 'rgba(139, 90, 113, 0.12)',
+  accent: LT.accentText,
+  accentDeep: LT.accentDeep,
+  accentBg: LT.accentBg,
   backlinkBg: 'rgba(139, 90, 113, 0.10)',
-  link: '#8e8e93',
+  link: L.text3,
   srcPaper: '#fbfaf8',
   noteBand: 'rgba(0, 0, 0, 0)', // = --cb-note-band(2026-11-02 改透明)
-  srcHeadBand: 'rgba(139, 90, 113, 0.12)',
-  border: 'rgba(60, 60, 67, 0.14)',
+  srcHeadBand: LT.accentBg,
+  border: L.border,
   srcBorder: '#e2e4e2',
-  qaBg: '#fafafa',
+  qaBg: L.surface2,
   qaBar: '#e2d8dc',
-  onAccent: '#ffffff',
+  onAccent: L.textOnColor,
   qaMarkLine: '#c3b1b9',
   qaMarkText: '#6e5a63',
-  qaMarkFill: '#8b5a71',
+  qaMarkFill: LT.accent,
   qaRowBg: 'rgba(139, 90, 113, 0.06)',
   qaRefBg: '#ece2e7',
-  text2: '#636366',
-  danger: '#d70015',
-  dangerBg: '#fdecee',
+  text2: L.text2,
+  danger: L.danger,
+  dangerBg: L.dangerBg,
   dotRgb: '212, 212, 218',
   // 小地圖的卡片:灰色實心塊(2026-11-02 照展示圖,推翻 05-11 的白紙細邊)
   minimapBg: '#c9c9ce',
@@ -96,14 +108,14 @@ const LIGHT: CanvasPalette = {
 }
 
 const DARK: CanvasPalette = {
-  surfaceRgb: [35, 35, 38],
-  surface2Rgb: [28, 28, 31],
-  cardFill: '#232326',
+  surfaceRgb: rgbHex(D.surface),
+  surface2Rgb: rgbHex(D.surface2),
+  cardFill: D.surface,
   cardStroke: '#3a3a3e',
-  draftPaper: '#2a2a2d',
+  draftPaper: D.draftPaper,
   draftBorder: '#5a5a60',
-  text: '#f2f2f5',
-  textBody: '#d4d4d8',
+  text: D.text,
+  textBody: D.textBody,
   textQuote: '#aeaeb2',
   textMuted: '#98989d',
   divider: '#4a4a50',
@@ -112,27 +124,27 @@ const DARK: CanvasPalette = {
   codeBg: '#2c2c30',
   todoBox: '#7c7c84',
   hrLine: '#4a4a50',
-  accent: '#d39bb5', // 深底上的線與字用亮一階的藕荷(= --cb-accent-text)
-  accentDeep: '#e6bfd0',
-  accentBg: 'rgba(148, 98, 122, 0.24)',
+  accent: DT.accentText, // 深底上的線與字用亮一階的藕荷
+  accentDeep: DT.accentDeep,
+  accentBg: DT.accentBg,
   backlinkBg: 'rgba(148, 98, 122, 0.22)',
-  link: '#6c6c72', // = 深色的 --ap-text-3,SVG 連線(LinkRenderer)用同一個
+  link: D.text3, // SVG 連線(LinkRenderer)用同一個
   srcPaper: '#1c1c1f',
   noteBand: 'rgba(0, 0, 0, 0)',
-  srcHeadBand: 'rgba(148, 98, 122, 0.24)',
-  border: 'rgba(235, 235, 245, 0.14)',
+  srcHeadBand: DT.accentBg,
+  border: D.border,
   srcBorder: '#3a3a3e',
-  qaBg: '#1c1c1f',
+  qaBg: D.surface2,
   qaBar: '#3a3037',
-  onAccent: '#ffffff',
+  onAccent: D.textOnColor,
   qaMarkLine: '#674958',
   qaMarkText: '#c4a8b5',
-  qaMarkFill: '#94627a',
+  qaMarkFill: DT.accent,
   qaRowBg: 'rgba(139, 90, 113, 0.06)',
   qaRefBg: '#45363f',
-  text2: '#aeaeb2',
-  danger: '#ff6b62',
-  dangerBg: 'rgba(255, 69, 58, 0.16)',
+  text2: D.text2,
+  danger: D.danger,
+  dangerBg: D.dangerBg,
   dotRgb: '82, 82, 90',
   minimapBg: '#4a4a50',
   minimapBorder: '#4a4a50',

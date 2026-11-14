@@ -1957,3 +1957,19 @@ fsAdapter.ts 到 392 行,下次動它要先拆(候選:loadIndex / 升級檢查�
 **沒動的**:`identifier`(`tw.domi.cardbox`,設定與 WebView 資料跟著它)、預設資料夾 `$HOME/Topoi`、執行檔名 `topoi.exe`(cargo 套件名,`mainBinaryName` 沒設時不跟 productName)、MSIX 的 displayName(要先在 Partner Center 改名)。
 
 **代價**:裝 0.2.1 後電腦會同時有「Topoi」和「藕記」兩個 app,舊的要手動移除。移除舊 Topoi 時不要勾「刪除應用程式資料」:兩者 identifier 相同,勾了會清掉新版的設定(卡片在 `~/Topoi`,不受影響)。Mac 的 Topoi.app 也要自己丟垃圾桶。
+
+---
+
+## 2026-11-14 — 設計代號改由 domy-design 產生(桌面設計系統第二步)
+
+**決定**:中性色、字級、字型、陰影、毛玻璃、藕荷六階不再寫在 theme-apple.css 與 App.css 開頭,改由 domy-design v1.2.0 的 `tokens/desktop.json` 產生,`scripts/sync-design.mjs` 複製進 `src/design/`,main.tsx 最先 import。多米 11-14 選「domy-design 加桌面層」、「藕記中性色保留現值」,並同意動 `canvasPalette.ts`。計畫在 `.uiux-win/05-設計代號/設計系統計畫.md`。
+
+**為什麼複製不裝套件**:domy-design 是私人 repo,當 npm 依賴 CI 要另給 GitHub 權限;也不算新增套件。代價是改了 domy-design 要記得跑 `node scripts/sync-design.mjs`,`--check` 可以比對。
+
+**留在藕記的**:問題集五色與 `--cb-note-band`(App.css 開頭,淺深兩組)、z-index 表。照 domy-design 的規矩,app 自己功能的東西不進套件。
+
+**canvas**:`canvasPalette.ts` 有 CSS 代號的 19 個值改讀 `desktopTokens`,不再手抄;canvas 自有的色與問題集色照舊寫死。`accentColor.ts` 的 SURFACE 也改讀它。
+
+**驗證**:改前改後讀出淺深兩種的所有 CSS 變數、color-scheme、canvas 色票,全部相同(`--ap-font` 只差宣告中間的換行);截圖淺深各一張逐像素比對 0 差異(有一次差 1 個像素在連線箭頭尖端,重拍消失,是反鋸齒誤差)。
+
+**還沒做**:新增的 `--sp-*` / `--r-*` / `--dur-*` 還沒有規則用到,第三步才換。`src/canvas/` 裡 cameraAnimation.ts、cardCanvasStyles.ts 的註解還寫「theme-apple.css 的 --ap-spring / --ap-font」,canvas 檔這輪只核准動 canvasPalette,沒改。

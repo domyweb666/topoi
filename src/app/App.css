@@ -1,17 +1,7 @@
-/* ===== 品牌代號(--cb-*)與 z-index 表 =====
-   中性色、字級、字型的代號在 theme-apple.css 開頭(--ap-* / --fs-*)。
-   舊的 Heptabase --hb-* 在 2026-11-01 併進 --ap-*,這裡不再定義。 */
+/* ===== 藕記自己功能的顏色與 z-index 表 =====
+   中性色、字級、字型、藕荷六階(--ap-* / --fs-* / --cb-accent*)在 src/design/,由 domy-design 產生。
+   這裡只放 domy-design 不收的:只有藕記才有的功能用色。 */
 :root {
-  /* 藕記品牌色(2026-10-29 多米核准):藕荷 —— 取中國傳統色名,蓮藕系列主色。
-     舊版 Topoi 品牌綠 #1f8a5b 已退役;主色只此一個,其餘全是中性灰(蘋果風原則)。 */
-  --cb-accent: #8b5a71;          /* 藕荷 — Logo / CTA / 連結 / 選中 */
-  --cb-accent-deep: #6e4459;     /* 藕荷深 — 淡藕荷底上的字(chip、引用) */
-  /* 深色模式下「白字的藕荷底」跟「深底上的藕荷字」不能是同一個顏色(一個要暗、一個要亮),
-     所以底色、滑過底色、字色分開(2026-11-01);淺色時三個剛好同值或相近 */
-  --cb-accent-hover: #6e4459;    /* 藕荷底的滑過 */
-  --cb-accent-text: #8b5a71;     /* 藕荷色的字、連結 */
-  --cb-accent-bg: rgba(139, 90, 113, 0.12);
-  --cb-accent-bg-hover: rgba(139, 90, 113, 0.18);
   /* 筆記卡第一格(工具列 + 標題)的底色帶。2026-11-02 多米實機看:淡藕荷帶跟群組的淡藕荷底幾乎同色,
      卡片上緣跟背景糊在一起;照展示圖改成整張卡同一個白,標題靠底下那條線分開。
      推翻 2026-10-31 的 A 案;代號留著,要再上色改這裡(canvasPalette 的 noteBand 同步) */
@@ -48,6 +38,15 @@
   --z-drag-cursor: 10000;
   --z-confirm: 11000;
   --z-toast: 11001;
+}
+
+:root[data-theme='dark'] {
+  --cb-note-band: transparent;
+  --cb-qa-ref-bg: #45363f;
+  --cb-qa-ref-bg-hover: #523d49;
+  --cb-qa-mark-line: #674958;
+  --cb-qa-mark-text: #c4a8b5;
+  --cb-qa-bar: #3a3037;
 }
 
 html,

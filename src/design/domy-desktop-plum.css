@@ -1,0 +1,19 @@
+/* 由 domy-design/scripts/build-css.mjs 從 tokens/desktop.json 產生,不要手改。
+   Domy Design System 1.2.0 桌面版:產品色「藕荷」 */
+:root {
+  --cb-accent: #8b5a71;
+  --cb-accent-hover: #6e4459;
+  --cb-accent-text: #8b5a71;
+  --cb-accent-deep: #6e4459;
+  --cb-accent-bg: rgba(139, 90, 113, 0.12);
+  --cb-accent-bg-hover: rgba(139, 90, 113, 0.16);
+}
+
+:root[data-theme='dark'] {
+  --cb-accent: #94627a;
+  --cb-accent-hover: #7d5266;
+  --cb-accent-text: #d39bb5;
+  --cb-accent-deep: #e6bfd0;
+  --cb-accent-bg: rgba(148, 98, 122, 0.24);
+  --cb-accent-bg-hover: rgba(148, 98, 122, 0.32);
+}

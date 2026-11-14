@@ -5,143 +5,16 @@
    原則:主色只用藕荷,其餘全中性灰;浮在白板上的 chrome 用毛玻璃,卡片保持實心
    (拉遠之後卡片是 canvas 畫的實心色塊,近景也實心,拉遠拉近才看得出是同一張卡)。 */
 
-/* ===== 設計代號(2026-11-01 收成一套,Windows UIUX tokens 輪) =====
-   畫面上的規則只准用這裡的代號,不准寫色碼與 px 字級;例外要在那一行註明「例外:」
-   (卡片內容字級、當圖示用的符號)。scripts/check-tokens.mjs 會擋。
-   --ap-* 是中性與系統那一組,--cb-* 是品牌藕荷那一組(定義在 App.css 開頭)。 */
-:root {
-  /* 字型:Windows 中文固定微軟正黑體,每台看到的字一樣(2026-11-01 多米選) */
-  --ap-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC',
-    'Segoe UI Variable Text', 'Segoe UI', 'Microsoft JhengHei', sans-serif;
-  --ap-font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace;
-
-  /* 介面字級五階。卡片裡使用者寫的字另有一組,不走這裡 */
-  --fs-caption: 11px; /* 徽章、快捷鍵提示、計數 */
-  --fs-small: 12px; /* 說明、次要字、分頁、欄位標籤 */
-  --fs-body: 13px; /* 選單、按鈕、清單、介面內文 */
-  --fs-heading: 15px; /* 面板標題 */
-  --fs-title: 20px; /* 設定頁標題、空白板標題 */
-
-  /* 文字四階。text-3 對白底只有 3.26:1,只給不用讀的:箭頭、停用、刪除線、提示字 */
-  --ap-text: #1d1d1f;
-  --ap-text-body: #3a3a3c;
-  --ap-text-2: #636366;
-  --ap-text-3: #8e8e93;
-  --ap-text-on-color: #ffffff; /* 藕荷、紅、深色底上的字 */
-
-  /* 底 */
-  --ap-bg: #f5f5f7; /* 白板、面板 */
-  --ap-surface: #ffffff; /* 卡片、選單、對話框 */
-  --ap-surface-2: #fafafa; /* 白底裡再分一塊(原文格、頁尾、kbd) */
-  --ap-inverse-bg: #2c2c2e; /* toast、多選工具列這類深底 */
-  --ap-fill: rgba(118, 118, 128, 0.12); /* 滑過、次要按鈕 */
-  --ap-fill-hover: rgba(118, 118, 128, 0.18);
-
-  /* 線 */
-  --ap-border: rgba(60, 60, 67, 0.14); /* 元件外框 */
-  --ap-border-strong: rgba(60, 60, 67, 0.24); /* 輸入框、需要看得清的框 */
-  --ap-sep: rgba(60, 60, 67, 0.16);
-  --ap-sep-soft: rgba(60, 60, 67, 0.1);
-
-  /* 狀態 */
-  --ap-danger: #d70015; /* 刪除、錯誤;右鍵選單的「刪除卡片」就是這個 */
-  --ap-danger-bg: #fdecee;
-  --ap-success: #248a3d;
-  --ap-warning: #886200;
-  --ap-warning-bg: #fff3cd;
-  --ap-highlight: #fde68a; /* 卡內搜尋命中 */
-  --ap-highlight-active: #fdba74;
-  --ap-highlight-ring: #ea580c;
-
-  --ap-radius-card: 12px;
-  --ap-radius-pill: 10px;
-  --ap-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04);
-  --ap-material: rgba(252, 252, 253, 0.78);
-  --ap-material-strong: rgba(252, 252, 253, 0.94); /* 沒有毛玻璃、要幾乎不透的浮層 */
-  --ap-material-side: rgba(244, 244, 247, 0.86);
-  --ap-scroll-thumb: rgba(0, 0, 0, 0.18);
-  --ap-scroll-thumb-hover: rgba(0, 0, 0, 0.3);
-  --ap-danger-fill: #d70015; /* 紅底白字的按鈕;深色模式的字用紅會換亮一階,底不能跟著換 */
-  --ap-draft-paper: #f8f8f6; /* 草稿卡紙色,canvas 的 DRAFT_PAPER 同值 */
-  color-scheme: light;
-  --ap-blur: blur(24px) saturate(180%);
-  --ap-shadow-float: 0 0 0 0.5px var(--ap-sep), 0 8px 28px rgba(0, 0, 0, 0.12);
-  --ap-shadow-menu: 0 0 0 0.5px var(--ap-sep), 0 10px 32px rgba(0, 0, 0, 0.16);
-  --ap-spring: cubic-bezier(0.32, 0.72, 0, 1);
-  --cb-accent-bg: rgba(139, 90, 113, 0.12);
-  --cb-accent-bg-hover: rgba(139, 90, 113, 0.16);
-  /* 互動色(2026-11-01 多米):勾選、選取框、焦點框、主要按鈕、選中的分頁與清單跟 Windows 強調色;
-     --cb-accent* 留給品牌與卡片裡的東西。預設就是藕荷,accentStore 讀到系統色時在 <html> 行內蓋過去。
-     寫成 var() 別名,深色主題換 --cb-accent* 時這組自動跟著換 */
-  --ap-accent: var(--cb-accent);
-  --ap-accent-hover: var(--cb-accent-hover);
-  --ap-accent-text: var(--cb-accent-text);
-  --ap-accent-deep: var(--cb-accent-deep);
-  --ap-accent-bg: var(--cb-accent-bg);
-  --ap-accent-bg-hover: var(--cb-accent-bg-hover);
-  --ap-accent-on: var(--ap-text-on-color); /* 互動色底上的字;系統色在深色下是亮的,要換黑字 */
-}
-
-/* ===== 深色(2026-11-01 多米) =====
-   data-theme 由 themeStore 依設定(跟隨系統 / 淺色 / 深色)寫在 <html>。
-   只換代號的值,畫面規則一條都不用改;canvas 的對應色在 src/canvas/canvasPalette.ts,兩邊要同步。
-   對比(WCAG 2.x,程式算,對深色的 --ap-surface):text 14.0、text-2 7.1、accent-text 6.8、
-   danger 5.6、藕荷底白字 4.9;text-3 3.0 一樣只給不用讀的 */
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --ap-text: #f2f2f5;
-  --ap-text-body: #d4d4d8;
-  --ap-text-2: #aeaeb2;
-  --ap-text-3: #6c6c72;
-  --ap-text-on-color: #ffffff;
-
-  --ap-bg: #161618;
-  --ap-surface: #232326;
-  --ap-surface-2: #1c1c1f;
-  --ap-inverse-bg: #3a3a3d;
-  --ap-fill: rgba(118, 118, 128, 0.24);
-  --ap-fill-hover: rgba(118, 118, 128, 0.34);
-
-  --ap-border: rgba(235, 235, 245, 0.14);
-  --ap-border-strong: rgba(235, 235, 245, 0.26);
-  --ap-sep: rgba(235, 235, 245, 0.16);
-  --ap-sep-soft: rgba(235, 235, 245, 0.1);
-
-  --ap-danger: #ff6b62;
-  --ap-danger-bg: rgba(255, 69, 58, 0.16);
-  --ap-danger-fill: #d70015;
-  --ap-success: #30d158;
-  --ap-warning: #ffd60a;
-  --ap-warning-bg: rgba(255, 214, 10, 0.14);
-  /* 搜尋命中疊在淺色字底下,實心黃會吃掉字,改半透明 */
-  --ap-highlight: rgba(253, 230, 138, 0.3);
-  --ap-highlight-active: rgba(253, 186, 116, 0.5);
-  --ap-highlight-ring: #ff9f0a;
-
-  --ap-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
-  --ap-material: rgba(40, 40, 43, 0.78);
-  --ap-material-strong: rgba(40, 40, 43, 0.94);
-  --ap-material-side: rgba(30, 30, 32, 0.86);
-  --ap-shadow-float: 0 0 0 0.5px var(--ap-sep), 0 8px 28px rgba(0, 0, 0, 0.5);
-  --ap-shadow-menu: 0 0 0 0.5px var(--ap-sep), 0 10px 32px rgba(0, 0, 0, 0.55);
-  --ap-scroll-thumb: rgba(255, 255, 255, 0.2);
-  --ap-scroll-thumb-hover: rgba(255, 255, 255, 0.32);
-  --ap-draft-paper: #2a2a2d;
-
-  /* 藕荷:底色暗一階讓白字站得住,字色亮一階讓深底上讀得到 */
-  --cb-accent: #94627a;
-  --cb-accent-hover: #7d5266;
-  --cb-accent-text: #d39bb5;
-  --cb-accent-deep: #e6bfd0;
-  --cb-accent-bg: rgba(148, 98, 122, 0.24);
-  --cb-accent-bg-hover: rgba(148, 98, 122, 0.32);
-  --cb-note-band: transparent;
-  --cb-qa-ref-bg: #45363f;
-  --cb-qa-ref-bg-hover: #523d49;
-  --cb-qa-mark-line: #674958;
-  --cb-qa-mark-text: #c4a8b5;
-  --cb-qa-bar: #3a3037;
-}
+/* ===== 設計代號(2026-11-14 搬到 domy-design) =====
+   值不寫在這裡了:中性色、字級、字型、陰影、毛玻璃、藕荷六階在 src/design/domy-desktop*.css,
+   由 domy-design 的 tokens/desktop.json 產生、scripts/sync-design.mjs 複製進來,不要手改那兩個檔。
+   藕記自己功能的顏色(問題集、筆記卡底色帶)還在 App.css 開頭。用途說明見 .uiux-win/05-設計代號/代號表.md。
+   畫面上的規則只准用代號,不准寫色碼與 px 字級;例外要在那一行註明「例外:」,scripts/check-tokens.mjs 會擋。
+   幾條容易用錯的:
+   - --ap-text-3 對白底只有 3.26:1,只給不用讀的(箭頭、停用、刪除線、提示字)
+   - 紅底白字用 --ap-danger-fill;--ap-danger 是紅字,深色模式會換亮一階
+   - 互動(勾選、焦點框、主要按鈕、選中的分頁)用 --ap-accent*,會跟 Windows 強調色;
+     品牌與卡片裡的東西用 --cb-accent*,永遠是藕荷 */
 
 html,
 body,

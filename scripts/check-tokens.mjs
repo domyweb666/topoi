@@ -1,5 +1,5 @@
 // 擋寫死的色碼與字級(2026-11-01,Windows UIUX tokens 輪)。
-// 畫面只准用 theme-apple.css 開頭的代號;真的要寫死,在那一行加「例外:原因」。
+// 畫面只准用設計代號(src/design/,domy-design 產生;藕記自己的在 App.css 開頭);真的要寫死,在那一行加「例外:原因」。
 // 為什麼不靠 lint 規則:CSS 沒有 eslint,而且例外要寫原因,規則外掛表達不了。
 // 用法:node scripts/check-tokens.mjs(npm run lint:tokens)。有命中就 exit 1。
 //   --staged:只查這次要 commit 的檔(git 暫存區裡的內容),給 commit 前檢查(.githooks/pre-commit)用。
@@ -18,7 +18,7 @@ const SKIP_FILES = [
   'card/markdown/highlightColors.ts',
   'persistence/export.ts', // 匯出 PNG 的白紙底
 ]
-const SKIP_DIRS = ['canvas/'] // canvas 2D 只吃色碼字串
+const SKIP_DIRS = ['canvas/', 'design/'] // canvas 2D 只吃色碼字串;design/ 是 domy-design 產生的代號本身
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/
 const CSS_PX = /font-size:\s*[0-9.]+px/

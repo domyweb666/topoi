@@ -1,6 +1,6 @@
 /* ===== 藕記・蘋果風樣式層(二):浮層 =====
    選單、多選工具列、modal、按鈕、toast、動態。拆檔是為了守 400 行上限;
-   token(--ap-*)定義在 theme-apple.css,這檔要排在它後面載入。 */
+   token(--ap-*)定義在 src/design/(domy-design 產生),main.tsx 最先載入。 */
 
 /* ---------- 選單:macOS 風格浮層 ---------- */
 .cardbox-context-menu,

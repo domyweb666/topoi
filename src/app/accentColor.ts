@@ -3,6 +3,8 @@
 // 底上的字改黑。挑出來的色用 WCAG 對比把關,不過關那個主題就回 null(退回藕荷):
 // 有人在 Windows 選了亮黃,按鈕上的白字才不會讀不到。
 
+import { desktopTokens } from '../design/desktopTokens'
+
 export type SystemAccent = {
   accent: string
   light1: string
@@ -24,8 +26,11 @@ export type AccentVars = {
   on: string
 }
 
-// 跟 theme-apple.css 的 --ap-surface 同值,用來算字色對比
-const SURFACE = { light: '#ffffff', dark: '#232326' } as const
+// --ap-surface,用來算字色對比
+const SURFACE = {
+  light: desktopTokens.neutral.light.surface,
+  dark: desktopTokens.neutral.dark.surface,
+} as const
 const WHITE = '#ffffff'
 const BLACK = '#000000'
 const MIN_CONTRAST = 4.5
