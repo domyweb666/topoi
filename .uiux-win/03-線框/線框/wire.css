@@ -1,0 +1,113 @@
+/* 線框共用樣式。灰階、真實尺寸(px = epx)、虛線框是點擊範圍(看得到的 32,加虛線到 40)。
+   寬度分界:小 ≤640、中 641–1007、大 ≥1008(書的查證日期 2026-10)。 */
+:root {
+  --ink: #1d1d1f; --ink2: #636366; --line: #c7c7cc; --fill: #e9e9ec;
+  --bg: #f2f2f4; --surf: #fff; --dark: #3a3a3c; --dash: #9a9aa0;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 13px/1.4 "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  color: var(--ink); background: var(--bg); overflow: hidden;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--dark); outline-offset: 2px; }
+
+/* 按鈕:工具列按鈕(沒框)與對話框按鈕(.action,細框) */
+.btn {
+  position: relative; height: 32px; min-width: 32px; padding: 0 8px; border: 0;
+  border-radius: 8px; background: transparent; display: inline-flex; align-items: center;
+  justify-content: center; gap: 6px; font-weight: 500; cursor: pointer; white-space: nowrap; flex: none;
+}
+.btn::after {
+  content: ""; position: absolute; inset: -4px; border: 1px dashed var(--dash);
+  border-radius: 10px; pointer-events: none;
+}
+.btn:hover { background: var(--fill); }
+.btn.primary { background: var(--dark); color: #fff; font-weight: 600; padding: 0 12px; }
+.btn.on { background: #d6d6da; }
+.btn.action { border: 1px solid var(--line); background: var(--surf); padding: 0 12px; }
+.ic {
+  width: 16px; height: 16px; border-radius: 4px; background: #8e8e93; color: #fff;
+  font-size: 10px; line-height: 16px; text-align: center; flex: none; font-weight: 400;
+}
+.primary .ic { background: #fff; color: var(--dark); }
+kbd {
+  font: 11px Consolas, monospace; color: var(--ink2); background: var(--fill);
+  border-radius: 4px; padding: 1px 6px; margin-left: auto;
+}
+.sp { flex: 1; }
+.brand { font-size: 15px; font-weight: 600; letter-spacing: .04em; display: flex; gap: 6px; align-items: center; }
+
+/* 搜尋框 */
+.search {
+  height: 32px; flex: 1; max-width: 520px; min-width: 120px; display: flex; align-items: center; gap: 8px;
+  padding: 0 10px; border-radius: 8px; background: var(--fill); color: var(--ink2); cursor: text;
+}
+
+/* 白板 */
+.canvas {
+  position: absolute; inset: 0; overflow: hidden;
+  background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 24px 24px;
+}
+.card {
+  position: absolute; width: 232px; background: var(--surf); border: 1px solid var(--line);
+  border-radius: 12px; padding: 16px 20px;
+}
+.card h4 { margin: 0 0 6px; font-size: 15px; }
+.card p { margin: 0; color: var(--ink2); }
+.card.sel { outline: 2px solid var(--dark); outline-offset: 2px; }
+.cardbar { position: absolute; top: -40px; right: 0; display: flex; gap: 8px; background: var(--surf);
+  border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
+.section { position: absolute; border: 1px dashed var(--dash); border-radius: 12px; background: rgba(0,0,0,.03); }
+.section span { position: absolute; top: -22px; left: 4px; font-weight: 600; }
+.zoom {
+  position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center;
+  background: var(--surf); border: 1px solid var(--line); border-radius: 12px; padding: 4px 6px; z-index: 3;
+}
+
+/* 面板 */
+.panel { background: var(--surf); display: none; flex-direction: column; flex: none; width: 288px; z-index: 6; min-height: 0; }
+.panel > header {
+  height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  border-bottom: 1px solid var(--line); font-weight: 600; font-size: 15px;
+}
+.panel .body { flex: 1; overflow: auto; padding: 8px 12px; }
+.panel .foot { flex: none; padding: 12px; border-top: 1px solid var(--line); display: flex; gap: 8px; }
+.tabs { display: flex; gap: 4px; padding: 8px 12px 0; flex: none; }
+.tab { height: 32px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; cursor: pointer; }
+.tab.on { background: var(--fill); font-weight: 600; }
+.row { min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
+.row:hover { background: var(--fill); }
+.row small { color: var(--ink2); }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; cursor: grab; }
+.tile b { display: block; }
+.tile small { color: var(--ink2); }
+.field {
+  flex: 1; min-height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+  color: var(--ink2); background: var(--surf);
+}
+.bubble { background: var(--fill); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
+.bubble.me { background: var(--dark); color: #fff; margin-left: 32px; }
+h6 { margin: 12px 0 4px; font-size: 12px; color: var(--ink2); font-weight: 600; }
+
+/* 「…」選單 */
+.menu {
+  position: absolute; display: none; flex-direction: column; min-width: 208px; padding: 4px;
+  background: var(--surf); border: 1px solid var(--line); border-radius: 12px; z-index: 9;
+  box-shadow: 0 8px 24px rgba(0,0,0,.14);
+}
+body.menu-open .menu { display: flex; }
+.scrim { position: absolute; inset: 0; background: rgba(0,0,0,.2); display: none; z-index: 5; }
+
+/* 寬度開關 */
+@media (max-width: 1007px) { .hide-m { display: none !important; } }
+@media (max-width: 640px) { .hide-s { display: none !important; } }
+@media (min-width: 641px) { .only-s { display: none !important; } }
+@media (min-width: 1008px) { .only-sm { display: none !important; } }
+
+/* 右上角標示目前寬度,給看線框的人對照 */
+.wtag {
+  position: fixed; left: 4px; bottom: 2px; z-index: 20; pointer-events: none;
+  font: 11px Consolas, monospace; color: var(--ink2); background: rgba(255,255,255,.85); padding: 1px 6px; border-radius: 4px;
+}

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 B 導覽軌</title>
+<link rel="stylesheet" href="wire.css">
+<style>
+/* 方向 B:左邊一條直的導覽軌,圖示下面有字。沒有頂列,白板拿到整個高度。
+   主要動作「新卡片」在左上。卡片庫、搜尋、AI、資訊都從軌旁邊同一格滑出來,一次一種。
+   小寬度:軌收起來,上面留一條 48 的窄列(選單鈕、搜尋、新卡片)。 */
+.app { display: flex; height: 100%; position: relative; }
+.rail {
+  width: 64px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 12px 0; background: var(--surf); border-right: 1px solid var(--line); z-index: 7;
+}
+.rbtn {
+  position: relative; width: 56px; height: 48px; border: 0; border-radius: 8px; background: transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 11px; cursor: pointer;
+}
+.rbtn::after { content: ""; position: absolute; inset: 0; border: 1px dashed var(--dash); border-radius: 8px; pointer-events: none; }
+.rbtn:hover { background: var(--fill); }
+.rbtn.primary { background: var(--dark); color: #fff; font-weight: 600; }
+.left { border-right: 1px solid var(--line); }
+body.left-open .left { display: flex; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.strip { display: none; }
+.stage { flex: 1; position: relative; min-height: 0; }
+.menu { left: 68px; bottom: 60px; }
+@media (max-width: 1007px) {
+  .left { position: absolute; top: 0; bottom: 0; left: 64px; box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+  body.left-open .scrim { display: block; }
+}
+@media (max-width: 640px) {
+  .rail { display: none; position: absolute; top: 0; bottom: 0; left: 0; width: 200px; align-items: stretch; padding: 12px 8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+  body.nav-open .rail { display: flex; }
+  body.nav-open .scrim { display: block; }
+  .rbtn { width: auto; height: 40px; flex-direction: row; justify-content: flex-start; gap: 8px; padding: 0 12px; font-size: 13px; }
+  .left { left: 0; width: min(320px, 100%); }
+  .strip {
+    height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px;
+    background: var(--surf); border-bottom: 1px solid var(--line);
+  }
+  .menu { left: 8px; bottom: 60px; z-index: 10; }
+}
+</style>
+</head>
+<body class="left-open" data-side="lib">
+<div class="app">
+  <nav class="rail" aria-label="主要導覽">
+    <button class="rbtn primary" title="在畫面中央新增一張卡片"><span class="ic">＋</span>新卡片</button>
+    <button class="rbtn" data-toggle="left-open" data-side="search" title="搜尋(Ctrl+K)"><span class="ic">搜</span>搜尋</button>
+    <button class="rbtn" data-toggle="left-open" data-side="lib" title="卡片庫"><span class="ic">庫</span>卡片庫</button>
+    <button class="rbtn" title="隨機翻出一張很久沒動過的卡"><span class="ic">時</span>時光機</button>
+    <button class="rbtn" data-toggle="left-open" data-side="ai" title="AI 助理(Ctrl+Shift+L)"><span class="ic">AI</span>問 AI</button>
+    <button class="rbtn" data-toggle="left-open" data-side="info" title="卡片資訊(Ctrl+\)"><span class="ic">訊</span>資訊</button>
+    <span class="sp"></span>
+    <button class="rbtn" data-toggle="menu-open" title="更多"><span class="ic">…</span>更多</button>
+    <button class="rbtn" title="設定"><span class="ic">設</span>設定</button>
+  </nav>
+  <aside class="panel left" data-tpl="fly" aria-label="側邊內容"></aside>
+  <div class="main">
+    <div class="strip">
+      <button class="btn" data-toggle="nav-open" title="開啟導覽"><span class="ic">≡</span></button>
+      <span class="brand"><span class="ic">藕</span>藕記</span>
+      <span class="sp"></span>
+      <button class="btn" data-toggle="left-open" data-side="search" title="搜尋(Ctrl+K)"><span class="ic">搜</span></button>
+      <button class="btn primary" title="在畫面中央新增一張卡片"><span class="ic">＋</span><span>新卡片</span></button>
+    </div>
+    <div class="stage">
+      <div class="canvas" data-tpl="canvas"></div>
+      <div class="zoom">
+        <button class="btn" title="小地圖"><span class="ic">圖</span></button>
+        <button class="btn" title="縮小(Ctrl+-)">−</button><span>100%</span><button class="btn" title="放大(Ctrl+=)">＋</button>
+      </div>
+    </div>
+  </div>
+  <div class="menu" data-tpl="more"></div>
+  <div class="scrim"></div>
+</div>
+<script src="wire.js"></script>
+</body>
+</html>

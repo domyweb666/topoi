@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 C 浮島</title>
+<link rel="stylesheet" href="wire.css">
+<style>
+/* 方向 C:沒有列也沒有軌,白板鋪滿整個視窗,介面是幾塊浮在上面的島。
+   主要動作「新卡片」在下方中央的工具塢。面板也是浮著的卡,永遠不推開白板。 */
+.app { height: 100%; position: relative; }
+.isle {
+  position: absolute; display: flex; align-items: center; gap: 8px; padding: 6px;
+  background: var(--surf); border: 1px solid var(--line); border-radius: 12px; z-index: 4;
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+}
+.top { top: 12px; left: 12px; right: 12px; position: absolute; display: flex; gap: 12px; align-items: flex-start; z-index: 4; pointer-events: none; }
+.top > * { position: static; pointer-events: auto; }
+.top .search { background: var(--surf); border: 1px solid var(--line); height: 46px; border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.08); max-width: 440px; margin: 0 auto; }
+.dock { bottom: 12px; left: 50%; transform: translateX(-50%); }
+.zoom { box-shadow: 0 2px 8px rgba(0,0,0,.08); padding: 6px; }
+.panel {
+  position: absolute; top: 72px; bottom: 72px; border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.14); overflow: hidden;
+}
+.left { left: 12px; } .right { right: 12px; }
+body.left-open .left, body.right-open .right { display: flex; }
+.menu { top: 64px; right: 12px; }
+@media (max-width: 640px) {
+  .panel { left: 8px; right: 8px; width: auto; }
+  body.left-open .scrim, body.right-open .scrim { display: block; }
+  .top { gap: 8px; left: 8px; right: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="canvas" data-tpl="canvas"></div>
+
+  <div class="top">
+    <div class="isle">
+      <button class="btn" data-toggle="left-open" title="開關卡片庫"><span class="ic">庫</span></button>
+      <span class="brand hide-s" style="padding-right:6px"><span class="ic">藕</span>藕記</span>
+    </div>
+    <div class="search" tabindex="0"><span class="ic">搜</span><span>搜尋卡片</span><kbd class="hide-s">Ctrl K</kbd></div>
+    <div class="isle">
+      <button class="btn" data-toggle="right-open" data-side="info" title="卡片資訊(Ctrl+\)"><span class="ic">訊</span></button>
+      <button class="btn" data-toggle="menu-open" title="更多"><span class="ic">…</span></button>
+    </div>
+  </div>
+  <div class="menu" data-tpl="more"></div>
+
+  <aside class="panel left" data-tpl="lib" aria-label="卡片庫"></aside>
+  <aside class="panel right" data-tpl="side" aria-label="卡片資訊與 AI 助理"></aside>
+
+  <div class="isle dock" role="toolbar" aria-label="白板工具">
+    <button class="btn primary" title="在畫面中央新增一張卡片"><span class="ic">＋</span><span>新卡片</span></button>
+    <button class="btn hide-s" title="新問題集"><span class="ic">問</span><span class="hide-m">問題集</span></button>
+    <button class="btn hide-s" title="建群組(Ctrl+G)"><span class="ic">群</span><span class="hide-m">群組</span></button>
+    <button class="btn" title="隨機翻出一張很久沒動過的卡"><span class="ic">時</span><span class="hide-m">時光機</span></button>
+    <button class="btn" data-toggle="right-open" data-side="ai" title="AI 助理(Ctrl+Shift+L)"><span class="ic">AI</span><span class="hide-m">問 AI</span></button>
+  </div>
+
+  <div class="zoom">
+    <button class="btn hide-s" title="小地圖"><span class="ic">圖</span></button>
+    <button class="btn hide-s" title="縮小(Ctrl+-)">−</button>
+    <button class="btn" title="目前 100%,點一下回到 100%(Ctrl+0)">100%</button>
+    <button class="btn hide-s" title="放大(Ctrl+=)">＋</button>
+  </div>
+  <div class="scrim"></div>
+</div>
+<script src="wire.js"></script>
+</body>
+</html>

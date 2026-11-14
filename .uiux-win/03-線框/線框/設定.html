@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設定</title>
+<link rel="stylesheet" href="wire.css">
+<style>
+/* 設定:三個方向共用一張。大:左導覽加內容。中:導覽變上方一排分頁。小:導覽變下拉選單。
+   現在是蓋在白板上的對話框;這裡改成整頁,左上有「回白板」。 */
+body { overflow: auto; background: var(--surf); }
+.page { display: flex; min-height: 100%; }
+.nav { width: 208px; flex: none; padding: 12px; border-right: 1px solid var(--line); background: var(--bg); }
+.nav .row.on { background: var(--dark); color: #fff; }
+.content { flex: 1; min-width: 0; padding: 20px 24px; max-width: 640px; }
+h1 { font-size: 20px; margin: 0 0 16px; }
+.group { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 16px; }
+.set { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 48px; flex-wrap: wrap; }
+.set + .set { border-top: 1px solid var(--line); }
+.set small { display: block; color: var(--ink2); }
+.set > div:first-child { flex: 1; min-width: 180px; }
+.seg { display: flex; background: var(--fill); border-radius: 8px; padding: 2px; }
+.seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+.seg .on { background: var(--surf); font-weight: 600; }
+.topnav { display: none; }
+@media (max-width: 1007px) {
+  .page { flex-direction: column; }
+  .nav { width: auto; border-right: 0; border-bottom: 1px solid var(--line); display: flex; gap: 4px; align-items: center; overflow-x: auto; padding: 8px 12px; }
+  .nav .row { white-space: nowrap; flex: none; }
+  .nav h6 { display: none; }
+}
+@media (max-width: 640px) {
+  .nav .row:not(.back) { display: none; }
+  .topnav { display: block; flex: 1; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--surf); padding: 0 8px; }
+  .content { padding: 16px 12px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <nav class="nav" aria-label="設定分類">
+    <button class="row back btn action" style="margin-bottom:8px" title="回白板(Esc)">← 回白板</button>
+    <select class="topnav" aria-label="設定分類"><option>外觀</option><option>新手上路</option><option>AI 供應商</option><option>資料與備份</option><option>快捷鍵</option></select>
+    <div class="row">新手上路</div>
+    <div class="row on">外觀</div>
+    <div class="row">AI 供應商</div>
+    <div class="row">資料與備份</div>
+    <div class="row">快捷鍵</div>
+  </nav>
+  <main class="content">
+    <h1>外觀</h1>
+    <div class="group">
+      <div class="set"><div>主題<small>跟隨系統時,Windows 換深色這裡也跟著換</small></div>
+        <div class="seg"><button class="on">跟隨系統</button><button>淺色</button><button>深色</button></div></div>
+      <div class="set"><div>強調色<small>按鈕、選取框、焦點框的顏色</small></div>
+        <div class="seg"><button class="on">藕荷</button><button>跟 Windows</button></div></div>
+    </div>
+    <div class="group">
+      <div class="set"><div>資料夾位置<small>C:\Users\domi\Topoi</small></div><button class="btn action">在檔案總管開啟</button></div>
+      <div class="set"><div>匯出全部卡片<small>每張卡一個 .md 檔</small></div><button class="btn action">匯出</button></div>
+    </div>
+  </main>
+</div>
+<script>
+  const tag = Object.assign(document.createElement('div'), { className: 'wtag' })
+  document.body.appendChild(tag)
+  const show = () => { const w = innerWidth; tag.textContent = `${w} · ${w <= 640 ? '小' : w <= 1007 ? '中' : '大'}` }
+  addEventListener('resize', show); show()
+</script>
+</body>
+</html>

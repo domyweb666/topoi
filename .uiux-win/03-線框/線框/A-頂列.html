@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>方向 A 頂列</title>
+<link rel="stylesheet" href="wire.css">
+<style>
+/* 方向 A:指令都在上面一條。主要動作「新卡片」在右上。兩側面板推開白板(大)或蓋在白板上(中、小)。 */
+.app { display: flex; height: 100%; position: relative; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bar {
+  height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+  background: var(--surf); border-bottom: 1px solid var(--line); position: relative; z-index: 4;
+}
+.stage { flex: 1; position: relative; min-height: 0; }
+.left { border-right: 1px solid var(--line); }
+.right { border-left: 1px solid var(--line); }
+body.left-open .left, body.right-open .right { display: flex; }
+.menu { top: 48px; right: 8px; }
+@media (max-width: 1007px) {
+  .panel { position: absolute; top: 0; bottom: 0; box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+  .left { left: 0; } .right { right: 0; }
+  body.left-open .scrim, body.right-open .scrim { display: block; }
+}
+@media (max-width: 640px) {
+  .panel { width: min(320px, 100%); }
+  .bar { gap: 8px; padding: 0 8px; }
+}
+</style>
+</head>
+<body class="left-open">
+<div class="app">
+  <aside class="panel left" data-tpl="lib" aria-label="卡片庫"></aside>
+  <div class="main">
+    <header class="bar">
+      <button class="btn" data-toggle="left-open" title="開關卡片庫"><span class="ic">庫</span></button>
+      <span class="brand hide-s"><span class="ic">藕</span>藕記</span>
+      <span class="sp hide-s"></span>
+      <div class="search" tabindex="0"><span class="ic">搜</span><span>搜尋卡片</span><kbd class="hide-s">Ctrl K</kbd></div>
+      <span class="sp"></span>
+      <button class="btn hide-s" title="隨機翻出一張很久沒動過的卡"><span class="ic">時</span><span class="hide-m">時光機</span></button>
+      <button class="btn hide-s" data-toggle="right-open" data-side="ai" title="AI 助理(Ctrl+Shift+L)"><span class="ic">AI</span><span class="hide-m">問 AI</span></button>
+      <button class="btn hide-s" data-toggle="right-open" data-side="info" title="卡片資訊(Ctrl+\)"><span class="ic">訊</span></button>
+      <button class="btn primary" title="在畫面中央新增一張卡片"><span class="ic">＋</span><span>新卡片</span></button>
+      <button class="btn" data-toggle="menu-open" title="更多"><span class="ic">…</span></button>
+      <div class="menu" data-tpl="more"></div>
+    </header>
+    <div class="stage">
+      <div class="canvas" data-tpl="canvas"></div>
+      <div class="zoom">
+        <button class="btn" title="小地圖"><span class="ic">圖</span></button>
+        <button class="btn" title="縮小(Ctrl+-)">−</button><span>100%</span><button class="btn" title="放大(Ctrl+=)">＋</button>
+      </div>
+    </div>
+  </div>
+  <aside class="panel right" data-tpl="side" aria-label="卡片資訊與 AI 助理"></aside>
+  <div class="scrim"></div>
+</div>
+<script src="wire.js"></script>
+</body>
+</html>

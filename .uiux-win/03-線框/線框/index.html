@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>藕記版面線框</title>
+<style>
+  body { margin: 0; font: 13px/1.5 "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; color: #1d1d1f; background: #e4e4e7; }
+  header { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid #c7c7cc; padding: 12px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 15px; margin: 0 12px 0 0; }
+  h2 { font-size: 15px; margin: 24px 16px 4px; }
+  button, a.open { font: inherit; height: 32px; padding: 0 12px; border: 1px solid #c7c7cc; border-radius: 8px; background: #fff; cursor: pointer; color: inherit; text-decoration: none; display: inline-flex; align-items: center; }
+  button.on { background: #3a3a3c; color: #fff; border-color: #3a3a3c; }
+  p { margin: 0; padding: 4px 16px 0; color: #636366; max-width: 760px; }
+  .stack { padding: 8px 16px 16px; display: grid; gap: 20px; }
+  .trio { padding: 8px 16px 32px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  figure { margin: 0; min-width: 0; }
+  figcaption { margin-bottom: 6px; }
+  figcaption b { font-size: 15px; margin-right: 8px; }
+  figcaption a { margin-left: 8px; }
+  /* 外框照縮放後的大小佔位,裡面的 iframe 用真實尺寸再整個縮小:看到的是 1280 寬的版面,不是窄版 */
+  .fit { position: relative; overflow: hidden; border: 1px solid #9a9aa0; background: #fff; }
+  .fit iframe { border: 0; position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>藕記版面線框</h1>
+  <button data-v="all" class="on">三個方向並排</button>
+  <button data-v="設定.html">設定</button>
+</header>
+
+<div id="all">
+  <h2>寬視窗(1280 × 720,整張縮小顯示)</h2>
+  <p>三個方向差在「新卡片」和其他指令放哪裡。圖是縮小的,看擺法;要點、要拖寬度請按各張的「單獨開」。</p>
+  <div class="stack" id="wide"></div>
+  <h2>窄視窗(500 寬,貼齊到螢幕三分之一時大概這麼寬)</h2>
+  <p>窄的時候 A 和 B 都收成上面一條,長得很像;C 還是浮著的。</p>
+  <div class="trio" id="narrow"></div>
+</div>
+<div id="one" class="stack" hidden></div>
+
+<script>
+  const DIR = [
+    ['A 頂列', 'A-頂列.html', '指令在上面一條,「新卡片」在右上。左邊卡片庫、右邊資訊與 AI,開著時把白板推開。'],
+    ['B 導覽軌', 'B-導覽軌.html', '左邊一條直軌、每顆有字,沒有頂列,「新卡片」在左上。卡片庫、搜尋、AI、資訊都從軌旁邊同一格出來。'],
+    ['C 浮島', 'C-浮島.html', '白板鋪滿,介面浮在上面,「新卡片」在下方中央。面板也浮著,不推開白板。'],
+  ]
+  function frame(host, src, w, h, title, note) {
+    const fig = document.createElement('figure')
+    const cap = document.createElement('figcaption')
+    const b = document.createElement('b'); b.textContent = title
+    const a = Object.assign(document.createElement('a'), { href: src, target: '_blank', textContent: '單獨開' })
+    cap.append(b, note || '', a)
+    const box = document.createElement('div'); box.className = 'fit'
+    const fr = Object.assign(document.createElement('iframe'), { src, width: w, height: h, title })
+    box.dataset.w = w; box.dataset.h = h
+    box.append(fr); fig.append(cap, box); host.append(fig)
+  }
+  function fit() {
+    document.querySelectorAll('.fit').forEach((box) => {
+      const s = Math.min(1, box.clientWidth / box.dataset.w)
+      box.firstChild.style.transform = `scale(${s})`
+      box.style.height = box.dataset.h * s + 'px'
+    })
+  }
+  for (const [t, f, n] of DIR) {
+    // #open:讓 C 一開始也把面板打開,三張才比得到面板怎麼放
+    frame(document.getElementById('wide'), f + '#open', 1280, 720, t, n)
+    frame(document.getElementById('narrow'), f, 500, 640, t)
+  }
+  const one = document.getElementById('one'), all = document.getElementById('all')
+  document.querySelectorAll('button[data-v]').forEach((b) => (b.onclick = () => {
+    document.querySelectorAll('button[data-v]').forEach((x) => x.classList.toggle('on', x === b))
+    const isAll = b.dataset.v === 'all'
+    all.hidden = !isAll; one.hidden = isAll
+    if (!isAll && !one.firstChild) {
+      frame(one, b.dataset.v, 1280, 720, '設定(大)', '左導覽加內容。')
+      frame(one, b.dataset.v, 820, 560, '設定(中)', '導覽變上方一排分頁。')
+      frame(one, b.dataset.v, 500, 560, '設定(小)', '導覽變下拉選單。')
+    }
+    fit()
+  }))
+  addEventListener('resize', fit)
+  fit()
+</script>
+</body>
+</html>
