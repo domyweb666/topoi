@@ -1,3 +1,4 @@
+import { newCardAtCenter } from './newCardAtCenter'
 import { useVoiceStore, voiceCardNow } from '../voice/voiceStore'
 import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
@@ -30,6 +31,18 @@ function onKey(e: KeyboardEvent): void {
   if (mod && e.key === '\\') {
     e.preventDefault()
     useUiStore.getState().toggleSidebar()
+    return
+  }
+  // Ctrl+N:新卡片(2026-11-15)。以前只有工具列和右鍵能建卡,核心動作沒有快捷鍵。
+  // 編輯中也收:想到下一張就按,createCardAt 會先收掉目前的編輯。組字中不收(IME 的候選字還沒定)。
+  // 設定、匯入、全螢幕開著時不收:卡會建在看不到的地方。
+  // 瀏覽器 dev 版的 Ctrl+N 被瀏覽器拿去開新視窗,攔不到;桌面版才有效
+  if (mod && !e.shiftKey && !e.isComposing && (e.key === 'n' || e.key === 'N')) {
+    const ui = useUiStore.getState()
+    if (ui.settingsTab === null && !ui.importOpen && ui.fullscreenCardId === null) {
+      e.preventDefault()
+      newCardAtCenter()
+    }
     return
   }
   // Ctrl+Shift+L:切換右側 AI 助理面板

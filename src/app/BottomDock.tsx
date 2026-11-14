@@ -19,7 +19,7 @@ export function BottomDock() {
         <button
           type="button"
           className="cardbox-toolbar-btn is-primary"
-          title="在畫面中央新增一張卡片"
+          title="在畫面中央新增一張卡片(Ctrl+N)"
           onClick={newCardAtCenter}
         >
           <IconPlus />

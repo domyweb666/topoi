@@ -96,3 +96,29 @@ body:has(.cardbox-minimap-wrap[data-collapsed='false']) .cardbox-info-overlay {
   font-size: var(--fs-small);
   color: var(--ap-text-2);
 }
+
+/* ---------- 窄視窗 ----------
+   分界跟線框一致:小 640 以下。面板鋪滿寬度(左右各留 8),拖寬度的把手收起來。
+   寬度是 inline style(使用者拖出來的值),要 !important 才蓋得過 */
+@media (max-width: 640px) {
+  .cardbox-left-sidebar,
+  .cardbox-ai-panel,
+  .cardbox-info-overlay {
+    left: var(--sp-2);
+    right: var(--sp-2);
+    width: auto !important;
+    max-width: none;
+  }
+  .cardbox-info-modal {
+    width: 100% !important;
+  }
+  .cardbox-left-sidebar .cardbox-side-resize-handle,
+  .cardbox-ai-panel .cardbox-side-resize-handle {
+    display: none;
+  }
+  /* 縮放只留百分比那顆(點一下回 100%);放大縮小用滾輪、觸控板或 Ctrl+= / Ctrl+-。
+     收起來是因為下方中央的工具塢在這個寬度會頂到它 */
+  .cardbox-zoom button:not(.cardbox-zoom-pct) {
+    display: none;
+  }
+}

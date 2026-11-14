@@ -136,6 +136,13 @@ function readMinimapCollapsed(): boolean | null {
   return v === '1' ? true : v === '0' ? false : null
 }
 
+// 中、小寬度(1007 以下)兩側面板一次只開一邊:都開著白板會被蓋光。
+// 分界跟線框一致(.uiux-win/02-流程-暫定.md:大 1008 以上)
+export const NARROW_MAX = 1007
+const isNarrow = () => typeof window !== 'undefined' && window.innerWidth <= NARROW_MAX
+const leftClosedIfNarrow = () => (isNarrow() ? { leftPanelOpen: false } : {})
+const rightClosedIfNarrow = () => (isNarrow() ? { sidebarOpen: false, ...AI_CLOSED } : {})
+
 // 開卡片資訊時把 AI 助理整個收掉(含「問這張卡」的狀態,不然面板會因為它又開回來)
 const AI_CLOSED = { aiPanelOpen: false, askAiCardId: null, askAiMultiIds: null }
 
@@ -171,14 +178,14 @@ export const useUiStore = create<UiState>((set) => ({
     set({ fullCardZoom: z })
   },
   // 卡片資訊與 AI 助理佔右邊同一塊位置(2026-11-15 版面重排),開一個就關另一個
-  toggleSidebar: () => set((s) => (s.sidebarOpen ? { sidebarOpen: false } : { sidebarOpen: true, ...AI_CLOSED })),
-  setSidebarOpen: (v) => set(v ? { sidebarOpen: true, ...AI_CLOSED } : { sidebarOpen: false }),
+  toggleSidebar: () => set((s) => (s.sidebarOpen ? { sidebarOpen: false } : { sidebarOpen: true, ...AI_CLOSED, ...leftClosedIfNarrow() })),
+  setSidebarOpen: (v) => set(v ? { sidebarOpen: true, ...AI_CLOSED, ...leftClosedIfNarrow() } : { sidebarOpen: false }),
   setSidebarTab: (t) => set({ sidebarTab: t }),
   // 設一邊就把另一邊關掉,確保兩個 modal 不會同時開
   setAskAiCardId: (id) =>
-    set(id ? { askAiCardId: id, askAiMultiIds: null, sidebarOpen: false } : { askAiCardId: null }),
+    set(id ? { askAiCardId: id, askAiMultiIds: null, sidebarOpen: false, ...leftClosedIfNarrow() } : { askAiCardId: null }),
   setAskAiMultiIds: (ids) =>
-    set(ids ? { askAiMultiIds: ids, askAiCardId: null, sidebarOpen: false } : { askAiMultiIds: null }),
+    set(ids ? { askAiMultiIds: ids, askAiCardId: null, sidebarOpen: false, ...leftClosedIfNarrow() } : { askAiMultiIds: null }),
   // 開 / 換 / 關放大編輯前,先把目前編輯器還沒過 checkpoint 的字逼進 store。
   // 放大編輯 mount 時是從 store 讀內容;以前打完字立刻按「開啟為全螢幕」,
   // 讀到的是舊內容,剛打的字就不見了(2026-10-29 修,原版就有這個問題)。
@@ -187,13 +194,13 @@ export const useUiStore = create<UiState>((set) => ({
     flushActiveEditor()
     set({ fullscreenCardId: id })
   },
-  setLeftPanelOpen: (v) => set({ leftPanelOpen: v }),
+  setLeftPanelOpen: (v) => set(v ? { leftPanelOpen: true, ...rightClosedIfNarrow() } : { leftPanelOpen: false }),
   setLeftPanelTab: (t) => set({ leftPanelTab: t }),
   setTagFilter: (t) => set({ tagFilter: t }),
   setImportOpen: (v) => set({ importOpen: v }),
   setSettingsTab: (t) => set({ settingsTab: t }),
-  setAiPanelOpen: (v) => set(v ? { aiPanelOpen: true, sidebarOpen: false } : { aiPanelOpen: false }),
-  toggleAiPanel: () => set((s) => (s.aiPanelOpen ? { aiPanelOpen: false } : { aiPanelOpen: true, sidebarOpen: false })),
+  setAiPanelOpen: (v) => set(v ? { aiPanelOpen: true, sidebarOpen: false, ...leftClosedIfNarrow() } : { aiPanelOpen: false }),
+  toggleAiPanel: () => set((s) => (s.aiPanelOpen ? { aiPanelOpen: false } : { aiPanelOpen: true, sidebarOpen: false, ...leftClosedIfNarrow() })),
   setLeftSidebarWidth: (n) => {
     writeLsDebounced('cardbox.leftSidebar.width', String(n))
     set({ leftSidebarWidth: n })
@@ -219,6 +226,7 @@ export const useUiStore = create<UiState>((set) => ({
         sidebarTab: 'tags',
         sidebarOpen: true,
         ...AI_CLOSED,
+        ...leftClosedIfNarrow(),
       }
     }),
 }))

@@ -35,6 +35,7 @@ const GROUPS: Group[] = [
       { keys: ['方向鍵'], desc: '微移選取的卡 1px(Shift 一次 22px,剛好一格點陣);沒選取時平移白板(Shift 一次三分之一視口)' },
       { keys: [MOD, '方向鍵'], desc: '跳到那個方向最近的卡(選取跟過去,卡在畫面外鏡頭會跟過去)' },
       { keys: ['Enter'], desc: '選了一張卡時進入編輯' },
+      { keys: [MOD, 'N'], desc: '新卡片(建在畫面中央)' },
       { keys: [MOD, 'D'], desc: '複製選取的卡(往右下錯開)' },
       { keys: [MOD, 'A'], desc: '選取視口內所有卡' },
       { keys: [MOD, 'G'], desc: '建群組(有選取時包住選取的卡)' },

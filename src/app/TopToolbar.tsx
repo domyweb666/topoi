@@ -1,6 +1,6 @@
 import { useUiStore } from '../store/uiStore'
 import { SearchBar } from '../search/SearchBar'
-import { IconGear, IconInfo } from '../card/icons'
+import { IconInfo } from '../card/icons'
 import { BrandMark } from './BrandLogo'
 import { IconSidebar } from './toolbarIcons'
 import { ToolbarMore } from './ToolbarMore'
@@ -10,7 +10,7 @@ import { ToolbarMore } from './ToolbarMore'
 // 為什麼加:以前白板上只有一個浮動搜尋框,新增卡片要先知道「右鍵空白處」,
 // 卡片庫 / AI 助理要找貼邊的小 tab。常用動作集中起來,第一次用也看得到。
 // 2026-11-15 版面重排(方向 C 浮島):一整條改成三塊島。左島開卡片庫,中間搜尋,
-// 右島開卡片資訊與設定;新卡片、時光機、問 AI 搬到下方工具塢(BottomDock.tsx)。
+// 右島開卡片資訊與「更多」(設定在裡面);新卡片、時光機、問 AI 搬到下方工具塢(BottomDock.tsx)。
 // 面板是浮在島下面的卡(上緣在島的下方),所以三塊島不用讓位。
 
 export function TopToolbar() {
@@ -48,15 +48,6 @@ export function TopToolbar() {
           onClick={() => useUiStore.getState().toggleSidebar()}
         >
           <IconInfo width={17} height={17} />
-        </button>
-        <button
-          type="button"
-          className="cardbox-toolbar-btn is-overflowable"
-          aria-label="設定"
-          title="設定"
-          onClick={() => useUiStore.getState().setSettingsTab('ai')}
-        >
-          <IconGear width={17} height={17} />
         </button>
         <ToolbarMore />
       </div>

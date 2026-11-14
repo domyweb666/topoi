@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useDialogStore } from './dialogStore'
-import { useUiStore, type LeftPanelTab } from '../store/uiStore'
+import { NARROW_MAX, useUiStore, type LeftPanelTab } from '../store/uiStore'
 import { TagLibraryPane } from '../tag/TagLibraryPane'
 import { CardLibraryPane } from '../library/CardLibraryPane'
 import { useResizableWidth } from './useResizableWidth'
@@ -44,6 +44,19 @@ export function LeftSidebar() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+  }, [open, setOpen])
+
+  // 視窗從寬拉到窄(貼齊到半邊)時,兩側面板原本都開著:收掉卡片庫,留右邊那塊。
+  // 開面板當下的互斥在 uiStore 的 setter,這裡只管「開著之後視窗才變窄」
+  useEffect(() => {
+    if (!open) return
+    const onResize = () => {
+      if (window.innerWidth > NARROW_MAX) return
+      const ui = useUiStore.getState()
+      if (ui.sidebarOpen || ui.aiPanelOpen || ui.askAiCardId || ui.askAiMultiIds) setOpen(false)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
   }, [open, setOpen])
 
   if (!open) return null

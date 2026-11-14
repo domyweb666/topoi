@@ -1,5 +1,6 @@
 import { createCardAt, createCardWithMd } from '../card/createCard'
 import { newQuestionSetMd } from '../card/questionSet'
+import { newBlankCardMd } from '../card/cardTemplate'
 import { useSectionStore } from '../section/sectionStore'
 import { SECTION_COLORS } from '../section/sectionColors'
 import { pushHistory } from '../history/historyStore'
@@ -20,6 +21,12 @@ export function newCardAtCenter(): void {
 export function newQuestionSetAtCenter(): void {
   const c = visibleCenterWorld()
   createCardWithMd(c.x, c.y, newQuestionSetMd())
+}
+
+// 右上「更多」選單的「空白卡片」:只有標題跟一段內文,沒有子彈、沒有原文區
+export function newBlankCardAtCenter(): void {
+  const c = visibleCenterWorld()
+  createCardWithMd(c.x, c.y, newBlankCardMd())
 }
 
 // 下方工具塢的「群組」。尺寸跟白板右鍵選單(CanvasContextMenu 的 NEW_SECTION_W / H)一樣;
