@@ -15,7 +15,8 @@ on:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    # 固定 24.04:ubuntu-latest 2026-11 換成 26.04,Playwright 1.59.1 不支援,裝不了 chromium(2026-11-15)
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
