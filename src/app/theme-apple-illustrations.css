@@ -9,7 +9,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--sp-6);
   /* 整層不吃滑鼠,右鍵建卡、平移縮放照常;只有按鈕可點 */
   pointer-events: none;
   z-index: 10;
@@ -19,14 +19,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-2_5);
   text-align: center;
-  animation: ap-sheet 320ms var(--ap-spring);
+  animation: ap-sheet var(--dur-slow) var(--ap-spring);
 }
 .cardbox-empty-board-inner img {
   width: 200px;
   height: auto;
-  margin-bottom: 4px;
+  margin-bottom: var(--sp-1);
 }
 .cardbox-empty-board-inner h2 {
   margin: 0;
@@ -36,7 +36,7 @@
   color: var(--ap-text);
 }
 .cardbox-empty-board-inner p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--sp-1_5);
   font-size: var(--fs-body);
   line-height: 1.6;
   color: var(--ap-text-2);
@@ -44,7 +44,7 @@
 .cardbox-empty-board-inner button {
   pointer-events: auto;
   height: 36px;
-  padding: 0 18px;
+  padding: 0 var(--sp-5);
 }
 
 /* ---------- 側欄、資訊欄裡的小空狀態 ---------- */
@@ -52,7 +52,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   text-align: center;
 }
 .cardbox-empty-illus img {
@@ -60,7 +60,7 @@
   height: auto;
 }
 .cardbox-sidebar-empty.cardbox-empty-illus {
-  padding: 28px 24px;
+  padding: var(--sp-8) var(--sp-6);
   line-height: 1.6;
 }
 
@@ -68,14 +68,14 @@
 .cardbox-guide-why {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-2);
 }
 .cardbox-guide-why-card {
   margin: 0;
   display: flex;
   flex-direction: column;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   background: var(--ap-surface);
   box-shadow: 0 0 0 0.5px var(--ap-sep-soft);
   overflow: hidden;
@@ -90,8 +90,8 @@
 .cardbox-guide-why-card figcaption {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px 14px;
+  gap: var(--sp-1);
+  padding: var(--sp-2_5) var(--sp-3) var(--sp-4);
 }
 .cardbox-guide-why-card strong {
   font-size: var(--fs-body);
@@ -117,9 +117,9 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 18px 8px 8px;
-  border-radius: 16px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-5) var(--sp-2) var(--sp-2);
+  border-radius: var(--r-lg);
   background: var(--ap-material);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
@@ -131,7 +131,7 @@
   text-align: left;
   cursor: pointer;
   z-index: var(--z-searchbar);
-  animation: ap-hud 260ms var(--ap-spring);
+  animation: ap-hud var(--dur-slow) var(--ap-spring);
 }
 .cardbox-timemachine-hud:hover {
   box-shadow: var(--ap-shadow-menu);
@@ -144,7 +144,7 @@
 .cardbox-timemachine-hud div {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--sp-0_5);
   min-width: 0;
 }
 /* 第一行是卡片標題(超過一行截尾),第二行是多久沒動 */

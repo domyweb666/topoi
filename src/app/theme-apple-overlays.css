@@ -12,14 +12,14 @@
 .cardbox-bubble-block-menu,
 .cardbox-bubble-highlight-menu {
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   background: var(--ap-material-strong);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
   box-shadow: var(--ap-shadow-menu);
-  padding: 5px;
+  padding: var(--sp-1_5);
   color: var(--ap-text);
-  animation: ap-pop 180ms var(--ap-spring);
+  animation: ap-pop var(--dur-base) var(--ap-spring);
 }
 /* 右鍵選單從游標那個角長出來(macOS 慣例),不是從中心放大;
    被視窗邊緣推回來的,元件用 inline style 把原點換到對應的角 */
@@ -29,7 +29,7 @@
 }
 .cardbox-context-menu button,
 .cardbox-canvas-menu-item {
-  border-radius: 7px;
+  border-radius: var(--r-md);
   color: var(--ap-text);
 }
 .cardbox-context-menu button:hover,
@@ -69,8 +69,8 @@
   color: var(--ap-text);
 }
 .cardbox-context-menu button {
-  gap: 10px;
-  padding: 7px 10px;
+  gap: var(--sp-2_5);
+  padding: var(--sp-2) var(--sp-2_5);
   font-size: var(--fs-body);
 }
 .cardbox-context-menu button .icon {
@@ -86,8 +86,8 @@
   font-family: inherit;
   font-size: var(--fs-caption);
   font-weight: 500;
-  padding: 1px 6px;
-  border-radius: 8px;
+  padding: 1px var(--sp-1_5);
+  border-radius: var(--r-md);
   background: var(--ap-accent-bg);
   color: var(--ap-accent-text);
 }
@@ -101,7 +101,7 @@
   color: var(--ap-danger);
 }
 .cardbox-context-menu-section-label {
-  padding: 6px 10px 4px;
+  padding: var(--sp-1_5) var(--sp-2_5) var(--sp-1);
   font-size: var(--fs-caption);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -109,13 +109,13 @@
   color: var(--ap-text-2);
 }
 .cardbox-context-menu-colors {
-  gap: 8px;
-  padding: 2px 10px 8px;
+  gap: var(--sp-2);
+  padding: var(--sp-0_5) var(--sp-2_5) var(--sp-2);
 }
 .cardbox-color-swatch {
   width: 18px;
   height: 18px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06) /* 例外:內框線,不是陰影 */;
 }
 .cardbox-color-swatch.is-active {
   outline: 2px solid var(--ap-accent);
@@ -133,15 +133,15 @@
 
 /* 多選工具列:深色 HUD → 淺色毛玻璃膠囊 */
 .cardbox-multiselect-toolbar {
-  padding: 4px;
-  border-radius: 12px;
+  padding: var(--sp-1);
+  border-radius: var(--r-lg);
   background: var(--ap-material);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
   box-shadow: var(--ap-shadow-float);
 }
 .cardbox-mst-btn {
-  border-radius: 8px;
+  border-radius: var(--r-md);
   color: var(--ap-text-body);
 }
 .cardbox-mst-btn:hover:not(:disabled) {
@@ -161,22 +161,22 @@
 .cardbox-confirm-box,
 .cardbox-info-modal {
   border: 0;
-  border-radius: 16px;
-  box-shadow: 0 0 0 0.5px var(--ap-sep), 0 24px 64px rgba(0, 0, 0, 0.22);
-  animation: ap-sheet 260ms var(--ap-spring);
+  border-radius: var(--r-lg);
+  box-shadow: var(--ap-shadow-modal);
+  animation: ap-sheet var(--dur-slow) var(--ap-spring);
 }
 .cardbox-import-header {
-  padding: 16px 20px 12px;
+  padding: var(--sp-4) var(--sp-5) var(--sp-3);
   border-bottom: 0;
   font-size: var(--fs-heading);
   font-weight: 700;
 }
 .cardbox-import-tabs {
-  margin: 0 20px 8px;
-  padding: 2px;
-  gap: 2px;
+  margin: 0 var(--sp-5) var(--sp-2);
+  padding: var(--sp-0_5);
+  gap: var(--sp-0_5);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: var(--ap-fill);
 }
 .cardbox-import-body {
@@ -191,13 +191,13 @@
 .cardbox-import-footer button,
 .cardbox-confirm-actions button {
   height: 32px;
-  padding: 0 16px;
+  padding: 0 var(--sp-4);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--ap-fill);
   color: var(--ap-text);
   font-weight: 500;
-  transition: background 120ms ease, transform 120ms ease;
+  transition: background var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 .cardbox-import-footer button:hover:not(:disabled),
 .cardbox-confirm-actions button:hover {
@@ -229,7 +229,7 @@
 .cardbox-contact-card,
 .cardbox-guide-group {
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   background: var(--ap-surface);
   box-shadow: 0 0 0 0.5px var(--ap-sep-soft);
 }
@@ -238,17 +238,17 @@
    左緣、分隔線頂到邊(多米 2026-10-29 回報「UI 亂了」)。照 macOS 分組清單:
    卡片內留左右邊距,分隔線只畫在列與列之間,最後一列不畫 */
 .cardbox-guide-group {
-  padding: 4px 16px;
-  margin-bottom: 14px;
+  padding: var(--sp-1) var(--sp-4);
+  margin-bottom: var(--sp-4);
 }
 .cardbox-guide-group h3 {
-  margin: 8px 0 2px;
+  margin: var(--sp-2) 0 var(--sp-0_5);
   font-size: var(--fs-caption);
   color: var(--ap-text-3);
 }
 .cardbox-guide-row {
   align-items: center;
-  padding: 8px 0;
+  padding: var(--sp-2) 0;
   border-bottom: 0.5px solid var(--ap-sep-soft);
 }
 .cardbox-guide-row:last-child {
@@ -265,7 +265,7 @@
 }
 /* 聯絡卡本身也是白卡,放進白色群組裡會變成卡中卡;在群組內改成平的列 */
 .cardbox-guide-group .cardbox-contact-card {
-  padding: 10px 0;
+  padding: var(--sp-2_5) 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -283,13 +283,13 @@
 
 /* ---------- Toast:深色毛玻璃 HUD 膠囊 ---------- */
 .cardbox-toast {
-  border-radius: 14px;
-  padding: 11px 16px;
+  border-radius: var(--r-lg);
+  padding: var(--sp-3) var(--sp-4);
   background: rgba(44, 44, 46, 0.92);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
-  animation: ap-sheet 260ms var(--ap-spring);
+  box-shadow: var(--ap-shadow-menu);
+  animation: ap-sheet var(--dur-slow) var(--ap-spring);
 }
 .cardbox-toast.is-error {
   background: rgba(215, 0, 21, 0.92);
@@ -301,7 +301,7 @@
 /* AI 面板輸入框:打字區跟底下的卡片標籤、送出鈕是同一個框(composer),
    焦點框畫在整個框上。全域 :focus-visible 會在打字區另畫一圈藕荷框,只圍住上半截,看起來像破版 */
 .cardbox-ai-panel-input {
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   border-color: var(--ap-border);
 }
 .cardbox-ai-panel-input:focus-visible {
@@ -309,10 +309,10 @@
 }
 .cardbox-ai-panel-composer:focus-within {
   border-color: var(--ap-border-strong);
-  box-shadow: 0 0 0 3px var(--ap-accent-bg);
+  box-shadow: var(--ap-ring);
 }
 .cardbox-ai-panel-send {
-  border-radius: 8px;
+  border-radius: var(--r-md);
 }
 
 /* ---------- 動態:有彈性、不搶戲 ---------- */
@@ -349,7 +349,7 @@
 .cardbox-sidebar-header .cardbox-sidebar-close,
 .cardbox-ai-panel-collapse {
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--ap-text-2);
 }

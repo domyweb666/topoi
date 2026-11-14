@@ -12,19 +12,19 @@ import { drawQaFrame, qaListTop, qaStartIndex } from './cardCanvasQa'
 // 整張卡換一種長相。這裡照 SplitCardBody 的 flex 版位重算:標題帶、筆記格、原文格(標題列 + 內文)。
 //
 // 數字全部是 Chromium 量到的 computed style(scripts/feel-probes/measure-note.mjs):
-// 標題格 padding 2 / 14 + 1px 底線;筆記格 padding 10 22 14;原文標題列 41.4(1 + 8 + 23.4 + 8 + 1,2026-11-02 字級改版後行高 1.8);
-// 原文內文 padding 4 22 14;原文格 flex: 1 0 min(--cb-source-h, 55%),筆記格 flex: 0 1 auto(可縮)
+// 2026-11-14 收成設計代號後:標題格 padding 2 / 16 + 1px 底線;筆記格 padding 10 24 16;原文標題列 41.4(1 + 8 + 23.4 + 8 + 1,2026-11-02 字級改版後行高 1.8);
+// 原文內文 padding 10 24 16;原文格 flex: 1 0 min(--cb-source-h, 55%),筆記格 flex: 0 1 auto(可縮)
 // export 的那幾個給找路層(cardCanvasWayfinding)共用:同一張卡拉遠換畫法,格子的位置與顏色不能變
 export const TITLE_PAD_TOP = 2
-export const TITLE_PAD_BOTTOM = 14
+export const TITLE_PAD_BOTTOM = 16
 export const TITLE_BORDER = 1
 export const NOTES_PAD_TOP = 10
-export const NOTES_PAD_BOTTOM = 14
+export const NOTES_PAD_BOTTOM = 16
 export const SRC_HEAD_H = 41.4
 export const SRC_BODY_PAD_TOP = 10 // = .cardbox-source-body 的上內距(2026-11-02 4 → 10)
-const SRC_BODY_PAD_BOTTOM = 14
+const SRC_BODY_PAD_BOTTOM = 16
 export const COLLAPSED_GAP = 12
-const COLLAPSED_RADIUS = 9
+const COLLAPSED_RADIUS = 8
 const CHEVRON_PX = 9
 const CHEVRON_GAP = 8
 

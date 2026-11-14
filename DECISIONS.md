@@ -1973,3 +1973,17 @@ fsAdapter.ts 到 392 行,下次動它要先拆(候選:loadIndex / 升級檢查�
 **驗證**:改前改後讀出淺深兩種的所有 CSS 變數、color-scheme、canvas 色票,全部相同(`--ap-font` 只差宣告中間的換行);截圖淺深各一張逐像素比對 0 差異(有一次差 1 個像素在連線箭頭尖端,重拍消失,是反鋸齒誤差)。
 
 **還沒做**:新增的 `--sp-*` / `--r-*` / `--dur-*` 還沒有規則用到,第三步才換。`src/canvas/` 裡 cameraAnimation.ts、cardCanvasStyles.ts 的註解還寫「theme-apple.css 的 --ap-spring / --ap-font」,canvas 檔這輪只核准動 canvasPalette,沒改。
+
+---
+
+## 2026-11-14 — 間距、圓角、陰影、轉場時間收成設計代號(桌面設計系統第三步)
+
+**決定**:`src/app/*.css` 732 處換成 `--sp-*` / `--r-*` / `--ap-shadow-*` / `--ap-ring` / `--dur-*`,卡片內容一起改,canvas 常數跟著改。多米選:卡片內容一起改、不在階梯上的值「最近一階,一樣近往大的收」、陰影一起收。對照表與量測在 `.uiux-win/05-設計代號/第三步對照表.md`,改前改後截圖在同資料夾 `第三步對照/`。
+
+**規則**:間距 3→4、5→6、7→8、9→10、11→12、14→16、18→20、22→24、28→32,1px 以下與 36px 以上不換;圓角 2、3→4,5→6,7→8,9→8,10、14、16、18→12;陰影照模糊歸 card / float / menu / modal,`0 0 0 3px` 的焦點光暈換 `--ap-ring`(跟系統強調色);迴圈動畫不收。白板卡片圓角 14 → 12,內距 18 22 20 → 20 24 20。
+
+**canvas**:`PADDING_TOP` 18→20、`PADDING_LEFT/RIGHT` 22→24、`LIST_PREFIX_W` 22→24、`QUESTION_PAD_Y` 11→12、子問題內距 14→16、筆記卡 `TITLE_PAD_BOTTOM` / `NOTES_PAD_BOTTOM` / `SRC_BODY_PAD_BOTTOM` 14→16、`COLLAPSED_RADIUS` 9→8。`lod-seam.mjs` 50%:改前 14 張有 2 張差 2px,改後 14 張全在 1px 內。真實資料只有筆記卡,一般卡與問題集卡的常數是照 CSS 推的。
+
+**卡片陰影**:平常與滑過的原值都落在 float,滑過會沒反應;改成平常 float、滑過與抓起來 menu。平常沒有退回最淡的 card,保留 11-02「卡片在群組淡底上也要浮得起來」的加深。
+
+**順帶**:`check-tokens.mjs` 加擋寫死的圓角與陰影;domy-design v1.3.0 加 `shadow-modal`、`ring`,刪 `--ap-radius-card` / `--ap-radius-pill`。桌面版設計系統的 Artifact:https://claude.ai/artifact/MGsj7dBeqp8CYdurayY2TJ

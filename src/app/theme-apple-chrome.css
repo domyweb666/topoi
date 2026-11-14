@@ -10,8 +10,8 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 12px 0 14px;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-3) 0 var(--sp-4);
   background: var(--ap-material);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
@@ -26,15 +26,15 @@
 .cardbox-toolbar-trail {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
   flex-shrink: 0;
 }
 
 .cardbox-toolbar-brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 6px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1_5);
   color: var(--cb-accent-text);
   font-size: var(--fs-heading);
   font-weight: 600;
@@ -48,13 +48,13 @@
 .cardbox-toolbar-btn {
   height: 32px;
   min-width: 32px;
-  padding: 0 8px;
+  padding: 0 var(--sp-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--sp-1_5);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--ap-text-body);
   font: inherit;
@@ -62,7 +62,7 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease, transform 120ms ease;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 .cardbox-toolbar-btn:hover {
   background: var(--ap-fill);
@@ -76,8 +76,8 @@
   color: var(--ap-accent-text);
 }
 .cardbox-toolbar-btn.is-primary {
-  margin-left: 4px;
-  padding: 0 12px;
+  margin-left: var(--sp-1);
+  padding: 0 var(--sp-3);
   background: var(--ap-accent);
   color: var(--ap-accent-on);
   font-weight: 600;
@@ -103,16 +103,16 @@
   height: 34px;
   box-sizing: border-box;
   align-items: center;
-  gap: 8px;
-  padding: 0 4px 0 12px;
-  border-radius: 10px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1) 0 var(--sp-3);
+  border-radius: var(--r-lg);
   background: var(--ap-fill);
   color: var(--ap-text-2);
-  transition: background 160ms ease, box-shadow 160ms ease;
+  transition: background var(--dur-base) ease, box-shadow var(--dur-base) ease;
 }
 .cardbox-toolbar .cardbox-search-inputrow:focus-within {
   background: var(--ap-surface);
-  box-shadow: 0 0 0 3px rgba(139, 90, 113, 0.22), 0 0 0 0.5px var(--ap-sep);
+  box-shadow: var(--ap-ring), 0 0 0 0.5px var(--ap-sep);
 }
 .cardbox-toolbar .cardbox-search-inputrow > input {
   height: 100%;
@@ -132,17 +132,17 @@
 }
 .cardbox-toolbar .cardbox-search-mode {
   margin: 0;
-  padding: 2px;
+  padding: var(--sp-0_5);
   gap: 0;
   flex-wrap: nowrap;
   flex-shrink: 0;
-  border-radius: 7px;
+  border-radius: var(--r-md);
   background: var(--ap-fill);
 }
 .cardbox-toolbar .cardbox-search-mode button {
   height: 22px;
-  padding: 0 8px;
-  border-radius: 5px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-sm);
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -152,20 +152,20 @@
 .cardbox-toolbar .cardbox-search-mode button.is-active {
   background: var(--ap-surface);
   color: var(--ap-text);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--ap-shadow-card);
 }
 .cardbox-toolbar .cardbox-searchbar .badge {
   flex-shrink: 0;
-  padding: 2px 7px;
-  border-radius: 999px;
+  padding: var(--sp-0_5) var(--sp-2);
+  border-radius: var(--r-full);
   font-size: var(--fs-caption);
   white-space: nowrap;
 }
 .cardbox-search-kbd {
   flex-shrink: 0;
-  margin-right: 4px;
-  padding: 2px 6px;
-  border-radius: 5px;
+  margin-right: var(--sp-1);
+  padding: var(--sp-0_5) var(--sp-1_5);
+  border-radius: var(--r-sm);
   background: var(--ap-surface);
   box-shadow: 0 0 0 0.5px var(--ap-sep);
   color: var(--ap-text-2);
@@ -179,18 +179,18 @@
   left: 0;
   right: 0;
   margin: 0;
-  padding: 5px;
+  padding: var(--sp-1_5);
   max-height: 420px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   background: var(--ap-material-strong);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
   box-shadow: var(--ap-shadow-menu);
-  animation: ap-pop 180ms var(--ap-spring);
+  animation: ap-pop var(--dur-base) var(--ap-spring);
 }
 .cardbox-toolbar .cardbox-search-result {
-  border-radius: 8px;
+  border-radius: var(--r-md);
   color: var(--ap-text);
 }
 .cardbox-toolbar .cardbox-search-result.is-active {
@@ -232,7 +232,7 @@
     position: absolute;
     inset: 0;
     width: 100%;
-    padding-left: 34px;
+    padding-left: var(--sp-8);
   }
   .cardbox-toolbar .cardbox-searchbar:focus-within {
     position: absolute;
@@ -271,7 +271,7 @@
     display: none;
   }
   .cardbox-toolbar .cardbox-searchbar:focus-within .cardbox-search-mode button {
-    padding: 0 6px;
+    padding: 0 var(--sp-1_5);
   }
 }
 
@@ -290,8 +290,8 @@ html:not([data-perf-hud]) .cardbox-hud {
   height: 34px;
   display: flex;
   align-items: center;
-  padding: 0 3px;
-  border-radius: 10px;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-lg);
   background: var(--ap-material);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
@@ -308,12 +308,12 @@ html:not([data-perf-hud]) .cardbox-hud {
 .cardbox-zoom button {
   height: 28px;
   min-width: 28px;
-  padding: 0 4px;
+  padding: 0 var(--sp-1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--ap-text);
   font: inherit;
@@ -337,27 +337,27 @@ html:not([data-perf-hud]) .cardbox-hud {
    主鈕 / 次鈕跟頂部工具列同一組(32 高、8 圓角、藕荷實心 / 灰底);分頁改成跟左欄
    「標籤 / 所有卡片」同款的分段切換 */
 .cardbox-library-actionbar {
-  gap: 6px;
-  padding: 10px 12px 0;
+  gap: var(--sp-1_5);
+  padding: var(--sp-2_5) var(--sp-3) 0;
 }
 .cardbox-library-add-btn,
 .cardbox-library-import-btn {
   height: 30px;
-  padding: 0 12px;
+  padding: 0 var(--sp-3);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   font-size: var(--fs-body);
   font-weight: 600;
   background: var(--ap-accent);
   color: var(--ap-accent-on);
-  transition: background 120ms ease, transform 80ms ease;
+  transition: background var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 .cardbox-library-add-btn:hover {
   background: var(--ap-accent-hover);
 }
 .cardbox-library-add-btn.is-question,
 .cardbox-library-import-btn {
-  padding: 0 10px;
+  padding: 0 var(--sp-2_5);
   border: 0;
   font-weight: 500;
   background: var(--ap-fill);
@@ -374,26 +374,26 @@ html:not([data-perf-hud]) .cardbox-hud {
 }
 .cardbox-library-search {
   height: 30px;
-  padding: 0 10px;
+  padding: 0 var(--sp-2_5);
   font-size: var(--fs-body);
 }
 .cardbox-library-tabs {
   display: flex;
-  margin: 10px 12px 8px;
-  padding: 2px;
-  gap: 2px;
+  margin: var(--sp-2_5) var(--sp-3) var(--sp-2);
+  padding: var(--sp-0_5);
+  gap: var(--sp-0_5);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: var(--ap-fill);
 }
 .cardbox-library-tab {
   height: 26px;
-  padding: 0 6px;
-  border-radius: 7px;
+  padding: 0 var(--sp-1_5);
+  border-radius: var(--r-md);
   font-size: var(--fs-small);
   font-weight: 500;
   color: var(--ap-text-2);
-  transition: background 200ms var(--ap-spring), color 160ms ease;
+  transition: background var(--dur-slow) var(--ap-spring), color var(--dur-base) ease;
 }
 .cardbox-library-tab:hover {
   background: transparent;
@@ -403,14 +403,14 @@ html:not([data-perf-hud]) .cardbox-hud {
   background: var(--ap-surface);
   color: var(--ap-text);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--ap-shadow-card);
 }
 .cardbox-library-hint {
-  padding: 0 14px 4px;
+  padding: 0 var(--sp-4) var(--sp-1);
 }
 .cardbox-library-more-btn {
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--ap-fill);
   color: var(--ap-text-2);
 }

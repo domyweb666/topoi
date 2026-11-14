@@ -19,7 +19,7 @@ import { previewLabel } from '../card/previewLabel'
 // 以前遠景把問題集卡當標題帶卡畫,問題行是一般子彈、一路接在開場後面;拉近換成 DOM 時,
 // 問題突然跳到卡片下半部的模組裡。這裡照 DOM 的 .cardbox-qa 量到的數字(scripts 探針,同日)畫:
 //   模組 = 第三格(高度跟原文格共用 sourcePaneH),上緣 1px 線,標頭 32(「問題」+ 進度條 + n / m),
-//   清單左右內距 22,每列上下內距 11(cardCanvasStyles 的 QUESTION_*)
+//   清單左右內距 24,每列上下內距 12(cardCanvasStyles 的 QUESTION_*;2026-11-14 收成設計代號)
 // 近景那層(cardCanvasNote)畫底色、線、標頭與字;找路層只畫灰線與圓章,不畫格子底色(同原文格)
 export const QA_HEAD_H = 32
 const QA_HEAD_PAD_TOP = 10

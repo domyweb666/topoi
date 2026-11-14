@@ -1,7 +1,7 @@
 // 由 domy-design/scripts/build-css.mjs 從 tokens/desktop.json 產生,不要手改。
 // 跟 css/domy-desktop*.css 同一組值。給讀不到 CSS 變數的地方用(canvas 2D、匯出圖檔)
 export const desktopTokens = {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "font": {
     "ui": "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang TC', 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft JhengHei', sans-serif",
     "mono": "ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, monospace"
@@ -66,6 +66,7 @@ export const desktopTokens = {
       "shadowCard": "0 1px 2px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.04)",
       "shadowFloat": "0 0 0 0.5px var(--ap-sep), 0 8px 28px rgba(0, 0, 0, 0.12)",
       "shadowMenu": "0 0 0 0.5px var(--ap-sep), 0 10px 32px rgba(0, 0, 0, 0.16)",
+      "shadowModal": "0 0 0 0.5px var(--ap-sep), 0 24px 64px rgba(0, 0, 0, 0.22)",
       "material": "rgba(252, 252, 253, 0.78)",
       "materialStrong": "rgba(252, 252, 253, 0.94)",
       "materialSide": "rgba(244, 244, 247, 0.86)",
@@ -101,6 +102,7 @@ export const desktopTokens = {
       "shadowCard": "0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3)",
       "shadowFloat": "0 0 0 0.5px var(--ap-sep), 0 8px 28px rgba(0, 0, 0, 0.5)",
       "shadowMenu": "0 0 0 0.5px var(--ap-sep), 0 10px 32px rgba(0, 0, 0, 0.55)",
+      "shadowModal": "0 0 0 0.5px var(--ap-sep), 0 24px 64px rgba(0, 0, 0, 0.6)",
       "material": "rgba(40, 40, 43, 0.78)",
       "materialStrong": "rgba(40, 40, 43, 0.94)",
       "materialSide": "rgba(30, 30, 32, 0.86)",

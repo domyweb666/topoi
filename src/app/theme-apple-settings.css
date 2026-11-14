@@ -23,7 +23,7 @@
 }
 .cardbox-settings-label {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: var(--sp-1);
 }
 /* 跟說明同權重會被蓋掉(同一個元素常常兩個 class 都掛),所以掛在 content 底下 */
 .cardbox-settings-content .cardbox-settings-error {
@@ -37,17 +37,17 @@
   height: 30px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 12px;
+  gap: var(--sp-1_5);
+  padding: 0 var(--sp-3);
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--ap-fill);
   color: var(--ap-text);
   font: inherit;
   font-size: var(--fs-body);
   font-weight: 500;
   cursor: pointer;
-  transition: background 120ms ease, transform 80ms ease;
+  transition: background var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 .cardbox-settings-btn:hover:not(:disabled) {
   background: var(--ap-fill-hover);
@@ -61,7 +61,7 @@
 }
 .cardbox-settings-btn.is-small {
   height: 26px;
-  padding: 0 10px;
+  padding: 0 var(--sp-2_5);
   font-size: var(--fs-small);
 }
 
@@ -70,7 +70,7 @@
 .cardbox-settings-content select {
   box-sizing: border-box;
   border: 1px solid var(--ap-border-strong);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background-color: var(--ap-surface);
   color: var(--ap-text);
   font: inherit;
@@ -78,7 +78,7 @@
 }
 .cardbox-settings-field {
   width: 100%;
-  padding: 6px 10px;
+  padding: var(--sp-1_5) var(--sp-2_5);
 }
 textarea.cardbox-settings-field {
   min-height: 56px;
@@ -86,7 +86,7 @@ textarea.cardbox-settings-field {
 }
 .cardbox-settings-content select {
   height: 30px;
-  padding: 0 30px 0 10px;
+  padding: 0 var(--sp-8) 0 var(--sp-2_5);
   appearance: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23636366' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -100,8 +100,8 @@ textarea.cardbox-settings-field {
 
 /* 分組:語音輸入接在 AI 引擎下面,用一條細分隔線 */
 .cardbox-settings-group {
-  margin-top: 22px;
-  padding-top: 16px;
+  margin-top: var(--sp-6);
+  padding-top: var(--sp-4);
   border-top: 0.5px solid var(--ap-sep);
 }
 
@@ -109,11 +109,11 @@ textarea.cardbox-settings-field {
 .cardbox-settings-option {
   flex: 1;
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   align-items: flex-start;
-  padding: 12px 14px;
+  padding: var(--sp-3) var(--sp-4);
   border: 1.5px solid var(--ap-border);
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--ap-surface);
   cursor: pointer;
 }
@@ -125,7 +125,7 @@ textarea.cardbox-settings-field {
   background: var(--ap-accent-bg);
 }
 .cardbox-settings-option input {
-  margin-top: 2px;
+  margin-top: var(--sp-0_5);
 }
 .cardbox-settings-option-title {
   display: block;
@@ -135,7 +135,7 @@ textarea.cardbox-settings-field {
 }
 .cardbox-settings-option-sub {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--sp-0_5);
   font-size: var(--fs-small);
   color: var(--ap-text-2);
 }
@@ -144,10 +144,10 @@ textarea.cardbox-settings-field {
 .cardbox-settings-code {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-  padding: 6px 6px 6px 10px;
-  border-radius: 8px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1_5);
+  padding: var(--sp-1_5) var(--sp-1_5) var(--sp-1_5) var(--sp-2_5);
+  border-radius: var(--r-md);
   background: var(--ap-fill);
 }
 .cardbox-settings-code code {
@@ -163,21 +163,21 @@ textarea.cardbox-settings-field {
 .cardbox-settings-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--sp-1_5);
 }
 .cardbox-settings-chips.is-scroll {
   max-height: 150px;
   overflow-y: auto;
-  padding: 8px;
-  border-radius: 8px;
+  padding: var(--sp-2);
+  border-radius: var(--r-md);
   background: var(--ap-fill);
 }
 .cardbox-settings-chip {
   flex: none;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 var(--sp-2_5);
   border: 1px solid var(--ap-border);
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--ap-surface);
   color: var(--ap-text);
   font: inherit;

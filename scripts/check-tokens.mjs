@@ -22,6 +22,15 @@ const SKIP_DIRS = ['canvas/', 'design/'] // canvas 2D 只吃色碼字串;design/
 
 const HEX = /#[0-9a-fA-F]{3,8}\b/
 const CSS_PX = /font-size:\s*[0-9.]+px/
+// 圓角與陰影(2026-11-14 第三步):圓角用 --r-*,陰影用 --ap-shadow-* / --ap-ring。
+// 細框(0 0 0 0.5px var(--ap-sep))是框線的意思,放行
+const CSS_RADIUS = /\bborder(-(top|bottom)-(left|right))?-radius:\s*[^;]*\b[1-9][0-9.]*px/
+function badShadow(code) {
+  const m = code.match(/\bbox-shadow:\s*([^;]*)/)
+  if (!m) return false
+  const rest = m[1].replace(/var\([^()]*(\([^()]*\))?[^()]*\)/g, '').replace(/\b0 0 0 [0-9.]+px\b/g, '').replace(/\binset\b/g, '')
+  return /[1-9][0-9.]*px|rgba?\(|#[0-9a-fA-F]/.test(rest)
+}
 // 色碼可以不在字串開頭:`outline: '2px solid #8b5a71'` 這種寫法以前漏抓(2026-11-01 手動找到兩處)
 const TSX_HEX = /\b(color|background\w*|border\w*|outline\w*|boxShadow|textShadow|fill|stroke)\s*:\s*['"`][^'"`]*#[0-9a-fA-F]{3,8}\b/
 const TSX_FS = /fontSize:\s*[0-9]/
@@ -67,14 +76,16 @@ for (const [rel, read] of targets()) {
       }
       if (line.includes('例外') || s.startsWith('/*') || s.startsWith('*') || s.startsWith('//')) return
       const code = line.split('/*')[0]
-      const bad = isCss ? HEX.test(code) || CSS_PX.test(code) : TSX_HEX.test(code) || TSX_FS.test(code)
+      const bad = isCss
+        ? HEX.test(code) || CSS_PX.test(code) || CSS_RADIUS.test(code) || badShadow(code)
+        : TSX_HEX.test(code) || TSX_FS.test(code)
       if (bad) hits.push(`src/${rel}:${i + 1}  ${s}`)
     })
 }
 
 if (hits.length) {
-  console.error(`[check-tokens] 寫死的色碼或字級 ${hits.length} 處(改用 --ap-* / --cb-* / --fs-* 代號,或在那一行寫「例外:原因」):`)
+  console.error(`[check-tokens] 寫死的色碼、字級、圓角或陰影 ${hits.length} 處(改用 --ap-* / --cb-* / --fs-* / --r-* / --ap-shadow-* 代號,或在那一行寫「例外:原因」):`)
   for (const h of hits) console.error('  ' + h)
   process.exit(1)
 }
-console.log('[check-tokens] 沒有寫死的色碼與字級')
+console.log('[check-tokens] 沒有寫死的色碼、字級、圓角與陰影')

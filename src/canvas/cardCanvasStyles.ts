@@ -37,9 +37,9 @@ export const STYLES: Record<LineKind, LineStyle> = {
   subQuestion: line(14, 500, 22.4, () => pal().text2),
 }
 
-// 問題列(.cardbox-question,2026-11-02 量):上下內距各 11、文字從列左 36 起;
+// 問題列(.cardbox-question,2026-11-02 量):上下內距各 12(2026-11-14 設計代號 11 → 12)、文字從列左 36 起;
 // 答過的列底下多一列卡片小標籤(33.1)。圓章 24×24,頂在行頂往下 1
-export const QUESTION_PAD_Y = 11
+export const QUESTION_PAD_Y = 12
 export const QUESTION_PREFIX_W = 36
 // 右邊也留 36(「拖到卡片上當答案」那顆小圖示的位置),斷行寬度要一起扣
 export const QUESTION_PAD_RIGHT = 36
@@ -49,20 +49,20 @@ export const QUESTION_ANSWER_H = 33.1
 export const FONT_FAMILY =
   '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei", sans-serif'
 export const MONO_FAMILY = '"SF Mono", Consolas, "Courier New", monospace'
-// 對齊 .cardbox-card .cardbox-card-body 的 padding: 18px 22px 20px
-export const PADDING_TOP = 18
+// 對齊 .cardbox-card .cardbox-card-body 的 padding(2026-11-14 收成設計代號:18 22 20 → 20 24 20)
+export const PADDING_TOP = 20
 export const PADDING_BOTTOM = 20
-export const PADDING_LEFT = 22
-export const PADDING_RIGHT = 22
+export const PADDING_LEFT = 24
+export const PADDING_RIGHT = 24
 export const INDENT_PX = 23.8 // 每層 indent 縮排(對齊 .cardbox-edit-li 的 margin-left: 1.4em,17px 字)
 // 子問題:縮排是 14px 字的 1.4em(19.6,不是上面照 17px 算的 23.8),
-// 再 2px 左線 + 14 內距,文字剛好跟問題文字切齊(列左 35.6);上下內距 2、下距 4
+// 再 2px 左線 + 16 內距(2026-11-14 14 → 16),文字在列左 37.6;上下內距 2、下距 4
 export const SUBQ_INDENT = 19.6
-export const SUBQ_PREFIX_W = SUBQ_INDENT + 16 - INDENT_PX
+export const SUBQ_PREFIX_W = SUBQ_INDENT + 18 - INDENT_PX
 export const SUBQ_PAD_Y = 2
 const SUBQ_GAP = 4
-// 清單三種在 DOM 都是 .cardbox-edit-li 的 padding-left: 22px,文字一律從 22 起
-export const LIST_PREFIX_W = 22
+// 清單三種在 DOM 都是 .cardbox-edit-li 的 padding-left(2026-11-14 22 → 24),文字一律從 24 起
+export const LIST_PREFIX_W = 24
 // 清單圓點的圓心 y(行頂往下):對齊 .cardbox-edit-li::before 的 top 11 + 半徑 4
 export const BULLET_CY = 15
 // 清單每項的下距(.cardbox-edit-li 的 margin-bottom)

@@ -38,33 +38,34 @@ select {
 }
 
 /* ---------- 卡片:實心白、淡邊、hover 輕抬 ----------
-   圓角與常駐陰影照「藕記 蘋果風設計稿」主畫面(2026-10-29):圓角 14、
+   圓角與常駐陰影照「藕記 蘋果風設計稿」主畫面(2026-10-29):圓角 14(2026-11-14 收成 --r-lg 12)、
    一層極淡的落地陰影,讓卡片「放在」白板上而不是「畫在」上面。
    邊框保留(不換成 0.5px ring):草稿卡靠虛線邊框認,拿掉就看不到了
    (連結數的邊框分級 2026-11-01 已拿掉) */
 .cardbox-card {
   border-color: var(--ap-border);
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   color: var(--ap-text-body);
   /* 2026-11-02 加深一階(原 0.03 / 0.05):卡片放在群組的淡底上也要浮得起來 */
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 6px 18px rgba(0, 0, 0, 0.07);
+  box-shadow: var(--ap-shadow-float);
   transition:
-    border-color 160ms ease,
-    box-shadow 240ms var(--ap-spring);
+    border-color var(--dur-base) ease,
+    box-shadow var(--dur-slow) var(--ap-spring);
 }
 .cardbox-card:not(:has([contenteditable='true'])):hover {
   border-color: var(--ap-border);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 8px 22px rgba(0, 0, 0, 0.1);
+  /* 平常 float、滑過深一階(2026-11-14 收成陰影代號後,兩個原值都落在 float,滑過會沒反應) */
+  box-shadow: var(--ap-shadow-menu);
 }
 /* 選中 / 編輯中:外框已經是 2px 藕荷(CardView inline outline),再補設計稿那層
    浮起來的大陰影,選中的卡看起來是被「拿起來」的 */
 .cardbox-card.is-lifted,
 .cardbox-card.is-lifted:hover {
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--ap-shadow-menu);
 }
 /* 卡片工具列的鈕按下去要縮一下:頂部工具列有這個回饋,這排沒有(2026-11-01) */
 .cardbox-card-toolbar-btn {
-  transition: background 120ms ease, color 120ms ease, transform 80ms ease;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease;
 }
 .cardbox-card-toolbar-btn:active:not([disabled]) {
   transform: scale(0.92);
@@ -72,11 +73,11 @@ select {
 /* 拖曳中「拿起來」:陰影再抬一階(2026-11-01)。不加 scale,放大 1% 吸附線跟卡邊就差幾 px */
 .cardbox-card.is-dragging,
 .cardbox-card.is-dragging:hover {
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--ap-shadow-menu);
 }
 /* 新卡入場:從 0.96 彈到 1(newCardFlash,CardView 動畫結束就拿掉 class) */
 .cardbox-card.is-new {
-  animation: cardbox-card-in 160ms var(--ap-spring);
+  animation: cardbox-card-in var(--dur-base) var(--ap-spring);
 }
 @keyframes cardbox-card-in {
   from {
@@ -110,8 +111,8 @@ select {
 }
 .cardbox-card .cardbox-card-body {
   --cb-para-gap: 1.3em;
-  --split-pad-x: 22px;
-  padding: 18px 22px 20px;
+  --split-pad-x: var(--sp-6);
+  padding: var(--sp-5) var(--sp-6) var(--sp-5);
   font-size: 17px; /* 例外:卡片內容 */
   line-height: 1.8;
 }
@@ -119,7 +120,7 @@ select {
   font-size: 33px; /* 例外:卡片內容 */
   font-weight: 700;
   line-height: 1.4;
-  margin: 0 0 4px;
+  margin: 0 0 var(--sp-1);
 }
 .cardbox-card .cardbox-card-body h2 {
   font-size: 24px; /* 例外:卡片內容 */
@@ -178,8 +179,8 @@ select {
 .cardbox-card .cardbox-edit-li {
   font-size: 17px; /* 例外:卡片內容 */
   line-height: 1.8;
-  margin: 0 0 10px;
-  padding-left: 22px;
+  margin: 0 0 var(--sp-2_5);
+  padding-left: var(--sp-6);
 }
 /* 圓點跟著行高重新置中:17px × 1.8 = 30.6px 行盒,8px 圓點 → top 11(canvas 的 BULLET_CY 15 同步) */
 .cardbox-card .cardbox-edit-li::before {
@@ -199,7 +200,7 @@ select {
   height: 36px;
   box-sizing: border-box;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-lg);
   background: var(--ap-material);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
@@ -207,7 +208,7 @@ select {
   color: var(--ap-text);
 }
 .cardbox-search-inputrow > input {
-  padding: 0 14px;
+  padding: 0 var(--sp-4);
   font-size: var(--fs-body);
 }
 .cardbox-search-inputrow > input::placeholder {
@@ -215,8 +216,7 @@ select {
 }
 .cardbox-search-inputrow > input:focus {
   box-shadow:
-    0 0 0 3px rgba(139, 90, 113, 0.22),
-    0 8px 28px rgba(0, 0, 0, 0.12);
+    var(--ap-ring), var(--ap-shadow-float);
 }
 .cardbox-search-settings:hover {
   background: var(--ap-material-strong);
@@ -224,25 +224,25 @@ select {
 
 /* 搜尋模式切換 → iOS 分段控制 */
 .cardbox-search-mode {
-  margin-bottom: 8px;
+  margin-bottom: var(--sp-2);
 }
 .cardbox-search-mode button {
   height: 24px;
-  padding: 0 10px;
+  padding: 0 var(--sp-2_5);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--r-md);
   background: var(--ap-material);
   backdrop-filter: var(--ap-blur);
   -webkit-backdrop-filter: var(--ap-blur);
   box-shadow: 0 0 0 0.5px var(--ap-sep);
   color: var(--ap-text-2);
   font-weight: 500;
-  transition: background 160ms ease, color 160ms ease;
+  transition: background var(--dur-base) ease, color var(--dur-base) ease;
 }
 .cardbox-search-mode button.is-active {
   background: var(--ap-accent);
   color: var(--ap-accent-on);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--ap-shadow-card);
 }
 
 /* ---------- 側欄:毛玻璃 source list ---------- */
@@ -256,7 +256,7 @@ select {
 }
 
 .cardbox-sidebar-header {
-  padding: 14px 16px 10px;
+  padding: var(--sp-4) var(--sp-4) var(--sp-2_5);
   border-bottom: 0;
   font-size: var(--fs-heading);
   font-weight: 600;
@@ -266,7 +266,7 @@ select {
 .cardbox-sidebar-close {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   color: var(--ap-text-2);
 }
 .cardbox-sidebar-close:hover {
@@ -276,22 +276,22 @@ select {
 
 /* 分頁 → 分段控制(segmented control) */
 .cardbox-sidebar-tabs {
-  margin: 0 12px 10px;
-  padding: 2px;
-  gap: 2px;
+  margin: 0 var(--sp-3) var(--sp-2_5);
+  padding: var(--sp-0_5);
+  gap: var(--sp-0_5);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: var(--ap-fill);
 }
 .cardbox-sidebar-tab {
   height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--sp-2);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--r-md);
   font-size: var(--fs-small);
   font-weight: 500;
   color: var(--ap-text-2);
-  transition: background 200ms var(--ap-spring), color 160ms ease;
+  transition: background var(--dur-slow) var(--ap-spring), color var(--dur-base) ease;
 }
 .cardbox-sidebar-tab:hover {
   color: var(--ap-text);
@@ -300,15 +300,15 @@ select {
   background: var(--ap-surface);
   color: var(--ap-text);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--ap-shadow-card);
 }
 
 .cardbox-sidebar-section {
-  padding: 10px 12px;
+  padding: var(--sp-2_5) var(--sp-3);
   border-bottom: 0;
 }
 .cardbox-sidebar-section h3 {
-  padding: 0 8px;
+  padding: 0 var(--sp-2);
   font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--ap-text-2);
@@ -322,8 +322,8 @@ select {
 .cardbox-sidebar-item,
 .cardbox-tag-card-item {
   min-height: 32px;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: var(--sp-1_5) var(--sp-2_5);
+  border-radius: var(--r-md);
   color: var(--ap-text);
 }
 .cardbox-sidebar-item:hover,
@@ -336,7 +336,7 @@ select {
 .cardbox-library-search,
 .cardbox-tag-new-input {
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-md);
   background: var(--ap-fill);
   color: var(--ap-text);
 }
@@ -346,9 +346,9 @@ select {
 }
 
 .cardbox-library-tile {
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   border-color: var(--ap-border);
-  transition: box-shadow 240ms var(--ap-spring), transform 240ms var(--ap-spring);
+  transition: box-shadow var(--dur-slow) var(--ap-spring), transform var(--dur-slow) var(--ap-spring);
 }
 .cardbox-library-tile:hover {
   transform: translateY(-1px);
@@ -369,7 +369,7 @@ select {
   -webkit-backdrop-filter: var(--ap-blur);
   color: var(--ap-text-2);
   box-shadow: var(--ap-shadow-float);
-  transition: width 240ms var(--ap-spring), color 160ms ease;
+  transition: width var(--dur-slow) var(--ap-spring), color var(--dur-base) ease;
 }
 .cardbox-edge-tab:hover {
   width: 22px;
@@ -384,12 +384,12 @@ select {
 }
 .cardbox-minimap {
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-lg);
   /* 2026-11-02 照展示圖:實心白底,卡片畫成灰色實心塊(canvasPalette 的 minimap*),不透出白板 */
   background: var(--ap-surface);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 6px 18px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--ap-shadow-float);
   overflow: hidden;
 }
 .cardbox-minimap:hover {
-  box-shadow: 0 0 0 1.5px var(--ap-accent), 0 8px 28px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--ap-shadow-float), 0 0 0 1.5px var(--ap-accent);
 }

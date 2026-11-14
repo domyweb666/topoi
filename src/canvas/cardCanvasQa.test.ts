@@ -46,12 +46,12 @@ describe('遠景的問題行(2026-11-02)', () => {
     expect(blockMargins(answered, false).bottom).toBe(QUESTION_PAD_Y * 2 + QUESTION_ANSWER_H)
   })
 
-  it('子問題前後的距離照 DOM:問題→子 11+2、子→子 2+4+2、子→問題 2+4+11', () => {
+  it('子問題前後的距離照 DOM:問題→子 12+2、子→子 2+4+2、子→問題 2+4+12', () => {
     const lines = getParsedLines(card('- [?] 甲\n  - [?] 子一\n  - [?] 子二\n- [?] 乙'))
     const [q, s1, s2, q2] = lines
     const gap = (a: typeof q, b: typeof q) => collapseMargins(blockMargins(a, false).bottom, blockMargins(b, false).top)
-    expect(gap(q, s1)).toBeCloseTo(13)
+    expect(gap(q, s1)).toBeCloseTo(14)
     expect(gap(s1, s2)).toBeCloseTo(8)
-    expect(gap(s2, q2)).toBeCloseTo(17)
+    expect(gap(s2, q2)).toBeCloseTo(18)
   })
 })

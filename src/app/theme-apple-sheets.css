@@ -11,9 +11,9 @@
   width: min(1120px, 100%);
   flex-direction: row;
   flex-wrap: wrap;
-  border-radius: 18px;
-  box-shadow: 0 0 0 0.5px var(--ap-sep), 0 30px 80px rgba(0, 0, 0, 0.24);
-  animation: ap-sheet 280ms var(--ap-spring);
+  border-radius: var(--r-lg);
+  box-shadow: var(--ap-shadow-modal);
+  animation: ap-sheet var(--dur-slow) var(--ap-spring);
 }
 .cardbox-fullscreen-main {
   flex: 999 1 520px;
@@ -25,8 +25,8 @@
 .cardbox-fullscreen-topbar {
   height: 52px;
   justify-content: flex-start;
-  gap: 12px;
-  padding: 0 16px;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-4);
   border-bottom: 0.5px solid var(--ap-sep-soft);
 }
 .cardbox-fullscreen-close {
@@ -35,7 +35,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--ap-fill);
   color: var(--ap-text-body);
 }
@@ -62,32 +62,32 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 20px 16px;
+  gap: var(--sp-6);
+  padding: var(--sp-5) var(--sp-4);
   background: var(--ap-fill);
   border-left: 0.5px solid var(--ap-sep-soft);
 }
 .cardbox-inspector-section h3 {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 0 8px;
-  padding: 0 4px;
+  gap: var(--sp-1_5);
+  margin: 0 0 var(--sp-2);
+  padding: 0 var(--sp-1);
   font-size: var(--fs-caption);
   font-weight: 600;
   color: var(--ap-text-2);
   letter-spacing: 0.04em;
 }
 .cardbox-inspector-count {
-  padding: 0 6px;
-  border-radius: 999px;
+  padding: 0 var(--sp-1_5);
+  border-radius: var(--r-full);
   background: var(--ap-fill);
   font-weight: 500;
 }
 .cardbox-inspector-group {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   background: var(--ap-surface);
   box-shadow: 0 0 0 0.5px var(--ap-sep-soft);
   overflow: hidden;
@@ -95,9 +95,9 @@
 .cardbox-inspector-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-2_5);
   min-height: 40px;
-  padding: 0 12px;
+  padding: 0 var(--sp-3);
   border: 0;
   border-bottom: 0.5px solid var(--ap-sep-soft);
   background: transparent;
@@ -123,7 +123,7 @@
 }
 .cardbox-inspector-empty {
   margin: 0;
-  padding: 0 4px;
+  padding: 0 var(--sp-1);
   font-size: var(--fs-small);
   line-height: 1.6;
   color: var(--ap-text-2);
@@ -131,12 +131,12 @@
 .cardbox-inspector-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 4px;
+  gap: var(--sp-1_5);
+  padding: 0 var(--sp-1);
 }
 .cardbox-inspector-tag {
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: var(--sp-1) var(--sp-2_5);
+  border-radius: var(--r-full);
   background: var(--cb-accent-bg);
   color: var(--cb-accent-deep);
   font-size: var(--fs-small);
@@ -148,28 +148,28 @@
   width: min(900px, 94vw);
   height: min(620px, 88vh);
   display: flex;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--ap-surface);
-  box-shadow: 0 0 0 0.5px var(--ap-sep), 0 24px 64px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--ap-shadow-modal);
   overflow: hidden;
   font-size: var(--fs-body);
   color: var(--ap-text);
-  animation: ap-sheet 260ms var(--ap-spring);
+  animation: ap-sheet var(--dur-slow) var(--ap-spring);
 }
 .cardbox-settings-nav {
   width: 220px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 18px 10px;
+  gap: var(--sp-0_5);
+  padding: var(--sp-5) var(--sp-2_5);
   box-sizing: border-box;
   background: var(--ap-material-side);
   border-right: 0.5px solid var(--ap-sep-soft);
 }
 .cardbox-settings-nav-title {
   margin: 0;
-  padding: 0 10px 12px;
+  padding: 0 var(--sp-2_5) var(--sp-3);
   font-size: var(--fs-title);
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -178,10 +178,10 @@
   height: 36px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 8px;
+  gap: var(--sp-2_5);
+  padding: 0 var(--sp-2);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--ap-text);
   font: inherit;
@@ -204,7 +204,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   /* 四個分頁同一個藕荷,顏色不再帶分類意義 —— 分類靠文字,狀態靠整列底色 */
   background: var(--cb-accent);
   color: var(--ap-text-on-color);
@@ -224,8 +224,8 @@
 .cardbox-settings-pane-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 22px 28px 10px;
+  gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-8) var(--sp-2_5);
 }
 .cardbox-settings-pane-header h1 {
   flex: 1;
@@ -241,7 +241,7 @@
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-full);
   background: var(--ap-fill);
   color: var(--ap-text-body);
   cursor: pointer;
@@ -254,8 +254,8 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 8px 28px 28px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-8) var(--sp-8);
 }
 
 /* 窄視窗:分類清單收到上方橫排 */
@@ -267,7 +267,7 @@
     width: auto;
     flex-direction: row;
     overflow-x: auto;
-    padding: 10px;
+    padding: var(--sp-2_5);
     border-right: 0;
     border-bottom: 0.5px solid var(--ap-sep-soft);
   }
