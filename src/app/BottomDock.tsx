@@ -18,7 +18,7 @@ export function BottomDock() {
       <div className="cardbox-dock cardbox-island" role="toolbar" aria-label="白板工具">
         <button
           type="button"
-          className="cardbox-toolbar-btn is-primary"
+          className="ui-btn cardbox-toolbar-btn is-primary"
           title="在畫面中央新增一張卡片(Ctrl+N)"
           onClick={newCardAtCenter}
         >
@@ -27,7 +27,7 @@ export function BottomDock() {
         </button>
         <button
           type="button"
-          className="cardbox-toolbar-btn is-labeled is-dock-extra"
+          className="ui-btn cardbox-toolbar-btn is-labeled is-dock-extra"
           title="建一張問題集:先列出你對這個領域的疑問,之後把回答它的卡片指進來"
           onClick={newQuestionSetAtCenter}
         >
@@ -36,7 +36,7 @@ export function BottomDock() {
         </button>
         <button
           type="button"
-          className="cardbox-toolbar-btn is-labeled is-dock-extra"
+          className="ui-btn cardbox-toolbar-btn is-labeled is-dock-extra"
           title="在畫面中央建一個群組(Ctrl+G)"
           onClick={newSectionAtCenter}
         >
@@ -45,7 +45,7 @@ export function BottomDock() {
         </button>
         <button
           type="button"
-          className="cardbox-toolbar-btn is-labeled"
+          className="ui-btn cardbox-toolbar-btn is-labeled"
           title="隨機翻出一張很久沒動過的卡"
           onClick={openTimeMachine}
         >
@@ -54,7 +54,7 @@ export function BottomDock() {
         </button>
         <button
           type="button"
-          className={'cardbox-toolbar-btn is-labeled' + (aiOpen ? ' is-on' : '')}
+          className={'ui-btn cardbox-toolbar-btn is-labeled' + (aiOpen ? ' is-on' : '')}
           aria-pressed={aiOpen}
           title="AI 助理(Ctrl+Shift+L)"
           onClick={() => useUiStore.getState().toggleAiPanel()}

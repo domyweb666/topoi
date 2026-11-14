@@ -40,12 +40,12 @@ export function AppDialogs() {
             <div className="cardbox-confirm-title">{top.title}</div>
             <div className="cardbox-confirm-message">{top.message}</div>
             <div className="cardbox-confirm-actions">
-              <button type="button" onClick={() => resolveConfirm(top.id, false)}>
+              <button type="button" className="ui-action" onClick={() => resolveConfirm(top.id, false)}>
                 {top.cancelLabel}
               </button>
               <button
                 type="button"
-                className={top.danger ? 'is-danger' : 'is-primary'}
+                className={top.danger ? 'ui-action is-danger' : 'ui-action is-primary'}
                 onClick={() => resolveConfirm(top.id, true)}
                 autoFocus
               >

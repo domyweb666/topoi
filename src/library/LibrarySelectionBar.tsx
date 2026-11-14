@@ -26,19 +26,19 @@ export function LibrarySelectionBar({ visibleIds }: { visibleIds: readonly strin
   return (
     <div className="cardbox-library-selbar">
       <span className="cardbox-library-selbar-count">已選 {n} 張</span>
-      <button type="button" className="cardbox-library-selbar-btn" onClick={onSelectAll}>
+      <button type="button" className="ui-action is-sm cardbox-library-selbar-btn" onClick={onSelectAll}>
         {allVisibleSelected ? '取消全選' : '全選'}
       </button>
       <button
         type="button"
-        className="cardbox-library-selbar-btn"
+        className="ui-action is-sm cardbox-library-selbar-btn"
         onClick={() => useLibrarySelection.getState().clear()}
       >
         取消
       </button>
       <button
         type="button"
-        className="cardbox-library-selbar-btn is-danger"
+        className="ui-action is-sm cardbox-library-selbar-btn is-danger"
         onClick={() => void onDelete()}
       >
         刪除

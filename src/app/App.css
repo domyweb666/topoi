@@ -310,27 +310,6 @@ body.cardbox-panning .cardbox-canvas * {
   text-align: center;
   white-space: nowrap;
 }
-.cardbox-find-btn {
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: var(--r-xs);
-  cursor: pointer;
-  color: var(--ap-text);
-  font-size: var(--fs-body);
-}
-.cardbox-find-btn:hover:not([disabled]) {
-  background: var(--ap-fill);
-}
-.cardbox-find-btn[disabled] {
-  opacity: 0.3;
-  cursor: not-allowed;
-}
-
 /* 搜尋命中底色:黃;active 命中:橘 */
 .cardbox-search-hit {
   background: var(--ap-highlight);
@@ -544,30 +523,6 @@ body.cardbox-panning .cardbox-canvas * {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
-.cardbox-bubble-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 var(--sp-2);
-  border: none;
-  background: transparent;
-  border-radius: var(--r-sm);
-  font-family: inherit;
-  font-size: var(--fs-body);
-  color: var(--ap-text-2);
-  cursor: pointer;
-  font-weight: 500;
-  transition: background var(--dur-fast) ease, color var(--dur-fast) ease;
-}
-
-.cardbox-bubble-btn:hover {
-  background: var(--ap-fill);
-  color: var(--ap-text);
-}
-
 .cardbox-bubble-btn.is-active {
   background: var(--ap-accent-bg-hover);
   color: var(--ap-accent-text);
@@ -2594,31 +2549,6 @@ g[data-link]:hover > path:last-child {
   border-radius: var(--r-lg);
   box-shadow: var(--ap-shadow-float);
 }
-
-.cardbox-mst-btn {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: transparent;
-  border-radius: var(--r-sm);
-  color: var(--ap-border-strong);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background var(--dur-fast), color var(--dur-fast);
-}
-
-.cardbox-mst-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.10);
-  color: var(--ap-text-on-color);
-}
-
-.cardbox-mst-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
 .cardbox-mst-popover {
   position: absolute;
   top: calc(100% + 6px);
@@ -3429,22 +3359,7 @@ g[data-link]:hover > path:last-child {
   padding-top: var(--sp-1_5);
   border-top: 0.5px dashed var(--ap-sep-soft);
 }
-.cardbox-askai-msg-action-btn {
-  font-size: var(--fs-caption);
-  background: transparent;
-  border: 0.5px solid var(--ap-border-strong);
-  border-radius: var(--r-lg);
-  padding: var(--sp-1) var(--sp-2_5);
-  cursor: pointer;
-  color: var(--ap-text-2);
-  font-family: inherit;
-  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease;
-}
-.cardbox-askai-msg-action-btn:hover {
-  background: var(--ap-fill);
-  color: var(--ap-text);
-  border-color: var(--ap-border-strong);
-}
+
 .cardbox-askai-citations {
   margin-top: var(--sp-1_5);
   padding-top: var(--sp-1_5);
@@ -3554,20 +3469,10 @@ g[data-link]:hover > path:last-child {
 }
 /* 新增:實心綠色文字按鈕,跟上方搜尋框明顯區分 */
 .cardbox-tag-add-btn {
+  /* 長相在 src/ui/button.css(.ui-action.is-primary),這裡只管它在標籤面板裡靠左 */
   align-self: flex-start;
-  padding: var(--sp-1_5) var(--sp-3);
-  background: var(--ap-accent);
-  color: var(--ap-accent-on);
-  border: none;
-  border-radius: var(--r-sm);
-  font-size: var(--fs-body);
-  line-height: 1.2;
-  cursor: pointer;
-  font-family: inherit;
 }
-.cardbox-tag-add-btn:hover {
-  background: var(--ap-accent-hover);
-}
+
 .cardbox-tag-row-empty {
   padding: var(--sp-1) var(--sp-2_5) var(--sp-2) var(--sp-6);
   font-size: var(--fs-small);
@@ -3703,67 +3608,22 @@ g[data-link]:hover > path:last-child {
   gap: var(--sp-1_5);
   padding: var(--sp-2) var(--sp-2_5) 0;
 }
-.cardbox-library-add-btn {
-  flex-shrink: 0;
-  background: var(--ap-accent);
-  color: var(--ap-accent-on);
-  border: none;
-  border-radius: var(--r-sm);
-  font-size: var(--fs-body);
-  font-weight: 500;
-  padding: var(--sp-1_5) var(--sp-3);
-  cursor: pointer;
-  font-family: inherit;
-}
-.cardbox-library-add-btn:hover {
-  background: var(--ap-accent-hover);
-}
+
 /* 問題集是另一種「建卡」,不是另一個主要動作 —— 用外框版跟實心的 + Card 區分 */
-.cardbox-library-add-btn.is-question {
-  background: transparent;
-  color: var(--ap-accent-deep);
-  border: 1px solid var(--ap-accent);
-  padding: var(--sp-1_5) var(--sp-2_5);
-}
-.cardbox-library-add-btn.is-question:hover {
-  background: var(--ap-accent-bg);
-}
 /* 分頁從三個變四個,字要能縮 */
 .cardbox-library-tab {
   min-width: 0;
 }
-.cardbox-library-import-btn {
-  flex-shrink: 0;
-  background: var(--ap-surface);
-  color: var(--ap-text-2);
-  border: 1px solid var(--ap-border);
-  border-radius: var(--r-sm);
-  font-size: var(--fs-small);
-  padding: var(--sp-1_5) var(--sp-2_5);
-  cursor: pointer;
-  font-family: inherit;
-}
-.cardbox-library-import-btn:hover {
-  background: var(--ap-fill);
-  color: var(--ap-text);
-}
+
 /* 「顯示更多」— 佔滿 grid 一整列,樣式貼齊 import 按鈕 */
 .cardbox-library-more-btn {
+  /* 長相在 src/ui/button.css(.ui-action.is-block),這裡只管它橫跨整個格線 */
   grid-column: 1 / -1;
-  background: var(--ap-surface);
-  color: var(--ap-text-2);
-  border: 1px dashed var(--ap-border);
-  border-radius: var(--r-sm);
-  font-size: var(--fs-small);
-  padding: var(--sp-2_5);
-  cursor: pointer;
-  font-family: inherit;
 }
-.cardbox-library-more-btn:hover {
-  background: var(--ap-fill);
-  color: var(--ap-text);
-}
+
 .cardbox-library-search {
+  /* 輸入框預設不肯縮到比內容窄,左邊三顆按鈕加起來一寬就把它擠出面板 */
+  min-width: 0;
   flex: 1;
   padding: var(--sp-1_5) var(--sp-2_5);
   border: 1px solid var(--ap-border);
@@ -3901,24 +3761,13 @@ g[data-link]:hover > path:last-child {
   font-weight: 600;
   color: var(--ap-accent-deep);
 }
-.cardbox-library-selbar-btn {
-  padding: var(--sp-1) var(--sp-2);
-  border: 1px solid transparent;
-  border-radius: var(--r-sm);
-  background: var(--ap-surface);
-  font-size: var(--fs-small);
-  color: var(--ap-text);
-  cursor: pointer;
-}
-.cardbox-library-selbar-btn:hover {
-  border-color: var(--ap-accent);
-}
+
 .cardbox-library-selbar-btn.is-danger {
   color: var(--ap-danger);
 }
 .cardbox-library-selbar-btn.is-danger:hover {
-  border-color: var(--ap-danger);
   background: var(--ap-danger-bg);
+  color: var(--ap-danger);
 }
 .cardbox-library-tile-lock {
   margin-right: var(--sp-1);
@@ -4115,30 +3964,7 @@ g[data-link]:hover > path:last-child {
   border-top: 1px solid var(--ap-sep-soft);
   background: var(--ap-surface-2);
 }
-.cardbox-import-footer button {
-  padding: var(--sp-1_5) var(--sp-4);
-  border-radius: var(--r-sm);
-  border: 1px solid var(--ap-border);
-  background: var(--ap-surface);
-  font-size: var(--fs-body);
-  cursor: pointer;
-  font-family: inherit;
-}
-.cardbox-import-footer button:hover:not(:disabled) {
-  background: var(--ap-fill);
-}
-.cardbox-import-footer button.is-primary {
-  background: var(--ap-accent);
-  color: var(--ap-accent-on);
-  border-color: var(--ap-accent);
-}
-.cardbox-import-footer button.is-primary:hover:not(:disabled) {
-  background: var(--ap-accent-hover);
-}
-.cardbox-import-footer button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
+
 /* 新手上路分頁 */
 .cardbox-guide {
   font-size: var(--fs-body);
@@ -4515,26 +4341,6 @@ g[data-link]:hover > path:last-child {
   gap: var(--sp-2);
   margin-top: var(--sp-1);
 }
-.cardbox-confirm-actions button {
-  padding: var(--sp-1_5) var(--sp-4);
-  border-radius: var(--r-sm);
-  border: 0.5px solid var(--ap-border-strong);
-  background: var(--ap-surface);
-  color: var(--ap-text-body);
-  font: inherit;
-  cursor: pointer;
-}
-.cardbox-confirm-actions button.is-primary {
-  background: var(--ap-accent);
-  color: var(--ap-accent-on);
-  border-color: var(--ap-accent);
-}
-.cardbox-confirm-actions button.is-danger {
-  background: var(--ap-danger-fill);
-  color: var(--ap-text-on-color);
-  border-color: var(--ap-danger);
-}
-
 .cardbox-toast-stack {
   position: fixed;
   /* 底部置中:右下角已經有縮放鈕與 minimap,toast 放那裡會被壓住、「復原」按不到 */
@@ -4689,26 +4495,7 @@ g[data-link]:hover > path:last-child {
 .cardbox-voice-target {
   color: var(--ap-text-2);
 }
-.cardbox-voice-btn {
-  padding: var(--sp-1_5) var(--sp-3);
-  border: 1px solid var(--ap-border);
-  border-radius: var(--r-full);
-  background: var(--ap-surface);
-  font-family: inherit;
-  font-size: var(--fs-small);
-  cursor: pointer;
-}
-.cardbox-voice-btn:hover {
-  border-color: var(--ap-accent);
-}
-.cardbox-voice-btn.is-primary {
-  background: var(--ap-accent);
-  border-color: var(--ap-accent);
-  color: var(--ap-accent-on);
-}
-.cardbox-voice-btn.is-primary:hover {
-  background: var(--ap-accent-hover);
-}
+
 .cardbox-voice-spinner {
   width: 13px;
   height: 13px;

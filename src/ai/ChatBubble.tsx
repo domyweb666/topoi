@@ -60,7 +60,7 @@ export function Bubble({
             {onSaveAsCard && (
               <button
                 type="button"
-                className="cardbox-askai-msg-action-btn"
+                className="ui-action is-sm"
                 onClick={onSaveAsCard}
                 title="把這則回答存成新卡片"
               >
@@ -69,7 +69,7 @@ export function Bubble({
             )}
             <button
               type="button"
-              className="cardbox-askai-msg-action-btn"
+              className="ui-action is-sm"
               onClick={() => void onCopy()}
               title="複製到剪貼簿"
             >

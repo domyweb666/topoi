@@ -17,6 +17,7 @@ export function ZoomControl() {
     <div className="cardbox-zoom" role="group" aria-label="縮放">
       <button
         type="button"
+        className="ui-btn is-sm"
         aria-label="縮小"
         title="縮小(Ctrl+-)"
         onClick={() => zoomAroundCenter(1 / ZOOM_STEP)}
@@ -25,14 +26,14 @@ export function ZoomControl() {
       </button>
       <button
         type="button"
-        className="cardbox-zoom-pct"
+        className="ui-btn is-sm cardbox-zoom-pct"
         title="回到 100%(Ctrl+0)"
         aria-label={`目前 ${pct}%,點一下回到 100%`}
         onClick={() => zoomTo(1)}
       >
         {pct}%
       </button>
-      <button type="button" aria-label="放大" title="放大(Ctrl+=)" onClick={() => zoomAroundCenter(ZOOM_STEP)}>
+      <button type="button" className="ui-btn is-sm" aria-label="放大" title="放大(Ctrl+=)" onClick={() => zoomAroundCenter(ZOOM_STEP)}>
         <IconPlus />
       </button>
     </div>

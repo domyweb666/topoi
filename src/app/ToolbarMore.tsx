@@ -89,7 +89,7 @@ export function ToolbarMore() {
       <button
         ref={btnRef}
         type="button"
-        className={'cardbox-toolbar-btn' + (pos ? ' is-on' : '')}
+        className={'ui-btn cardbox-toolbar-btn' + (pos ? ' is-on' : '')}
         aria-label="更多"
         title="更多:復原、語音輸入、設定…"
         aria-haspopup="menu"

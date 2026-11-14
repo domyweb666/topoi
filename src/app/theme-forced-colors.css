@@ -36,6 +36,8 @@
   }
 
   /* 文字按鈕:平常是填色塊沒有框,對比主題下底色被拿掉就只剩一行字 */
+  .ui-btn,
+  .ui-action,
   .cardbox-toolbar-btn,
   .cardbox-library-add-btn,
   .cardbox-library-import-btn,

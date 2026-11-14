@@ -22,7 +22,7 @@ export function TopToolbar() {
       <div className="cardbox-toolbar-lead cardbox-island">
         <button
           type="button"
-          className={'cardbox-toolbar-btn cardbox-toolbar-sidebar' + (leftOpen ? ' is-on' : '')}
+          className={'ui-btn cardbox-toolbar-btn cardbox-toolbar-sidebar' + (leftOpen ? ' is-on' : '')}
           aria-pressed={leftOpen}
           aria-label="卡片庫"
           title="卡片庫"
@@ -41,7 +41,7 @@ export function TopToolbar() {
       <div className="cardbox-toolbar-trail cardbox-island">
         <button
           type="button"
-          className={'cardbox-toolbar-btn' + (infoOpen ? ' is-on' : '')}
+          className={'ui-btn cardbox-toolbar-btn' + (infoOpen ? ' is-on' : '')}
           aria-pressed={infoOpen}
           aria-label="卡片資訊"
           title="卡片資訊:反向連結、連出去、標籤(Ctrl+\)"

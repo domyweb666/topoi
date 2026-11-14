@@ -140,15 +140,6 @@
   -webkit-backdrop-filter: var(--ap-blur);
   box-shadow: var(--ap-shadow-float);
 }
-.cardbox-mst-btn {
-  border-radius: var(--r-md);
-  color: var(--ap-text-body);
-}
-.cardbox-mst-btn:hover:not(:disabled) {
-  background: var(--ap-fill);
-  color: var(--ap-text);
-}
-
 /* ---------- Modal:設定、匯入、資訊、確認 ---------- */
 .cardbox-import-overlay,
 .cardbox-confirm-overlay,
@@ -188,38 +179,6 @@
 }
 
 /* 按鈕:灰底次要鈕 + 藕荷主鈕 */
-.cardbox-import-footer button,
-.cardbox-confirm-actions button {
-  height: 32px;
-  padding: 0 var(--sp-4);
-  border: 0;
-  border-radius: var(--r-md);
-  background: var(--ap-fill);
-  color: var(--ap-text);
-  font-weight: 500;
-  transition: background var(--dur-fast) ease, transform var(--dur-fast) ease;
-}
-.cardbox-import-footer button:hover:not(:disabled),
-.cardbox-confirm-actions button:hover {
-  background: var(--ap-fill-hover);
-}
-.cardbox-import-footer button:active:not(:disabled),
-.cardbox-confirm-actions button:active {
-  transform: scale(0.97);
-}
-.cardbox-import-footer button.is-primary,
-.cardbox-confirm-actions button.is-primary {
-  background: var(--ap-accent);
-  color: var(--ap-accent-on);
-}
-.cardbox-import-footer button.is-primary:hover:not(:disabled),
-.cardbox-confirm-actions button.is-primary:hover {
-  background: var(--ap-accent-hover);
-}
-.cardbox-confirm-actions button.is-danger {
-  background: var(--ap-danger-fill);
-  color: var(--ap-text-on-color);
-}
 .cardbox-confirm-title {
   font-size: var(--fs-heading);
   color: var(--ap-text);

@@ -103,7 +103,7 @@ function CliProviderPanel({ kind }: { kind: CliKind }) {
           開終端機,貼上這行安裝:
           <div className="cardbox-settings-code">
             <code>{info.installCmd}</code>
-            <button type="button" className="cardbox-settings-btn is-small" onClick={() => void copyCmd()}>
+            <button type="button" className="ui-action is-sm" onClick={() => void copyCmd()}>
               {copied ? '✓ 已複製' : '📋 複製'}
             </button>
           </div>
@@ -131,7 +131,7 @@ function CliProviderPanel({ kind }: { kind: CliKind }) {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button
           type="button"
-          className="cardbox-settings-btn"
+          className="ui-action"
           disabled={testing || !desktop}
           onClick={() => void onTest()}
         >

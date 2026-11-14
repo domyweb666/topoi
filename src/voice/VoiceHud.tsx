@@ -47,14 +47,14 @@ export function VoiceHud() {
           </span>
           <button
             type="button"
-            className="cardbox-voice-btn is-primary"
+            className="ui-action is-primary"
             onClick={() => void useVoiceStore.getState().stopAndTranscribe()}
           >
             停止並轉文字
           </button>
           <button
             type="button"
-            className="cardbox-voice-btn"
+            className="ui-action"
             onClick={() => useVoiceStore.getState().cancel()}
           >
             丟掉
@@ -69,7 +69,7 @@ export function VoiceHud() {
           </span>
           <button
             type="button"
-            className="cardbox-voice-btn"
+            className="ui-action"
             onClick={() => useVoiceStore.getState().cancel()}
           >
             取消

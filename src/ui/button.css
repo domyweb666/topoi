@@ -1,0 +1,117 @@
+/* ===== 按鈕(2026-11-15,設計系統第四步的第一個元件)=====
+   整個 app 只有兩種按鈕、兩種尺寸。長相照 Domy 桌面設計系統的 Button
+   (https://claude.ai/artifact/MGsj7dBeqp8CYdurayY2TJ 的 dd-btn / dd-action)。
+   以前有 13 種 class、7 種高度,盤點在 .uiux-win/05-設計代號/按鈕對照表.md。
+
+   .ui-btn      工具列按鈕:沒有框。放在島、工具塢、面板標題列、浮動工具列上。
+   .ui-action   對話框按鈕:灰填色底。放在設定頁、對話框、面板內容裡。
+                設計系統的 dd-action 寫的是「白底加細框」,那是照 App.css 抄的值;藕記實際生效的
+                (theme-apple 蓋過之後)是灰填色、沒有框,設定頁、確認框、匯入、卡片庫全部都是。
+                這裡照實際的,設計系統那邊要不要改等多米決定。
+   .is-sm       小尺寸 28(預設 32)。設計系統原本只有 32,這一階是藕記先加的。
+   .is-primary  藕荷實心。一個畫面盡量一顆。
+   .is-danger   赭紅實心,只給拿不回來的動作(.ui-action 才有)。
+   .is-on       開關型按鈕開著(.ui-btn 才有)。
+   .is-block    撐滿整列(.ui-action 才有)。
+
+   例外:卡片標題列的 .cardbox-card-toolbar-btn 維持 26。它的尺寸綁著卡片版位,
+   canvas 遠景照同一組數字畫,改了要動 CARD_STYLE_VERSION,不在這一輪。 */
+
+.ui-btn,
+.ui-action {
+  box-sizing: border-box;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1_5);
+  flex-shrink: 0;
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+.ui-btn:active:not(:disabled),
+.ui-action:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.ui-btn:disabled,
+.ui-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- 工具列按鈕 ---------- */
+.ui-btn {
+  min-width: 32px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ap-text-body);
+}
+.ui-btn:hover:not(:disabled) {
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}
+.ui-btn.is-on {
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-text);
+}
+.ui-btn.is-primary {
+  padding: 0 var(--sp-3);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
+  font-weight: 600;
+}
+.ui-btn.is-primary:hover:not(:disabled) {
+  background: var(--ap-accent-hover);
+  color: var(--ap-accent-on);
+}
+.ui-btn.is-sm {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 var(--sp-1_5);
+  border-radius: var(--r-sm);
+}
+
+/* ---------- 對話框按鈕 ---------- */
+.ui-action {
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}
+.ui-action:hover:not(:disabled) {
+  background: var(--ap-fill-hover);
+}
+.ui-action.is-primary {
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
+  font-weight: 600;
+}
+.ui-action.is-primary:hover:not(:disabled) {
+  background: var(--ap-accent-hover);
+  color: var(--ap-accent-on);
+}
+.ui-action.is-danger {
+  background: var(--ap-danger-fill);
+  color: var(--ap-text-on-color);
+}
+.ui-action.is-danger:hover:not(:disabled) {
+  background: var(--ap-danger-fill);
+  color: var(--ap-text-on-color);
+  filter: brightness(1.08);
+}
+.ui-action.is-sm {
+  height: 28px;
+  padding: 0 var(--sp-2_5);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-small);
+}
+.ui-action.is-block {
+  width: 100%;
+}

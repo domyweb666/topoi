@@ -127,14 +127,14 @@ export function CardLibraryPane() {
       <div className="cardbox-library-actionbar">
         <button
           type="button"
-          className="cardbox-library-add-btn"
+          className="ui-action is-primary"
           onClick={() => addCardToLibrary(newCardMd())}
         >
           + 卡片
         </button>
         <button
           type="button"
-          className="cardbox-library-add-btn is-question"
+          className="ui-action"
           onClick={() => addCardToLibrary(newQuestionSetMd())}
           title="建一張問題集:先列出你對這個領域的疑問,之後把回答它的卡片指進來"
         >
@@ -142,7 +142,7 @@ export function CardLibraryPane() {
         </button>
         <button
           type="button"
-          className="cardbox-library-import-btn"
+          className="ui-action"
           onClick={() => useUiStore.getState().setImportOpen(true)}
           title="匯入卡片(從檔案 / 文字)"
         >
@@ -192,7 +192,7 @@ export function CardLibraryPane() {
         {list.length > shown.length && (
           <button
             type="button"
-            className="cardbox-library-more-btn"
+            className="ui-action is-block cardbox-library-more-btn"
             onClick={() => setVisibleLimit((v) => v + TILE_BATCH)}
           >
             顯示更多(還有 {list.length - shown.length} 張)

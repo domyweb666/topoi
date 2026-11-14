@@ -183,7 +183,7 @@ export function TagLibraryPane() {
         ) : (
           <button
             type="button"
-            className="cardbox-tag-add-btn"
+            className="ui-action is-primary cardbox-tag-add-btn"
             onClick={() => setAdding(true)}
           >
             ＋ 新增標籤

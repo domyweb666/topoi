@@ -207,7 +207,7 @@ export function MultiSelectToolbar() {
     >
       <button
         type="button"
-        className="cardbox-mst-btn"
+        className="ui-btn cardbox-mst-btn"
         onClick={onAskAi}
         title={`問 AI(用這 ${ids.length} 張卡當參考)`}
       >
@@ -215,7 +215,7 @@ export function MultiSelectToolbar() {
       </button>
       <button
         type="button"
-        className="cardbox-mst-btn"
+        className="ui-btn cardbox-mst-btn"
         onClick={() => setPopover((p) => (p === 'layout' ? null : 'layout'))}
         title="排版"
       >
@@ -223,7 +223,7 @@ export function MultiSelectToolbar() {
       </button>
       <button
         type="button"
-        className="cardbox-mst-btn"
+        className="ui-btn cardbox-mst-btn"
         onClick={() => setPopover((p) => (p === 'color' ? null : 'color'))}
         title="批次染色"
       >
@@ -231,7 +231,7 @@ export function MultiSelectToolbar() {
       </button>
       <button
         type="button"
-        className="cardbox-mst-btn"
+        className="ui-btn cardbox-mst-btn"
         onClick={() => void copyNotes()}
         title={`複製 ${ids.length} 張卡的筆記(不含原文區),貼進 Word 直接用`}
       >
@@ -239,7 +239,7 @@ export function MultiSelectToolbar() {
       </button>
       <button
         type="button"
-        className="cardbox-mst-btn"
+        className="ui-btn cardbox-mst-btn"
         onClick={() => setPopover((p) => (p === 'more' ? null : 'more'))}
         title="更多(摘要 / 匯出 / 標籤 / 刪除)"
       >

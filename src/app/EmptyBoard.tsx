@@ -31,7 +31,7 @@ export function EmptyBoard() {
         <img src={ILLUSTRATIONS.emptyBoard} alt="" width={200} height={200} />
         <h2>白板上還沒有卡片</h2>
         <p>一張卡寫一個想法。之後把相關的卡連起來,它們就會長成網。</p>
-        <button type="button" className="cardbox-toolbar-btn is-primary" onClick={newCard}>
+        <button type="button" className="ui-btn cardbox-toolbar-btn is-primary" onClick={newCard}>
           寫第一張卡
         </button>
       </div>

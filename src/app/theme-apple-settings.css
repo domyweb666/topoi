@@ -32,38 +32,6 @@
 
 /* 按鈕:沿用卡片庫「匯入」那顆的樣子。透明邊線是給 Windows 對比主題用的 ——
    強制色彩模式會把它畫成看得見的框,border: 0 的話按鈕會只剩一行字 */
-.cardbox-settings-btn {
-  flex: none;
-  height: 30px;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-1_5);
-  padding: 0 var(--sp-3);
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
-  background: var(--ap-fill);
-  color: var(--ap-text);
-  font: inherit;
-  font-size: var(--fs-body);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background var(--dur-fast) ease, transform var(--dur-fast) ease;
-}
-.cardbox-settings-btn:hover:not(:disabled) {
-  background: var(--ap-fill-hover);
-}
-.cardbox-settings-btn:active:not(:disabled) {
-  transform: scale(0.96);
-}
-.cardbox-settings-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.cardbox-settings-btn.is-small {
-  height: 26px;
-  padding: 0 var(--sp-2_5);
-  font-size: var(--fs-small);
-}
 
 /* 文字欄位與下拉:同一個框 */
 .cardbox-settings-field,

@@ -32,23 +32,7 @@ html:not([data-perf-hud]) .cardbox-hud {
 .cardbox-minimap-wrap[data-collapsed='true'] ~ .cardbox-zoom {
   bottom: 58px;
 }
-.cardbox-zoom button {
-  height: 28px;
-  min-width: 28px;
-  padding: 0 var(--sp-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--ap-text);
-  font: inherit;
-  cursor: pointer;
-}
-.cardbox-zoom button:hover {
-  background: var(--ap-fill);
-}
+
 .cardbox-zoom .cardbox-zoom-pct {
   min-width: 52px;
   font-size: var(--fs-small);
@@ -67,38 +51,7 @@ html:not([data-perf-hud]) .cardbox-hud {
   gap: var(--sp-1_5);
   padding: var(--sp-2_5) var(--sp-3) 0;
 }
-.cardbox-library-add-btn,
-.cardbox-library-import-btn {
-  height: 30px;
-  padding: 0 var(--sp-3);
-  border: 0;
-  border-radius: var(--r-md);
-  font-size: var(--fs-body);
-  font-weight: 600;
-  background: var(--ap-accent);
-  color: var(--ap-accent-on);
-  transition: background var(--dur-fast) ease, transform var(--dur-fast) ease;
-}
-.cardbox-library-add-btn:hover {
-  background: var(--ap-accent-hover);
-}
-.cardbox-library-add-btn.is-question,
-.cardbox-library-import-btn {
-  padding: 0 var(--sp-2_5);
-  border: 0;
-  font-weight: 500;
-  background: var(--ap-fill);
-  color: var(--ap-text);
-}
-.cardbox-library-add-btn.is-question:hover,
-.cardbox-library-import-btn:hover {
-  background: var(--ap-fill-hover);
-  color: var(--ap-text);
-}
-.cardbox-library-add-btn:active,
-.cardbox-library-import-btn:active {
-  transform: scale(0.96);
-}
+
 .cardbox-library-search {
   height: 30px;
   padding: 0 var(--sp-2_5);
@@ -134,14 +87,4 @@ html:not([data-perf-hud]) .cardbox-hud {
 }
 .cardbox-library-hint {
   padding: 0 var(--sp-4) var(--sp-1);
-}
-.cardbox-library-more-btn {
-  border: 0;
-  border-radius: var(--r-lg);
-  background: var(--ap-fill);
-  color: var(--ap-text-2);
-}
-.cardbox-library-more-btn:hover {
-  background: var(--ap-fill-hover);
-  color: var(--ap-text);
 }

@@ -42,7 +42,7 @@ function ModelPicker({ current, onPick }: { current: string; onPick: (id: string
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button
           type="button"
-          className="cardbox-settings-btn"
+          className="ui-action"
           disabled={loading}
           onClick={() => void onFetch()}
         >
@@ -144,7 +144,7 @@ export function OpenAiSettingsPanel() {
             spellCheck={false}
             autoComplete="off"
           />
-          <button type="button" className="cardbox-settings-btn" onClick={() => setShowKey((v) => !v)}>
+          <button type="button" className="ui-action" onClick={() => setShowKey((v) => !v)}>
             {showKey ? '隱藏' : '顯示'}
           </button>
         </span>
@@ -167,7 +167,7 @@ export function OpenAiSettingsPanel() {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button
           type="button"
-          className="cardbox-settings-btn"
+          className="ui-action"
           disabled={testing || !apiKey.trim() || !model.trim()}
           onClick={() => void onTest()}
         >

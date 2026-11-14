@@ -2025,3 +2025,19 @@ fsAdapter.ts 到 392 行,下次動它要先拆(候選:loadIndex / 升級檢查�
 **拆檔**:`theme-apple-chrome.css` 原本 420 行,頂列那段搬到 `theme-apple-toolbar.css`,面板的浮動樣式放新檔 `theme-apple-panels.css`。
 
 **還沒做**:窄視窗的收法(第 4 片)、右鍵獨家指令補入口(第 5 片)、按鈕收成四格(第 6 片)、設定窄版(第 7 片)。Tauri 桌面版沒實機看過;`.uiux-win/03-線框/視窗與輸入檢查表.md` 的「待實機」都還沒跑。群組預設尺寸 400×300 在 `newCardAtCenter.ts` 與 `CanvasContextMenu.tsx` 各寫一份。
+
+---
+
+## 2026-11-15 — 按鈕收成兩種長相、兩種尺寸(設計系統第四步,第 6 片)
+
+**決定**:13 種按鈕 class、7 種高度(22 到 36)收成 `src/ui/button.css` 的 `.ui-btn`(工具列,沒有框)與 `.ui-action`(對話框,灰填色),各有 32 與 28(`.is-sm`)。對照表在 `.uiux-win/05-設計代號/按鈕對照表.md`。舊規則從 App.css、theme-apple-chrome / overlays / settings / toolbar 刪掉 60 條,App.css 4986 → 4772 行。
+
+**沒做成 React 元件**:按鈕沒有共用行為,只有長相,一份 CSS 加 class 名就夠。原計畫寫 `src/ui/` 放 Button 元件,這裡偏離了。
+
+**對話框按鈕用灰填色,沒照設計系統 Artifact 的「白底加細框」**:Artifact 的 `dd-action` 是照 App.css 的值抄的,那些值在藕記早就被 theme-apple-overlays 蓋掉,實際畫面一直是灰填色。照實際的做,畫面變動最小;Artifact 那邊待多米決定要不要改。
+
+**卡片標題列按鈕維持 26**:尺寸綁卡片版位與 canvas 遠景,要動 `CARD_STYLE_VERSION`,不在這輪。
+
+**順帶**:卡片庫那列的搜尋框原本就比面板寬 6px(輸入框 `min-width: auto`),按鈕變 32 之後變成 14px,補了 `min-width: 0`。
+
+**驗證**:tsc、eslint、check-tokens、vitest 263、playwright 58 過 1 略過。各畫面的按鈕用 Playwright 量過,高度只剩 32 與 28。

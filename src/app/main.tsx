@@ -6,6 +6,8 @@ import { installAccent } from './accentStore'
 // 設計代號(domy-design 產生)排最前面,後面的 CSS 都讀它
 import '../design/domy-desktop.css'
 import '../design/domy-desktop-plum.css'
+// 共用元件樣式排在 App.css 前面:各處用位置選擇器微調(margin、對齊)時蓋得過去
+import '../ui/button.css'
 import './App.css'
 // 蘋果風樣式層一定要排在 App.css 後面,同權重規則才蓋得過去
 import './theme-apple.css'

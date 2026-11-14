@@ -55,49 +55,6 @@
 .cardbox-toolbar-brand > span {
   color: var(--ap-text);
 }
-
-.cardbox-toolbar-btn {
-  height: 32px;
-  min-width: 32px;
-  padding: 0 var(--sp-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-1_5);
-  border: 0;
-  border-radius: var(--r-md);
-  background: transparent;
-  color: var(--ap-text-body);
-  font: inherit;
-  font-size: var(--fs-body);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease;
-}
-.cardbox-toolbar-btn:hover {
-  background: var(--ap-fill);
-  color: var(--ap-text);
-}
-.cardbox-toolbar-btn:active {
-  transform: scale(0.96);
-}
-.cardbox-toolbar-btn.is-on {
-  background: var(--ap-accent-bg);
-  color: var(--ap-accent-text);
-}
-.cardbox-toolbar-btn.is-primary {
-  margin-left: var(--sp-1);
-  padding: 0 var(--sp-3);
-  background: var(--ap-accent);
-  color: var(--ap-accent-on);
-  font-weight: 600;
-}
-.cardbox-toolbar-btn.is-primary:hover {
-  background: var(--ap-accent-hover);
-  color: var(--ap-accent-on);
-}
-
 /* 搜尋:從「浮在白板上的輸入框」改成工具列中間的一顆膠囊 */
 .cardbox-toolbar .cardbox-searchbar {
   position: relative;

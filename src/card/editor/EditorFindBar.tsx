@@ -91,7 +91,7 @@ export function EditorFindBar({
       <span className="cardbox-find-count">{label}</span>
       <button
         type="button"
-        className="cardbox-find-btn"
+        className="ui-btn is-sm cardbox-find-btn"
         onClick={onPrev}
         title="上一個 (Shift+Enter)"
         disabled={matchCount === 0}
@@ -101,7 +101,7 @@ export function EditorFindBar({
       </button>
       <button
         type="button"
-        className="cardbox-find-btn"
+        className="ui-btn is-sm cardbox-find-btn"
         onClick={onNext}
         title="下一個 (Enter)"
         disabled={matchCount === 0}
@@ -111,7 +111,7 @@ export function EditorFindBar({
       </button>
       <button
         type="button"
-        className="cardbox-find-btn"
+        className="ui-btn is-sm cardbox-find-btn"
         onClick={onClose}
         title="關閉 (Esc)"
         tabIndex={-1}

@@ -230,15 +230,15 @@ function ImportModalInner() {
         </div>
 
         <footer className="cardbox-import-footer">
-          <button type="button" onClick={() => setOpen(false)}>
+          <button type="button" className="ui-action" onClick={() => setOpen(false)}>
             取消
           </button>
-          <button type="button" onClick={doPreview} disabled={busy}>
+          <button type="button" className="ui-action" onClick={doPreview} disabled={busy}>
             {busy ? '解析中…' : '預覽'}
           </button>
           <button
             type="button"
-            className="is-primary"
+            className="ui-action is-primary"
             disabled={!preview || preview.cards.length === 0}
             onClick={doImport}
           >

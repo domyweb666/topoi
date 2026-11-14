@@ -275,7 +275,7 @@ export function BubbleMenu() {
         <button
           key={m}
           type="button"
-          className={`cardbox-bubble-btn${isMarkActive(editor, m) ? ' is-active' : ''}`}
+          className={`ui-btn is-sm cardbox-bubble-btn${isMarkActive(editor, m) ? ' is-active' : ''}`}
           onClick={onMark(m)}
           title={MARK_TITLE[m]}
         >
@@ -287,7 +287,7 @@ export function BubbleMenu() {
       <div className="cardbox-bubble-highlight" style={{ position: 'relative' }}>
         <button
           type="button"
-          className={`cardbox-bubble-btn cardbox-bubble-h-main${currentHighlight ? ' is-active' : ''}`}
+          className={`ui-btn is-sm cardbox-bubble-btn cardbox-bubble-h-main${currentHighlight ? ' is-active' : ''}`}
           onClick={onToggleHighlight}
           title={`螢光底色(目前:${HIGHLIGHT_NAME[currentHighlight ?? lastUsedHighlight]})`}
           style={
@@ -300,7 +300,7 @@ export function BubbleMenu() {
         </button>
         <button
           type="button"
-          className="cardbox-bubble-btn cardbox-bubble-h-chev"
+          className="ui-btn is-sm cardbox-bubble-btn cardbox-bubble-h-chev"
           onClick={onToggleHighlightMenu}
           title="選擇螢光顏色"
           aria-label="選擇螢光顏色"
