@@ -258,3 +258,18 @@
     display: none;
   }
 }
+
+/* ---------- 選到連線時的小工具列(LinkSelectionBar.tsx)----------
+   left / top 是線中點的螢幕座標(inline),往上、往左各退自己的一半 / 整個高度 */
+.cardbox-link-bar {
+  position: fixed;
+  height: 36px;
+  padding: 0 var(--sp-1);
+  transform: translate(-50%, -100%);
+  z-index: var(--z-multiselect-toolbar);
+  /* 不套 ap-pop:那個動畫動的是 transform,會把上面的置中位移蓋掉 */
+}
+.cardbox-link-bar-danger:hover:not(:disabled) {
+  background: var(--ap-danger-bg);
+  color: var(--ap-danger);
+}

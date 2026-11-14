@@ -1,10 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { reverseLink, useLinkContextMenu } from './linkContextMenuStore'
+import { useLinkContextMenu } from './linkContextMenuStore'
 import { useLinkStore } from './linkStore'
-import { useLinkSelection } from './linkSelection'
-import { useSelectionStore } from '../store/selectionStore'
-import { useEditingStore } from '../store/editingStore'
-import { pushHistory } from '../history/historyStore'
+import { canReverse, removeLinkAction, reverseLinkAction, selectLinkEnds } from './linkActions'
 
 // 連線右鍵選單(2026-11-01 D6):刪除、反轉方向、選取兩端的卡。
 // 樣式沿用白板右鍵選單那套(.cardbox-canvas-menu)。
@@ -37,31 +34,20 @@ export function LinkContextMenu() {
   if (!linkId) return null
   const link = useLinkStore.getState().links.get(linkId)
   if (!link) return null
-  // [[卡片]] 引用生出來的線是從內文算出來的,反轉沒有意義(下次同步又變回來)
-  const isWikilink = link.type === 'wikilink'
+  const isWikilink = !canReverse(link)
 
+  // 動作本體在 linkActions.ts,跟選到連線時的浮動工具列共用
   const remove = () => {
     close()
-    useLinkStore.getState().removeLink(link.id)
-    useLinkSelection.getState().select(null)
-    pushHistory({ kind: 'removeLink', link })
+    removeLinkAction(link)
   }
   const reverse = () => {
     close()
-    const after = reverseLink(link)
-    useLinkStore.getState().removeLink(link.id)
-    useLinkStore.getState().addLink(after)
-    pushHistory({ kind: 'reverseLink', before: link, after })
+    reverseLinkAction(link)
   }
   const selectEnds = () => {
     close()
-    // section 端點不是卡,選不了
-    const ids: string[] = []
-    if (link.fromKind !== 'section') ids.push(link.fromId)
-    if (link.toKind !== 'section') ids.push(link.toId)
-    useEditingStore.getState().setEditing(null)
-    useLinkSelection.getState().select(null)
-    useSelectionStore.getState().set(ids)
+    selectLinkEnds(link)
   }
 
   const safeX = Math.min(screenX, window.innerWidth - MENU_W - 8)

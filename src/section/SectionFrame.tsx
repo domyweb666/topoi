@@ -228,6 +228,15 @@ export function SectionFrame({
     useSectionContextMenu.getState().show(section.id, e.clientX, e.clientY, w.x, w.y)
   }
 
+  // 標題旁「更多」鈕:開同一個選單,位置在按鈕正下方;「在此新增卡片」的落點用群組中心
+  const onMoreClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation()
+    const r = e.currentTarget.getBoundingClientRect()
+    useSectionContextMenu
+      .getState()
+      .show(section.id, r.left, r.bottom + 6, section.x + section.width / 2, section.y + section.height / 2)
+  }
+
   // 框身體 = 半透明填色 + 邊框,放在卡片下層(by InfiniteCanvas 渲染順序)
   // pointer-events 只在邊框 + label 接收,中央區域穿透給卡片
   return (
@@ -270,6 +279,7 @@ export function SectionFrame({
         onContextMenu={onContextMenu}
         onLabelDoubleClick={onLabelDoubleClick}
         onConnectionDown={onConnectionDown}
+        onMoreClick={onMoreClick}
       />
     </div>
   )

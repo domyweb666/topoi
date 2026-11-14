@@ -8,6 +8,7 @@ import { CardVersionsModal } from '../card/CardVersionsModal'
 import { CardTagPicker } from '../card/CardTagPicker'
 import { CanvasContextMenu } from '../canvas/CanvasContextMenu'
 import { LinkContextMenu } from '../link/LinkContextMenu'
+import { LinkSelectionBar } from '../link/LinkSelectionBar'
 import { SectionContextMenu } from '../section/SectionContextMenu'
 import { FullscreenCard } from '../card/FullscreenCard'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
@@ -303,6 +304,7 @@ export default function App() {
       <CardTagPicker />
       <CanvasContextMenu />
       <LinkContextMenu />
+      <LinkSelectionBar />
       <SectionContextMenu />
       <FullscreenCard />
       <RightSidebar />

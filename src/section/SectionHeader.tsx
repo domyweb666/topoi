@@ -1,5 +1,5 @@
 import type { PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent } from 'react'
-import { IconConnection } from '../card/icons'
+import { IconConnection, IconMore } from '../card/icons'
 
 // Section 的標題膠囊 + 拉線 handle,掛在框線「上方外側」(2026-10-29 多米要求,
 // 參考 Heptabase)。
@@ -24,6 +24,7 @@ type Props = {
   onContextMenu: (e: ReactMouseEvent<HTMLDivElement>) => void
   onLabelDoubleClick: () => void
   onConnectionDown: (e: ReactPointerEvent<HTMLButtonElement>) => void
+  onMoreClick: (e: ReactMouseEvent<HTMLButtonElement>) => void
 }
 
 export function SectionHeader({
@@ -36,6 +37,7 @@ export function SectionHeader({
   onContextMenu,
   onLabelDoubleClick,
   onConnectionDown,
+  onMoreClick,
 }: Props) {
   const labelScale = zoom < 1 ? 1 / zoom : 1
   // 標題最寬:跟框一樣寬(扣掉後面的拉線鈕),但縮很遠時至少留 120 螢幕 px,
@@ -112,6 +114,33 @@ export function SectionHeader({
         }}
       >
         <IconConnection width={14} height={14} />
+      </button>
+      {/* 2026-11-15:編輯、換色、刪除群組以前只在右鍵選單。觸控沒有右鍵、鍵盤叫不出來,
+          所以標題旁放一顆看得見的「更多」,開的是同一個選單(SectionContextMenu) */}
+      <button
+        type="button"
+        aria-label="群組的更多動作"
+        title="更多:編輯、換顏色、刪除群組"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={onMoreClick}
+        style={{
+          flex: 'none',
+          width: 26,
+          height: 26,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 0,
+          borderRadius: 8,
+          border: 'none',
+          background: color,
+          color: 'var(--ap-text-on-color)',
+          cursor: 'pointer',
+          pointerEvents: 'auto',
+          boxShadow: '0 1px 2px rgba(0, 0, 0, 0.08)',
+        }}
+      >
+        <IconMore width={14} height={14} />
       </button>
     </div>
   )
