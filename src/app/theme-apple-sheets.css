@@ -274,4 +274,26 @@
   .cardbox-settings-nav-title {
     display: none;
   }
+  /* 2026-11-15:五個分類擠在 470 寬裡,字被折成兩行(「新手上 / 路」)。
+     不折行、不縮,圖示收掉讓五個放得下;再窄就橫向捲 */
+  .cardbox-settings-nav-item {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 var(--sp-2_5);
+    white-space: nowrap;
+  }
+  .cardbox-settings-nav-icon {
+    display: none;
+  }
+  .cardbox-settings-pane-header {
+    padding: var(--sp-4) var(--sp-4) var(--sp-2);
+  }
+  .cardbox-settings-content {
+    padding-left: var(--sp-4);
+    padding-right: var(--sp-4);
+  }
+  /* 三選一的選項卡並排會把字擠成一行兩三個字,改成直排。容器的 flex 是 inline style,要 !important */
+  .cardbox-settings-content :has(> .cardbox-settings-option) {
+    flex-direction: column !important;
+  }
 }
