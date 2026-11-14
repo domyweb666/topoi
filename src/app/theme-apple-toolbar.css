@@ -6,6 +6,8 @@
 .cardbox-toolbar {
   position: fixed;
   top: var(--sp-3);
+  left: 0;
+  right: 0;
   height: 44px;
   margin: 0 var(--sp-3);
   box-sizing: border-box;
@@ -288,10 +290,12 @@
 }
 
 /* ---------- 下方工具塢 ----------
-   外層一整列只用來置中,不擋滑鼠;跟頂列一樣夾在兩側面板之間。 */
+   外層一整列只用來置中,不擋滑鼠。 */
 .cardbox-dock-row {
   position: fixed;
   bottom: var(--sp-3);
+  left: 0;
+  right: 0;
   display: flex;
   justify-content: center;
   pointer-events: none;

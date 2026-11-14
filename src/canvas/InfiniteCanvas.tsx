@@ -3,7 +3,6 @@ import type { DragEvent as ReactDragEvent, MouseEvent as ReactMouseEvent } from 
 import { useCameraStore } from '../store/cameraStore'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
-import { useUiStore } from '../store/uiStore'
 import { CardView } from '../card/CardView'
 import { SectionRenderer } from '../section/SectionRenderer'
 import { SnapGuides } from './SnapGuides'
@@ -30,7 +29,6 @@ import { getCanvasDrawMs } from './canvasDrawStats'
 
 // 右側 sidebar 寬度,開啟時要從可見邊界扣掉這麼多 px
 // 為什麼在這裡 hardcode 而不從 RightSidebar export:避免 InfiniteCanvas → app/ 的反向依賴
-const SIDEBAR_WIDTH = 320
 
 // 預設新卡尺寸:對齊 Heptabase 視覺寬度(2026-05-10 多米敲定)
 // 之前 240×140 太窄,中文一行只塞 ~12 字;Heptabase ~28 字 → 寬度抓 480
@@ -175,19 +173,10 @@ export function InfiniteCanvas() {
   }
 
   // 視口內卡片 ID(rbush 查詢,O(log n + k))
-  // 兩側 sidebar 開啟時可見寬度都要扣(避免遮在 sidebar 底下的卡也被多渲染)
-  const sidebarOpen = useUiStore((s) => s.sidebarOpen)
-  const leftPanelOpen = useUiStore((s) => s.leftPanelOpen)
-  const leftSidebarWidth = useUiStore((s) => s.leftSidebarWidth)
-  const aiPanelOpen = useUiStore((s) => s.aiPanelOpen)
-  const aiPanelWidth = useUiStore((s) => s.aiPanelWidth)
-  const effectiveW = Math.max(
-    0,
-    size.w
-      - (sidebarOpen ? SIDEBAR_WIDTH : 0)
-      - (leftPanelOpen ? leftSidebarWidth : 0)
-      - (aiPanelOpen ? aiPanelWidth : 0),
-  )
+  // 面板改成浮在白板上的卡之後(2026-11-15 版面重排,方向 C),面板上下左右都露出白板,
+  // 可見寬度不再扣面板寬:扣了,面板旁邊那幾條露出來的地方會漏畫卡。
+  // 代價是面板正下方的卡也會渲染,數量跟面板面積成正比
+  const effectiveW = size.w
   const editingId = useEditingStore((s) => s.editingCardId)
   // 聚焦模式:有卡片正在編輯時,遠景與其他卡片變暗、編輯卡連出的線加亮
   const focusMode = editingId !== null

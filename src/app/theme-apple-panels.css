@@ -1,0 +1,98 @@
+/* ===== 藕記・蘋果風樣式層(三之二):浮在白板上的面板 =====
+   2026-11-15 版面重排(方向 C 浮島)。卡片庫、卡片資訊、AI 助理從「貼邊整條」改成浮著的卡:
+   上緣在頂部三塊島下面,下緣在下方工具塢上面,不推開白板。
+   島高 44、離邊 12,所以面板上下各留 12 + 44 + 12 = 68。 */
+
+.cardbox-left-sidebar,
+.cardbox-ai-panel,
+.cardbox-info-overlay {
+  top: 68px;
+  bottom: 68px;
+  /* 窄視窗時面板寬度不能超過視窗(寬度是使用者拖出來存著的值) */
+  max-width: calc(100vw - var(--sp-6));
+}
+.cardbox-left-sidebar,
+.cardbox-ai-panel,
+.cardbox-info-modal {
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--ap-material-strong);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-menu);
+}
+.cardbox-left-sidebar {
+  left: var(--sp-3);
+}
+
+/* 右邊那一塊:右下角有縮放鈕和小地圖鈕(小地圖鈕在最下面、縮放在它上面),下緣要讓出來 */
+.cardbox-ai-panel,
+.cardbox-info-overlay {
+  right: var(--sp-3);
+  bottom: 104px;
+}
+/* 小地圖展開時它佔到 202px 高,面板再往上讓 */
+body:has(.cardbox-minimap-wrap[data-collapsed='false']) .cardbox-ai-panel,
+body:has(.cardbox-minimap-wrap[data-collapsed='false']) .cardbox-info-overlay {
+  bottom: 248px;
+}
+
+/* 卡片資訊原本是蓋住整個白板的遮罩加置中的框,改成跟 AI 助理同一塊位置、沒有遮罩 */
+.cardbox-info-overlay {
+  left: auto;
+  display: block;
+  padding: 0;
+  background: none;
+}
+.cardbox-info-modal {
+  height: 100%;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+/* 拖寬度的把手原本騎在面板邊線外 3px;面板有圓角之後收進來貼著內緣 */
+.cardbox-left-sidebar .cardbox-side-resize-handle-right {
+  right: 0;
+}
+.cardbox-ai-panel .cardbox-side-resize-handle-left {
+  left: 0;
+}
+
+/* 右側面板標題列上的切換鈕:資訊 / AI 助理 */
+.cardbox-rpanel-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: var(--sp-0_5);
+  border-radius: var(--r-md);
+  background: var(--ap-fill);
+}
+.cardbox-rpanel-switch button {
+  height: 24px;
+  padding: 0 var(--sp-2_5);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ap-text-2);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cardbox-rpanel-switch button.is-active {
+  background: var(--ap-surface);
+  color: var(--ap-text);
+  box-shadow: var(--ap-shadow-card);
+}
+.cardbox-rpanel-spacer {
+  flex: 1;
+}
+.cardbox-ai-panel-scope {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}

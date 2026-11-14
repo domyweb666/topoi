@@ -8,16 +8,13 @@ import { openTimeMachine } from './timeMachine'
 //
 // 「往白板上放東西」和「叫東西出來」的動作集中在下方中央:新卡片、問題集、群組、時光機、問 AI。
 // 以前這些在右上角的頂列裡,問題集與群組只在右鍵選單(右鍵選單不准有獨家指令)。
-// 位置跟頂列一樣夾在兩側面板之間;面板改成浮動之後(第 3 片)這個讓位會拿掉。
+// 兩側面板的下緣停在工具塢上方,所以它不用讓位。
 
 export function BottomDock() {
-  const leftOpen = useUiStore((s) => s.leftPanelOpen)
-  const leftW = useUiStore((s) => s.leftSidebarWidth)
   const aiOpen = useUiStore((s) => s.aiPanelOpen)
-  const aiW = useUiStore((s) => s.aiPanelWidth)
 
   return (
-    <div className="cardbox-dock-row" style={{ left: leftOpen ? leftW : 0, right: aiOpen ? aiW : 0 }}>
+    <div className="cardbox-dock-row">
       <div className="cardbox-dock cardbox-island" role="toolbar" aria-label="白板工具">
         <button
           type="button"

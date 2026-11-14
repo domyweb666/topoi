@@ -11,32 +11,25 @@ import { ToolbarMore } from './ToolbarMore'
 // 卡片庫 / AI 助理要找貼邊的小 tab。常用動作集中起來,第一次用也看得到。
 // 2026-11-15 版面重排(方向 C 浮島):一整條改成三塊島。左島開卡片庫,中間搜尋,
 // 右島開卡片資訊與設定;新卡片、時光機、問 AI 搬到下方工具塢(BottomDock.tsx)。
-// 夾在兩側面板之間(面板開著時讓位),所以不會蓋到側欄內容。
+// 面板是浮在島下面的卡(上緣在島的下方),所以三塊島不用讓位。
 
 export function TopToolbar() {
   const leftOpen = useUiStore((s) => s.leftPanelOpen)
-  const leftW = useUiStore((s) => s.leftSidebarWidth)
-  const aiOpen = useUiStore((s) => s.aiPanelOpen)
-  const aiW = useUiStore((s) => s.aiPanelWidth)
   const infoOpen = useUiStore((s) => s.sidebarOpen)
 
   return (
-    <header
-      className="cardbox-toolbar"
-      style={{ left: leftOpen ? leftW : 0, right: aiOpen ? aiW : 0 }}
-    >
+    <header className="cardbox-toolbar">
       <div className="cardbox-toolbar-lead cardbox-island">
-        {!leftOpen && (
-          <button
-            type="button"
-            className="cardbox-toolbar-btn cardbox-toolbar-sidebar"
-            aria-label="開啟卡片庫"
-            title="卡片庫"
-            onClick={() => useUiStore.getState().setLeftPanelOpen(true)}
-          >
-            <IconSidebar width={18} height={18} />
-          </button>
-        )}
+        <button
+          type="button"
+          className={'cardbox-toolbar-btn cardbox-toolbar-sidebar' + (leftOpen ? ' is-on' : '')}
+          aria-pressed={leftOpen}
+          aria-label="卡片庫"
+          title="卡片庫"
+          onClick={() => useUiStore.getState().setLeftPanelOpen(!leftOpen)}
+        >
+          <IconSidebar width={18} height={18} />
+        </button>
         <span className="cardbox-toolbar-brand">
           <BrandMark size={20} />
           <span>藕記</span>

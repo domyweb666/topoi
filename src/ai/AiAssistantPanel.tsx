@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { RightPanelSwitch } from '../app/RightPanelSwitch'
 import { useUiStore } from '../store/uiStore'
 import { useCardStore } from '../store/cardStore'
 import { newChatMessage, useChatStore, type ChatMessage } from './chatStore'
@@ -272,12 +273,14 @@ export function AiAssistantPanel() {
         >
           »
         </button>
-        <span style={{ flex: 1, fontSize: 'var(--fs-body)' }}>
+        <RightPanelSwitch active="ai" />
+        {/* 「AI 助理」四個字在左邊的切換鈕上了,這裡只留現在在問哪張卡 */}
+        <span className="cardbox-ai-panel-scope">
           {isMulti
-            ? `AI 助理 · ${multiSourceCards.length} 張卡`
+            ? `${multiSourceCards.length} 張卡`
             : isCard && singleSourceCard
-              ? `AI 助理 · ${(singleSourceCard.md.split('\n')[0] || '(空白卡)').slice(0, 16)}`
-              : 'AI 助理'}
+              ? (singleSourceCard.md.split('\n')[0] || '(空白卡)').slice(0, 16)
+              : ''}
         </span>
         <button
           type="button"

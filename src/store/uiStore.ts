@@ -136,6 +136,9 @@ function readMinimapCollapsed(): boolean | null {
   return v === '1' ? true : v === '0' ? false : null
 }
 
+// 開卡片資訊時把 AI 助理整個收掉(含「問這張卡」的狀態,不然面板會因為它又開回來)
+const AI_CLOSED = { aiPanelOpen: false, askAiCardId: null, askAiMultiIds: null }
+
 export const useUiStore = create<UiState>((set) => ({
   sidebarOpen: false,
   sidebarTab: 'backlinks',
@@ -167,12 +170,15 @@ export const useUiStore = create<UiState>((set) => ({
     writeLsDebounced('cardbox.fullCardZoom', String(z))
     set({ fullCardZoom: z })
   },
-  toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
-  setSidebarOpen: (v) => set({ sidebarOpen: v }),
+  // 卡片資訊與 AI 助理佔右邊同一塊位置(2026-11-15 版面重排),開一個就關另一個
+  toggleSidebar: () => set((s) => (s.sidebarOpen ? { sidebarOpen: false } : { sidebarOpen: true, ...AI_CLOSED })),
+  setSidebarOpen: (v) => set(v ? { sidebarOpen: true, ...AI_CLOSED } : { sidebarOpen: false }),
   setSidebarTab: (t) => set({ sidebarTab: t }),
   // 設一邊就把另一邊關掉,確保兩個 modal 不會同時開
-  setAskAiCardId: (id) => set(id ? { askAiCardId: id, askAiMultiIds: null } : { askAiCardId: null }),
-  setAskAiMultiIds: (ids) => set(ids ? { askAiMultiIds: ids, askAiCardId: null } : { askAiMultiIds: null }),
+  setAskAiCardId: (id) =>
+    set(id ? { askAiCardId: id, askAiMultiIds: null, sidebarOpen: false } : { askAiCardId: null }),
+  setAskAiMultiIds: (ids) =>
+    set(ids ? { askAiMultiIds: ids, askAiCardId: null, sidebarOpen: false } : { askAiMultiIds: null }),
   // 開 / 換 / 關放大編輯前,先把目前編輯器還沒過 checkpoint 的字逼進 store。
   // 放大編輯 mount 時是從 store 讀內容;以前打完字立刻按「開啟為全螢幕」,
   // 讀到的是舊內容,剛打的字就不見了(2026-10-29 修,原版就有這個問題)。
@@ -186,8 +192,8 @@ export const useUiStore = create<UiState>((set) => ({
   setTagFilter: (t) => set({ tagFilter: t }),
   setImportOpen: (v) => set({ importOpen: v }),
   setSettingsTab: (t) => set({ settingsTab: t }),
-  setAiPanelOpen: (v) => set({ aiPanelOpen: v }),
-  toggleAiPanel: () => set((s) => ({ aiPanelOpen: !s.aiPanelOpen })),
+  setAiPanelOpen: (v) => set(v ? { aiPanelOpen: true, sidebarOpen: false } : { aiPanelOpen: false }),
+  toggleAiPanel: () => set((s) => (s.aiPanelOpen ? { aiPanelOpen: false } : { aiPanelOpen: true, sidebarOpen: false })),
   setLeftSidebarWidth: (n) => {
     writeLsDebounced('cardbox.leftSidebar.width', String(n))
     set({ leftSidebarWidth: n })
@@ -206,12 +212,13 @@ export const useUiStore = create<UiState>((set) => ({
   },
   // 點 tag chip 時:同時設定 tag、強制切到 Tags 分頁、開 sidebar
   setSelectedTag: (t) =>
-    set((s) => {
+    set(() => {
       if (t === null) return { selectedTag: null }
       return {
         selectedTag: t,
         sidebarTab: 'tags',
-        sidebarOpen: s.sidebarOpen ? s.sidebarOpen : true,
+        sidebarOpen: true,
+        ...AI_CLOSED,
       }
     }),
 }))

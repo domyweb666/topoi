@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCardStore } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useLinkStore } from '../link/linkStore'
+import { RightPanelSwitch } from './RightPanelSwitch'
 import { useUiStore, type SidebarTab } from '../store/uiStore'
 import { useDialogStore } from './dialogStore'
 import { jumpToCard as flyToCard } from './canvasNav'
@@ -61,7 +62,8 @@ export function RightSidebar() {
         onPointerDown={(e) => e.stopPropagation()}
       >
         <header className="cardbox-sidebar-header">
-          <span>卡片資訊</span>
+          <RightPanelSwitch active="info" />
+          <span className="cardbox-rpanel-spacer" />
           <button
             type="button"
             className="cardbox-sidebar-close"

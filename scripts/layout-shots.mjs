@@ -20,6 +20,11 @@ for (const [w, h] of [[1280, 800], [500, 700]]) {
   await page.keyboard.press('Escape')
   await page.keyboard.press('Shift+Digit1')
   await page.waitForTimeout(900)
+  if (process.argv[4] === 'panels') {
+    await page.click('.cardbox-toolbar-sidebar')
+    await page.click('.cardbox-dock button[aria-pressed]')
+    await page.waitForTimeout(500)
+  }
   await page.screenshot({ path: `${dir}/${name}-${w}.png` })
   await page.close()
 }
