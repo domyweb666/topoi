@@ -4540,7 +4540,8 @@ g[data-link]:hover > path:last-child {
   /* 底部置中:右下角已經有縮放鈕與 minimap,toast 放那裡會被壓住、「復原」按不到 */
   left: 50%;
   transform: translateX(-50%);
-  bottom: 24px;
+  /* 下方中央有工具塢(高 44、離底 12),墊到它上面 */
+  bottom: 68px;
   align-items: center;
   z-index: var(--z-toast);
   display: flex;
@@ -4639,7 +4640,8 @@ g[data-link]:hover > path:last-child {
 .cardbox-voice-hud {
   position: fixed;
   left: 50%;
-  bottom: 28px;
+  /* 同 toast:讓出下方工具塢 */
+  bottom: 68px;
   transform: translateX(-50%);
   z-index: 60;
   display: flex;

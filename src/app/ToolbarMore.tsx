@@ -8,7 +8,7 @@ import { isMac } from './platform'
 
 // 頂列的「更多」(2026-11-01 第三次審查第 5 條):卡片庫開著、視窗又窄時,頂列只剩三百多 px,
 // 時光機、問 AI、設定收進這顆鈕,不跟搜尋擠成一團(W2-4:窄時依序收進「更多」,不重疊)。
-// 收不收由 CSS 容器查詢決定(theme-apple-chrome.css 的 toolbar ≤ 360px),這顆鈕平常是 display:none
+// 收不收由 CSS 容器查詢決定(theme-apple-toolbar.css 的 toolbar ≤ 360px),這顆鈕平常是 display:none
 
 export function ToolbarMore() {
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null)

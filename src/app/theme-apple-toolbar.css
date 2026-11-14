@@ -1,0 +1,319 @@
+/* ===== 藕記・蘋果風樣式層(三之一):頂部的浮島 =====
+   2026-11-15 版面重排(方向 C 浮島)從 theme-apple-chrome.css 搬出來:那個檔超過 400 行。
+   頂列不再是一整條:左島(卡片庫鈕、Logo)、中間搜尋框、右島(按鈕)各自浮在白板上。 */
+
+/* ---------- 頂部工具列 ---------- */
+.cardbox-toolbar {
+  position: fixed;
+  top: var(--sp-3);
+  height: 44px;
+  margin: 0 var(--sp-3);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  /* 這一層只負責把三塊島排成一列,自己不擋滑鼠:島與島之間的空隙點下去是白板 */
+  pointer-events: none;
+  z-index: var(--z-searchbar);
+  /* 寬度跟著兩側面板變;用容器查詢在變窄時收起按鈕文字,不用量視窗寬 */
+  container-type: inline-size;
+  container-name: toolbar;
+}
+.cardbox-toolbar > * {
+  pointer-events: auto;
+}
+
+/* 島:浮在白板上的一塊毛玻璃。左島、右島、下方工具塢、縮放都是這個長相 */
+.cardbox-island {
+  height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+  padding: 0 var(--sp-1_5);
+  border-radius: var(--r-lg);
+  background: var(--ap-material-strong);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-float);
+}
+
+.cardbox-toolbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1_5);
+  color: var(--cb-accent-text);
+  font-size: var(--fs-heading);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+.cardbox-toolbar-brand > span {
+  color: var(--ap-text);
+}
+
+.cardbox-toolbar-btn {
+  height: 32px;
+  min-width: 32px;
+  padding: 0 var(--sp-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1_5);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ap-text-body);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-fast) ease;
+}
+.cardbox-toolbar-btn:hover {
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}
+.cardbox-toolbar-btn:active {
+  transform: scale(0.96);
+}
+.cardbox-toolbar-btn.is-on {
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-text);
+}
+.cardbox-toolbar-btn.is-primary {
+  margin-left: var(--sp-1);
+  padding: 0 var(--sp-3);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
+  font-weight: 600;
+}
+.cardbox-toolbar-btn.is-primary:hover {
+  background: var(--ap-accent-hover);
+  color: var(--ap-accent-on);
+}
+
+/* 搜尋:從「浮在白板上的輸入框」改成工具列中間的一顆膠囊 */
+.cardbox-toolbar .cardbox-searchbar {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  width: auto;
+  min-width: 0;
+  max-width: 520px;
+  flex: 1 1 360px;
+  margin: 0 auto;
+}
+.cardbox-toolbar .cardbox-search-inputrow {
+  height: 44px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--ap-material-strong);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-float);
+  color: var(--ap-text-2);
+  transition: background var(--dur-base) ease, box-shadow var(--dur-base) ease;
+}
+.cardbox-toolbar .cardbox-search-inputrow:focus-within {
+  background: var(--ap-surface);
+  box-shadow: var(--ap-ring), var(--ap-shadow-float);
+}
+.cardbox-toolbar .cardbox-search-inputrow > input {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+.cardbox-toolbar .cardbox-search-inputrow > input:focus {
+  box-shadow: none;
+}
+.cardbox-search-glyph {
+  flex-shrink: 0;
+}
+.cardbox-toolbar .cardbox-search-mode {
+  margin: 0;
+  padding: var(--sp-0_5);
+  gap: 0;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  border-radius: var(--r-md);
+  background: var(--ap-fill);
+}
+.cardbox-toolbar .cardbox-search-mode button {
+  height: 22px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-sm);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  font-size: var(--fs-caption);
+}
+.cardbox-toolbar .cardbox-search-mode button.is-active {
+  background: var(--ap-surface);
+  color: var(--ap-text);
+  box-shadow: var(--ap-shadow-card);
+}
+.cardbox-toolbar .cardbox-searchbar .badge {
+  flex-shrink: 0;
+  padding: var(--sp-0_5) var(--sp-2);
+  border-radius: var(--r-full);
+  font-size: var(--fs-caption);
+  white-space: nowrap;
+}
+.cardbox-search-kbd {
+  flex-shrink: 0;
+  margin-right: var(--sp-1);
+  padding: var(--sp-0_5) var(--sp-1_5);
+  border-radius: var(--r-sm);
+  background: var(--ap-surface);
+  box-shadow: 0 0 0 0.5px var(--ap-sep);
+  color: var(--ap-text-2);
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: 500;
+}
+.cardbox-toolbar .cardbox-search-results {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: var(--sp-1_5);
+  max-height: 420px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--ap-material-strong);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-menu);
+  animation: ap-pop var(--dur-base) var(--ap-spring);
+}
+.cardbox-toolbar .cardbox-search-result {
+  border-radius: var(--r-md);
+  color: var(--ap-text);
+}
+.cardbox-toolbar .cardbox-search-result.is-active {
+  background: var(--ap-accent-bg);
+}
+
+@container toolbar (max-width: 960px) {
+  .cardbox-toolbar-btn.is-labeled > span,
+  .cardbox-search-kbd {
+    display: none;
+  }
+}
+@container toolbar (max-width: 720px) {
+  .cardbox-toolbar-brand > span,
+  .cardbox-toolbar-btn.is-primary > span {
+    display: none;
+  }
+}
+/* 第三次審查第 5 條:卡片庫開著的窄視窗,頂列只剩幾百 px,「全文 / 語意」曾經壓到右邊的圖示上。
+   560 以下:搜尋平常只剩放大鏡和輸入框,模式切換與語意狀態收起來;點進搜尋框時整顆展開蓋住頂列,
+   模式切換回來。360 以下:logo 收起,時光機、問 AI、設定收進「更多」(ToolbarMore.tsx) */
+.cardbox-toolbar-more {
+  display: none;
+}
+@container toolbar (max-width: 560px) {
+  .cardbox-toolbar .cardbox-searchbar {
+    flex: 1 1 44px;
+    min-width: 44px;
+  }
+  .cardbox-toolbar .cardbox-searchbar:not(:focus-within) .cardbox-search-mode,
+  .cardbox-toolbar .cardbox-searchbar:not(:focus-within) .badge {
+    display: none;
+  }
+  /* 收成放大鏡時輸入框會被擠到 0 寬:讓它透明地鋪滿整顆膠囊,點哪裡都聚焦得到 */
+  .cardbox-toolbar .cardbox-search-inputrow {
+    position: relative;
+  }
+  .cardbox-toolbar .cardbox-searchbar:not(:focus-within) .cardbox-search-inputrow > input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding-left: var(--sp-8);
+  }
+  .cardbox-toolbar .cardbox-searchbar:focus-within {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    max-width: none;
+    margin: 0;
+    z-index: 2;
+  }
+}
+@container toolbar (max-width: 360px) {
+  /* 卡片庫開著時 lead 裡只剩 logo,收掉後連空的 lead 也拿掉,不然還佔一個 gap */
+  .cardbox-toolbar-lead:not(:has(button)),
+  .cardbox-toolbar-brand,
+  .cardbox-toolbar-trail > .is-overflowable {
+    display: none;
+  }
+  .cardbox-toolbar-trail > .cardbox-toolbar-more {
+    display: inline-flex;
+  }
+}
+/* 最窄(視窗 500、卡片庫 360,頂列只剩 140):新卡片也收進「更多」,只留搜尋和更多兩顆 */
+.cardbox-toolbar-more-new {
+  display: none;
+}
+@container toolbar (max-width: 200px) {
+  .cardbox-toolbar-trail > .cardbox-toolbar-btn.is-primary {
+    display: none;
+  }
+  .cardbox-toolbar-more-new {
+    display: flex;
+  }
+  /* 展開的搜尋只有一百多 px:放大鏡先讓位,模式切換縮內距,「語意」才不會被切掉 */
+  .cardbox-toolbar .cardbox-searchbar:focus-within .cardbox-search-glyph {
+    display: none;
+  }
+  .cardbox-toolbar .cardbox-searchbar:focus-within .cardbox-search-mode button {
+    padding: 0 var(--sp-1_5);
+  }
+}
+
+/* ---------- 下方工具塢 ----------
+   外層一整列只用來置中,不擋滑鼠;跟頂列一樣夾在兩側面板之間。 */
+.cardbox-dock-row {
+  position: fixed;
+  bottom: var(--sp-3);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: var(--z-searchbar);
+  container-type: inline-size;
+  container-name: dock;
+}
+.cardbox-dock {
+  pointer-events: auto;
+}
+.cardbox-dock .cardbox-toolbar-btn.is-primary {
+  margin-left: 0;
+  margin-right: var(--sp-1);
+}
+/* 變窄先收文字(新卡片的字留著),再收問題集與群組;那兩顆在白板右鍵與卡片庫還有 */
+@container dock (max-width: 720px) {
+  .cardbox-dock .is-labeled > span {
+    display: none;
+  }
+}
+@container dock (max-width: 420px) {
+  .cardbox-dock .is-dock-extra {
+    display: none;
+  }
+}

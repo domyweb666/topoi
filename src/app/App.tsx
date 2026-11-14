@@ -13,6 +13,7 @@ import { FullscreenCard } from '../card/FullscreenCard'
 import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { LeftSidebar } from './LeftSidebar'
 import { TopToolbar } from './TopToolbar'
+import { BottomDock } from './BottomDock'
 import { ZoomControl } from './ZoomControl'
 import { EmptyBoard } from './EmptyBoard'
 import { TimeMachineHud } from './TimeMachineHud'
@@ -285,6 +286,7 @@ export default function App() {
           頂列與左側欄放在白板前面:Tab 順序要跟畫面一樣由上到下、由左到右
           (Windows UIUX 第三次審查第 7 條);疊層靠各自的 z-index,不靠 DOM 順序 */}
       <TopToolbar />
+      <BottomDock />
       <LeftSidebar />
       <InfiniteCanvas />
       {/* 右下角小地圖 2026-11-02 拿掉(多米);canvas/Minimap.tsx 留著,要恢復把元件掛回這裡 */}

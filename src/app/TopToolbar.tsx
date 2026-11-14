@@ -1,30 +1,31 @@
 import { useUiStore } from '../store/uiStore'
 import { SearchBar } from '../search/SearchBar'
-import { IconAi, IconGear } from '../card/icons'
+import { IconGear, IconInfo } from '../card/icons'
 import { BrandMark } from './BrandLogo'
-import { IconPlus, IconSidebar, IconTimeMachine } from './toolbarIcons'
-import { newCardAtCenter } from './newCardAtCenter'
-import { openTimeMachine } from './timeMachine'
+import { IconSidebar } from './toolbarIcons'
 import { ToolbarMore } from './ToolbarMore'
 
 // 頂部工具列(2026-10-29 蘋果風改版)
 //
 // 為什麼加:以前白板上只有一個浮動搜尋框,新增卡片要先知道「右鍵空白處」,
-// 卡片庫 / AI 助理要找貼邊的小 tab。常用動作集中到一條毛玻璃工具列,第一次用也看得到。
-// 工具列夾在兩側面板之間(面板開著時讓位),所以不會蓋到側欄內容。
+// 卡片庫 / AI 助理要找貼邊的小 tab。常用動作集中起來,第一次用也看得到。
+// 2026-11-15 版面重排(方向 C 浮島):一整條改成三塊島。左島開卡片庫,中間搜尋,
+// 右島開卡片資訊與設定;新卡片、時光機、問 AI 搬到下方工具塢(BottomDock.tsx)。
+// 夾在兩側面板之間(面板開著時讓位),所以不會蓋到側欄內容。
 
 export function TopToolbar() {
   const leftOpen = useUiStore((s) => s.leftPanelOpen)
   const leftW = useUiStore((s) => s.leftSidebarWidth)
   const aiOpen = useUiStore((s) => s.aiPanelOpen)
   const aiW = useUiStore((s) => s.aiPanelWidth)
+  const infoOpen = useUiStore((s) => s.sidebarOpen)
 
   return (
     <header
       className="cardbox-toolbar"
       style={{ left: leftOpen ? leftW : 0, right: aiOpen ? aiW : 0 }}
     >
-      <div className="cardbox-toolbar-lead">
+      <div className="cardbox-toolbar-lead cardbox-island">
         {!leftOpen && (
           <button
             type="button"
@@ -44,34 +45,16 @@ export function TopToolbar() {
 
       <SearchBar />
 
-      <div className="cardbox-toolbar-trail">
+      <div className="cardbox-toolbar-trail cardbox-island">
         <button
           type="button"
-          className="cardbox-toolbar-btn is-labeled is-overflowable"
-          title="隨機翻出一張很久沒動過的卡"
-          onClick={openTimeMachine}
+          className={'cardbox-toolbar-btn' + (infoOpen ? ' is-on' : '')}
+          aria-pressed={infoOpen}
+          aria-label="卡片資訊"
+          title="卡片資訊:反向連結、連出去、標籤(Ctrl+\)"
+          onClick={() => useUiStore.getState().toggleSidebar()}
         >
-          <IconTimeMachine />
-          <span>時光機</span>
-        </button>
-        <button
-          type="button"
-          className={'cardbox-toolbar-btn is-labeled is-overflowable' + (aiOpen ? ' is-on' : '')}
-          aria-pressed={aiOpen}
-          title="AI 助理(Ctrl+Shift+L)"
-          onClick={() => useUiStore.getState().toggleAiPanel()}
-        >
-          <IconAi width={16} height={16} />
-          <span>問 AI</span>
-        </button>
-        <button
-          type="button"
-          className="cardbox-toolbar-btn is-primary"
-          title="在畫面中央新增一張卡片"
-          onClick={newCardAtCenter}
-        >
-          <IconPlus />
-          <span>新卡片</span>
+          <IconInfo width={17} height={17} />
         </button>
         <button
           type="button"
