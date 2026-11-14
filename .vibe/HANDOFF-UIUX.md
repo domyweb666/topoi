@@ -1,63 +1,75 @@
-# Handoff(UIUX 這條線):桌面設計系統前三步做完、Artifact 建好、圖示換 v3、紅綠收斂;兩邊都沒 push
+# Handoff(UIUX 這條線):版面重排成「浮島」做完七片加連線群組入口;桌面版沒實機看;沒 push
 
-> 產出時間:2026-11-14 21:24
+> 產出時間:2026-11-15 02:00
 > 這份是「Windows UIUX 審查與修正」這條線的交接。`.vibe/HANDOFF.md` 與根目錄 `HANDOFF.md` 是另一條線(LOD 找路層、效能)在用的,不要覆寫。
-> 上一版(11-02 寫、11-03 補過)存在 `.vibe/handoff/archive/2026-11-03-uiux-前一版.md`。
-> 多條線同時在同一個資料夾工作:commit 前先看 `git status`,只 add 自己改的檔。`LibraryTile.tsx`、`SearchBar.tsx`、`src/card/markdown/readable*`、`scripts/demo-video/` 是別的會話的,不要碰。
+> 上一版(11-14 21:24,設計系統前三步)存在 `.vibe/handoff/archive/2026-11-15-前一版-uiux.md`。
+> 多條線同時在同一個資料夾工作:commit 前先看 `git status`,只 add 自己改的檔,commit 當下才 add。`LibraryTile.tsx`、`SearchBar.tsx`、`src/card/markdown/readable*`、`scripts/demo-video/` 是別的會話的,不要碰。`git stash` 一定要帶路徑。
 
-## ✅ 這次完成了什麼(11-14)
+## ✅ 這次完成了什麼(11-14 深夜到 11-15)
 
-藕記(`E:\Topoi`,master 領先 origin 5 個 commit):
-- 寫設計系統計畫 `.uiux-win/05-設計代號/設計系統計畫.md`,五步(`0894d84`、`e785e33`)
-- 第二步:代號改從 `src/design/` 讀(domy-design 產生、`scripts/sync-design.mjs` 複製),canvasPalette 改讀 `desktopTokens`,畫面零變化(`1b83f33`)
-- 第三步:CSS 732 處間距、圓角、陰影、轉場時間換代號,卡片內容一起改,canvas 常數跟著改;`check-tokens` 加擋圓角與陰影(`2751d58`)
-- app 圖示換成 v3(`icons-v3-flat/ouJi-round.svg` 套圓角 228),所有尺寸單一來源;紅色換赭紅 `#9c4a42`、成功綠 `#4d7556`(`e8d4b98`)
+多米說「參考 E:\domy-design 重新設計全部 UI」,選「連版面一起重排」。藕記 master 領先 origin 13 個 commit,這輪是後面八個:
 
-domy-design(`E:\domy-design`,main 領先 origin 5 個 commit,標籤 v1.2.0–v1.4.0 也沒推):
-- 新增桌面層 `tokens/desktop.json` → `npm run build:css` 產 `css/domy-desktop*.css`、`ts/desktopTokens.ts`,測試含對比與同步
-- README「桌面 App 怎麼用」:接法、新產品色、CLAUDE.md 五條規矩、給其他專案貼的提示詞(`c551d0b`)
+| commit | 內容 |
+|---|---|
+| `eb8478d` | 核心動作卡與流程的暫定版、三個方向的線框(A 頂列、B 導覽軌、C 浮島),多米選 C |
+| `5444f2b` | 頂列拆成三塊島(卡片庫與 Logo、搜尋、資訊與更多);下方中央新增工具塢 `BottomDock.tsx` |
+| `c2aad5e` | 卡片庫、AI 助理、卡片資訊改成浮在白板上的卡;右邊兩塊一次開一個;`InfiniteCanvas` 可見寬度不再扣面板 |
+| `e3cb64f` | 1007 以下一次開一邊面板、640 以下面板鋪滿;右上「更多」選單常駐;Ctrl+N 新卡片 |
+| `2b6b472` | 按鈕 13 種 class 收成 `src/ui/button.css` 的 `.ui-btn` / `.ui-action`,高度只剩 32 與 28;App.css 4986 → 4772 行 |
+| `02add7a` | 設定對話框窄版:分類不折行、選項卡直排 |
+| `d485958` | 點連線浮出小工具列(`LinkSelectionBar.tsx`);群組標題旁加「更多」鈕 |
 
-設計系統 Artifact:https://claude.ai/artifact/MGsj7dBeqp8CYdurayY2TJ(Design System 類型,私人)。代號 43 色淺深兩套、10 個元件靜態預覽、35 圖示、3 標誌、封面。
+驗證基準:tsc(`-p tsconfig.app.json`)、eslint、check-tokens、vitest 263、playwright 58 過 1 略過。全部在瀏覽器 dev 版與無頭 Playwright 驗的。
 
 ## 🚧 還沒做完 / 待決定
 
-1. **push**:兩個 repo 都沒推(含 domy-design 的 tag)。等多米說推
-2. **第四步元件**:藕記按鈕 13 種寫法、選單 / 對話框 10 種,還沒收成 `src/ui/` 共用元件;要先列對照表給多米選留幾種。App.css 仍 4994 行(400 行規定),拆檔計畫要先給多米看
-3. **第五步規格頁**:dev 模式 `/design` 頁沒做,先用 Artifact 代替
-4. **TSX inline style**:還有 48 處寫死間距 / 圓角、4 處寫死陰影,`check-tokens` 目前只擋 TSX 的色碼與字級
-5. **待多米決定**:
-   - app 圖示底色 `#8A1F5E` 跟介面藕荷 `#8b5a71` 不同;工具列 logo(`ouji-mark.svg`)還是舊藕片。要不要統一
-   - Mac Dock 上滿版圓角方塊比別的 app 大一圈(Mac 慣例四周留白),要不要另做 Mac 版
-6. **沒驗到的**:Artifact 頁面長相(瀏覽器面板沒登入 claude.ai,多米自己看過四張截圖);一般卡、問題集卡的 canvas 常數是照 CSS 推的(真實資料只有筆記卡)
-7. `src/canvas/cameraAnimation.ts`、`cardCanvasStyles.ts` 註解還寫「theme-apple.css 的 --ap-spring / --ap-font」,canvas 檔改註解也要先問
+1. **Tauri 桌面版完全沒實機看過。** `.uiux-win/03-線框/視窗與輸入檢查表.md` 的「待實機」一格都沒跑:貼齊、顯示縮放 150%、文字放大、純鍵盤、觸控。Ctrl+N 只有桌面版收得到(瀏覽器拿去開新視窗),沒驗過。下次先請多米 `npm run tauri:dev` 看一輪
+2. **push**:藕記沒推,等多米說推
+3. **閘門都沒過**(`.uiux-win/閘門紀錄.md`):核心動作卡多米跳過沒填,成功的感覺、不做清單、存在感上限三欄空著;方向是多米自選,沒給沒看過的人測。線框照「白板是主角」畫,那是 Agent 訂的工作假設
+4. **右鍵還有獨家的**:摺疊卡片、複製卡片只有快捷鍵;卡片右鍵的「分析連結」有沒有在「更多動作」裡沒查
+5. **純鍵盤選不到連線**(Tab 走不到線),鍵盤拉線也沒有
+6. **卡片標題列按鈕維持 26**:綁卡片版位與 canvas 遠景,收到 28 要動 `CARD_STYLE_VERSION`、跑 `lod-seam.mjs`,要先問
+7. **domy-design 沒回寫**:28 這一階(`.is-sm`)是藕記先加的;設計系統 Artifact 的 `dd-action` 寫「白底加細框」,藕記實際是灰填色,兩邊不一致,待多米決定改哪邊
+8. **卡片庫開著時畫面上兩顆藕荷實心按鈕**(卡片庫的「+ 卡片」與工具塢的「新卡片」)
+9. **第四步其餘元件沒收**:選單 / 對話框 10 幾種 class、輸入框、開關、分段切換還是各寫各的。App.css 還有 4772 行
+10. **沒逐一看過的畫面**:確認框、匯入對話框、選字列、卡內尋找、語音提示、AI 訊息下方的按鈕(換了 class,只跑了測試);設定的窄版只看了「AI 供應商」一頁
+11. `SectionFrame.tsx` 386 行、`AiAssistantPanel.tsx` 約 398 行,下次動要先拆
+12. 上一版交接的待決定事項照舊:app 圖示底色與介面藕荷要不要統一、Mac 版圖示、`/design` 規格頁、TSX inline style 寫死的間距圓角
 
 ## 📌 關鍵決策(這次定下來的)
 
-- 數值放 domy-design 的桌面層,藕記用複製(不裝套件,CI 不用私人 repo 權限);中性色保留藕記現值,不跟手機統一
-- 間距 2/4/6/8/10/12/16/20/24/32、圓角 4/6/8/12/full、轉場 120/160/240;不在階梯上的取最近一階、一樣近往大的收;卡片內容一起改
-- 陰影四階 card / float / menu / modal + ring。白板卡片平常 float、滑過與抓起來 menu(保留 11-02 加深)
-- 能復原的動作不跳確認框,做完給「復原」toast;確認框標題寫名詞、問句放內文
-- 危險色赭紅(玫瑰紅太像藕荷主要按鈕);成功綠收斂後解掉白字對比問題
-- 元件只放藕記,兩款桌面 app 都用才搬進 domy-design
-- 細節都在 `DECISIONS.md` 11-14 的四條
+- 版面方向 C 浮島:白板鋪滿視窗,介面是浮在上面的幾塊;主要動作「新卡片」在下方中央
+- 面板浮著不推開白板。`InfiniteCanvas` 的 `effectiveW = size.w`;`Minimap.tsx`、`canvasNav.ts` 照舊扣面板(它們算的是沒被擋住的區域)。5000 張兩側面板都開,平移 p90 5.3 → 8.3ms,沒再優化
+- 卡片資訊與 AI 助理佔右邊同一塊、互斥(`uiStore` 的 setter),兩個元件沒併,標題列共用 `RightPanelSwitch.tsx`
+- 寬度分界:大 1008 以上、中 641–1007、小 640 以下(`uiStore` 的 `NARROW_MAX`)。出自書,沒重新查證
+- 按鈕只有 CSS 與 class 名,沒包 React 元件;對話框按鈕照實際生效的灰填色
+- 設定維持對話框,沒做線框畫的整頁版
+- 群組沒有選取狀態,所以用「更多」鈕開現成選單,沒做浮動工具列
+- 細節在 `DECISIONS.md` 11-15 的四條
 
 ## 📂 下個會話最重要的檔案
 
-- `.uiux-win/05-設計代號/設計系統計畫.md` ← 五步現況
-- `.uiux-win/05-設計代號/第三步對照表.md` ← 第三步規則與量測
-- `.uiux-win/05-設計代號/app圖示規格.md` ← 圖示怎麼重產(頂端 11-14 段)
-- `E:\domy-design\README.md`、`tokens/desktop.json`
-- `scripts/sync-design.mjs`、`scripts/check-tokens.mjs`、`scripts/build-icons.mjs`
-- `src/app/App.css`(第四步要拆的對象)
+- `DECISIONS.md` 最後四條(11-15)
+- `.uiux-win/閘門紀錄.md`、`01-核心動作卡-暫定.md`、`02-流程-暫定.md`(介面清單、指令清單)
+- `.uiux-win/03-線框/`:`方向說明.md`、`視窗與輸入檢查表.md`、`右鍵選單表.md`、`線框/index.html`
+- `.uiux-win/05-設計代號/按鈕對照表.md`(最後一節是收完的結果)
+- `.uiux-win/06-版面重排/截圖/`:每一片的改前改後
+- `src/app/TopToolbar.tsx`、`BottomDock.tsx`、`ToolbarMore.tsx`、`RightPanelSwitch.tsx`
+- `src/app/theme-apple-toolbar.css`(島、工具塢、連線工具列)、`theme-apple-panels.css`(浮動面板、窄版)、`src/ui/button.css`
+- `src/link/LinkSelectionBar.tsx`、`linkActions.ts`
+- `scripts/layout-shots.mjs`(1280 與 500 兩種寬度截圖,第三參數 `panels` 先開面板)、`scripts/feel-probes/panel-cost.mjs`(面板開著的幀時間)
 
 ## ⏭️ 下一步從哪繼續
 
-1. 先問多米要不要 push 兩個 repo(domy-design 記得 `git push --tags`)
-2. 要做第四步的話:盤點按鈕類 class(`grep -oE "^\.[a-z0-9-]*(btn|button)[a-z0-9-]*" src/app/*.css`),每種截一張實際長相,列成「留 / 併進哪種」對照表給多米選,不要直接動手
-3. 改設計代號的流程:改 `E:\domy-design\tokens\desktop.json` → 那邊 `npm run build && npm run verify` → 藕記 `node scripts/sync-design.mjs` → 改了 Artifact 也要同步(做法在記憶 `domy-desktop-design-system.md`)
+1. 讀這份與 `DECISIONS.md` 最後四條
+2. 問多米桌面版實機看了沒。看到的問題先修,再做別的
+3. 之後的候選(問多米先做哪個):補摺疊與複製卡片的入口;收選單與對話框(第四步的下一種元件,先盤點、列對照表給多米選);回寫 domy-design 的 28 階並對齊 Artifact
+4. 動 `src/canvas/`、`cardStore.ts`、`ime.ts`、`src/card/markdown/` 照 CLAUDE.md 5.2 先問
 
 ## 🗑️ 這次會話的雜訊(下次別重新討論)
 
-- 整張圖逐像素比 canvas 與 DOM 在 50% 沒意義(canvas 畫灰線、DOM 畫字),交界只看 `lod-seam.mjs` 的標題比對
-- `icon_lab.py` 這台沒有,小尺寸用 sharp 縮圖放大看
-- Bash heredoc 會吃反斜線(`\d`、`` \` ``),含反斜線的修改寫成腳本檔再跑
+- 內建瀏覽器分頁只有約 800 寬,設 1280 會被裁掉;版面截圖一律用 `layout-shots.mjs`。分頁在背景時動畫停在第一格(浮層看起來半透明),不是 bug
+- 線框總覽頁第一版把最窄的排最前面,A 和 B 窄的時候長得一樣,多米看不出差別;改成三個方向寬版直排才看懂
+- 用正規表示式刪 CSS 規則會把多行選擇器刪壞;要刪就逐字掃大括號深度
+- Bash heredoc 裡的 Python 字串含反斜線時 `str.replace` 會對不上,改用 Edit 工具
+- 多米的節奏:每片做完給改前改後截圖,他回「可以,繼續」才 commit
