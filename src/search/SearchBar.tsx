@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, KeyboardEvent } from 'react'
 import { useCardStore } from '../store/cardStore'
 import { jumpToCard } from '../app/canvasNav'
+import { readableMd } from '../card/markdown/readable'
+import { previewLabel } from '../card/previewLabel'
 import { searchFulltext } from './fulltext'
 import { searchSemantic, startBackgroundEmbedding, useSemanticStatus } from './semantic'
 
@@ -11,9 +13,11 @@ const RESULT_PREVIEW_LEN = 60
 type Mode = 'fulltext' | 'semantic'
 
 function previewMd(md: string): string {
-  // 去掉行首的 markdown 記號(# 標題、- 子彈、> 引言),結果列才不會滿是符號
-  const flat = md
-    .replace(/^\s*(#{1,6}|[-*+]|>|\d+\.)\s+/gm, '')
+  const cards = useCardStore.getState().cards
+  // 去掉行首的 markdown 記號(# 標題、- 子彈、> 引言),結果列才不會滿是符號。
+  // `|$`:readableMd 會 trim,範本的空子彈變成行尾一個 `-`,後面已經沒有空白
+  const flat = readableMd(md, (id) => previewLabel(cards.get(id)?.md))
+    .replace(/^\s*(#{1,6}|[-*+]|>|\d+\.)(\s+|$)/gm, '')
     .replace(/\s+/g, ' ')
     .trim()
   return flat.length > RESULT_PREVIEW_LEN ? flat.slice(0, RESULT_PREVIEW_LEN) + '…' : flat

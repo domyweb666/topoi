@@ -3,6 +3,8 @@ import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { jumpToCard } from '../app/canvasNav'
 import { extractCardTags } from '../card/tags'
+import { readableMd } from '../card/markdown/readable'
+import { previewLabel } from '../card/previewLabel'
 import { LIBRARY_DRAG_MIME, LIBRARY_DRAG_IDS_MIME } from './dragToCanvas'
 import { useLibrarySelection } from './librarySelection'
 
@@ -14,15 +16,17 @@ function stripMarker(line: string): string {
     .replace(/^#+\s*/, '')
     .replace(/^>\s*/, '')
     .replace(/^[-*]\s+\[[ xX?]\]\s*/, '')
-    .replace(/^[-*]\s+/, '')
+    .replace(/^[-*](\s+|$)/, '')
     .replace(/^\d+\.\s+/, '')
 }
 
 function previewBody(md: string): { title: string; body: string } {
-  const lines = md.split('\n').map((l) => l.trim()).filter(Boolean)
+  const cards = useCardStore.getState().cards
+  const readable = readableMd(md, (id) => previewLabel(cards.get(id)?.md))
+  const lines = readable.split('\n').map((l) => l.trim()).filter(Boolean)
   if (lines.length === 0) return { title: '', body: '' }
   const title = stripMarker(lines[0] ?? '')
-  const body = lines.slice(1).map(stripMarker).join(' · ').slice(0, PREVIEW_LEN)
+  const body = lines.slice(1).map(stripMarker).filter(Boolean).join(' · ').slice(0, PREVIEW_LEN)
   return { title, body }
 }
 
