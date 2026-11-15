@@ -1,4 +1,10 @@
 {
+  "eleven": {
+    "voice": "XXxvxx0YUt8icTEFE3c6",
+    "voiceName": "Roy - Taiwanese Youth(聲音庫)",
+    "model": "eleven_v3",
+    "seed": 7
+  },
   "voice": "zh-TW-YunJheNeural",
   "rate": "+4%",
   "beats": [
@@ -44,7 +50,7 @@
     },
     {
       "id": "tm1",
-      "text": "翻紙卡的時候，常常會撞見別張。藕記的時光機做同一件事，從三十天沒動過的卡裡，隨機翻一張給你。"
+      "text": "紙卡翻著翻著，常常會撞見別張。藕記的時光機做同一件事，從三十天沒動過的卡裡，隨機翻一張給你。"
     },
     {
       "id": "tm2",
@@ -56,6 +62,7 @@
     },
     {
       "id": "end2",
+      "seed": 11,
       "text": "藕記，Windows 和 Mac 都有。下載連結在說明欄。"
     }
   ]
