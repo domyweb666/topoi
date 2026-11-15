@@ -186,6 +186,7 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
             className="cardbox-card-toolbar-btn"
             title="拖到別張卡建立連線"
             aria-label="拖到別張卡建立連線"
+            data-coach="link.drag"
             onPointerDown={onConnectionDown}
           >
             <IconConnection />

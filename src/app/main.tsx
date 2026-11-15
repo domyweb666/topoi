@@ -19,6 +19,7 @@ import './theme-apple-sheets.css'
 import './theme-apple-illustrations.css'
 import './theme-apple-settings.css'
 import './theme-apple-versions.css'
+import '../coach/coach.css'
 import './theme-forced-colors.css'
 
 // 左下的效能統計列(cards / DOM / canvas / draw)是開發用的,正式版不給使用者看

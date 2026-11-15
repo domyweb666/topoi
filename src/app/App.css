@@ -27,6 +27,7 @@
   /* 多選工具列必須低於 --z-info-overlay:原本 250 會穿透右側資訊 modal 的遮罩(L16 bug) */
   --z-multiselect-toolbar: 190;
   --z-info-overlay: 200;
+  --z-coach: 590;            /* 聚光燈提示:蓋過島、工具塢、面板,低於設定與確認框 */
   --z-import-overlay: 600;   /* 匯入 + 設定 modal 共用 */
   --z-menu: 1000;            /* 右鍵選單 / cardref 選單 / 卡片資訊 backdrop */
   --z-slash-menu: 1100;

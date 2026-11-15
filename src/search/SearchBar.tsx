@@ -194,6 +194,7 @@ export function SearchBar() {
             type="button"
             className={mode === 'semantic' ? 'is-active' : ''}
             aria-pressed={mode === 'semantic'}
+            data-coach="search.semantic"
             onClick={() => setMode('semantic')}
           >
             語意

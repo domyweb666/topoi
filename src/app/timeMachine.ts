@@ -10,7 +10,8 @@ import { firstLineTitle } from '../card/firstLineTitle'
 // 這版先用 updatedAt(最後編輯時間)近似:30 天沒改過的卡裡隨機挑一張。
 // 都還不到 30 天(新使用者)就從最舊的那 20% 裡挑,讓按鈕永遠有反應。
 
-const STALE_MS = 30 * 24 * 60 * 60 * 1000
+// export:聚光燈提示(coachTriggers)用同一個門檻判斷「白板上有沒有舊卡可以翻」
+export const STALE_MS = 30 * 24 * 60 * 60 * 1000
 const FALLBACK_RATIO = 0.2
 
 // 同一輪不要連續抽到同一張

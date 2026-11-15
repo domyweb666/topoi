@@ -47,6 +47,7 @@ export function BottomDock() {
           type="button"
           className="ui-btn cardbox-toolbar-btn is-labeled"
           title="隨機翻出一張很久沒動過的卡"
+          data-coach="timemachine.try"
           onClick={openTimeMachine}
         >
           <IconTimeMachine />

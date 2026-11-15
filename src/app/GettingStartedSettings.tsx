@@ -1,6 +1,8 @@
 import { openExternal } from '../card/openExternal'
 import { ILLUSTRATIONS } from '../assets/illustrations'
 import { useThemeStore } from './themeStore'
+import { appToast } from './dialogStore'
+import { useCoachStore } from '../coach/coachStore'
 
 // 「新手上路」設定分頁(2026-07-06)。
 // 給第一次用的人一份操作對照,加上「聯絡作者」卡片(取代舊的 footer 連結)。
@@ -111,6 +113,23 @@ export function GettingStartedSettings() {
           ))}
         </section>
       ))}
+
+      <section className="cardbox-guide-group">
+        <h3>操作提示</h3>
+        <div className="cardbox-guide-coach-row">
+          <span>用到某個功能時,旁邊會跳一次說明。關掉過的可以從這裡重新打開。</span>
+          <button
+            type="button"
+            className="ui-btn"
+            onClick={() => {
+              useCoachStore.getState().resetAll()
+              appToast('操作提示已重新打開', 'success')
+            }}
+          >
+            重新顯示操作提示
+          </button>
+        </div>
+      </section>
 
       <section className="cardbox-guide-group">
         <h3>聯絡作者</h3>

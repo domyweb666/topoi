@@ -1,0 +1,139 @@
+/* ===== 聚光燈提示(2026-11-15) =====
+   規格:.uiux-win/07-首次體驗/聚光燈提示規格.md。元件在 CoachOverlay.tsx。
+   黑幕與光圈都不攔輸入(pointer-events: none),只有說明卡可以點。
+   位置由 CoachOverlay 每幀寫進 transform / clip-path,這裡只管長相。 */
+.cardbox-coach {
+  /* 黑幕的濃度:淡到看得出哪裡被照亮就好,後面的白板還要看得清楚 */
+  --coach-scrim: rgb(0 0 0 / 0.28);
+  --coach-glow: color-mix(in srgb, var(--ap-accent) 70%, transparent);
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-coach);
+  pointer-events: none;
+  opacity: 0;
+}
+:root[data-theme='dark'] .cardbox-coach {
+  --coach-scrim: rgb(0 0 0 / 0.4);
+}
+.cardbox-coach[data-placed='true'] {
+  opacity: 1;
+  animation: cardbox-coach-in var(--dur-slow) ease-out;
+}
+@keyframes cardbox-coach-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.cardbox-coach-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--coach-scrim);
+}
+
+.cardbox-coach-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--ap-accent);
+  box-shadow: 0 0 14px 1px var(--coach-glow); /* 例外:聚光燈的光暈,不是浮層陰影,沒有對應的 --ap-shadow-* */
+}
+
+.cardbox-coach-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - var(--sp-8)));
+  padding: var(--sp-3) var(--sp-4) var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--ap-material-strong);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-menu);
+  color: var(--ap-text);
+  pointer-events: auto;
+}
+.cardbox-coach-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2_5);
+}
+.cardbox-coach-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-full);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-text);
+}
+.cardbox-coach-head strong {
+  font-size: var(--fs-heading);
+  font-weight: 600;
+}
+.cardbox-coach-card p {
+  margin: var(--sp-2) 0 var(--sp-3);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  color: var(--ap-text-body);
+}
+.cardbox-coach-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.cardbox-coach-mute {
+  padding: var(--sp-1) 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+  cursor: pointer;
+}
+.cardbox-coach-mute:hover {
+  color: var(--ap-text);
+  text-decoration: underline;
+}
+.cardbox-coach-mute:focus-visible {
+  outline: none;
+  border-radius: var(--r-xs);
+  box-shadow: var(--ap-ring);
+}
+
+/* 設定 → 新手上路最下面的「重新顯示操作提示」那一列 */
+.cardbox-guide-coach-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  color: var(--ap-text-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardbox-coach[data-placed='true'] {
+    animation: none;
+  }
+}
+
+/* 對比主題:黑幕與光暈會被系統拿掉,改用系統色外框標出目標與說明卡 */
+@media (forced-colors: active) {
+  .cardbox-coach-scrim {
+    display: none;
+  }
+  .cardbox-coach-ring {
+    border-color: Highlight;
+    box-shadow: none;
+  }
+  .cardbox-coach-card {
+    border: 1px solid CanvasText;
+  }
+}

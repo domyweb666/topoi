@@ -41,6 +41,8 @@ import { useCameraStore } from '../store/cameraStore'
 import { currentMountBudget } from '../canvas/foveaIds'
 import { generateFakeData, generateWelcomeData } from './fakeData'
 import { installCameraMemory, restoreOrFitCamera } from './cameraMemory'
+import { CoachOverlay } from '../coach/CoachOverlay'
+import { installCoachTriggers } from '../coach/coachTriggers'
 
 // seed 完直接寫進儲存,讓 startAutosave 的 baseline 一致
 // (只有 initApp 用;不 export,App.tsx 保持只 export 元件讓 fast refresh 生效)
@@ -250,6 +252,15 @@ export default function App() {
     }
   }, [])
 
+  // 聚光燈提示的觸發要等資料載完才掛:數量門檻是拿「載完那一刻」當基準
+  // (?seed= 壓測與 e2e 不掛,免得提示蓋在量測畫面上)
+  useEffect(() => {
+    if (!ready) return
+    const params = new URLSearchParams(window.location.search)
+    if (params.has('seed') || params.get('e2e') === '1') return
+    return installCoachTriggers()
+  }, [ready])
+
   if (initError !== null) {
     return (
       <InitErrorScreen
@@ -310,6 +321,7 @@ export default function App() {
       <RightSidebar />
       <AiAssistantPanel />
       <LinkSuggestPanel />
+      <CoachOverlay />
       <AppDialogs />
       <VersionBadge />
     </div>

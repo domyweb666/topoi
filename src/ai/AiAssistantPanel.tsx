@@ -327,7 +327,7 @@ export function AiAssistantPanel() {
       <div className="cardbox-ai-panel-composer">
         <textarea
           ref={taRef}
-          className="cardbox-ai-panel-input"
+          className="cardbox-ai-panel-input" data-coach="ai.privacy"
           placeholder="輸入問題…"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
