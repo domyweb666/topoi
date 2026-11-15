@@ -13,7 +13,7 @@
 取捨見 DECISIONS.md 同日條目。設定 → 新手上路多一顆「重新顯示操作提示」。
 
 驗證:tsc / eslint / check-tokens 全過,vitest 280(新增 17),e2e 58 過;`scripts/feel-probes/verify-coach.mjs` 無頭實測四個提示、深色、對比主題、
-500 px 寬、減少動態共 25 項(先 `npm run dev`)。還沒驗的:Tauri 桌面版、150% 顯示比例、找沒用過的人測;`CLAUDE.md` §2.2 還沒補 `src/coach/`。
+500 px 寬、減少動態共 25 項(先 `npm run dev`)。還沒驗的:Tauri 桌面版、150% 顯示比例、找沒用過的人測。
 
 ### 2026-11-01 手感第一批
 

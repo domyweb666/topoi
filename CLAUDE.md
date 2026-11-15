@@ -99,6 +99,7 @@ src/
   library/                # 卡片庫面板
   import/                 # 匯入(編碼偵測、內容去重)
   ai/                     # 問 AI / AI 助理(claude CLI 或 OpenAI 相容端點)
+  coach/                  # 聚光燈操作提示(用到才出現;資料在 coachHints.ts)
   persistence/            # 資料持久化
     db.ts                 # adapter 分流(桌面 fsAdapter / 瀏覽器記憶體 fallback)
     fsAdapter.ts          # Tauri fs:純 markdown 檔 + index.json
@@ -346,3 +347,4 @@ canvas: 加上滾輪縮放,以游標位置為錨點
 - 2026-07-16: 「問 AI」例外條款加 codex CLI 第三供應商(多米核准,借鑑 llm-gateway 模組,見 DECISIONS.md 同日條目)
 - 2026-10-29: 改名「藕記」(多米核准,見 DECISIONS.md 同日條目)— 標題與 §0 專案名 Topoi→藕記,Topoi 降為技術代號;§0 新增「四樣刻意保留舊名」清單(tauri identifier、productName、預設資料夾 $HOME/Topoi、msix displayName),避免 AI 把它們當成漏改的地方順手統一掉。外觀同日改蘋果風、主色品牌綠 #1f8a5b→藕荷 #8b5a71,但那是 theme-apple*.css 疊加,沒有動本文件任何規範
 - 2026-11-03: `productName` 由 Topoi 改為「藕記」(多米核准,0.2.1 起,見 DECISIONS.md 同日條目)— §0 保留舊名清單從四樣減為三樣。捷徑、開始功能表、應用程式清單、Mac 的 app 名稱跟著變;執行檔仍是 cargo 名 `topoi.exe`,上傳檔名用拼音 `Ouji_`
+- 2026-11-15: §2.2 目錄結構補 coach/(聚光燈操作提示,多米核准新增資料夾,見 DECISIONS.md 同日條目)
