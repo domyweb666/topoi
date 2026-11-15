@@ -28,6 +28,24 @@
   }
 }
 
+/* 關掉時留在原地淡出的分身(CoachOverlay 的 leaveGhost),動畫跑完就移除 */
+.cardbox-coach.is-leaving,
+.cardbox-coach.is-leaving * {
+  pointer-events: none;
+}
+.cardbox-coach.is-leaving {
+  opacity: 0;
+  animation: cardbox-coach-out var(--dur-base) ease-in;
+}
+@keyframes cardbox-coach-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 .cardbox-coach-scrim {
   position: absolute;
   inset: 0;

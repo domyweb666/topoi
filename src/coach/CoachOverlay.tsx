@@ -25,6 +25,22 @@ function covered(el: Element, cx: number, cy: number, card: Element | null): boo
   return !(el.contains(top) || top.contains(el))
 }
 
+const LEAVE_MS = 160 // 跟 coach.css 的 --dur-base 同長
+
+// 淡出:提示關掉的那一刻元件就卸載了,所以留一份不能互動的分身在原地淡掉。
+// 用分身而不是「離場中」的 state,是為了讓 store 維持「active 是 null 就是沒有提示」這一個意思
+function leaveGhost(root: HTMLElement | null): void {
+  // 還沒量到位置(從沒顯示過)就不用淡出;StrictMode 開發模式的假卸載也走這裡
+  if (!root || root.dataset.placed !== 'true') return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const ghost = root.cloneNode(true) as HTMLElement
+  ghost.classList.add('is-leaving')
+  ghost.setAttribute('aria-hidden', 'true')
+  ghost.querySelector('[role="status"]')?.removeAttribute('role')
+  document.body.appendChild(ghost)
+  window.setTimeout(() => ghost.remove(), LEAVE_MS)
+}
+
 export function CoachOverlay() {
   const active = useCoachStore((s) => s.active)
   const scope = useCoachStore((s) => s.scope)
@@ -101,7 +117,9 @@ export function CoachOverlay() {
     window.addEventListener('pointerdown', onPointerDown, true)
     window.addEventListener('wheel', onWheel, { capture: true, passive: true })
 
+    const rootEl = rootRef.current
     return () => {
+      leaveGhost(rootEl)
       cancelAnimationFrame(raf)
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('pointerdown', onPointerDown, true)
