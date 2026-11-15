@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { BrandMark } from '../app/BrandLogo'
+import { Mascot } from '../mascot/Mascot'
 import { findHint } from './coachHints'
 import { coachTargetSelector, useCoachStore } from './coachStore'
 import { holeBox, outsideViewport, placeCard, scrimPath } from './coachGeometry'
@@ -136,8 +136,8 @@ export function CoachOverlay() {
       {/* role=status:出現時報讀一次標題與內文;不設成 modal、不搶焦點 */}
       <div ref={cardRef} className="cardbox-coach-card" role="status">
         <div className="cardbox-coach-head">
-          <span className="cardbox-coach-avatar" aria-hidden>
-            <BrandMark size={22} />
+          <span className="cardbox-mascot-avatar" aria-hidden>
+            <Mascot action="wave" crop="head" size={36} />
           </span>
           <strong>{hint.title}</strong>
         </div>

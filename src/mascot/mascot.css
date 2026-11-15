@@ -1,0 +1,98 @@
+/* ===== 吉祥物(2026-11-15):戴蓮蓬頭套的火柴人 =====
+   元件在 Mascot.tsx,圖形由 render.ts 每幀產生,每個圖形只掛 mk-* class,顏色都在這裡。
+   蓮蓬是藕片的米色,線條跟著強調色走(使用者換強調色,蓮蓬的邊也跟著換)。
+   臉固定是淺底深字:它是「頭套上的臉」,深色主題下也不反過來。 */
+:root {
+  --mascot-ink: #39323a;
+  --mascot-body: #f0e4d0;
+  --mascot-top: #fbf5ea;
+  --mascot-seed: #f6ecdc;
+  --mascot-face: #fffdf8;
+  --mascot-face-ink: #2b2329;
+}
+:root[data-theme='dark'] {
+  --mascot-ink: #d8d0db;
+  --mascot-body: #e6d9c3;
+  --mascot-top: #f3e9d8;
+}
+
+.cardbox-mascot {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.cardbox-mascot .mk-ink {
+  stroke: var(--mascot-ink);
+  stroke-linecap: round;
+}
+.cardbox-mascot .mk-shadow {
+  fill: var(--mascot-ink);
+  opacity: 0.14;
+}
+.cardbox-mascot .mk-body,
+.cardbox-mascot .mk-top {
+  stroke: var(--ap-accent);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.cardbox-mascot .mk-body {
+  fill: var(--mascot-body);
+}
+.cardbox-mascot .mk-top {
+  fill: var(--mascot-top);
+}
+.cardbox-mascot .mk-hole,
+.cardbox-mascot .mk-ring,
+.cardbox-mascot .mk-dot {
+  fill: var(--ap-accent);
+}
+.cardbox-mascot .mk-seed {
+  fill: var(--mascot-seed);
+}
+.cardbox-mascot .mk-face {
+  fill: var(--mascot-face);
+  stroke: var(--mascot-face-ink);
+  stroke-width: 3;
+}
+.cardbox-mascot .mk-f {
+  fill: var(--mascot-face-ink);
+}
+.cardbox-mascot .mk-fs {
+  fill: none;
+  stroke: var(--mascot-face-ink);
+  stroke-linecap: round;
+}
+
+/* ---------- 放它的四個地方 ---------- */
+/* 空狀態:取代原本的靜態插圖,間距照舊 */
+.cardbox-empty-board-inner .cardbox-mascot {
+  margin-bottom: var(--sp-1);
+}
+/* 時光機提示卡、操作提示、AI 回覆中的小頭像。底是圓角方塊不是圓:蓮蓬上緣兩個角
+   剛好落在圓的外面,用圓底會被切掉 */
+.cardbox-mascot-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md);
+  background: var(--ap-accent-bg);
+  overflow: hidden;
+}
+/* AI 回覆中:小頭像加「思考中…」排一行 */
+.cardbox-askai-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--ap-text-2);
+}
+
+/* 對比主題:瀏覽器不會幫 SVG 換色,身體線條在深色對比主題上會看不見 */
+@media (forced-colors: active) {
+  .cardbox-mascot {
+    --mascot-ink: CanvasText;
+  }
+  .cardbox-mascot-avatar {
+    background: transparent;
+    border: 1px solid CanvasText;
+  }
+}

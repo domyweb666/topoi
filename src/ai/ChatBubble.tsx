@@ -4,6 +4,7 @@ import { jumpToCard as flyToCard } from '../app/canvasNav'
 import { type ChatMessage } from './chatStore'
 import { ragShortId } from './rag'
 import { MarkdownView } from '../card/MarkdownView'
+import { Mascot } from '../mascot/Mascot'
 
 // 飛到可見白板中心 + 進編輯(canvasNav.jumpToCard,九個入口同一條路)
 function jumpToCard(cardId: string): void {
@@ -50,7 +51,12 @@ export function Bubble({
                 <MarkdownView md={msg.content} />
               )
             ) : msg.streaming ? (
-              <em style={{ opacity: 0.6 }}>思考中…</em>
+              <span className="cardbox-askai-thinking">
+                <span className="cardbox-mascot-avatar" aria-hidden>
+                  <Mascot action="think" crop="head" size={28} />
+                </span>
+                思考中…
+              </span>
             ) : null}
             {msg.streaming && msg.content && <span className="cardbox-askai-cursor">▍</span>}
           </>

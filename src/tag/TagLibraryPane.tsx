@@ -8,7 +8,7 @@ import { useTagStore } from './tagStore'
 import { appConfirm, appToast } from '../app/dialogStore'
 import { jumpToCard as flyToCard } from '../app/canvasNav'
 import { IconSearch } from '../card/icons'
-import { ILLUSTRATIONS } from '../assets/illustrations'
+import { Mascot } from '../mascot/Mascot'
 
 // Tag 庫面板:列出所有 tag → 數量,可改名 / 刪除 / 套篩選 / 新增 / 搜尋
 //
@@ -203,7 +203,7 @@ export function TagLibraryPane() {
       {filtered.length === 0 ? (
         aggregated.length === 0 ? (
           <div className="cardbox-sidebar-empty cardbox-empty-illus">
-            <img src={ILLUSTRATIONS.emptyTags} alt="" width={120} height={120} />
+            <Mascot action="shrug" size={120} />
             <span>還沒有任何標籤。按「新增標籤」,或在卡片裡打 #標籤。</span>
           </div>
         ) : (

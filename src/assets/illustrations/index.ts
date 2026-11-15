@@ -1,10 +1,8 @@
 // 藕記插圖(2026-10-29,多米用 ChatGPT 依 docs 裡的提示詞生成)。
 // 原圖 1254px PNG 已裁邊、縮成顯示尺寸的 2 倍並轉 WebP(每張 8–27KB),
 // 原檔不進 repo;宣傳用的大圖在 docs/brand/marketing/,不進 App bundle。
-import emptyBoard from './empty-board.webp'
-import emptyTags from './empty-tags.webp'
-import emptyLinks from './empty-links.webp'
-import timeMachine from './time-machine.webp'
+// 空白板、沒有標籤、沒有連結、時光機這四張 2026-11-15 換成會動的吉祥物(src/mascot/),
+// 不再 import,所以不進 bundle;webp 檔還留在這個資料夾,要換回來把 import 加回去就好
 import sinSpace from './sin-space.webp'
 import sinSerendipity from './sin-serendipity.webp'
 import sinLinks from './sin-links.webp'
@@ -14,10 +12,6 @@ import sinSerendipityDark from './sin-serendipity-dark.webp'
 import sinLinksDark from './sin-links-dark.webp'
 
 export const ILLUSTRATIONS = {
-  emptyBoard,
-  emptyTags,
-  emptyLinks,
-  timeMachine,
   sinSpace,
   sinSerendipity,
   sinLinks,

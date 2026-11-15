@@ -81,16 +81,6 @@
   align-items: center;
   gap: var(--sp-2_5);
 }
-.cardbox-coach-avatar {
-  flex: none;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r-full);
-  background: var(--ap-accent-bg);
-  color: var(--ap-accent-text);
-}
 .cardbox-coach-head strong {
   font-size: var(--fs-heading);
   font-weight: 600;

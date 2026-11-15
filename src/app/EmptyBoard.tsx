@@ -1,7 +1,7 @@
 import { useCardStore } from '../store/cardStore'
 import { useUiStore } from '../store/uiStore'
 import { createCardAt } from '../card/createCard'
-import { ILLUSTRATIONS } from '../assets/illustrations'
+import { Mascot } from '../mascot/Mascot'
 import { TOOLBAR_H, visibleCenterWorld } from './canvasNav'
 
 // 白板上一張卡都沒有時的空狀態(2026-10-29)。
@@ -28,7 +28,7 @@ export function EmptyBoard() {
       style={{ left: leftOpen ? leftW : 0, right: aiOpen ? aiW : 0, top: TOOLBAR_H }}
     >
       <div className="cardbox-empty-board-inner">
-        <img src={ILLUSTRATIONS.emptyBoard} alt="" width={200} height={200} />
+        <Mascot action="shrug" size={200} />
         <h2>白板上還沒有卡片</h2>
         <p>一張卡寫一個想法。之後把相關的卡連起來,它們就會長成網。</p>
         <button type="button" className="ui-btn cardbox-toolbar-btn is-primary" onClick={newCard}>
