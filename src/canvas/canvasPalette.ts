@@ -28,7 +28,7 @@ export type CanvasPalette = {
   accent: string
   accentDeep: string
   accentBg: string
-  backlinkBg: string
+  cardRule: string // 標題格底下那條藕荷抬頭線(cardIndex.css 的 --cb-card-rule:--cb-accent 35%)
   link: string
   srcPaper: string
   noteBand: string // --cb-note-band
@@ -62,6 +62,11 @@ function rgbHex(hex: string): readonly [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
+function alphaOf(hex: string, a: number): string {
+  const [r, g, b] = rgbHex(hex)
+  return `rgba(${r}, ${g}, ${b}, ${a})`
+}
+
 const LIGHT: CanvasPalette = {
   surfaceRgb: rgbHex(L.surface),
   surface2Rgb: rgbHex(L.surface2),
@@ -82,7 +87,7 @@ const LIGHT: CanvasPalette = {
   accent: LT.accentText,
   accentDeep: LT.accentDeep,
   accentBg: LT.accentBg,
-  backlinkBg: 'rgba(139, 90, 113, 0.10)',
+  cardRule: alphaOf(LT.accent, 0.35),
   link: L.text3,
   srcPaper: '#fbfaf8',
   noteBand: 'rgba(0, 0, 0, 0)', // = --cb-note-band(2026-11-02 改透明)
@@ -127,7 +132,7 @@ const DARK: CanvasPalette = {
   accent: DT.accentText, // 深底上的線與字用亮一階的藕荷
   accentDeep: DT.accentDeep,
   accentBg: DT.accentBg,
-  backlinkBg: 'rgba(148, 98, 122, 0.22)',
+  cardRule: alphaOf(DT.accent, 0.35),
   link: D.text3, // SVG 連線(LinkRenderer)用同一個
   srcPaper: '#1c1c1f',
   noteBand: 'rgba(0, 0, 0, 0)',
@@ -187,7 +192,7 @@ function buildForced(): CanvasPalette {
     accent: hi,
     accentDeep: fg,
     accentBg: bg,
-    backlinkBg: bg,
+    cardRule: fg,
     link: fg,
     srcPaper: bg,
     noteBand: bg,

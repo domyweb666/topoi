@@ -12,11 +12,12 @@ import { drawQaFrame, qaListTop, qaStartIndex } from './cardCanvasQa'
 // 整張卡換一種長相。這裡照 SplitCardBody 的 flex 版位重算:標題帶、筆記格、原文格(標題列 + 內文)。
 //
 // 數字全部是 Chromium 量到的 computed style(scripts/feel-probes/measure-note.mjs):
-// 2026-11-14 收成設計代號後:標題格 padding 2 / 16 + 1px 底線;筆記格 padding 10 24 16;原文標題列 41.4(1 + 8 + 23.4 + 8 + 1,2026-11-02 字級改版後行高 1.8);
+// 2026-11-14 收成設計代號後:標題格 padding 2 / 16 + 1px 底線(2026-12-09 方向 A 索引卡:下距 16 → 10,
+// 底線換成左右縮進 24 的藕荷抬頭線,src/card/cardIndex.css);筆記格 padding 10 24 16;原文標題列 41.4(1 + 8 + 23.4 + 8 + 1,2026-11-02 字級改版後行高 1.8);
 // 原文內文 padding 10 24 16;原文格 flex: 1 0 min(--cb-source-h, 55%),筆記格 flex: 0 1 auto(可縮)
 // export 的那幾個給找路層(cardCanvasWayfinding)共用:同一張卡拉遠換畫法,格子的位置與顏色不能變
 export const TITLE_PAD_TOP = 2
-export const TITLE_PAD_BOTTOM = 16
+export const TITLE_PAD_BOTTOM = 10
 export const TITLE_BORDER = 1
 export const NOTES_PAD_TOP = 10
 export const NOTES_PAD_BOTTOM = 16
@@ -76,11 +77,10 @@ export function drawCard(
   ctx.translate(sx, sy)
   ctx.scale(zoom, zoom)
 
-  // 標題帶:工具列到標題格底是同一塊色帶(DOM 的工具列也套 --cb-note-band),底下一條線
+  // 標題帶:工具列到標題格底是同一塊色帶(DOM 的工具列也套 --cb-note-band),底下一條抬頭線
   ctx.fillStyle = pal().noteBand
   ctx.fillRect(0, 0, designW, notesTop - TITLE_BORDER)
-  ctx.fillStyle = pal().border
-  ctx.fillRect(0, notesTop - TITLE_BORDER, designW, TITLE_BORDER)
+  drawTitleRule(ctx, notesTop - TITLE_BORDER, designW)
   if (hasTitle && !tooSmall) {
     drawLines(ctx, lines, wraps, 0, 1, designW, headerH + TITLE_PAD_TOP, notesTop, zoom)
   }
@@ -159,6 +159,13 @@ export function drawCard(
     }
   }
   ctx.restore()
+}
+
+// 索引卡的抬頭線(設計座標):1px、左右縮進到內文的左右緣,跟 DOM 標題格的 background 那條同一個位置。
+// 找路層(cardCanvasWayfinding)在螢幕座標畫同一條
+export function drawTitleRule(ctx: CanvasRenderingContext2D, y: number, designW: number): void {
+  ctx.fillStyle = pal().cardRule
+  ctx.fillRect(PADDING_LEFT, y, designW - PADDING_LEFT - PADDING_RIGHT, TITLE_BORDER)
 }
 
 // 原文標題列。展開:上緣一條線、帶子、底線,貼滿卡寬;收合:圓角小面板(跟 DOM 的 .cardbox-source 收合樣)。

@@ -29,11 +29,14 @@ import {
   BADGE_H,
   BADGE_MIN_H,
   BADGE_MIN_W,
-  backlinkBadgeFor,
   badgeWidth,
   drawBadge,
+  drawLinkCounts,
+  linkCountsFor,
+  stampBadgeFor,
   topBadgeFor,
 } from './cardCanvasBadges'
+import { pal } from './canvasPalette'
 import {
   TITLE_PX,
   drawTitleLines,
@@ -61,6 +64,15 @@ export const HOVER_TITLE_BELOW_W = 64
 export const GREEK_MIN_LINE_PX = 2
 // 比這更矮的卡只剩色塊(摺疊卡另走一行標題的畫法)
 const PANES_MIN_H = 24
+// 右上角角標與編號章之間的距離(DOM 的 --sp-1_5)
+const CORNER_GAP = 6
+// DOM 角落與頁腳的位置(設計 px,src/card/cardIndex.css):角落那排離卡頂 7、高 20 → 中線 17,右距 12;
+// 頁腳離卡底 3、高 16 → 中線在卡底往上 11,連結數右緣 = 卡寬 − 24 − 按鈕內距 3。
+// 找路層的字級固定 10px,跟 DOM 對齊中線,換層時角標只縮放、不上下跳
+const CORNER_MID = 17
+const CORNER_RIGHT = 12
+const FOOT_MID = 11
+const FOOT_RIGHT = 27
 
 const EMPTY_WRAPS: InlineSpan[][][] = []
 
@@ -160,14 +172,23 @@ function drawWayfindingContent(
   // 標題(螢幕 px)的行框跟著幾何版位走:交界處跟 DOM 的 h1 落在同一格(lod-seam.mjs 量),拉遠時跟著卡片等比往
   // 左上角收;下限讓縮再遠標題也不貼邊
   const padTopDesign = banded ? headerH + TITLE_PAD_TOP : headerH + PADDING_TOP
-  // 角標(第 2 期):右上「問題集 N/M」或「草稿」、右下「↩ n」,卡片夠大才放;標題讓開右上角那顆
+  // 角標(第 2 期):右上「問題集 N/M」或「草稿」再加盧曼編號章(2026-12-09 方向 A)、右下連進來 / 連出去,
+  // 卡片夠大才放。斷行只讓角標(同以前):DOM 的編號章在工具列那條、標題上面,不擠標題的寬;
+  // 讓了的話交界處 canvas 的標題會比 DOM 早一行換行。編號章改成「蓋到標題第一行就不畫」(下面)
   const withBadges = sw >= BADGE_MIN_W && sh >= BADGE_MIN_H
   const anyTopBadge = topBadgeFor(card)
   const topBadge = withBadges ? anyTopBadge : null
+  let stamp = withBadges ? stampBadgeFor(card) : null
   const topBadgeW = anyTopBadge ? badgeWidth(ctx, anyTopBadge) : 0
-  const bottomBadge = withBadges ? backlinkBadgeFor(card) : null
+  const stampW = stamp ? badgeWidth(ctx, stamp) : 0
+  const cornerNowW = (topBadge ? topBadgeW : 0) + stampW + (topBadge && stamp ? CORNER_GAP : 0)
+  const counts = withBadges ? linkCountsFor(card) : null
   const drawBottomBadge = () => {
-    if (bottomBadge) drawBadge(ctx, bottomBadge, sx + sw - 8, sy + sh - 6 - BADGE_H, dpr)
+    if (counts) {
+      // 跟 DOM 頁腳同一條中線(卡底往上 FOOT_MID)、右緣對齊內文右緣(FOOT_RIGHT),字級固定所以只對中線
+      const top = Math.min(sy + sh - 2 - BADGE_H, sy + sh - FOOT_MID * zoom - BADGE_H / 2)
+      drawLinkCounts(ctx, counts, sx + sw - Math.max(6, FOOT_RIGHT * zoom), top, dpr)
+    }
   }
 
   // 標題:縮放中不重排(cardCanvasTitleBlock)。角標讓出來的寬:斷行照「這張卡有角標」留,一行模式照這一幀有沒有畫
@@ -186,7 +207,7 @@ function drawWayfindingContent(
           PADDING_LEFT,
           padTopDesign,
           anyTopBadge ? topBadgeW + 8 : 0,
-          topBadge ? topBadgeW + 8 : 0,
+          cornerNowW > 0 ? cornerNowW + 8 : 0,
           blend ? blend.titleToFull : null,
         )
       : null
@@ -208,7 +229,23 @@ function drawWayfindingContent(
     bandDesignH = Math.max(headerH + titleH, titleBlockPx / zoom)
   }
   if (block) drawTitleBlock(ctx, block, dpr)
-  if (topBadge) drawBadge(ctx, topBadge, sx + sw - 8, sy + 6, dpr)
+  // 右上角由右往左:編號章貼最右,角標在它左邊(同 DOM 的 .cardbox-card-corner)
+  let cornerRight = sx + sw - Math.max(6, CORNER_RIGHT * zoom)
+  const cornerTop = sy + Math.max(4, CORNER_MID * zoom - BADGE_H / 2)
+  // 標題字頂(行框頂加半行距)進了角落那一排的高度:第一行標題伸到章底下就不畫章(找卡靠標題,章是次要線索)
+  if (stamp && block?.kind === 'scaled' && block.y + ((block.tm.lineH - block.tm.px) / 2) * block.scale < cornerTop + BADGE_H) {
+    let w = 0
+    for (const ch of block.lines[0]) w += titleMeasure(ctx, ch, block.tm.px)
+    if (block.x + w * block.scale > cornerRight - stampW - 4) stamp = null
+  }
+  if (stamp) cornerRight -= drawBadge(ctx, stamp, cornerRight, cornerTop, dpr) + CORNER_GAP
+  if (topBadge) drawBadge(ctx, topBadge, cornerRight, cornerTop, dpr)
+  // 索引卡的抬頭線(2026-12-09):跟 DOM 同一個位置與粗細,照 zoom 等比縮,拉遠自然變淡;
+  // 跟標題一樣不透明,換層淡入淡出時才不會閃一下(完整卡片那份只畫標題區以下)
+  if (banded && showBody) {
+    ctx.fillStyle = pal().cardRule
+    ctx.fillRect(sx + PADDING_LEFT * zoom, sy + (bandDesignH - TITLE_BORDER) * zoom, (designW - PADDING_LEFT - PADDING_RIGHT) * zoom, TITLE_BORDER * zoom)
+  }
 
   // 內文從哪一行、哪個高度(設計 px)開始
   const notesFrom = block ? titleIdx + 1 : banded && hasH1 ? 1 : 0

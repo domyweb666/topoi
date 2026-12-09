@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../store/cardStore'
-import { backlinkBadgeFor, qaStatsOf, topBadgeFor } from './cardCanvasBadges'
+import { linkCountsFor, qaStatsOf, stampBadgeFor, topBadgeFor } from './cardCanvasBadges'
 import { useLinkStore } from '../link/linkStore'
 
 function card(id: string, md: string): Card {
@@ -26,13 +26,23 @@ describe('topBadgeFor', () => {
   })
 })
 
-describe('backlinkBadgeFor', () => {
-  it('被連到才有,數字是連入數', () => {
+describe('linkCountsFor', () => {
+  it('有連結才有,分成連進來與連出去(取代 ↩ n 角標)', () => {
     useLinkStore.getState().hydrate([
       { id: 'l1', fromId: 'a', toId: 'b', type: 'manual', createdAt: 0 },
       { id: 'l2', fromId: 'c', toId: 'b', type: 'manual', createdAt: 0 },
+      { id: 'l3', fromId: 'b', toId: 'd', type: 'manual', createdAt: 0 },
     ])
-    expect(backlinkBadgeFor(card('b', 'x'))?.text).toBe('↩ 2')
-    expect(backlinkBadgeFor(card('a', 'x'))).toBeNull()
+    expect(linkCountsFor(card('b', 'x'))).toEqual({ inbound: 2, outbound: 1 })
+    expect(linkCountsFor(card('a', 'x'))).toEqual({ inbound: 0, outbound: 1 })
+    expect(linkCountsFor(card('z', 'x'))).toBeNull()
+  })
+})
+
+describe('stampBadgeFor', () => {
+  it('有盧曼編號才印章', () => {
+    expect(stampBadgeFor({ ...card('s', 'x'), luhmannId: '21/3d1' })?.text).toBe('21/3d1')
+    expect(stampBadgeFor(card('s2', 'x'))).toBeNull()
+    expect(stampBadgeFor({ ...card('s3', 'x'), luhmannId: '  ' })).toBeNull()
   })
 })
