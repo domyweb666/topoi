@@ -9,6 +9,7 @@ import { useLinkSelection } from '../link/linkSelection'
 import { useLinkStore } from '../link/linkStore'
 import { useThemeStore } from '../app/themeStore'
 import { useAccentStore } from '../app/accentStore'
+import { useSectionStore } from '../section/sectionStore'
 import { drawCanvasLayer } from './canvasLayerDraw'
 
 interface Props {
@@ -84,6 +85,8 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
     const unsubTheme = useThemeStore.subscribe(schedule)
     // 換系統強調色:選取框與選中連線的色換了
     const unsubAccent = useAccentStore.subscribe(schedule)
+    // 鳥瞰地名(placeLabels)畫在這張 canvas 上:群組改名、搬移、增刪都要重畫
+    const unsubSections = useSectionStore.subscribe(schedule)
     // 設定頁改完整卡片的門檻:哪些卡畫成找路卡片跟著變,鏡頭沒動也要重畫
     const unsubFullZoom = useUiStore.subscribe((s, prev) => {
       if (s.fullCardZoom !== prev.fullCardZoom) schedule()
@@ -100,6 +103,7 @@ export function CanvasLayer({ allIds, domIds, size, focusMode = false }: Props) 
       unsubEditing()
       unsubTheme()
       unsubAccent()
+      unsubSections()
       unsubFullZoom()
     }
   }, [])

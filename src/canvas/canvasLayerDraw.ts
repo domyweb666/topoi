@@ -19,6 +19,8 @@ import { cardHeaderH } from './cardHeaderH'
 import { noteCanvasDrawMs } from './canvasDrawStats'
 import { highTierAt, tierFadeProgress } from './foveaIds'
 import { drawLinks } from './linkCanvas'
+import { drawPlaceLabels } from './placeLabels'
+import { placeLabelAlpha } from './placeZoom'
 
 export type CanvasLayerFrame = {
   allIds: string[]
@@ -197,6 +199,9 @@ export function drawCanvasLayer(canvas: HTMLCanvasElement, { allIds, domIds, siz
       ctx.lineWidth = 1
     }
   }
+
+  // 鳥瞰地名與上次寫卡的圖釘(第 6 期):疊在所有卡片色塊之上,縮到 25% 以下才開始畫
+  drawPlaceLabels(ctx, camZoom, camX, camY, sizeW, sizeH, placeLabelAlpha(camZoom))
 
   noteCanvasDrawMs(performance.now() - drawStart)
   return fading

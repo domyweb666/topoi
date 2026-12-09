@@ -50,6 +50,8 @@ export type CanvasPalette = {
   minimapBg: string
   minimapBorder: string
   minimapView: string
+  placeBg: string // 鳥瞰地名膠囊的底(--ap-surface 九成不透明,設計稿 Birdseye.dc.html 的 .place)
+  pin: string // 「上次在這裡寫卡」的圖釘與膠囊(--cb-accent 實心)
 }
 
 const L = desktopTokens.neutral.light
@@ -110,6 +112,8 @@ const LIGHT: CanvasPalette = {
   minimapBg: '#c9c9ce',
   minimapBorder: '#c9c9ce',
   minimapView: 'rgba(139, 90, 113, 0.12)',
+  placeBg: alphaOf(L.surface, 0.92),
+  pin: LT.accent,
 }
 
 const DARK: CanvasPalette = {
@@ -154,6 +158,8 @@ const DARK: CanvasPalette = {
   minimapBg: '#4a4a50',
   minimapBorder: '#4a4a50',
   minimapView: 'rgba(211, 155, 181, 0.14)',
+  placeBg: alphaOf(D.surface, 0.92),
+  pin: DT.accent,
 }
 
 // Windows 對比主題:DOM 由瀏覽器強制換成系統色,canvas 的像素管不到,不換的話拉遠那一層
@@ -214,6 +220,8 @@ function buildForced(): CanvasPalette {
     minimapBg: bg,
     minimapBorder: fg,
     minimapView: bg,
+    placeBg: bg,
+    pin: hi,
   }
 }
 

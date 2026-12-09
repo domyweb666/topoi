@@ -1,5 +1,6 @@
 import type { CSSProperties, PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { IconConnection, IconMore } from '../card/icons'
+import { placeLabelAlpha } from '../canvas/placeZoom'
 import './sectionHeader.css'
 
 // Section 的名字 + 拉線 / 更多鈕,掛在框線「上方外側」(2026-10-29 多米要求,
@@ -43,6 +44,9 @@ export function SectionHeader({
   onMoreClick,
 }: Props) {
   const labelScale = zoom < 1 ? 1 / zoom : 1
+  // 鳥瞰(25% 以下)名字改由 canvas 畫在群組正中央當地名(canvas/placeLabels.ts),這裡同步淡出,
+  // 同一個名字不會在框上緣與框中央各出現一次。全淡掉時不接滑鼠,點下去是白板
+  const hidden = placeLabelAlpha(zoom)
   // 名字最寬:跟框一樣寬(扣掉後面兩顆鈕),但縮很遠時至少留 120 螢幕 px,
   // 短名字才不會被截成「…」。zoom < 1 時 css 寬 = 螢幕寬(已反向放大)
   const frameScreenW = width * Math.min(zoom, 1)
@@ -55,6 +59,8 @@ export function SectionHeader({
       className="cardbox-section-head"
       style={{
         transform: labelScale !== 1 ? `scale(${labelScale})` : undefined,
+        opacity: hidden > 0 ? 1 - hidden : undefined,
+        visibility: hidden >= 1 ? 'hidden' : undefined,
         // 群組色只給名字前的圓點與拖線中的提示,其餘吃主題代號
         ['--section-color' as string]: color,
       } as CSSProperties}
