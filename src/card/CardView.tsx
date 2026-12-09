@@ -8,10 +8,10 @@ import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
 import { useUiStore } from '../store/uiStore'
 import { useCardZOrderStore } from '../store/cardZOrderStore'
-import { useLinkStore } from '../link/linkStore'
 import { useLinkDraft } from '../link/linkDraft'
 import { useCardContextMenu } from './cardContextMenuStore'
 import { CardHeaderToolbar } from './CardHeaderToolbar'
+import { CardCorner, CardFooter } from './CardFooter'
 import { extractCardTags } from './tags'
 import { cursorFor, type ResizeDir } from './resizeHandles'
 import { EditorErrorBoundary } from './EditorErrorBoundary'
@@ -82,9 +82,7 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   // 把 editing 切到別張卡,還是會在 overlay 底下開出第二個 Slate)。
   // 「全域單一編輯器」做成結構保證,不靠呼叫端自律。
   const isEditing = isEditingRaw && fullscreenCardId === null
-  // 連結越多邊框越黑的分級拿掉了(多米 2026-11-01:醜,而且右下角的反向連結角標已經在講同一件事)
-  // 反向連結數 — O(1) 查衍生 Map
-  const backlinkCount = useLinkStore((s) => s.inboundCountByCardId.get(card.id) ?? 0)
+  // 連結越多邊框越黑的分級拿掉了(多米 2026-11-01:醜,而且頁腳的連結數已經在講同一件事)
 
   // 拖線中且游標貼近本卡 → 高亮「放開就連到我」。沒在拖線時恆為 false,不觸發 re-render
   const isLinkDropTarget = useLinkDraft((s) => s.hoverTargetId === card.id)
@@ -98,8 +96,8 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
   // 剛建出來的卡彈一下進場(newCardFlash),動畫跑完就 done
   const isNew = useNewCardFlash((s) => s.ids.has(card.id))
 
-  // tag 篩選:不為 null 時,本卡若沒此 tag 就淡化(tag 不再顯示在卡面上,
-  // 2026-07-06 多米要求 tag 只在卡片資訊看得到;但白板篩選仍需要知道本卡有哪些 tag)
+  // tag 篩選:不為 null 時,本卡若沒此 tag 就淡化。tag 2026-07-06 起只在卡片資訊看得到,
+  // 2026-12-09 方向 A 索引卡又回到卡面頁腳(CardFooter)
   const tagFilter = useUiStore((s) => s.tagFilter)
   const tags = extractCardTags(card)
   const dimmed = tagFilter !== null && !tags.includes(tagFilter)
@@ -258,35 +256,17 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           ) : null
         }
       />
-      {!isEditing && !collapsed && status === 'draft' && questions.total === 0 && (
-        <span className="cardbox-draft-badge">草稿</span>
-      )}
-      {!isEditing && !collapsed && questions.total > 0 && (
-        <span
-          className="cardbox-question-badge"
-          title={`${questions.total} 個問題,${questions.answered} 個已經有卡片回答`}
-        >
-          問題集 {questions.answered}/{questions.total}
-        </span>
-      )}
-      {!isEditing && !collapsed && backlinkCount > 0 && (
-        // button 而不是 span:鍵盤與 Narrator 才拿得到這顆
-        <button
-          type="button"
-          tabIndex={-1}
-          className="cardbox-backlink-badge"
-          title={`${backlinkCount} 張卡連到這裡`}
-          aria-label={`${backlinkCount} 張卡連到這裡,開啟反向連結面板`}
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation()
-            useUiStore.getState().setSidebarOpen(true)
-            useUiStore.getState().setSidebarTab('backlinks')
-            useEditingStore.getState().setEditing(card.id)
-          }}
-        >
-          ↩ {backlinkCount}
-        </button>
+      {/* 索引卡的兩個角(第 3 期):右上盧曼編號章 + 角標、下緣標籤與連結數。
+          編輯中與摺疊時不畫:編輯中工具列在上、打字的最後一行在下,不能被蓋住 */}
+      {!isEditing && !collapsed && (
+        <>
+          <CardCorner
+            luhmannId={card.luhmannId}
+            draft={status === 'draft'}
+            questions={questions}
+          />
+          <CardFooter cardId={card.id} tags={tags} />
+        </>
       )}
 
       {collapsed ? null : isEditing ? (

@@ -1,0 +1,138 @@
+/* ── 方向 A 索引卡(2026-12-09 第 3 期,docs/uiux-direction-a-plan-2026-12-09.md)──────────
+   設計稿 Main.dc.html 的 .rule / .stamp / .foot。只動白板上的卡(.cardbox-card),放大編輯不套。
+   遠景 canvas 要畫出同一個版面,數字改了要一起改:
+   - 標題格底距與分隔線:canvas/cardCanvasNote.ts 的 TITLE_PAD_BOTTOM / TITLE_BORDER / drawTitleRule
+   - 編號章、連結數:canvas/cardCanvasBadges.ts
+   選擇器前面多疊 [data-card]:App.css 同權重的規則載入順序不一定在這支之前 */
+
+.cardbox-card[data-card] {
+  /* 抬頭線:藕荷 35%,跟設計稿 .rule 的 opacity 0.35 同一個深淺 */
+  --cb-card-rule: color-mix(in srgb, var(--cb-accent) 35%, transparent);
+}
+
+/* 標題格:標題底下 10px 一條藕荷細線,左右縮進到內文的左右緣(像索引卡印好的那條抬頭線)。
+   線畫在原本那 1px 底框的位置上(背景以 border-box 為基準貼底),標題格總高 = 上 2 + 標題 + 下 10 + 1,
+   比之前少 6px;useSplitLayout / usePreviewAutoFit 是量 offsetHeight,不用跟著改 */
+.cardbox-card[data-card] .cardbox-card-editor.is-split > [contenteditable] > .cardbox-block-wrap:first-child,
+.cardbox-card[data-card] .cardbox-card-body.is-split-preview > .cardbox-split-title {
+  padding-bottom: var(--sp-2_5);
+  border-bottom-color: transparent;
+  background:
+    linear-gradient(var(--cb-card-rule), var(--cb-card-rule)) bottom / calc(100% - 2 * var(--split-pad-x)) 1px
+      no-repeat border-box,
+    var(--cb-note-band);
+}
+
+/* ── 右上角:角標 + 盧曼編號章 ── */
+.cardbox-card-corner {
+  position: absolute;
+  /* 7 = 跟工具列按鈕同一條中線(工具列上距 4 + 按鈕 26 的一半 − 章高 20 的一半) */
+  top: 7px;
+  right: var(--sp-3);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1_5);
+  z-index: 4;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity var(--dur-fast);
+}
+/* 浮動工具列出現時(選取中、鍵盤焦點在卡上,第 5 期 cardToolPill.css)會蓋到這個角落,整組先讓開 */
+.cardbox-card:focus-within > .cardbox-card-corner,
+.cardbox-card.is-lifted > .cardbox-card-corner {
+  opacity: 0;
+}
+/* 角標原本各自絕對定位在右上角,收進角落這一排後改成照順序排 */
+.cardbox-card-corner > .cardbox-draft-badge,
+.cardbox-card-corner > .cardbox-question-badge {
+  position: static;
+}
+.cardbox-card-stamp {
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 16px;
+  padding: var(--sp-0_5) 7px;
+  border-radius: var(--r-sm);
+  color: var(--cb-accent-deep);
+  background: var(--cb-accent-bg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── 頁腳:標籤膠囊 + 連進來 / 連出去 ──
+   疊在卡片下緣(不佔版面,理由見 CardFooter.tsx),整列收在內文格的下內距(16)裡:
+   列高 16、離卡底 3,最後一行字的墨色底大約在卡底往上 21,兩邊不會疊到。左右對齊內文 */
+.cardbox-card-foot {
+  position: absolute;
+  left: var(--sp-6);
+  right: var(--sp-6);
+  bottom: 3px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1_5);
+  z-index: 4;
+  pointer-events: none;
+  user-select: none;
+  font-size: var(--fs-small);
+  line-height: 16px;
+}
+.cardbox-card-foot-tags {
+  display: flex;
+  gap: var(--sp-1_5);
+  min-width: 0;
+  overflow: hidden;
+}
+.cardbox-card-tag {
+  flex: none;
+  font-weight: 500;
+  padding: 0 var(--sp-1_5);
+  border-radius: var(--r-full);
+  color: var(--cb-accent-deep);
+  background: var(--cb-accent-bg);
+  white-space: nowrap;
+}
+.cardbox-card-foot-links {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-0_5);
+}
+.cardbox-card-foot-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-0_5);
+  padding: 0 3px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  font: inherit;
+  color: var(--ap-text-2);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.cardbox-card-foot-count:hover {
+  color: var(--cb-accent-deep);
+  background: var(--cb-accent-bg);
+}
+.cardbox-card-foot-count > svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 對比主題:淡底膠囊與章會被換成同一個系統底色,補一圈框才分得出邊界 */
+@media (forced-colors: active) {
+  .cardbox-card-stamp,
+  .cardbox-card-tag,
+  .cardbox-card-foot-count {
+    border: 1px solid CanvasText;
+  }
+}

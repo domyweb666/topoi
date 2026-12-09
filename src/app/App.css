@@ -362,30 +362,7 @@ body.cardbox-panning .cardbox-canvas * {
 
 /* 舊版右上角拉連線圓圈已移除 — 由 toolbar 右側 ↪ 按鈕接管 */
 
-/* 反向連結徽章:卡左下小膠囊,點擊開 sidebar Backlinks 分頁 */
-.cardbox-backlink-badge {
-  position: absolute;
-  right: 10px;
-  bottom: 8px;
-  /* 改成 <button> 後要壓掉瀏覽器預設的框與字型 */
-  border: 0;
-  font-family: inherit;
-  padding: var(--sp-0_5) var(--sp-2);
-  background: rgba(139, 90, 113, 0.10);
-  color: var(--cb-accent-deep);
-  border-radius: var(--r-lg);
-  font-size: var(--fs-caption);
-  line-height: 1.5;
-  cursor: pointer;
-  user-select: none;
-  font-weight: 500;
-  z-index: 4;
-  transition: background var(--dur-fast);
-}
-
-.cardbox-backlink-badge:hover {
-  background: rgba(139, 90, 113, 0.18);
-}
+/* 反向連結徽章(↩ N)2026-12-09 換成頁腳的連進來 / 連出去,見 src/card/cardIndex.css */
 
 /* Bubble menu(浮動格式工具列)— 強化層次感
    為什麼:遮到上一段內文時,如果視覺太淡會像「壓住內容」;

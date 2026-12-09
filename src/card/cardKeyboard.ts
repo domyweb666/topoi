@@ -58,8 +58,8 @@ export function toolbarKeyAction(key: string): ToolbarKeyAction {
   }
 }
 
-// 一張卡上「用方向鍵走」的那組鈕:工具列按鈕(停用的跳過)+ 反向連結徽章,照 DOM 順序
-export const CARD_TOOL_SELECTOR = '.cardbox-card-toolbar-btn:not([disabled]), .cardbox-backlink-badge'
+// 一張卡上「用方向鍵走」的那組鈕:工具列按鈕(停用的跳過)+ 頁腳的連進來 / 連出去(CardFooter),照 DOM 順序
+export const CARD_TOOL_SELECTOR = '.cardbox-card-toolbar-btn:not([disabled]), .cardbox-card-foot-count'
 
 export function cardTools(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(CARD_TOOL_SELECTOR))
