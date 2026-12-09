@@ -1,5 +1,5 @@
 import { useCardStore } from '../store/cardStore'
-import { useUiStore } from '../store/uiStore'
+import { INFO_SIDEBAR_W, useUiStore } from '../store/uiStore'
 import { createCardAt } from '../card/createCard'
 import { Mascot } from '../mascot/Mascot'
 import { TOOLBAR_H, visibleCenterWorld } from './canvasNav'
@@ -15,6 +15,8 @@ export function EmptyBoard() {
   const leftW = useUiStore((s) => s.leftSidebarWidth)
   const aiOpen = useUiStore((s) => s.aiPanelOpen)
   const aiW = useUiStore((s) => s.aiPanelWidth)
+  // 卡片資訊側欄貼邊常駐(第 2 期),置中要扣掉它
+  const infoOpen = useUiStore((s) => s.sidebarOpen)
   if (!empty) return null
 
   const newCard = () => {
@@ -25,7 +27,7 @@ export function EmptyBoard() {
   return (
     <div
       className="cardbox-empty-board"
-      style={{ left: leftOpen ? leftW : 0, right: aiOpen ? aiW : 0, top: TOOLBAR_H }}
+      style={{ left: leftOpen ? leftW : 0, right: aiOpen ? aiW : infoOpen ? INFO_SIDEBAR_W : 0, top: TOOLBAR_H }}
     >
       <div className="cardbox-empty-board-inner">
         <Mascot action="shrug" size={200} />

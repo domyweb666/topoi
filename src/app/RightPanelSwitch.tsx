@@ -16,7 +16,7 @@ export function RightPanelSwitch({ active }: { active: 'info' | 'ai' }) {
         className={active === 'info' ? 'is-active' : ''}
         onClick={() => useUiStore.getState().setSidebarOpen(true)}
       >
-        資訊
+        卡片資訊
       </button>
       <button
         type="button"

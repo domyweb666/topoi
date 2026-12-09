@@ -1,0 +1,318 @@
+/* ===== 卡片資訊側欄(2026-12-09 第 2 期)=====
+   對照原型 CardPanel.dc.html:貼齊右邊、一欄往下捲、五個區塊用細線分開。
+   原型的數值都換成代號(--ap-* / --cb-* / --fs-* / --sp-* / --r-*),深色主題跟著代號走。 */
+
+:root {
+  /* 跟 uiStore 的 INFO_SIDEBAR_W 同一個數字:那邊給 canvasNav 算可見白板區,這邊給 CSS 讓位 */
+  --info-dock-w: 380px;
+  /* 頂部三塊島:離邊 12 + 高 44 + 下方留 12 */
+  --info-dock-top: 68px;
+}
+
+/* ---------- 外框:貼右邊、貼底,不再浮在白板中間 ---------- */
+.cardbox-sidebar.cardbox-info-dock {
+  position: fixed;
+  top: var(--info-dock-top);
+  right: 0;
+  bottom: 0;
+  max-width: 100vw;
+  box-sizing: border-box;
+  z-index: var(--z-ai-panel);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ap-surface);
+  border-left: 0.5px solid var(--ap-sep);
+  border-top: 0.5px solid var(--ap-sep);
+  border-top-left-radius: var(--r-lg);
+  color: var(--ap-text-body);
+  font-size: var(--fs-body);
+}
+/* 縮放鈕原本在右下角,側欄貼底之後會被蓋住,跟著往左讓 */
+body:has(.cardbox-info-dock) .cardbox-zoom {
+  right: calc(var(--info-dock-w) + var(--sp-4));
+}
+/* 視窗不夠寬時,往左讓的縮放鈕會撞上下方置中的工具塢,改疊到它上面一層(68 = 工具塢高 44 + 上下各 12) */
+@media (max-width: 1399px) {
+  body:has(.cardbox-info-dock) .cardbox-zoom {
+    bottom: 68px;
+  }
+}
+
+.cardbox-info-dock .cardbox-info-dock-header {
+  flex: none;
+  height: 52px;
+  box-sizing: border-box;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+  border-bottom: 0;
+}
+.cardbox-info-dock .cardbox-info-body {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---------- 標題區 ---------- */
+.cardbox-info-head {
+  padding: var(--sp-1) var(--sp-4) var(--sp-3);
+  scroll-margin-top: 0;
+}
+.cardbox-info-head-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.cardbox-info-head h2 {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--fs-title);
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--ap-text);
+  overflow-wrap: anywhere;
+}
+.cardbox-info-meta {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.cardbox-info-tags {
+  margin-top: var(--sp-2_5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1_5);
+}
+.cardbox-info-tag {
+  border: 0;
+  padding: var(--sp-0_5) var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent-deep);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  cursor: pointer;
+}
+.cardbox-info-tag:hover {
+  background: var(--cb-accent-bg-hover);
+}
+.cardbox-info-tag.is-on {
+  background: var(--cb-accent);
+  color: var(--ap-text-on-color);
+}
+.cardbox-info-add-tag {
+  height: 24px;
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ap-text-2);
+  font: inherit;
+  font-size: var(--fs-small);
+  cursor: pointer;
+}
+.cardbox-info-add-tag:hover {
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}
+.cardbox-info-empty-inline {
+  font-size: var(--fs-small);
+  color: var(--ap-text-3);
+}
+.cardbox-info-sametag {
+  margin-top: var(--sp-2_5);
+  padding: var(--sp-2) var(--sp-2) var(--sp-1);
+  border-radius: var(--r-md);
+  background: var(--ap-surface-2);
+  box-shadow: 0 0 0 0.5px var(--ap-sep-soft);
+}
+.cardbox-info-sametag-head {
+  padding: 0 0 var(--sp-1);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ap-text-2);
+}
+.cardbox-info-sametag .cardbox-info-li {
+  margin: 0;
+}
+
+/* ---------- 區塊 ---------- */
+.cardbox-info-sec {
+  border-top: 0.5px solid var(--ap-sep);
+  padding: var(--sp-2_5) var(--sp-4) var(--sp-3);
+}
+/* 語意那一區是推薦,底色深一點,而且吃滿剩下的高度,底部不會留一截白 */
+.cardbox-info-sec.is-tinted {
+  flex: 1 0 auto;
+  background: var(--ap-surface-2);
+}
+.cardbox-info-sech {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1_5);
+  height: 24px;
+  margin: 0 0 var(--sp-1_5);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ap-text);
+}
+.cardbox-info-sech-n {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--ap-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.cardbox-info-empty {
+  margin: 0;
+  padding: var(--sp-0_5) 0 var(--sp-1);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  color: var(--ap-text-2);
+}
+.cardbox-info-empty-note {
+  display: block;
+  color: var(--ap-text-3);
+}
+.cardbox-info-inline-btn {
+  margin: 0 var(--sp-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cb-accent-deep);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ---------- 一列卡片 ---------- */
+.cardbox-info-li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 calc(-1 * var(--sp-2));
+  border-radius: var(--r-md);
+}
+.cardbox-info-li:hover,
+.cardbox-info-li:focus-within {
+  background: var(--ap-fill);
+}
+.cardbox-info-li-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-1_5) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cardbox-info-li-main:focus-visible,
+.cardbox-info-connect:focus-visible,
+.cardbox-info-tag:focus-visible,
+.cardbox-info-add-tag:focus-visible {
+  outline: none;
+  box-shadow: var(--ap-ring);
+}
+.cardbox-info-li-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cardbox-info-li-title {
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--ap-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardbox-info-li-sub {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--ap-text-2);
+}
+.cardbox-info-li-aside {
+  flex: none;
+  align-self: center;
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}
+.cardbox-info-stamp {
+  flex: none;
+  margin-top: 1px;
+  padding: var(--sp-0_5) var(--sp-1_5);
+  border-radius: var(--r-sm);
+  background: var(--cb-accent-bg);
+  color: var(--cb-accent-deep);
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cardbox-info-head-title .cardbox-info-stamp {
+  margin-top: 0;
+}
+
+/* 「連起來」平常藏著,滑過或用鍵盤走到那一列才出現:五列都亮著按鈕太吵。
+   觸控螢幕沒有滑過這回事,一律顯示 */
+.cardbox-info-connect {
+  flex: none;
+  align-self: center;
+  height: 26px;
+  margin-right: var(--sp-2);
+  padding: 0 var(--sp-2);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--ap-surface);
+  box-shadow: 0 0 0 0.5px var(--ap-border);
+  color: var(--ap-text);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0;
+}
+.cardbox-info-li:hover .cardbox-info-connect,
+.cardbox-info-li:focus-within .cardbox-info-connect {
+  opacity: 1;
+}
+.cardbox-info-connect:hover {
+  color: var(--cb-accent-deep);
+}
+@media (hover: none) {
+  .cardbox-info-connect {
+    opacity: 1;
+  }
+}
+
+.cardbox-info-none {
+  padding: var(--sp-8) var(--sp-6);
+  text-align: center;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+}
+
+/* ---------- 窄視窗:側欄鋪滿,縮放鈕不用讓 ---------- */
+@media (max-width: 640px) {
+  .cardbox-sidebar.cardbox-info-dock {
+    left: 0;
+    width: auto !important;
+    border-left: 0;
+    border-top-left-radius: 0;
+  }
+  body:has(.cardbox-info-dock) .cardbox-zoom {
+    right: var(--sp-4);
+  }
+}

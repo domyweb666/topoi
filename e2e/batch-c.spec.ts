@@ -148,14 +148,12 @@ test('C2:打 tag 後 Tags 分頁可看到該 tag', async ({ page }) => {
   await page.keyboard.press('Escape')
   await page.waitForTimeout(300)
 
-  // 開 sidebar 切到 Tags 分頁
+  // 開 sidebar:第 2 期起不分頁,標籤直接列在標題下面(側欄記得剛退出編輯的那張卡)
   await page.keyboard.press('Control+\\')
-  await page.waitForTimeout(150)
-  await page.locator('[data-sidebar-tab="tags"]').click()
   await page.waitForTimeout(150)
 
   // 看到 #批次C測試
-  await expect(page.locator('.cardbox-sidebar-tag-name')).toContainText('批次C測試')
+  await expect(page.locator('.cardbox-info-tag', { hasText: '批次C測試' })).toBeVisible()
 })
 
 // (移除)舊的「Ctrl+Shift+T 建立今日 journal」:Journal 功能已於 2026-05-10 移除

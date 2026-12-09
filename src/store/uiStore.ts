@@ -53,9 +53,16 @@ function applySourcePaneVar(h: number): void {
 
 // UI 狀態(階段 6 chunk A3 / A4 / C2)
 // sidebarOpen:右側資訊面板開關
-// sidebarTab:三個分頁。'tags' 是 A4 點 chip 自動跳的目標,搭配 selectedTag 滾到該 tag
-// selectedTag:點 tag chip 時暫存,RightSidebar 會 setSidebarTab('tags') 並滾過去
+// sidebarTab:2026-12-09 第 2 期起側欄不再分頁,一欄往下捲;這個值變成「要捲到哪一區」。
+//   名字沒改,呼叫端(CardView 的反向連結徽章等)不用跟著動
+// sidebarScrollSeq:每次 setSidebarTab / setSelectedTag 加一。同一區連按兩次值沒變,
+//   靠這個數字側欄才知道「又被叫了一次,再捲過去」;平常換卡不捲,免得標題被捲出畫面
+// selectedTag:點標籤時暫存,側欄在標籤下面展開同標籤的其他卡
 export type SidebarTab = 'backlinks' | 'outgoing' | 'tags'
+
+// 卡片資訊側欄寬度。canvasNav 算可見白板區要扣掉它,所以放 store 這邊給兩邊共用
+// (放 RightSidebar 會變成 canvasNav ↔ RightSidebar 互相 import)
+export const INFO_SIDEBAR_W = 380
 
 // 左側常駐抽屜的分頁(2026-05-10 新增)— 跟右側 sidebar 完全獨立
 export type LeftPanelTab = 'tags' | 'library'
@@ -67,6 +74,7 @@ export type SettingsTab = 'guide' | 'appearance' | 'ai' | 'data' | 'shortcuts'
 type UiState = {
   sidebarOpen: boolean
   sidebarTab: SidebarTab
+  sidebarScrollSeq: number
   selectedTag: string | null
   // 批次 D:askAi modal 開啟狀態。值 = 源卡 id;null = 關閉
   askAiCardId: string | null
@@ -149,6 +157,7 @@ const AI_CLOSED = { aiPanelOpen: false, askAiCardId: null, askAiMultiIds: null }
 export const useUiStore = create<UiState>((set) => ({
   sidebarOpen: false,
   sidebarTab: 'backlinks',
+  sidebarScrollSeq: 0,
   selectedTag: null,
   askAiCardId: null,
   askAiMultiIds: null,
@@ -180,7 +189,7 @@ export const useUiStore = create<UiState>((set) => ({
   // 卡片資訊與 AI 助理佔右邊同一塊位置(2026-11-15 版面重排),開一個就關另一個
   toggleSidebar: () => set((s) => (s.sidebarOpen ? { sidebarOpen: false } : { sidebarOpen: true, ...AI_CLOSED, ...leftClosedIfNarrow() })),
   setSidebarOpen: (v) => set(v ? { sidebarOpen: true, ...AI_CLOSED, ...leftClosedIfNarrow() } : { sidebarOpen: false }),
-  setSidebarTab: (t) => set({ sidebarTab: t }),
+  setSidebarTab: (t) => set((s) => ({ sidebarTab: t, sidebarScrollSeq: s.sidebarScrollSeq + 1 })),
   // 設一邊就把另一邊關掉,確保兩個 modal 不會同時開
   setAskAiCardId: (id) =>
     set(id ? { askAiCardId: id, askAiMultiIds: null, sidebarOpen: false, ...leftClosedIfNarrow() } : { askAiCardId: null }),
@@ -217,13 +226,14 @@ export const useUiStore = create<UiState>((set) => ({
     applySourcePaneVar(h)
     set({ sourcePaneH: h })
   },
-  // 點 tag chip 時:同時設定 tag、強制切到 Tags 分頁、開 sidebar
+  // 點標籤時:同時設定 tag、捲到標籤那區、開 sidebar
   setSelectedTag: (t) =>
-    set(() => {
+    set((s) => {
       if (t === null) return { selectedTag: null }
       return {
         selectedTag: t,
         sidebarTab: 'tags',
+        sidebarScrollSeq: s.sidebarScrollSeq + 1,
         sidebarOpen: true,
         ...AI_CLOSED,
         ...leftClosedIfNarrow(),

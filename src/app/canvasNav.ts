@@ -2,7 +2,7 @@ import { clampZoom, useCameraStore } from '../store/cameraStore'
 import { useCardStore, type CardPlacement } from '../store/cardStore'
 import { useEditingStore } from '../store/editingStore'
 import { useSelectionStore } from '../store/selectionStore'
-import { useUiStore } from '../store/uiStore'
+import { INFO_SIDEBAR_W, useUiStore } from '../store/uiStore'
 import { queryBounds } from '../store/spatialIndex'
 import { screenToWorld } from '../canvas/Viewport'
 import { cardBounds, fitCamera, type ViewportRect } from '../canvas/fitCamera'
@@ -41,11 +41,19 @@ export function jumpToCard(id: string, preview: boolean, opts: JumpOptions = {})
   }
 }
 
+// 右邊被哪塊面板佔掉多寬。卡片資訊側欄 2026-12-09 起貼齊右邊常駐,
+// 白板本身不縮(src/canvas/ 不動),改由這裡把它扣掉,飛過去的卡才不會停在側欄底下
+function rightPanelW(ui: ReturnType<typeof useUiStore.getState>): number {
+  if (ui.aiPanelOpen) return ui.aiPanelWidth
+  if (ui.sidebarOpen) return INFO_SIDEBAR_W
+  return 0
+}
+
 // 可見白板區(扣掉兩側面板與頂部工具列)的螢幕中心
 export function visibleCenterScreen(): { x: number; y: number } {
   const ui = useUiStore.getState()
   const left = ui.leftPanelOpen ? ui.leftSidebarWidth : 0
-  const right = ui.aiPanelOpen ? ui.aiPanelWidth : 0
+  const right = rightPanelW(ui)
   return {
     x: left + (window.innerWidth - left - right) / 2,
     y: TOOLBAR_H + (window.innerHeight - TOOLBAR_H) / 2,
@@ -56,7 +64,7 @@ export function visibleCenterScreen(): { x: number; y: number } {
 export function visibleRect(): ViewportRect {
   const ui = useUiStore.getState()
   const left = ui.leftPanelOpen ? ui.leftSidebarWidth : 0
-  const right = ui.aiPanelOpen ? ui.aiPanelWidth : 0
+  const right = rightPanelW(ui)
   return {
     left,
     top: TOOLBAR_H,
@@ -129,4 +137,23 @@ export function visibleCenterWorld(): { x: number; y: number } {
   const { x, y, zoom } = useCameraStore.getState()
   const s = visibleCenterScreen()
   return { x: (s.x - x) / zoom, y: (s.y - y) / zoom }
+}
+
+// 右側面板打開時,這張卡要是被它蓋住就把白板往左推,推到剛好露出來(2026-12-09 第 2 期)。
+// 畫布本身不縮(src/canvas/ 鋪滿全螢幕),「白板讓位」靠鏡頭平移做到;
+// 只推不拉近拉遠,也不會把卡的左緣推出可見區。卡本來就看得到就什麼都不做
+export function nudgeCardOutOfPanel(id: string): void {
+  const p = useCardStore.getState().placements.get(id)
+  if (!p) return
+  const cam = useCameraStore.getState()
+  const vis = visibleRect()
+  const margin = 24
+  const left = p.x * cam.zoom + cam.x
+  const right = (p.x + p.width) * cam.zoom + cam.x
+  const over = right - (vis.left + vis.width - margin)
+  if (over <= 0) return
+  const room = Math.max(0, left - (vis.left + margin))
+  const shift = Math.min(over, room)
+  if (shift <= 0) return
+  animateCameraTo({ zoom: cam.zoom, x: cam.x - shift, y: cam.y })
 }

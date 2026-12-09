@@ -56,12 +56,15 @@ test('批次 A3:Ctrl+\\ 開 sidebar 看到 backlinks / outgoing', async ({ page 
   await page.keyboard.press('Control+\\')
   await page.waitForTimeout(150)
   await expect(page.locator('.cardbox-sidebar')).toBeVisible()
-  // C2 後改成分頁式,反向連結是其中一個 tab 按鈕(2026-11-01 詞彙表:Backlinks → 反向連結)
-  await expect(page.locator('[data-sidebar-tab="backlinks"]')).toContainText('反向連結')
+  // 2026-12-09 第 2 期:分頁拿掉,改成一欄往下捲,反向連結是「被這些卡連到」那一區
+  await expect(page.locator('[data-info-section="backlinks"]')).toContainText('被這些卡連到')
   await page.screenshot({ path: path.join(SHOTS, 'a3-sidebar.png'), fullPage: false })
 
-  // Esc 直接關 sidebar(RightSidebar 自帶 Esc-close;
-  // 舊寫法 Esc 後再 Ctrl+\ 等於又把它打開,斷言必紅)
+  // 側欄貼邊常駐後(第 2 期),編輯中按 Esc 只退出編輯,第二下才關側欄
+  // (舊寫法 Esc 後再 Ctrl+\ 等於又把它打開,斷言必紅)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(100)
+  await expect(page.locator('.cardbox-sidebar')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.waitForTimeout(100)
   await expect(page.locator('.cardbox-sidebar')).toHaveCount(0)
