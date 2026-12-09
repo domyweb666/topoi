@@ -23,7 +23,7 @@ export const COACH_HINTS: readonly CoachHint[] = [
     id: 'search.semantic',
     selector: '[data-coach="search.semantic"]',
     title: '用意思找卡',
-    body: '用詞不同、意思相近的卡,切到語意就找得到。第一次要下載約 110MB 的模型。',
+    body: '按這裡開啟語意搜尋,用詞不同、意思相近的卡會列在「意思接近」。第一次要下載約 110MB 的模型。',
   },
   {
     id: 'timemachine.try',

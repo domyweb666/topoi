@@ -33,13 +33,14 @@ test('SearchBar 全文搜尋找得到歡迎卡', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   await page.locator('.cardbox-searchbar input').fill('歡迎')
-  await expect(page.locator('.cardbox-search-result')).toHaveCount(1)
+  // 2026-12-09 結果分三組:歡迎卡應該落在「標題符合」
+  await expect(page.locator('.cardbox-search-group[aria-label="標題符合"] .cardbox-search-row')).toHaveCount(1)
 })
 
-test('SearchBar 切到語意分頁徽章先顯示載模型', async ({ page }) => {
+test('SearchBar 開啟語意後徽章先顯示載模型', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
-  // 切到語意
+  // 開啟語意(2026-12-09 起全文 / 語意不再二選一,這顆鈕只負責第一次開啟)
   await page.locator('.cardbox-search-mode button', { hasText: '語意' }).click()
   // 第一次切會載模型,徽章該出現「載模型中…」
   await expect(page.locator('.cardbox-searchbar .badge')).toBeVisible()

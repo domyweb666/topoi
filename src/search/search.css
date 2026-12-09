@@ -1,0 +1,369 @@
+/* 搜尋面板(2026-12-09 改版第 1 期):左欄三組結果、右欄預覽 + 白板位置小地圖、底部按鍵提示。
+   面板用 portal 掛在 body,不受工具列搜尋膠囊的寬度限制。值一律走設計代號 */
+
+.cardbox-search-sheet {
+  position: fixed;
+  /* 52px = 工具列高度(canvasNav 的 TOOLBAR_H) */
+  top: calc(52px + var(--sp-2));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(880px, calc(100vw - var(--sp-8)));
+  height: min(600px, calc(100vh - 52px - var(--sp-6)));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--ap-surface);
+  box-shadow: var(--ap-shadow-modal);
+  color: var(--ap-text);
+  /* 要蓋過左右側欄;聚光燈提示、設定、確認框還是在它上面 */
+  z-index: var(--z-info-overlay);
+  animation: ap-pop var(--dur-base) var(--ap-spring);
+}
+
+.cardbox-search-cols {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+/* ── 左欄:結果清單 ── */
+.cardbox-search-list {
+  width: 420px;
+  flex: none;
+  overflow-y: auto;
+  padding: var(--sp-1) var(--sp-2) var(--sp-2);
+  border-right: 0.5px solid var(--ap-sep);
+}
+.cardbox-search-grp {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: var(--sp-3) var(--sp-3) var(--sp-1);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ap-text-2);
+}
+.cardbox-search-count {
+  margin-left: var(--sp-1_5);
+  color: var(--ap-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.cardbox-search-grp-hint {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.cardbox-search-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-0_5);
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cardbox-search-row.is-active {
+  background: var(--ap-accent-bg);
+}
+.cardbox-search-row-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.cardbox-search-row-t {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ap-text);
+}
+.cardbox-search-row-s {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--fs-small);
+  line-height: 18px;
+  color: var(--ap-text-2);
+}
+.cardbox-search-row-m {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--ap-text-2);
+  white-space: nowrap;
+}
+.cardbox-search-near {
+  display: inline-block;
+  width: 48px;
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--ap-fill-hover);
+  overflow: hidden;
+}
+.cardbox-search-near > span {
+  display: block;
+  height: 100%;
+  background: var(--ap-accent);
+}
+.cardbox-search-note {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-small);
+  line-height: 18px;
+  color: var(--ap-text-2);
+}
+.cardbox-search-note.is-lead {
+  padding-top: var(--sp-3);
+}
+.cardbox-search-linkbtn {
+  margin-left: var(--sp-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ap-accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cardbox-search-linkbtn:hover {
+  text-decoration: underline;
+}
+
+/* 命中字底色:跟卡片內搜尋命中同一個螢光黃代號 */
+.cardbox-search-sheet mark {
+  padding: 0 1px;
+  border-radius: var(--r-xs);
+  background: var(--ap-highlight);
+  color: inherit;
+}
+
+/* 盧曼編號章、標籤膠囊:跟改版後白板卡片右上角 / 頁腳同一個樣子 */
+.cardbox-search-stamp {
+  flex: none;
+  padding: var(--sp-0_5) var(--sp-1_5);
+  border-radius: var(--r-sm);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-deep);
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+.cardbox-search-tag {
+  padding: var(--sp-0_5) var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-deep);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+.cardbox-search-row-m .cardbox-search-tag {
+  padding: 0;
+  background: transparent;
+  color: var(--ap-text-2);
+  font-size: var(--fs-caption);
+}
+
+/* ── 右欄:預覽 ── */
+.cardbox-search-preview {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2_5);
+  padding: var(--sp-5) var(--sp-6);
+  background: var(--ap-surface-2);
+  overflow: hidden;
+}
+.cardbox-search-preview.is-empty {
+  align-items: center;
+  justify-content: center;
+  font-size: var(--fs-small);
+  color: var(--ap-text-3);
+}
+.cardbox-search-preview-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2_5);
+}
+.cardbox-search-preview-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--ap-text);
+}
+/* 內文可以很長:預覽欄自己捲,小地圖與按鈕固定在下面 */
+.cardbox-search-preview-body {
+  flex: 0 1 auto;
+  min-height: 48px;
+  overflow-y: auto;
+  color: var(--ap-text-body);
+}
+/* .cardbox-card-body 在白板上是 overflow: hidden + 自帶卡片內距,這裡交給外層捲、內距歸零 */
+.cardbox-search-preview-body .cardbox-card-body {
+  overflow: visible;
+  padding: 0;
+}
+.cardbox-search-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}
+.cardbox-search-preview-label {
+  margin-top: var(--sp-1);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ap-text-2);
+}
+
+/* 小地圖:aspect-ratio 要跟 SearchMinimap.tsx 的 ASPECT 一致 */
+.cardbox-search-map {
+  position: relative;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 2.6;
+  max-height: 160px;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--ap-surface);
+  box-shadow: 0 0 0 0.5px var(--ap-border);
+}
+.cardbox-search-map-section {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed var(--ap-border-strong);
+  border-radius: var(--r-md);
+}
+.cardbox-search-map-section > span {
+  position: absolute;
+  top: var(--sp-1);
+  left: var(--sp-1_5);
+  max-width: calc(100% - var(--sp-3));
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--ap-text-2);
+}
+.cardbox-search-map-card {
+  position: absolute;
+  min-width: 2px;
+  min-height: 2px;
+  border-radius: var(--r-xs);
+  background: var(--ap-fill-hover);
+}
+.cardbox-search-map-card.is-self {
+  min-width: 6px;
+  min-height: 6px;
+  background: var(--ap-accent);
+  box-shadow: var(--ap-ring);
+}
+.cardbox-search-map-note {
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}
+.cardbox-search-preview-actions {
+  margin-top: auto;
+  display: flex;
+  gap: var(--sp-2);
+}
+.cardbox-search-jump {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1_5);
+  height: 32px;
+  padding: 0 var(--sp-2_5);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cardbox-search-jump:hover {
+  background: var(--ap-accent-hover);
+}
+.cardbox-search-jump kbd {
+  padding: var(--sp-0_5) var(--sp-1_5);
+  border-radius: var(--r-xs);
+  background: var(--ap-fill-hover);
+  color: inherit;
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-caption);
+}
+
+/* ── 底部按鍵提示 ── */
+.cardbox-search-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  height: 36px;
+  padding: 0 var(--sp-4);
+  border-top: 0.5px solid var(--ap-sep);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+  white-space: nowrap;
+}
+.cardbox-search-foot .is-end {
+  margin-left: auto;
+}
+.cardbox-search-foot kbd {
+  padding: var(--sp-0_5) var(--sp-1_5);
+  border-radius: var(--r-xs);
+  background: var(--ap-surface);
+  box-shadow: 0 0 0 0.5px var(--ap-border);
+  color: var(--ap-text-2);
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+}
+
+/* 窄視窗:預覽欄收起來,清單吃滿整個面板 */
+@media (max-width: 680px) {
+  .cardbox-search-list {
+    width: auto;
+    flex: 1;
+    border-right: 0;
+  }
+  .cardbox-search-preview {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cardbox-search-sheet {
+    border: 1px solid CanvasText;
+  }
+  .cardbox-search-row.is-active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .cardbox-search-map-card.is-self {
+    background: Highlight;
+  }
+  .cardbox-search-foot kbd,
+  .cardbox-search-jump kbd {
+    border: 1px solid CanvasText;
+  }
+}
