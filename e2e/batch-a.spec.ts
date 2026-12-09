@@ -6,7 +6,7 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 // 階段 6 批次 A 驗收(自動截圖每條)
-// 1. hover 卡片有頂工具列;v 摺疊只剩標題;↗ 居中放大
+// 1. 選取卡片才浮出頂工具列(2026-12-09 方向 A 第 5 期:滑過不再出現);v 摺疊只剩標題;↗ 居中放大
 // 2. 卡片內任意處按住一個 block 拖到別處,順序對換,F5 後仍對
 // 3. 純點擊 block 仍能正常進編輯、反白文字
 // 4. Ctrl+\ 開 sidebar,看到 backlinks / outgoing
@@ -14,16 +14,21 @@ const __dirname = path.dirname(__filename)
 
 const SHOTS = path.resolve(__dirname, '..', 'playwright-report-shots')
 
-test('批次 A1:hover 卡片頂部工具列 + 摺疊 + focus', async ({ page }) => {
+test('批次 A1:選取卡片浮出頂部工具列 + 摺疊 + focus', async ({ page }) => {
   await page.goto('/')
   await page.waitForSelector('[data-card]')
   const card = page.locator('[data-card]').first()
+  const toolbar = card.locator('[data-card-toolbar]')
+  const pill = toolbar.locator('.cardbox-card-ctool')
+  // 只滑過不選:工具列不出現
   await card.hover()
   await page.waitForTimeout(150)
-  // 工具列出現
-  const toolbar = card.locator('[data-card-toolbar]')
-  await expect(toolbar).toBeVisible()
-  // 左群 2 (Fold/Fullscreen) + 右群 4 (Mic/AI/More/Connection) = 6
+  await expect(pill).toHaveCSS('opacity', '0')
+  // 單擊 = 選取,工具列浮出
+  await card.click()
+  await page.waitForTimeout(150)
+  await expect(pill).toHaveCSS('opacity', '1')
+  // 摺疊 / 全螢幕 / 語音 | 拉連線 / 問 AI / 更多 = 6
   // (Palette 已移到右鍵選單,對應 L17 刪掉的 .cardbox-card-toolbar-color;
   //  麥克風 2026-10-31 語音輸入加進來)
   await expect(toolbar.locator('button')).toHaveCount(6)

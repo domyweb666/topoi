@@ -15,7 +15,6 @@ import { InfiniteCanvas } from '../canvas/InfiniteCanvas'
 import { LeftSidebar } from './LeftSidebar'
 import { TopToolbar } from './TopToolbar'
 import { BottomDock } from './BottomDock'
-import { ZoomControl } from './ZoomControl'
 import { EmptyBoard } from './EmptyBoard'
 import { TimeMachineHud } from './TimeMachineHud'
 import { VoiceHud } from '../voice/VoiceHud'
@@ -301,8 +300,8 @@ export default function App() {
       <BottomDock />
       <LeftSidebar />
       <InfiniteCanvas />
-      {/* 右下角小地圖 2026-11-02 拿掉(多米);canvas/Minimap.tsx 留著,要恢復把元件掛回這裡 */}
-      <ZoomControl />
+      {/* 右下角小地圖 2026-11-02 拿掉(多米);canvas/Minimap.tsx 留著,要恢復把元件掛回這裡。
+          縮放 2026-12-09 搬進下方工具塢(BottomDock) */}
       <EmptyBoard />
       <TimeMachineHud />
       <VoiceHud />

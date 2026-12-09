@@ -1,9 +1,10 @@
 import { useUiStore } from '../store/uiStore'
 import { SearchBar } from '../search/SearchBar'
-import { IconInfo } from '../card/icons'
+import { IconAi, IconInfo } from '../card/icons'
 import { BrandMark } from './BrandLogo'
-import { IconSidebar } from './toolbarIcons'
+import { IconSidebar, IconTimeMachine } from './toolbarIcons'
 import { ToolbarMore } from './ToolbarMore'
+import { openTimeMachine } from './timeMachine'
 
 // 頂部工具列(2026-10-29 蘋果風改版)
 //
@@ -12,10 +13,13 @@ import { ToolbarMore } from './ToolbarMore'
 // 2026-11-15 版面重排(方向 C 浮島):一整條改成三塊島。左島開卡片庫,中間搜尋,
 // 右島開卡片資訊與「更多」(設定在裡面);新卡片、時光機、問 AI 搬到下方工具塢(BottomDock.tsx)。
 // 面板是浮在島下面的卡(上緣在島的下方),所以三塊島不用讓位。
+// 2026-12-09 方向 A 第 5 期:按鈕照用途分上下。上面是「找與探索」(搜尋、時光機、問 AI),
+// 下面工具塢是「建立與縮放」。時光機、問 AI 從工具塢搬回右島:它們是去找東西,不是往白板上放東西。
 
 export function TopToolbar() {
   const leftOpen = useUiStore((s) => s.leftPanelOpen)
   const infoOpen = useUiStore((s) => s.sidebarOpen)
+  const aiOpen = useUiStore((s) => s.aiPanelOpen)
 
   return (
     <header className="cardbox-toolbar">
@@ -39,6 +43,27 @@ export function TopToolbar() {
       <SearchBar />
 
       <div className="cardbox-toolbar-trail cardbox-island">
+        <button
+          type="button"
+          className="ui-btn cardbox-toolbar-btn is-labeled"
+          title="隨機翻出一張很久沒動過的卡"
+          data-coach="timemachine.try"
+          onClick={openTimeMachine}
+        >
+          <IconTimeMachine />
+          <span>時光機</span>
+        </button>
+        <button
+          type="button"
+          className={'ui-btn cardbox-toolbar-btn is-labeled' + (aiOpen ? ' is-on' : '')}
+          aria-pressed={aiOpen}
+          title="AI 助理(Ctrl+Shift+L)"
+          onClick={() => useUiStore.getState().toggleAiPanel()}
+        >
+          <IconAi width={16} height={16} />
+          <span>問 AI</span>
+        </button>
+        <span className="cardbox-toolbar-sep" aria-hidden />
         <button
           type="button"
           className={'ui-btn cardbox-toolbar-btn' + (infoOpen ? ' is-on' : '')}

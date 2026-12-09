@@ -247,6 +247,14 @@
   margin-left: 0;
   margin-right: var(--sp-1);
 }
+/* 島裡分段的細直線:頂部右島分開「找」與「面板開關」,工具塢分開「建立」與「縮放」 */
+.cardbox-toolbar-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--sp-1);
+  background: var(--ap-sep);
+}
 /* 變窄先收文字(新卡片的字留著),再收問題集與群組;那兩顆在白板右鍵與卡片庫還有 */
 @container dock (max-width: 720px) {
   .cardbox-dock .is-labeled > span {

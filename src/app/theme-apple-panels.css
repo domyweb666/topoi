@@ -117,7 +117,7 @@ body:has(.cardbox-minimap-wrap[data-collapsed='false']) .cardbox-info-overlay {
     display: none;
   }
   /* 縮放只留百分比那顆(點一下回 100%);放大縮小用滾輪、觸控板或 Ctrl+= / Ctrl+-。
-     收起來是因為下方中央的工具塢在這個寬度會頂到它 */
+     收起來是因為縮放住在下方工具塢裡,這個寬度整排放不下 */
   .cardbox-zoom button:not(.cardbox-zoom-pct) {
     display: none;
   }

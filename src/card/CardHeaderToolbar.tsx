@@ -16,9 +16,9 @@ import {
   IconMore,
 } from './icons'
 
-// Heptabase 風格常駐工具列(2026-05-10 重排)
-// 左群:摺疊 / 全螢幕 — 結構性操作
-// 右群:Ask AI / More / Connection — 內容操作(評論收進 More 選單)
+// 卡片工具列。2026-05-10 是 Heptabase 風格常駐兩群;2026-12-09 方向 A 第 5 期改成
+// 選中才出現的一條浮動小工具列(理由:七、八個小圖示一直貼在卡片上緣太擠,見
+// docs/uiux-redesign-2026-12-09.md 問題 4)
 
 type Props = {
   cardId: string
@@ -92,107 +92,119 @@ export function CardHeaderToolbar({ cardId, placement, centerSlot }: Props) {
     menu.open(cardId, rect.right - 240, rect.bottom + 4)
   }
 
+  // 摺疊時整張卡就是這一條:展開鈕 + 置中標題,沒有浮動工具列
+  if (collapsed) {
+    return (
+      <div className="cardbox-card-toolbar" data-card-toolbar data-collapsed="true">
+        <div className="cardbox-card-toolbar-group">
+          <button
+            type="button"
+            tabIndex={-1}
+            className="cardbox-card-toolbar-btn"
+            title="展開卡片 (Ctrl+Shift+Enter)"
+            aria-label="展開卡片"
+            aria-expanded={false}
+            onPointerDown={stop}
+            onClick={onCollapseClick}
+          >
+            <IconChevronRight />
+          </button>
+        </div>
+        <div className="cardbox-card-toolbar-center">{centerSlot}</div>
+        {/* 右側幻影 spacer 平衡左邊展開鈕(26px),讓標題視覺置中 */}
+        <div aria-hidden style={{ width: 26, height: 26, flexShrink: 0, pointerEvents: 'none' }} />
+      </div>
+    )
+  }
+
+  // 展開時:一條浮動小工具列(方向 A 第 5 期,對照原型 .ctool),只在選取 / 編輯中 / 鍵盤焦點在卡上時出現
+  // (顯示規則在 cardToolPill.css)。分兩段:結構(摺疊、全螢幕、語音)| 內容(拉連線、問 AI、更多),
+  // 最常用的拉連線與問 AI 帶字。外層那條 .cardbox-card-toolbar 照舊佔版位,卡片高度與遠景 canvas
+  // 量的 header 高度(canvas/cardHeaderH.ts)都不變
   return (
     <div
       className="cardbox-card-toolbar"
       data-card-toolbar
-      data-collapsed={collapsed ? 'true' : 'false'}
+      data-collapsed="false"
       // 鈕都是 tabIndex -1:一張卡只佔一個 Tab 停點,停在卡上按 → 才進來(useCardKeyboard)
     >
-      {/* 左組:結構性操作 */}
-      <div className="cardbox-card-toolbar-group">
+      <div className="cardbox-card-ctool" role="toolbar" aria-label="卡片動作">
         <button
           type="button"
           tabIndex={-1}
           className="cardbox-card-toolbar-btn"
-          title={collapsed ? '展開卡片 (Ctrl+Shift+Enter)' : '摺疊只顯示標題 (Ctrl+Shift+Enter)'}
-          aria-label={collapsed ? '展開卡片' : '摺疊只顯示標題'}
-          aria-expanded={!collapsed}
+          title="摺疊只顯示標題 (Ctrl+Shift+Enter)"
+          aria-label="摺疊只顯示標題"
+          aria-expanded
           onPointerDown={stop}
           onClick={onCollapseClick}
         >
-          {collapsed ? <IconChevronRight /> : <IconChevronDown />}
+          <IconChevronDown />
         </button>
-        {!collapsed && (
-          <button
-            type="button"
-            tabIndex={-1}
-            className="cardbox-card-toolbar-btn"
-            title="開啟為全螢幕 (Ctrl+Enter)"
-            aria-label="開啟為全螢幕"
-            onPointerDown={stop}
-            onClick={onFocusClick}
-          >
-            <IconFullscreen />
-          </button>
-        )}
+        <button
+          type="button"
+          tabIndex={-1}
+          className="cardbox-card-toolbar-btn"
+          title="開啟為全螢幕 (Ctrl+Enter)"
+          aria-label="開啟為全螢幕"
+          onPointerDown={stop}
+          onClick={onFocusClick}
+        >
+          <IconFullscreen />
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          className={'cardbox-card-toolbar-btn' + (recordingHere ? ' is-recording' : '')}
+          title={recordingHere ? '停止並轉文字' : '語音輸入:講完自動轉成文字放進這張卡'}
+          aria-label={recordingHere ? '停止錄音並轉成文字' : '語音輸入'}
+          aria-pressed={recordingHere}
+          onPointerDown={stop}
+          onClick={onMicClick}
+        >
+          <IconMic width={14} height={14} />
+        </button>
+        <span className="cardbox-card-ctool-sep" aria-hidden />
+        <button
+          type="button"
+          tabIndex={-1}
+          className="cardbox-card-toolbar-btn is-labeled"
+          title="拖到別張卡建立連線"
+          aria-label="拖到別張卡建立連線"
+          data-coach="link.drag"
+          onPointerDown={onConnectionDown}
+        >
+          <IconConnection />
+          <span className="cardbox-card-ctool-label">拉連線</span>
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          className="cardbox-card-toolbar-btn is-labeled"
+          title={aiOk ? '問 AI(以此卡為背景)' : 'AI 功能僅在 Tauri 桌面版提供'}
+          aria-label="問 AI"
+          onPointerDown={stop}
+          onClick={onAskAi}
+          disabled={!aiOk}
+        >
+          <IconAi />
+          <span className="cardbox-card-ctool-label">問 AI</span>
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          className="cardbox-card-toolbar-btn"
+          title="更多動作 …"
+          aria-label="更多動作"
+          aria-haspopup="menu"
+          onPointerDown={stop}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={onMoreClick}
+        >
+          <IconMore />
+        </button>
+        <SaveIndicator cardId={cardId} />
       </div>
-
-      {/* 中段:摺疊時顯示標題,展開時為空 */}
-      <div className="cardbox-card-toolbar-center">{centerSlot}</div>
-
-      {/* 摺疊時:右側放幻影 spacer 平衡左邊展開鈕(26px),讓標題視覺置中 */}
-      {collapsed && (
-        <div
-          aria-hidden
-          style={{ width: 26, height: 26, flexShrink: 0, pointerEvents: 'none' }}
-        />
-      )}
-
-      {/* 右組:內容操作(摺疊時不顯示,讓 pill 只剩最左邊展開鈕 + 標題) */}
-      {!collapsed && (
-        <div className="cardbox-card-toolbar-group">
-          <SaveIndicator cardId={cardId} />
-          <button
-            type="button"
-            tabIndex={-1}
-            className={'cardbox-card-toolbar-btn' + (recordingHere ? ' is-recording' : '')}
-            title={recordingHere ? '停止並轉文字' : '語音輸入:講完自動轉成文字放進這張卡'}
-            aria-label={recordingHere ? '停止錄音並轉成文字' : '語音輸入'}
-            aria-pressed={recordingHere}
-            onPointerDown={stop}
-            onClick={onMicClick}
-          >
-            <IconMic width={15} height={15} />
-          </button>
-          <button
-            type="button"
-            tabIndex={-1}
-            className="cardbox-card-toolbar-btn"
-            title={aiOk ? '問 AI(以此卡為背景)' : 'AI 功能僅在 Tauri 桌面版提供'}
-            aria-label="問 AI"
-            onPointerDown={stop}
-            onClick={onAskAi}
-            disabled={!aiOk}
-          >
-            <IconAi />
-          </button>
-          <button
-            type="button"
-            tabIndex={-1}
-            className="cardbox-card-toolbar-btn"
-            title="更多動作 …"
-            aria-label="更多動作"
-            aria-haspopup="menu"
-            onPointerDown={stop}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={onMoreClick}
-          >
-            <IconMore />
-          </button>
-          <button
-            type="button"
-            tabIndex={-1}
-            className="cardbox-card-toolbar-btn"
-            title="拖到別張卡建立連線"
-            aria-label="拖到別張卡建立連線"
-            data-coach="link.drag"
-            onPointerDown={onConnectionDown}
-          >
-            <IconConnection />
-          </button>
-        </div>
-      )}
     </div>
   )
 }

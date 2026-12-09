@@ -1,0 +1,102 @@
+/* ===== 卡片的浮動小工具列(2026-12-09 方向 A 第 5 期)=====
+   對照原型 Main.dc.html 的 .ctool:毛玻璃小膠囊,圖示 14px、點擊區 28px,拉連線與問 AI 帶字。
+   只在「選取中 / 編輯中(.is-lifted)」或鍵盤焦點在卡上(:focus-within)時出現,滑過不再出現:
+   以前滑過哪張卡哪張就冒出一排七、八個小圖示,白板一動就閃。
+
+   為什麼浮在卡片上緣「裡面」而不是原型畫的卡片外上方:卡片有 overflow: hidden 與
+   contain: paint,外面的東西畫不出來;遠景 canvas 也照 DOM 工具列那一條的高度排版
+   (canvas/cardHeaderH.ts)。所以外層 .cardbox-card-toolbar 照舊佔 26px 內容高,膠囊用負邊距
+   多出上下各 3px,看起來浮在卡頂,卡片高度一 px 都不變。
+   要放這裡而不是 App.css:那邊的顯示規則是給兩群鈕寫的,這裡用更高的權重把「滑過就出現」蓋掉。 */
+
+.cardbox-card-toolbar {
+  /* 窄卡收字用的容器查詢;卡寬是 placement 給的,不靠內容撐,包成容器不影響版面 */
+  container-type: inline-size;
+  container-name: cardtool;
+}
+
+.cardbox-card-ctool {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-0_5);
+  min-width: 0;
+  max-width: 100%;
+  margin: -3px 0;
+  padding: var(--sp-0_5);
+  box-sizing: border-box;
+  border-radius: var(--r-md);
+  background: var(--ap-material-strong);
+  backdrop-filter: var(--ap-blur);
+  -webkit-backdrop-filter: var(--ap-blur);
+  box-shadow: var(--ap-shadow-menu);
+  transition: opacity var(--dur-fast) ease;
+}
+
+.cardbox-card-ctool .cardbox-card-toolbar-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  gap: var(--sp-1);
+  border-radius: var(--r-sm);
+}
+/* 舊的 26px 鈕靠 ::before 外擴點擊區;膠囊裡的鈕本身就 28,外擴會蓋到隔壁 */
+.cardbox-card-ctool .cardbox-card-toolbar-btn::before {
+  inset: 0;
+}
+.cardbox-card-ctool .cardbox-card-toolbar-btn.is-labeled {
+  width: auto;
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cardbox-card-ctool-sep {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 var(--sp-1);
+  background: var(--ap-sep);
+}
+
+.cardbox-card-ctool .cardbox-save-indicator {
+  flex: none;
+  padding: 0 var(--sp-1);
+}
+
+/* 窄卡:先收字,再收語音(卡片右鍵與「更多」裡還有語音) */
+@container cardtool (max-width: 340px) {
+  .cardbox-card-ctool-label {
+    display: none;
+  }
+  .cardbox-card-ctool .cardbox-card-toolbar-btn.is-labeled {
+    width: 28px;
+    padding: 0;
+  }
+}
+
+/* ---------- 什麼時候出現 ----------
+   權重刻意比 App.css 的 `.cardbox-card[data-titled]:hover > .cardbox-card-toolbar > *` 高,
+   滑過沒選取的卡就不會再冒出來 */
+.cardbox-card:not(.is-lifted):not(:focus-within) > .cardbox-card-toolbar > .cardbox-card-ctool {
+  opacity: 0;
+  pointer-events: none;
+}
+.cardbox-card.is-lifted > .cardbox-card-toolbar > .cardbox-card-ctool,
+.cardbox-card:focus-within > .cardbox-card-toolbar > .cardbox-card-ctool {
+  opacity: 1;
+  pointer-events: auto;
+}
+/* 一般卡(沒有色帶)那條工具列底線也是滑過才出現,一起收掉,只剩選取時的樣子 */
+.cardbox-card:not(.is-lifted):not(:focus-within):hover > .cardbox-card-toolbar[data-collapsed='false'] {
+  border-bottom-color: transparent;
+}
+
+/* 摺疊卡:整張就是工具列,標題一直在;左邊的展開鈕跟著同一套規則,選取才出現 */
+.cardbox-card[data-collapsed='true']:not(.is-lifted):not(:focus-within) > .cardbox-card-toolbar > .cardbox-card-toolbar-group {
+  opacity: 0;
+  pointer-events: none;
+}
+.cardbox-card[data-collapsed='true'].is-lifted > .cardbox-card-toolbar > .cardbox-card-toolbar-group {
+  opacity: 1;
+}

@@ -1,21 +1,20 @@
-import { useUiStore } from '../store/uiStore'
-import { IconAi, IconQuestion, IconSection } from '../card/icons'
-import { IconPlus, IconTimeMachine } from './toolbarIcons'
+import { IconQuestion, IconSection } from '../card/icons'
+import { IconPlus } from './toolbarIcons'
 import { newCardAtCenter, newQuestionSetAtCenter, newSectionAtCenter } from './newCardAtCenter'
-import { openTimeMachine } from './timeMachine'
+import { ZoomControl } from './ZoomControl'
 
 // 下方工具塢(2026-11-15 版面重排,方向 C 浮島)
 //
 // 「往白板上放東西」和「叫東西出來」的動作集中在下方中央:新卡片、問題集、群組、時光機、問 AI。
 // 以前這些在右上角的頂列裡,問題集與群組只在右鍵選單(右鍵選單不准有獨家指令)。
 // 兩側面板的下緣停在工具塢上方,所以它不用讓位。
+// 2026-12-09 方向 A 第 5 期:工具塢只放「建立與縮放」。時光機、問 AI 是去找東西,搬到頂部右島;
+// 縮放從右下角搬進來,接在建立鈕後面(右下角的縮放鈕會被貼右邊的卡片資訊側欄蓋住,以前得跟著讓位)。
 
 export function BottomDock() {
-  const aiOpen = useUiStore((s) => s.aiPanelOpen)
-
   return (
     <div className="cardbox-dock-row">
-      <div className="cardbox-dock cardbox-island" role="toolbar" aria-label="白板工具">
+      <div className="cardbox-dock cardbox-island" role="toolbar" aria-label="建立與縮放">
         <button
           type="button"
           className="ui-btn cardbox-toolbar-btn is-primary"
@@ -43,26 +42,8 @@ export function BottomDock() {
           <IconSection width={16} height={16} />
           <span>群組</span>
         </button>
-        <button
-          type="button"
-          className="ui-btn cardbox-toolbar-btn is-labeled"
-          title="隨機翻出一張很久沒動過的卡"
-          data-coach="timemachine.try"
-          onClick={openTimeMachine}
-        >
-          <IconTimeMachine />
-          <span>時光機</span>
-        </button>
-        <button
-          type="button"
-          className={'ui-btn cardbox-toolbar-btn is-labeled' + (aiOpen ? ' is-on' : '')}
-          aria-pressed={aiOpen}
-          title="AI 助理(Ctrl+Shift+L)"
-          onClick={() => useUiStore.getState().toggleAiPanel()}
-        >
-          <IconAi width={16} height={16} />
-          <span>問 AI</span>
-        </button>
+        <span className="cardbox-toolbar-sep" aria-hidden />
+        <ZoomControl />
       </div>
     </div>
   )

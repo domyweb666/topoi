@@ -2,7 +2,9 @@ import { useCameraStore } from '../store/cameraStore'
 import { IconMinus, IconPlus } from './toolbarIcons'
 import { ZOOM_STEP, zoomAroundCenter, zoomTo } from './canvasNav'
 
-// 縮放控制(2026-10-29):「− 100% +」膠囊,疊在小地圖正上方。
+// 縮放控制(2026-10-29):「− 100% +」。
+// 2026-12-09 方向 A 第 5 期:從右下角搬進下方工具塢的最右段(BottomDock),跟建立鈕排在一起;
+// 以下「位置」那幾行是搬家前的理由,留著當歷史。
 //
 // 為什麼加:以前縮放只能靠滾輪 / 觸控板,不知道目前縮到幾倍,也沒有一鍵回 100%。
 // 以可見白板中心為錨點縮放(跟滾輪以游標為錨點同理),畫面不會往旁邊跑。

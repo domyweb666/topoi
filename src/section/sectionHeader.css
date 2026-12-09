@@ -1,0 +1,84 @@
+/* ===== 群組名:寫在白板上的地名(2026-12-09 方向 A 第 5 期)=====
+   對照原型 Main.dc.html 的 .region-name:大字、粗體、灰字,沒有實心底。
+   以前是群組色實心膠囊,比卡片還搶眼。原型 22px,這裡用 --fs-title(20px)守住字級代號。
+   這層跟著白板縮放(SectionHeader 的 transform),所以字級是白板座標裡的大小。 */
+
+.cardbox-section-head {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin-bottom: var(--sp-1);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-0_5);
+  /* 整列不擋滑鼠,只有名字與鈕接:名字右邊空著的那段點下去是白板 */
+  pointer-events: none;
+  transform-origin: bottom left;
+}
+
+.cardbox-section-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-0_5) var(--sp-1_5) var(--sp-0_5) var(--sp-1);
+  border-radius: var(--r-sm);
+  color: var(--ap-text-2);
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: auto;
+  user-select: none;
+  transition: color var(--dur-fast) ease, background var(--dur-fast) ease;
+}
+.cardbox-section-name:hover {
+  color: var(--ap-text);
+  background: var(--ap-fill);
+}
+.cardbox-section-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 群組色只剩這顆圓點:跟框的淡色底對得起來,認得出是哪一塊 */
+.cardbox-section-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-full);
+  background: var(--section-color);
+}
+
+/* 拉線、更多:平常淡淡的灰圖示,滑到名字這列才變清楚。
+   不整個藏起來:觸控沒有滑過,藏了就點不到 */
+.cardbox-section-head-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ap-text-2);
+  opacity: 0.55;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity var(--dur-fast) ease, background var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.cardbox-section-head-btn.is-link {
+  cursor: crosshair;
+}
+.cardbox-section-head:hover .cardbox-section-head-btn,
+.cardbox-section-head-btn:focus-visible {
+  opacity: 1;
+}
+.cardbox-section-head-btn:hover {
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}

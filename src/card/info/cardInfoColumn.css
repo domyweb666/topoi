@@ -28,15 +28,9 @@
   color: var(--ap-text-body);
   font-size: var(--fs-body);
 }
-/* 縮放鈕原本在右下角,側欄貼底之後會被蓋住,跟著往左讓 */
-body:has(.cardbox-info-dock) .cardbox-zoom {
-  right: calc(var(--info-dock-w) + var(--sp-4));
-}
-/* 視窗不夠寬時,往左讓的縮放鈕會撞上下方置中的工具塢,改疊到它上面一層(68 = 工具塢高 44 + 上下各 12) */
-@media (max-width: 1399px) {
-  body:has(.cardbox-info-dock) .cardbox-zoom {
-    bottom: 68px;
-  }
+/* 側欄貼底,下方工具塢(含縮放,第 5 期搬進去)改在剩下的白板寬度裡置中,不被側欄蓋住 */
+body:has(.cardbox-info-dock) .cardbox-dock-row {
+  right: var(--info-dock-w);
 }
 
 .cardbox-info-dock .cardbox-info-dock-header {
@@ -304,7 +298,7 @@ body:has(.cardbox-info-dock) .cardbox-zoom {
   line-height: 1.6;
 }
 
-/* ---------- 窄視窗:側欄鋪滿,縮放鈕不用讓 ---------- */
+/* ---------- 窄視窗:側欄鋪滿,工具塢不用讓 ---------- */
 @media (max-width: 640px) {
   .cardbox-sidebar.cardbox-info-dock {
     left: 0;
@@ -312,7 +306,7 @@ body:has(.cardbox-info-dock) .cardbox-zoom {
     border-left: 0;
     border-top-left-radius: 0;
   }
-  body:has(.cardbox-info-dock) .cardbox-zoom {
-    right: var(--sp-4);
+  body:has(.cardbox-info-dock) .cardbox-dock-row {
+    right: 0;
   }
 }

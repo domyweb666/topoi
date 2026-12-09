@@ -2,35 +2,18 @@
    2026-10-29 UX 改版新增的元件:頂部工具列、縮放控制、最近編輯、
    放大編輯的右側資訊欄、系統設定式的設定頁。token(--ap-*)在 theme-apple.css。 */
 
-/* ---------- 縮放控制 ----------
-   小地圖只在卡片散得比視窗大或縮得很遠時才出現(Minimap.tsx 的 shouldShow),
-   所以預設貼右下角;小地圖出現時(它在 DOM 裡排在前面)用兄弟選擇器墊到它和版本號上方。 */
 /* 效能統計列只在 dev 顯示(main.tsx 設 data-perf-hud) */
 html:not([data-perf-hud]) .cardbox-hud {
   display: none;
 }
 
+/* ---------- 縮放控制 ----------
+   2026-12-09 方向 A 第 5 期:搬進下方工具塢(BottomDock)最右段,外觀交給工具塢那塊島,
+   自己只負責把三顆排成一列。以前疊在右下角、要跟著小地圖與卡片資訊側欄讓位的規則都拿掉了 */
 .cardbox-zoom {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  height: 34px;
   display: flex;
   align-items: center;
-  padding: 0 var(--sp-1);
-  border-radius: var(--r-lg);
-  background: var(--ap-material);
-  backdrop-filter: var(--ap-blur);
-  -webkit-backdrop-filter: var(--ap-blur);
-  box-shadow: var(--ap-shadow-float);
-  z-index: var(--z-minimap);
-}
-/* minimap 展開時縮放鈕讓到上面;收合時只剩一顆鈕,縮放鈕退回 16px 上方一點 */
-.cardbox-minimap-wrap[data-collapsed='false'] ~ .cardbox-zoom {
-  bottom: 202px;
-}
-.cardbox-minimap-wrap[data-collapsed='true'] ~ .cardbox-zoom {
-  bottom: 58px;
+  gap: var(--sp-0_5);
 }
 
 .cardbox-zoom .cardbox-zoom-pct {
