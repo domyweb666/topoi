@@ -1,0 +1,232 @@
+/* 時光機偶遇卡(2026-12-09 方向 A 第 6 期,設計稿 TimeMachine.dc.html / ouji.css 的 .scrim .sheet)。
+   值一律走設計代號;設計稿的 24px 標題用 --fs-title(20px)、15px 內文用 --fs-heading 守住字級代號 */
+
+.cardbox-tm-scrim {
+  position: fixed;
+  inset: 0;
+  /* 設計稿是淡淡蓋一層底色再微糊,不是黑幕:還看得到後面的白板,知道自己還在原地 */
+  background: color-mix(in srgb, var(--ap-bg) 55%, transparent);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  z-index: var(--z-info-overlay);
+  animation: cardbox-fade-in var(--dur-fast) ease-out;
+}
+
+.cardbox-tm-sheet {
+  position: fixed;
+  /* 52px = 工具列高度(canvasNav 的 TOOLBAR_H);左右 0 + margin auto 置中,動畫的 transform 才不會跟置中打架 */
+  top: calc(52px + var(--sp-8) + var(--sp-6));
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: min(560px, calc(100vw - var(--sp-8)));
+  max-height: calc(100vh - 52px - var(--sp-8) * 2);
+  overflow: auto;
+  border-radius: var(--r-lg);
+  background: var(--ap-surface);
+  box-shadow: var(--ap-shadow-modal);
+  color: var(--ap-text);
+  z-index: var(--z-info-overlay);
+  outline: none;
+  animation: ap-sheet var(--dur-slow) var(--ap-spring);
+}
+
+.cardbox-tm-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2_5);
+  padding: 14px var(--sp-4) var(--sp-3) var(--sp-5);
+  border-bottom: 0.5px solid var(--ap-sep);
+}
+.cardbox-tm-head-text {
+  flex: 1;
+  min-width: 0;
+}
+.cardbox-tm-heading {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ap-text);
+}
+.cardbox-tm-sub {
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}
+.cardbox-tm-age {
+  flex: none;
+  padding: 3px var(--sp-2_5);
+  border-radius: var(--r-full);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-deep);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cardbox-tm-body {
+  padding: 22px var(--sp-6) 18px;
+}
+.cardbox-tm-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2_5);
+}
+.cardbox-tm-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-title);
+  line-height: 1.5;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+/* 盧曼編號章:跟白板卡片右上角(cardIndex.css 的 .cardbox-card-stamp)同一個樣子 */
+.cardbox-tm-stamp {
+  flex: none;
+  padding: var(--sp-0_5) 7px;
+  border-radius: var(--r-sm);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-deep);
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 標題下那條細細的藕荷線:跟索引卡的抬頭線同一個意思 */
+.cardbox-tm-rule {
+  height: 1px;
+  margin: var(--sp-3) 0;
+  background: var(--ap-accent);
+  opacity: 0.35;
+}
+.cardbox-tm-excerpt {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-heading);
+  line-height: 26px;
+  color: var(--ap-text-body);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.cardbox-tm-excerpt.is-empty {
+  color: var(--ap-text-3);
+}
+.cardbox-tm-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.cardbox-tm-tag {
+  padding: var(--sp-0_5) var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--ap-accent-bg);
+  color: var(--ap-accent-deep);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.cardbox-tm-place {
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}
+
+/* 語意建議列:淡藕荷底,跟卡片資訊側欄「意思相近」那一區同一個色 */
+.cardbox-tm-suggest {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: 0 var(--sp-5);
+  padding: var(--sp-3) 14px;
+  border-radius: var(--r-lg);
+  background: var(--ap-accent-bg);
+}
+.cardbox-tm-suggest-text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-body);
+  line-height: 20px;
+  color: var(--ap-accent-deep);
+}
+
+.cardbox-tm-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-5) 18px;
+}
+.cardbox-tm-btn {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1_5);
+  padding: 0 var(--sp-2_5);
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--ap-text-body);
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cardbox-tm-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ap-ring);
+}
+.cardbox-tm-btn.is-primary {
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
+  font-weight: 600;
+}
+.cardbox-tm-btn.is-primary:hover {
+  background: var(--ap-accent-hover);
+}
+.cardbox-tm-btn.is-plain {
+  flex: none;
+  background: var(--ap-surface);
+  box-shadow: 0 0 0 0.5px var(--ap-border);
+  color: var(--ap-text);
+}
+.cardbox-tm-btn.is-plain:hover {
+  background: var(--ap-fill);
+}
+.cardbox-tm-btn.is-quiet {
+  margin-left: auto;
+  color: var(--ap-text-2);
+  font-weight: 400;
+}
+.cardbox-tm-btn.is-quiet:hover {
+  background: var(--ap-fill);
+  color: var(--ap-text);
+}
+.cardbox-tm-btn kbd {
+  padding: var(--sp-0_5) var(--sp-1_5);
+  border-radius: var(--r-xs);
+  background: var(--ap-surface);
+  box-shadow: 0 0 0 0.5px var(--ap-border);
+  color: var(--ap-text-2);
+  font-family: var(--ap-font-mono);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+}
+/* 實心主鈕上的鍵帽:白底會變成一塊亮斑,改成主鈕色上的半透明 */
+.cardbox-tm-btn.is-primary kbd {
+  background: var(--ap-fill-hover);
+  box-shadow: none;
+  color: inherit;
+}
+
+@media (forced-colors: active) {
+  .cardbox-tm-sheet {
+    border: 1px solid CanvasText;
+  }
+  .cardbox-tm-btn,
+  .cardbox-tm-btn kbd {
+    border: 1px solid ButtonText;
+  }
+}

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useCardStore } from '../../store/cardStore'
-import { useLinkStore, type Link } from '../../link/linkStore'
-import { pushHistory } from '../../history/historyStore'
+import { useLinkStore } from '../../link/linkStore'
+import { connectCards } from '../../link/connectCards'
 import { semanticNeighbors, startBackgroundEmbedding, useSemanticStatus } from '../../search/semantic'
 import { InfoEmpty, InfoRow, InfoSection } from './InfoSection'
 import { snippetOf, titleOf } from './infoText'
@@ -13,19 +13,6 @@ import { snippetOf, titleOf } from './infoText'
 const LIMIT = 5
 // 多抓一些再扣掉已連的,扣完才不會只剩一兩張
 const FETCH = 20
-
-// 跟拖線建立走同一條路(useLinkDraftGlobal):manual 線 + 進 history,Ctrl+Z 收得回來
-function connectCards(fromId: string, toId: string): void {
-  const link: Link = {
-    id: crypto.randomUUID(),
-    fromId,
-    toId,
-    type: 'manual',
-    createdAt: Date.now(),
-  }
-  useLinkStore.getState().addLink(link)
-  pushHistory({ kind: 'addLink', link })
-}
 
 export function SimilarSection({ cardId, onOpen }: { cardId: string; onOpen: (id: string) => void }) {
   const embeddedCount = useSemanticStatus((s) => s.embeddedCount)

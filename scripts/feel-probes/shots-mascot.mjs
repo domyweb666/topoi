@@ -1,4 +1,4 @@
-// 吉祥物四個出現位置的截圖(淺色、深色各一組)。先 npm run dev,再
+// 吉祥物出現位置的截圖(淺色、深色各一組)。先 npm run dev,再
 //   TOPOI_PORT=5174 node scripts/feel-probes/shots-mascot.mjs
 // 只截圖不判斷:造型好不好看要人看。截圖放在系統暫存資料夾的 topoi-feel-probes/。
 import { chromium } from 'playwright'
@@ -24,10 +24,7 @@ for (const scheme of ['light', 'dark']) {
     return { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), width: b.width + pad * 2, height: b.height + pad * 2 }
   }
 
-  // 1. 時光機提示卡
-  await page.click('[data-coach="timemachine.try"]')
-  await page.waitForTimeout(900)
-  await shot('timemachine', await boxOf('.cardbox-timemachine-hud'))
+  // 時光機的提示卡 2026-12-09 改成偶遇卡、拿掉吉祥物(第 6 期),這裡不再截
 
   // 2. 操作提示的頭像 + AI 回覆中
   await page.click('.cardbox-dock button:has-text("問 AI")')

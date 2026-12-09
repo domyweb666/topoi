@@ -16,7 +16,7 @@ import { LeftSidebar } from './LeftSidebar'
 import { TopToolbar } from './TopToolbar'
 import { BottomDock } from './BottomDock'
 import { EmptyBoard } from './EmptyBoard'
-import { TimeMachineHud } from './TimeMachineHud'
+import { TimeMachineSheet } from './TimeMachineSheet'
 import { VoiceHud } from '../voice/VoiceHud'
 import { MultiSelectToolbar } from './MultiSelectToolbar'
 import { RightSidebar } from './RightSidebar'
@@ -303,7 +303,7 @@ export default function App() {
       {/* 右下角小地圖 2026-11-02 拿掉(多米);canvas/Minimap.tsx 留著,要恢復把元件掛回這裡。
           縮放 2026-12-09 搬進下方工具塢(BottomDock) */}
       <EmptyBoard />
-      <TimeMachineHud />
+      <TimeMachineSheet />
       <VoiceHud />
       <ImportModal />
       <SettingsModal />

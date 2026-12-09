@@ -75,12 +75,13 @@ export async function seg2(k) {
     tmBtn = await center(page.locator('.cardbox-toolbar-btn', { hasText: '時光機' }))
     await move(page, tmBtn.x, tmBtn.y, 800)
   }, { tail: 0.15 })
-  // 提示只停 6 秒:「八十七天」那句念到的時候它要還在畫面上,所以進這段才按
+  // 2026-12-09 第 6 期起按下去先停在偶遇卡上,按 Enter(飛過去看)鏡頭才飛;「八十七天」寫在偶遇卡右上角
   await rec.beat('tm2', async (at) => {
     await at(0.04)
     await page.mouse.down(); await sleep(70); await page.mouse.up()
     await sleep(1300)
     if (!(await page.locator('text=87 天沒動過').count())) throw new Error('講稿說八十七天,畫面上沒有這行')
+    await page.keyboard.press('Enter')
     await move(page, 1180, 620, 700)
   }, { tail: 0.6 })
 
