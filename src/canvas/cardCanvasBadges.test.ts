@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../store/cardStore'
-import { linkCountsFor, qaStatsOf, stampBadgeFor, topBadgeFor } from './cardCanvasBadges'
+import { CARD_FOOT_H, cardFootH, linkCountsFor, qaStatsOf, stampBadgeFor, topBadgeFor } from './cardCanvasBadges'
 import { useLinkStore } from '../link/linkStore'
 
 function card(id: string, md: string): Card {
@@ -44,5 +44,15 @@ describe('stampBadgeFor', () => {
     expect(stampBadgeFor({ ...card('s', 'x'), luhmannId: '21/3d1' })?.text).toBe('21/3d1')
     expect(stampBadgeFor(card('s2', 'x'))).toBeNull()
     expect(stampBadgeFor({ ...card('s3', 'x'), luhmannId: '  ' })).toBeNull()
+  })
+})
+
+describe('cardFootH', () => {
+  it('有標籤或連結才有頁腳那一列,兩樣都沒有的卡不長高', () => {
+    useLinkStore.getState().hydrate([{ id: 'l1', fromId: 'f1', toId: 'f2', type: 'manual', createdAt: 0 }])
+    expect(cardFootH(card('f1', 'x'))).toBe(CARD_FOOT_H)
+    expect(cardFootH(card('f2', 'x'))).toBe(CARD_FOOT_H)
+    expect(cardFootH({ ...card('f3', 'x'), metadata: { tags: ['a'] } })).toBe(CARD_FOOT_H)
+    expect(cardFootH(card('f4', 'x'))).toBe(0)
   })
 })

@@ -6,7 +6,7 @@ import { ReactEditor } from 'slate-react'
 import type { HistoryEditor } from 'slate-history'
 import { useCardStore } from '../../store/cardStore'
 import { useEditingStore } from '../../store/editingStore'
-import { SPLIT_COLLAPSED_SRC, blocksSpan, splitCardHeight } from '../splitHeight'
+import { SPLIT_COLLAPSED_SRC, blocksSpan, cardChromeH, splitCardHeight } from '../splitHeight'
 
 // CardEditor 實際用的 editor 是 withMarkdownShortcuts(withHistory(withReact(...)))
 // — 同時是 ReactEditor 與 HistoryEditor。Transforms / Editor 需要完整交集型別才不報錯。
@@ -131,11 +131,11 @@ export function useEditorAutoFit(
       const paned = wrapper.classList.contains('is-split') && !wrapper.classList.contains('is-split-plain')
       // 有第三格的卡不看 manualHeight:卡高就是三格加起來,拉上下緣改的也是格子高(useCardResize)
       if (!paned && useCardStore.getState().cards.get(cardId)?.metadata.manualHeight) return
-      const toolbar = cardEl?.querySelector<HTMLElement>('.cardbox-card-toolbar')
-      const toolbarH = toolbar?.offsetHeight ?? 0
+      // 工具列 + 頁腳(有標籤或連結才有那一列)
+      const chromeH = cardChromeH(cardEl)
       const natural = wrapper.classList.contains('is-split')
-        ? toolbarH + splitNaturalHeight(cardId, wrapper, editable)
-        : toolbarH + EDITOR_PAD_V + EDITOR_BOTTOM_SLACK + editable.offsetHeight
+        ? chromeH + splitNaturalHeight(cardId, wrapper, editable)
+        : chromeH + EDITOR_PAD_V + EDITOR_BOTTOM_SLACK + editable.offsetHeight
       const newH = Math.max(AUTOFIT_MIN_H, Math.min(maxHeight, natural))
       const cur = useCardStore.getState().placements.get(cardId)
       if (!cur || Math.abs(cur.height - newH) <= 1) return
@@ -147,10 +147,14 @@ export function useEditorAutoFit(
     // ResizeObserver 看不到內容長高 —— 改聽 DOM 變動
     const mo = new MutationObserver(fit)
     mo.observe(editable, { childList: true, subtree: true, characterData: true })
+    // 頁腳在卡片的直屬子節點:編輯中加了第一條連結、拿掉最後一個標籤,那一列出現或消失也要重算
+    const foot = new MutationObserver(fit)
+    if (cardEl) foot.observe(cardEl, { childList: true })
     fit() // 進編輯先量一次,把預設 320 高縮到實際內容
     return () => {
       ro.disconnect()
       mo.disconnect()
+      foot.disconnect()
     }
   }, [cardId, wrapperRef, maxHeight])
 }

@@ -5,9 +5,9 @@ import './cardIndex.css'
 
 // 方向 A 索引卡的兩個角(2026-12-09 第 3 期,docs/uiux-direction-a-plan-2026-12-09.md):
 // 右上角印盧曼編號、左下到右下一列頁腳(標籤膠囊 + 連進來 / 連出去)。
-// 兩塊都是疊在卡片上的絕對定位,不佔版面:卡高是 useEditorAutoFit / usePreviewAutoFit 照內容算的,
-// 頁腳若進版面流,每張有標籤或連結的卡都會被重算長高、寫回磁碟,遠景 canvas 的格子公式也得跟著改。
-// 遠景那份在 canvas/cardCanvasBadges.ts(編號章與連結數),改位置或字級要一起改。
+// 編號章疊在工具列那一條上、不佔版面;頁腳是內文之後真的一列(第 3b 期,多米選進版面流,
+// 不再疊在內文的下內距上),三條自動貼合高度的路都用 splitHeight.cardChromeH 把它算進卡高。
+// 遠景那份在 canvas/cardCanvasBadges.ts(編號章、連結數、CARD_FOOT_H),改位置或高度要一起改。
 
 // 頁腳最多直接列幾個標籤,其餘收成「+N」:卡寬 280 時兩個中文標籤加連結數剛好一列
 const MAX_TAGS = 2

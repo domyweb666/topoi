@@ -7,6 +7,7 @@ import type { Card } from '../store/cardStore'
 import { questionStats } from '../card/questionSet'
 import { noteStatus } from '../card/noteStatus'
 import { useLinkStore } from '../link/linkStore'
+import { extractCardTags } from '../card/tags'
 import { FONT_FAMILY } from './cardCanvasStyles'
 import { pal } from './canvasPalette'
 
@@ -44,6 +45,14 @@ export function topBadgeFor(card: Card): Badge | null {
   if (q.total > 0) return { text: `問題集 ${q.answered}/${q.total}`, bg: pal().accentBg, fg: pal().accentDeep, font: BADGE_FONT }
   if (noteStatus(card.md) === 'draft') return { text: '草稿', bg: null, fg: pal().textMuted, font: DRAFT_FONT }
   return null
+}
+
+// DOM 頁腳那一列的高(cardIndex.css 的 .cardbox-card-foot):有標籤或連結的卡,內文底下多這一列(第 3b 期)。
+// 完整卡片與找路層排內文時都先從卡高扣掉,格子才落在跟 DOM 一樣的地方
+export const CARD_FOOT_H = 24
+export function cardFootH(card: Card): number {
+  if (extractCardTags(card).length > 0) return CARD_FOOT_H
+  return (useLinkStore.getState().countByCardId.get(card.id) ?? 0) > 0 ? CARD_FOOT_H : 0
 }
 
 // 右上角最右邊:盧曼編號章。沒有編號的卡沒有

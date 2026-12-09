@@ -61,19 +61,19 @@
 }
 
 /* ── 頁腳:標籤膠囊 + 連進來 / 連出去 ──
-   疊在卡片下緣(不佔版面,理由見 CardFooter.tsx),整列收在內文格的下內距(16)裡:
-   列高 16、離卡底 3,最後一行字的墨色底大約在卡底往上 21,兩邊不會疊到。左右對齊內文 */
+   內文之後真的一列(2026-12-09 第 3b 期,多米選進版面流):卡片是直向 flex,內文 flex: 1 + overflow: hidden,
+   這一列 flex: none 釘在卡底。手動拉矮、內容放不下的卡,內文在這一列上緣被裁掉,字不會疊到頁腳下面。
+   列高 24 = 字 16 + 下距 8;遠景 canvas 照 CARD_FOOT_H 扣掉同一截(canvas/cardCanvasBadges.ts) */
 .cardbox-card-foot {
-  position: absolute;
-  left: var(--sp-6);
-  right: var(--sp-6);
-  bottom: 3px;
-  height: 16px;
+  flex: none;
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 var(--sp-6) var(--sp-2);
   display: flex;
   align-items: center;
   gap: var(--sp-1_5);
+  position: relative;
   z-index: 4;
-  pointer-events: none;
   user-select: none;
   font-size: var(--fs-small);
   line-height: 16px;
@@ -112,7 +112,6 @@
   color: var(--ap-text-2);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  pointer-events: auto;
 }
 .cardbox-card-foot-count:hover {
   color: var(--cb-accent-deep);

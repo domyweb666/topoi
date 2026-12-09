@@ -6,7 +6,7 @@ import { MarkdownView } from './MarkdownView'
 import { getCardScroll, saveCardScroll } from './cardScrollMemory'
 import { sourceScrollKey } from './editor/useSplitLayout'
 import { cardLayout } from './cardLayout'
-import { blocksSpan, splitCardHeight } from './splitHeight'
+import { blocksSpan, cardChromeH, splitCardHeight } from './splitHeight'
 
 // 預覽也照三格算卡高(2026-11-02 多米):以前只有編輯中(useEditorAutoFit)會貼合,
 // 卡高比三格加起來矮的舊卡(11-02 字級放大後幾乎每張都是),預覽時第二格被壓到最小 44,
@@ -27,7 +27,7 @@ function usePreviewAutoFit(card: Card, ref: RefObject<HTMLDivElement | null>) {
       // 80 = 編輯中 AUTOFIT_MIN_H,兩邊夾一樣的下限
       const natural = Math.max(
         80,
-        (cardEl.querySelector<HTMLElement>('.cardbox-card-toolbar')?.offsetHeight ?? 0) +
+        cardChromeH(cardEl) +
           splitCardHeight(card.id, {
             titleH: title.offsetHeight,
             notesH: blocksSpan(notes ? (Array.from(notes.children) as HTMLElement[]) : []),
@@ -43,7 +43,14 @@ function usePreviewAutoFit(card: Card, ref: RefObject<HTMLDivElement | null>) {
     // 字型晚載入、卡片變寬變窄時標題會換行,標題格一變就重算
     const ro = new ResizeObserver(fit)
     ro.observe(title)
-    return () => ro.disconnect()
+    // 頁腳出現或消失(加第一條連結、拿掉最後一個標籤)是卡片的直屬子節點變了,不在 Card 物件上,
+    // effect 不會重跑;只看直屬子節點,不看 subtree,打字不會叫到這裡
+    const mo = new MutationObserver(fit)
+    mo.observe(cardEl, { childList: true })
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+    }
   }, [card, ref])
 }
 

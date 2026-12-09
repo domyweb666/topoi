@@ -52,3 +52,13 @@ export function blocksSpan(els: HTMLElement[]): number {
   const last = els[els.length - 1]
   return last.offsetTop + last.offsetHeight - first.offsetTop
 }
+
+// 卡片裡內文以外佔掉的高:上面的工具列 + 下面的頁腳(CardFooter,有標籤或連結才有,2026-12-09)。
+// 三條自動貼合高度的路(預覽 usePreviewAutoFit、編輯中 useEditorAutoFit、雙擊下緣 resetToAutoHeight)
+// 都是「這個 + 內文自然高」;頁腳要量真的 DOM,沒有那一列就是 0,沒標籤沒連結的卡不會長高
+export function cardChromeH(cardEl: Element | null | undefined): number {
+  if (!cardEl) return 0
+  const toolbar = cardEl.querySelector<HTMLElement>(':scope > .cardbox-card-toolbar')?.offsetHeight ?? 0
+  const foot = cardEl.querySelector<HTMLElement>(':scope > .cardbox-card-foot')?.offsetHeight ?? 0
+  return toolbar + foot
+}

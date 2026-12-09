@@ -6,6 +6,7 @@ import { cardLayout } from '../card/cardLayout'
 import { sourcePaneFill } from '../card/cardColors'
 import { pal } from './canvasPalette'
 import { drawQaFrame, qaListTop, qaStartIndex } from './cardCanvasQa'
+import { cardFootH } from './cardCanvasBadges'
 
 // 筆記卡(有原文區)在遠景 canvas 層的三格版位(2026-11-01,docs/feel-audit-2026-10-31.md 3b)。
 // 多米的卡大多是三格筆記卡;以前 canvas 層把它畫成一張平的 markdown,拉遠到 0.4 以下
@@ -55,12 +56,14 @@ export function drawCard(
   // 問題集卡:第三格是問題模組(cardCanvasQa,2026-11-02);沒有頂層問題(只有子問題)就退回標題帶卡
   const qaIdx = srcIdx < 0 && layout === 'qa' ? qaStartIndex(lines) : -1
   const titled = srcIdx < 0 && qaIdx < 0 && (layout === 'titled' || layout === 'qa')
+  // 頁腳那一列(有標籤或連結才有)在內文底下佔掉的高,內文的格子只排到它上緣
+  const footH = cardFootH(card)
   if (srcIdx < 0 && qaIdx < 0 && !titled) {
-    drawCardContent(ctx, card, sx, sy, sw, sh, zoom, headerH)
+    drawCardContent(ctx, card, sx, sy, sw, sh - footH * zoom, zoom, headerH)
     return
   }
   const designW = Math.round(sw / zoom)
-  const designH = sh / zoom
+  const designH = sh / zoom - footH
   const contentW = designW - PADDING_LEFT - PADDING_RIGHT
   if (contentW * zoom < 20 || designH <= headerH) return
   const wraps = layoutCard(ctx, card, contentW)

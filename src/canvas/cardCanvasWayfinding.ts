@@ -30,6 +30,7 @@ import {
   BADGE_MIN_H,
   BADGE_MIN_W,
   badgeWidth,
+  cardFootH,
   drawBadge,
   drawLinkCounts,
   linkCountsFor,
@@ -67,11 +68,11 @@ const PANES_MIN_H = 24
 // 右上角角標與編號章之間的距離(DOM 的 --sp-1_5)
 const CORNER_GAP = 6
 // DOM 角落與頁腳的位置(設計 px,src/card/cardIndex.css):角落那排離卡頂 7、高 20 → 中線 17,右距 12;
-// 頁腳離卡底 3、高 16 → 中線在卡底往上 11,連結數右緣 = 卡寬 − 24 − 按鈕內距 3。
+// 頁腳一列高 24(字 16 + 下距 8)→ 中線在卡底往上 16,連結數右緣 = 卡寬 − 24 − 按鈕內距 3。
 // 找路層的字級固定 10px,跟 DOM 對齊中線,換層時角標只縮放、不上下跳
 const CORNER_MID = 17
 const CORNER_RIGHT = 12
-const FOOT_MID = 11
+const FOOT_MID = 16
 const FOOT_RIGHT = 27
 
 const EMPTY_WRAPS: InlineSpan[][][] = []
@@ -214,7 +215,8 @@ function drawWayfindingContent(
   const titleBlockPx = block ? block.bottom : 0
 
   const designW = Math.round(sw / zoom)
-  const designH = sh / zoom
+  // 內文排到頁腳那一列的上緣(有標籤或連結的卡,同 cardCanvasNote)
+  const designH = sh / zoom - cardFootH(card)
   const contentW = designW - PADDING_LEFT - PADDING_RIGHT
   const showBody = STYLES.p.lineHeight * zoom >= GREEK_MIN_LINE_PX && contentW * zoom >= 20
   // 不畫內文就不斷行:layoutCard 第一次要逐字量整張卡,鳥瞰五十張長卡會是幾十萬次 measureText 的一次頓點。

@@ -20,6 +20,7 @@ import { useCardResize } from './useCardResize'
 import { firstLineTitle } from './firstLineTitle'
 import { noteStatus } from './noteStatus'
 import { cardLayout } from './cardLayout'
+import { cardChromeH } from './splitHeight'
 import { SplitCardBody } from './SplitCardBody'
 import { questionStats } from './questionSet'
 import { useCardKeyDown } from './useCardKeyboard'
@@ -38,8 +39,7 @@ function resetToAutoHeight(cardId: string): void {
   const body = cardEl?.querySelector<HTMLElement>('.cardbox-card-body')
   const cur = useCardStore.getState().placements.get(cardId)
   if (!cardEl || !body || !cur) return
-  const toolbarH = cardEl.querySelector<HTMLElement>('.cardbox-card-toolbar')?.offsetHeight ?? 0
-  const newH = Math.max(80, Math.min(1200, toolbarH + body.scrollHeight + 16))
+  const newH = Math.max(80, Math.min(1200, cardChromeH(cardEl) + body.scrollHeight + 16))
   useCardStore.getState().resizePlacement(cardId, cur.width, newH)
 }
 
@@ -256,17 +256,9 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
           ) : null
         }
       />
-      {/* 索引卡的兩個角(第 3 期):右上盧曼編號章 + 角標、下緣標籤與連結數。
-          編輯中與摺疊時不畫:編輯中工具列在上、打字的最後一行在下,不能被蓋住 */}
+      {/* 索引卡右上角(第 3 期):盧曼編號章 + 角標。編輯中工具列在同一角,不畫 */}
       {!isEditing && !collapsed && (
-        <>
-          <CardCorner
-            luhmannId={card.luhmannId}
-            draft={status === 'draft'}
-            questions={questions}
-          />
-          <CardFooter cardId={card.id} tags={tags} />
-        </>
+        <CardCorner luhmannId={card.luhmannId} draft={status === 'draft'} questions={questions} />
       )}
 
       {collapsed ? null : isEditing ? (
@@ -280,6 +272,8 @@ function CardViewImpl({ card, placement }: { card: Card; placement: CardPlacemen
       ) : (
         <StaticCardBody card={card} />
       )}
+      {/* 頁腳是內文之後真的一列(2026-12-09 第 3b 期):編輯中也在,進出編輯卡高不變 */}
+      {!collapsed && <CardFooter cardId={card.id} tags={tags} />}
       {/* 8 向 resize:左右(e/w)只調寬度、高度仍自動貼合;
           上下 / 四角(含 n/s)一拉就進「手動高度」模式,卡片記住這高度、auto-fit 讓位。
           雙擊上/下把手 → 清掉手動高度,回到自動貼合內容(useCardResize / useEditorAutoFit)。 */}
