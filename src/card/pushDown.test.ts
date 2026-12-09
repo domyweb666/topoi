@@ -24,14 +24,11 @@ describe('pushDownMoves', () => {
     const b = box('b', 0, 200)
     expect(pushDownMoves(a, 124, queryOf([a, b]))).toEqual([])
   })
-  it('一疊貼緊的卡連鎖往下推', () => {
+  it('只推正下方那一張,不連鎖往下推', () => {
     const a = box('a', 0, 0)
     const b = box('b', 0, 100)
     const c = box('c', 20, 200)
-    expect(pushDownMoves(a, 124, queryOf([a, b, c]))).toEqual([
-      { id: 'b', y: 124 },
-      { id: 'c', y: 224 },
-    ])
+    expect(pushDownMoves(a, 124, queryOf([a, b, c]))).toEqual([{ id: 'b', y: 124 }])
   })
   it('旁邊一欄(左右沒重疊)的卡不動', () => {
     const a = box('a', 0, 0)
