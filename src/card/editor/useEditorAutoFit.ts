@@ -6,6 +6,7 @@ import { ReactEditor } from 'slate-react'
 import type { HistoryEditor } from 'slate-history'
 import { useCardStore } from '../../store/cardStore'
 import { useEditingStore } from '../../store/editingStore'
+import { autoFitResize } from '../autoFitResize'
 import { SPLIT_COLLAPSED_SRC, blocksSpan, cardChromeH, splitCardHeight } from '../splitHeight'
 
 // CardEditor 實際用的 editor 是 withMarkdownShortcuts(withHistory(withReact(...)))
@@ -139,7 +140,7 @@ export function useEditorAutoFit(
       const newH = Math.max(AUTOFIT_MIN_H, Math.min(maxHeight, natural))
       const cur = useCardStore.getState().placements.get(cardId)
       if (!cur || Math.abs(cur.height - newH) <= 1) return
-      useCardStore.getState().resizePlacement(cardId, cur.width, newH)
+      autoFitResize(cardId, newH)
     }
     const ro = new ResizeObserver(fit)
     ro.observe(editable)

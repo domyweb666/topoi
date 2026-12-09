@@ -21,6 +21,8 @@ import { firstLineTitle } from './firstLineTitle'
 import { noteStatus } from './noteStatus'
 import { cardLayout } from './cardLayout'
 import { cardChromeH } from './splitHeight'
+import { usePlainAutoFit } from './usePlainAutoFit'
+import { autoFitResize } from './autoFitResize'
 import { SplitCardBody } from './SplitCardBody'
 import { questionStats } from './questionSet'
 import { useCardKeyDown } from './useCardKeyboard'
@@ -40,7 +42,7 @@ function resetToAutoHeight(cardId: string): void {
   const cur = useCardStore.getState().placements.get(cardId)
   if (!cardEl || !body || !cur) return
   const newH = Math.max(80, Math.min(1200, cardChromeH(cardEl) + body.scrollHeight + 16))
-  useCardStore.getState().resizePlacement(cardId, cur.width, newH)
+  autoFitResize(cardId, newH)
 }
 
 // Slate 編輯器 lazy load:第一次有人雙擊卡進編輯才下載
@@ -54,9 +56,16 @@ function StaticCardBody({ card }: { card: Card }) {
   // 筆記卡(原文區是第三格)、問題集卡(問題模組是第三格)、標題帶卡(第一行是 H1,沒有第三格)
   // 都走三格版位,跟編輯中長一樣;只有第一行不是標題的卡平鋪
   if (cardLayout(card) !== 'flat') return <SplitCardBody card={card} />
+  return <PlainCardBody card={card} />
+}
+
+// 平鋪卡的預覽。拆出來是因為 hook 不能放在上面那個 early return 之後
+function PlainCardBody({ card }: { card: Card }) {
+  const ref = useRef<HTMLDivElement>(null)
+  usePlainAutoFit(card, ref)
   const scroll = getCardScroll(card.id)
   return (
-    <div className="cardbox-card-body">
+    <div ref={ref} className="cardbox-card-body">
       {card.md.length > 0 ? (
         // 方案 B:預覽不能捲,但用 translateY 把 MarkdownView 推上去,
         // 讓使用者看到剛才在編輯模式下捲到的那段

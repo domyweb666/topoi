@@ -3,6 +3,7 @@ import type { RefObject } from 'react'
 import { useCardStore } from '../store/cardStore'
 import type { Card } from '../store/cardStore'
 import { MarkdownView } from './MarkdownView'
+import { autoFitResize } from './autoFitResize'
 import { getCardScroll, saveCardScroll } from './cardScrollMemory'
 import { sourceScrollKey } from './editor/useSplitLayout'
 import { cardLayout } from './cardLayout'
@@ -37,7 +38,7 @@ function usePreviewAutoFit(card: Card, ref: RefObject<HTMLDivElement | null>) {
       )
       const cur = useCardStore.getState().placements.get(card.id)
       if (!cur || Math.abs(cur.height - natural) <= 1) return
-      useCardStore.getState().resizePlacement(card.id, cur.width, natural)
+      autoFitResize(card.id, natural)
     }
     fit()
     // 字型晚載入、卡片變寬變窄時標題會換行,標題格一變就重算
