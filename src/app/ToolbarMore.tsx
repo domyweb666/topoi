@@ -8,6 +8,7 @@ import { IconKeyboard, IconMic } from './toolbarIcons'
 import { fitAllCardsAnimated } from './canvasNav'
 import { newBlankCardAtCenter } from './newCardAtCenter'
 import { isMac } from './platform'
+import { totalUnread, unreadLabel, useSupportStore } from './support/supportStore'
 
 // 右上角的「更多」(2026-11-15 版面重排,方向 C 浮島)
 //
@@ -21,6 +22,8 @@ type Item = {
   Icon?: ComponentType<SVGProps<SVGSVGElement>>
   hint?: string
   disabled?: boolean
+  // 支援對話有幾則新回覆
+  unread?: number
   run: () => void
 }
 
@@ -37,6 +40,7 @@ export function ToolbarMore() {
   // 訂閱長度就好:選單開著時做了別的事,復原 / 重做的可不可按要跟著變
   const canUndo = useHistoryStore((s) => s.past.length > 0)
   const canRedo = useHistoryStore((s) => s.future.length > 0)
+  const unread = useSupportStore(totalUnread)
   const recording = useVoiceStore((s) => s.phase === 'recording')
 
   useEffect(() => {
@@ -80,7 +84,7 @@ export function ToolbarMore() {
     ],
     [
       { label: '快捷鍵', Icon: IconKeyboard, hint: '?', run: () => useUiStore.getState().setSettingsTab('shortcuts') },
-      { label: '設定', Icon: IconGear, run: () => useUiStore.getState().setSettingsTab('ai') },
+      { label: '設定', Icon: IconGear, unread, run: () => useUiStore.getState().setSettingsTab(unread > 0 ? 'support' : 'ai') },
     ],
   ]
 
@@ -89,21 +93,22 @@ export function ToolbarMore() {
       <button
         ref={btnRef}
         type="button"
-        className={'ui-btn cardbox-toolbar-btn' + (pos ? ' is-on' : '')}
-        aria-label="更多"
+        className={'ui-btn cardbox-toolbar-btn cardbox-unread-host' + (pos ? ' is-on' : '')}
+        aria-label={unread > 0 ? `更多，有 ${unreadLabel(unread)}` : '更多'}
         title="更多:復原、語音輸入、設定…"
         aria-haspopup="menu"
         aria-expanded={pos !== null}
         onClick={toggle}
       >
         <IconMore width={18} height={18} />
+        {unread > 0 && <span className="cardbox-unread-dot" aria-hidden />}
       </button>
       {pos && (
         <div ref={menuRef} className="cardbox-canvas-menu cardbox-more-menu" role="menu" style={{ top: pos.top, right: pos.right }}>
           {groups.map((items, gi) => (
             <div key={gi} role="none">
               {gi > 0 && <div className="cardbox-canvas-menu-divider" />}
-              {items.map(({ label, Icon, hint, disabled, run }) => (
+              {items.map(({ label, Icon, hint, disabled, unread: count = 0, run }) => (
                 <button
                   key={label}
                   type="button"
@@ -117,6 +122,11 @@ export function ToolbarMore() {
                 >
                   {Icon ? <Icon width={16} height={16} /> : <span className="cardbox-menu-noicon" />}
                   <span className="label">{label}</span>
+                  {count > 0 && (
+                    <span className="cardbox-unread-count" aria-label={unreadLabel(count)}>
+                      {count}
+                    </span>
+                  )}
                   {hint && <span className="hint">{hint}</span>}
                 </button>
               ))}

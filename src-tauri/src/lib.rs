@@ -7,6 +7,7 @@
 // - ask_cli 模組:問 AI 的 CLI 橋接(claude / codex 訂閱後端,串流 + 取消)
 // - dialogs 模組:備份/匯出的存開檔對話框 + 讀寫,路徑不經 webview(audit H11/M13)
 // - accent 模組:讀 Windows 系統強調色給前端的互動色(2026-11-01)
+// - support 模組:支援對話的裝置代碼與系統版本(2026-12-28)
 //
 // 2026-07-16:ask_claude 系列抽到 ask_cli.rs 並泛化支援 codex;
 // 一次性的 sync ask_claude 沒有任何呼叫端,一併移除。
@@ -15,6 +16,7 @@ mod accent;
 mod ask_cli;
 mod cli_resolve;
 mod dialogs;
+mod support;
 
 // 2026-07-11(audit H11):原本這裡有 read_external_file / write_external_file 兩個
 // 「任意路徑」小門(給備份 zip / 匯出用)。問題是路徑由 webview 自由帶入,等於把收窄的
@@ -48,7 +50,10 @@ pub fn run() {
             dialogs::save_file_dialog,
             dialogs::open_file_dialog_read,
             dialogs::pick_folder_write_texts,
-            accent::system_accent
+            accent::system_accent,
+            support::support_token_load,
+            support::support_token_save,
+            support::support_device
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

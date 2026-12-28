@@ -22,7 +22,7 @@ Topoi 是一張無限大的白板,你所有的卡片筆記都攤在同一面上�
 ## 產品功能(逐條貼進「產品功能」,一行一條)
 
 - 單一無限白板,縮小到底可以鳥瞰全部卡片
-- 卡片是 markdown 純文字檔,資料完全在本機
+- 卡片是 markdown 純文字檔,存在你自己的電腦
 - 全文搜尋 + 本機語意搜尋,筆記內容不上傳
 - 卡片連結與盧曼編號
 - 時光機:隨機翻出 30 天沒看過的舊卡
@@ -51,7 +51,7 @@ Built for people who keep notes for years: reading notes, writing material, rese
 ### Product features
 
 - One infinite whiteboard; zoom all the way out for a bird's-eye view
-- Cards are plain markdown files, all data stays on your machine
+- Cards are plain markdown files, stored on your own machine
 - Full-text plus on-device semantic search; notes are never uploaded
 - Card links and Luhmann numbering
 - Time machine: resurfaces cards you haven't seen in 30 days
@@ -69,6 +69,6 @@ zettelkasten, note taking, infinite canvas, markdown notes, knowledge management
 | 定價 | 免費 |
 | 市場 | 預設全選即可 |
 | 年齡分級問卷 | 全部答「否」,會得到 3+ |
-| 隱私權政策 URL | Topoi 不收集任何個資,問卷答「不存取個人資料」後此欄不需填 |
+| 隱私權政策 URL | 有「支援對話」的版本起要填,不能再答「不存取個人資料」:使用者按傳送時,訊息、附圖、版本、系統、語言會送到 domyweb.org,文字再交給 Anthropic 的 Claude 分類。預定網址 `https://domyweb.org/tools/ouji/privacy/`,填之前先確認那一頁已經上線、寫了支援對話 |
 | 螢幕截圖 | 用 `docs/screenshots/` 裡的圖,至少 1 張,建議 3-4 張(白板全景、編輯卡片、語意搜尋、時光機) |
 | 系統需求 | Windows 10 1809 以上(套件已宣告,通常自動帶入) |

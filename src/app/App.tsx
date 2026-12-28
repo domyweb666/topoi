@@ -42,6 +42,7 @@ import { generateFakeData, generateWelcomeData } from './fakeData'
 import { installCameraMemory, restoreOrFitCamera } from './cameraMemory'
 import { CoachOverlay } from '../coach/CoachOverlay'
 import { installCoachTriggers } from '../coach/coachTriggers'
+import { installSupportWatcher } from './support/supportWatcher'
 
 // seed 完直接寫進儲存,讓 startAutosave 的 baseline 一致
 // (只有 initApp 用;不 export,App.tsx 保持只 export 元件讓 fast refresh 生效)
@@ -258,6 +259,11 @@ export default function App() {
     const params = new URLSearchParams(window.location.search)
     if (params.has('seed') || params.get('e2e') === '1') return
     return installCoachTriggers()
+  }, [ready])
+
+  // 支援對話:啟動與回到前景時查有沒有新回覆(沒傳過訊息的人不連網)
+  useEffect(() => {
+    if (ready) return installSupportWatcher()
   }, [ready])
 
   if (initError !== null) {

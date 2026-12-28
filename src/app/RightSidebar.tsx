@@ -48,6 +48,8 @@ export function RightSidebar() {
       if (e.key !== 'Escape') return
       // confirm 開著時 Esc 只關 confirm,不連同資訊面板一起關(M25)
       if (useDialogStore.getState().confirms.length > 0) return
+      // 設定視窗蓋在上面時,Esc 是給它(或它上面的同意框)的
+      if (useUiStore.getState().settingsTab !== null) return
       // 正在編輯卡片時 Esc 是「退出編輯」,標籤選單開著時是關選單,都不該順便把側欄關掉。
       // 側欄改成貼邊常駐之後,邊寫邊看是常態,按 Esc 收掉它反而礙事
       if (useEditingStore.getState().editingCardId) return

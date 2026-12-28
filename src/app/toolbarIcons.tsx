@@ -111,3 +111,30 @@ export function IconAppearance(props: SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
+
+// 支援對話:對話泡泡 / 附圖 / 返回
+export function IconChat(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...baseProps} {...props}>
+      <path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3.5 21l1.4-4.6A8.5 8.5 0 1 1 21 12z" />
+    </svg>
+  )
+}
+
+export function IconImage(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...baseProps} {...props}>
+      <rect x="3" y="4.5" width="18" height="15" rx="2.5" />
+      <circle cx="8.5" cy="10" r="1.5" />
+      <path d="m4 18 5.5-5 3.5 3 3-2.5 5 4.5" />
+    </svg>
+  )
+}
+
+export function IconBack(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...baseProps} {...props}>
+      <path d="m15 5-7 7 7 7" />
+    </svg>
+  )
+}

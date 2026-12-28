@@ -1,6 +1,7 @@
 import { openExternal } from '../card/openExternal'
 import { ILLUSTRATIONS } from '../assets/illustrations'
 import { useThemeStore } from './themeStore'
+import { useUiStore } from '../store/uiStore'
 import { appToast } from './dialogStore'
 import { useCoachStore } from '../coach/coachStore'
 
@@ -8,7 +9,7 @@ import { useCoachStore } from '../coach/coachStore'
 // 給第一次用的人一份操作對照,加上「聯絡作者」卡片(取代舊的 footer 連結)。
 // 2026-10-29:最上面加「藕記想解決的三件事」插圖卡,先講為什麼,再講怎麼按。
 
-const CONTACT_URL = 'https://domyweb.org/tools/topoi/'
+const SITE_URL = 'https://domyweb.org/tools/topoi/'
 const COFFEE_URL = 'https://portaly.cc/domyweb/support'
 
 type Step = { do: string; get: string }
@@ -136,11 +137,24 @@ export function GettingStartedSettings() {
         <button
           type="button"
           className="cardbox-contact-card"
-          onClick={() => void openExternal(CONTACT_URL)}
+          onClick={() => useUiStore.getState().setSettingsTab('support')}
         >
           <span className="cardbox-contact-text">
-            <span className="cardbox-contact-title">聯絡作者多米</span>
-            <span className="cardbox-contact-sub">藕記是多米做的。有問題或想回報,來這裡找我。</span>
+            <span className="cardbox-contact-title">有話直接跟多米說</span>
+            <span className="cardbox-contact-sub">哪裡壞了、哪裡看不懂、想要什麼功能，寫在「支援對話」。</span>
+          </span>
+          <span className="cardbox-contact-icon" aria-hidden>
+            →
+          </span>
+        </button>
+        <button
+          type="button"
+          className="cardbox-contact-card"
+          onClick={() => void openExternal(SITE_URL)}
+        >
+          <span className="cardbox-contact-text">
+            <span className="cardbox-contact-title">藕記的網站</span>
+            <span className="cardbox-contact-sub">下載新版、看介紹，在瀏覽器打開。</span>
           </span>
           <span className="cardbox-contact-icon" aria-hidden>
             ↗

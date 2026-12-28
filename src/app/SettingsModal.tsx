@@ -7,11 +7,15 @@ import { ShortcutsSettings } from './ShortcutsSettings'
 import { GettingStartedSettings } from './GettingStartedSettings'
 import { AppearanceSettings } from './AppearanceSettings'
 import { IconAi } from '../card/icons'
-import { IconAppearance, IconBook, IconFolder, IconKeyboard } from './toolbarIcons'
+import { IconAppearance, IconBook, IconChat, IconFolder, IconKeyboard } from './toolbarIcons'
+import { SupportPane } from './support/SupportPane'
+import { SupportLayers } from './support/SupportConsent'
+import { totalUnread, unreadLabel, useSupportStore } from './support/supportStore'
 
 // 統一設定 modal(2026-07-02)。分頁:
 //   ai   — AI 供應商(claude CLI / OpenAI 相容 API)
 //   appearance — 外觀(跟隨系統 / 淺色 / 深色,2026-11-01)
+//   support — 支援對話(2026-12-28):標題列會變,右半邊整塊交給 SupportPane
 //   data — 資料與備份(原 DataMenu:雲端資料夾 / 備份還原)
 // 2026-10-29 改成 macOS「系統設定」版型:左側分類清單 + 右側內容,
 // 分頁一多(已經四個)橫排 tab 會擠,直排清單也比較好掃。
@@ -25,6 +29,7 @@ const TABS: { id: SettingsTab; label: string; Icon: typeof IconBook }[] = [
   { id: 'ai', label: 'AI 供應商', Icon: IconAi },
   { id: 'data', label: '資料與備份', Icon: IconFolder },
   { id: 'shortcuts', label: '快捷鍵', Icon: IconKeyboard },
+  { id: 'support', label: '支援對話', Icon: IconChat },
 ]
 
 export function SettingsModal() {
@@ -35,6 +40,9 @@ export function SettingsModal() {
 
 function SettingsModalInner({ tab }: { tab: SettingsTab }) {
   const setTab = useUiStore((s) => s.setSettingsTab)
+  const unread = useSupportStore(totalUnread)
+  // 同意框或放大的圖疊在上面時,後面整個設定視窗不能互動
+  const covered = useSupportStore((s) => s.consentFor !== null || s.viewer !== null)
   const overlayRef = useRef<HTMLDivElement>(null)
 
   // 對話框要「進得去、出得來、回得去」(Windows UIUX 第三次審查第 12 條):
@@ -69,6 +77,20 @@ function SettingsModalInner({ tab }: { tab: SettingsTab }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [setTab])
 
+  const closeButton = (
+    <button
+      type="button"
+      className="cardbox-settings-close"
+      aria-label="關閉設定"
+      title="關閉(Esc)"
+      onClick={() => setTab(null)}
+    >
+      <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+        <path d="M2 2l6 6M8 2l-6 6" />
+      </svg>
+    </button>
+  )
+
   return (
     <div
       ref={overlayRef}
@@ -82,6 +104,7 @@ function SettingsModalInner({ tab }: { tab: SettingsTab }) {
         role="dialog"
         aria-modal="true"
         aria-label="設定"
+        inert={covered}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <nav className="cardbox-settings-nav" aria-label="設定分類">
@@ -98,40 +121,40 @@ function SettingsModalInner({ tab }: { tab: SettingsTab }) {
                 <Icon width={14} height={14} />
               </span>
               {label}
+              {id === 'support' && unread > 0 && (
+                <span className="cardbox-unread-count" aria-label={unreadLabel(unread)}>
+                  {unread}
+                </span>
+              )}
             </button>
           ))}
         </nav>
 
-        <section className="cardbox-settings-pane">
-          <header className="cardbox-settings-pane-header">
-            <h1>{TABS.find((t) => t.id === tab)?.label}</h1>
-            <button
-              type="button"
-              className="cardbox-settings-close"
-              aria-label="關閉設定"
-              title="關閉(Esc)"
-              onClick={() => setTab(null)}
-            >
-              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-                <path d="M2 2l6 6M8 2l-6 6" />
-              </svg>
-            </button>
-          </header>
-          <div className="cardbox-settings-content">
-            {tab === 'guide' ? (
-              <GettingStartedSettings />
-            ) : tab === 'appearance' ? (
-              <AppearanceSettings />
-            ) : tab === 'ai' ? (
-              <AiProviderSettings />
-            ) : tab === 'data' ? (
-              <DataBackupSettings />
-            ) : (
-              <ShortcutsSettings />
-            )}
-          </div>
-        </section>
+        {tab === 'support' ? (
+          <SupportPane closeButton={closeButton} />
+        ) : (
+          <section className="cardbox-settings-pane">
+            <header className="cardbox-settings-pane-header">
+              <h1>{TABS.find((t) => t.id === tab)?.label}</h1>
+              {closeButton}
+            </header>
+            <div className="cardbox-settings-content">
+              {tab === 'guide' ? (
+                <GettingStartedSettings />
+              ) : tab === 'appearance' ? (
+                <AppearanceSettings />
+              ) : tab === 'ai' ? (
+                <AiProviderSettings />
+              ) : tab === 'data' ? (
+                <DataBackupSettings />
+              ) : (
+                <ShortcutsSettings />
+              )}
+            </div>
+          </section>
+        )}
       </div>
+      <SupportLayers />
     </div>
   )
 }

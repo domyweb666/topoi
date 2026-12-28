@@ -1,0 +1,327 @@
+/* ===== 支援對話(2026-12-28) =====
+   設定視窗的一個分頁。版面照站長核可的設計稿,顏色全走 --ap-* 代號,深色跟著換。 */
+
+/* ---------- 入口的未讀提示 ---------- */
+.cardbox-unread-host {
+  position: relative;
+}
+.cardbox-unread-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-full);
+  background: var(--ap-accent);
+  box-shadow: 0 0 0 2px var(--ap-surface);
+  pointer-events: none;
+}
+.cardbox-unread-count {
+  min-width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 var(--sp-1);
+  box-sizing: border-box;
+  border-radius: var(--r-full);
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.cardbox-settings-nav-item.is-active .cardbox-unread-count {
+  background: var(--ap-accent-on);
+  color: var(--ap-accent);
+}
+.cardbox-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- 共用 ---------- */
+.cardbox-support {
+  min-height: 0;
+}
+.cardbox-support-note,
+.cardbox-support-lead {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.65;
+  color: var(--ap-text-2);
+}
+.cardbox-support-lead {
+  font-size: var(--fs-body);
+}
+.cardbox-support-problem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--ap-danger-bg);
+  color: var(--ap-danger);
+}
+.cardbox-support-problem span {
+  flex: 1;
+}
+
+/* ---------- 清單 ---------- */
+.cardbox-support-list h3 {
+  margin: var(--sp-2) 0 0;
+}
+.cardbox-support-intro {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--ap-surface);
+  box-shadow: 0 0 0 0.5px var(--ap-sep);
+}
+.cardbox-support-intro > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.cardbox-support-intro strong {
+  font-size: var(--fs-heading);
+  font-weight: 600;
+}
+.cardbox-support-intro span {
+  font-size: var(--fs-small);
+  line-height: 1.65;
+  color: var(--ap-text-2);
+}
+.cardbox-support-rows {
+  flex-shrink: 0;
+  border-radius: var(--r-lg);
+  background: var(--ap-surface);
+  box-shadow: 0 0 0 0.5px var(--ap-sep);
+  overflow: hidden;
+}
+.cardbox-support-row {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  background: transparent;
+  color: var(--ap-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cardbox-support-row + .cardbox-support-row {
+  border-top: 1px solid var(--ap-sep-soft);
+}
+.cardbox-support-row:hover {
+  background: var(--ap-fill);
+}
+/* 外層 overflow: hidden 會切掉往外畫的焦點框 */
+.cardbox-support-row:focus-visible {
+  outline-offset: -2px;
+}
+.cardbox-support-row-text,
+.cardbox-support-row-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}
+.cardbox-support-row-text {
+  flex: 1;
+  min-width: 0;
+}
+.cardbox-support-row-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cardbox-support-row-text strong {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ap-text);
+}
+.cardbox-support-row-side {
+  flex: none;
+  align-items: flex-end;
+}
+.cardbox-support-row-side strong {
+  font-weight: 600;
+  color: var(--ap-accent-deep);
+}
+.cardbox-support-note.is-foot {
+  margin-top: auto;
+}
+
+/* ---------- 對話 ---------- */
+.cardbox-support-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-5) var(--sp-8) var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--ap-sep-soft);
+}
+.cardbox-support-back {
+  padding: 0 var(--sp-2) 0 var(--sp-1);
+}
+.cardbox-support-title {
+  flex: 1;
+  min-width: 0;
+}
+.cardbox-support-title h1 {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-heading);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.cardbox-support-title span {
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}
+.cardbox-support-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-8);
+}
+.cardbox-support-messages:focus-visible {
+  outline-offset: -2px;
+}
+.cardbox-support-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+}
+.cardbox-support-msg.is-mine {
+  align-items: flex-end;
+}
+.cardbox-support-day {
+  align-self: center;
+  padding: var(--sp-1) 0 var(--sp-2);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}
+.cardbox-support-bubble {
+  position: relative;
+  max-width: min(440px, 88%);
+  box-sizing: border-box;
+  padding: var(--sp-2_5) var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--ap-surface);
+  color: var(--ap-text);
+  box-shadow: 0 0 0 0.5px var(--ap-sep);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.is-mine > .cardbox-support-bubble {
+  background: var(--ap-accent);
+  color: var(--ap-accent-on);
+}
+.is-mine > .cardbox-support-bubble::selection {
+  background: var(--ap-accent-on);
+  color: var(--ap-accent);
+}
+.cardbox-support-meta {
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-small);
+  color: var(--ap-text-2);
+}
+.cardbox-support-meta.is-failed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-1) var(--sp-3);
+  color: var(--ap-danger);
+}
+.cardbox-support-meta button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ap-accent-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.cardbox-support-shot {
+  width: 168px;
+  height: 104px;
+  box-sizing: border-box;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1_5);
+  border: 1px solid var(--ap-border);
+  border-radius: var(--r-md);
+  background: var(--ap-surface);
+  color: var(--ap-text-2);
+  font: inherit;
+  font-size: var(--fs-small);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.cardbox-support-shot.is-empty {
+  padding: var(--sp-2);
+  cursor: default;
+}
+button.cardbox-support-shot.is-empty {
+  cursor: pointer;
+}
+.cardbox-support-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 窄視窗:跟設定頁其他分頁同一個斷點 */
+@media (max-width: 640px) {
+  .cardbox-support-header {
+    padding: var(--sp-3) var(--sp-4) var(--sp-2) var(--sp-2);
+  }
+  .cardbox-support-messages,
+  .cardbox-support-new {
+    padding: var(--sp-3) var(--sp-4);
+  }
+  .cardbox-support-foot {
+    padding: 0 var(--sp-4) var(--sp-3);
+  }
+  .cardbox-support-hint {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .cardbox-unread-dot,
+  .cardbox-unread-count {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .cardbox-support-bubble,
+  .cardbox-support-consent,
+  .cardbox-support-rows,
+  .cardbox-support-intro {
+    border: 1px solid CanvasText;
+  }
+}

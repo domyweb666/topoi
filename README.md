@@ -112,7 +112,7 @@ Windows 安裝檔沒有買程式碼簽章憑證,第一次執行時 SmartScreen �
 
 - 對選中的卡片提問、整理摘要、找可能相關的卡
 - 只有你按下去才會送出。可以接本機的 Claude Code 或 Codex(用你自己的訂閱額度),或在設定頁填自己的 API key,接任何 OpenAI 相容的服務
-- 沒設定就不會有任何東西送出去
+- 沒設定的話,問 AI 不會送出任何東西
 
 #### 外觀
 
@@ -158,6 +158,22 @@ Topoi/
 
 「設定 → 資料與備份」可以把資料夾指到 Google Drive、Dropbox、OneDrive 的同步資料夾,兩台電腦開同一份卡片(同一時間只在一台電腦編輯,避免同步衝突);也可以把卡片匯出成一張張 `.md` 檔。
 
+### 支援對話會送出什麼
+
+「設定 → 支援對話」可以直接寫訊息給多米,回覆會出現在同一頁。你按下傳送,藕記才會把訊息送到 domyweb.org,沒傳過訊息的話這個功能不會連網。
+
+- 會送出:你寫的字、你附的圖、藕記版本、Windows 或 macOS 版本、處理器類型、語言。圖會先在你的電腦上重存成一份 JPG,照片裡的拍攝地點不會跟著送出。
+- 不會送出:你的卡片。
+- 送到之後:文字會交給 Anthropic 的 Claude 自動分類,圖不會拿去分類。多米找問題時,可能把對話和圖交給寫程式用的 AI 工具。第一次傳送前,藕記會先問你同不同意。
+- 傳過訊息之後,打開藕記或切回藕記視窗時,會連到 domyweb.org 看有沒有新回覆。
+
+藕記用一串隨機代碼認出這是你的對話,不用留名字或信箱。代碼不放在上面的 `cardbox` 資料夾裡,雲端同步和匯出備份都帶不走它,所以換一台電腦看不到舊的對話。位置在:
+
+- Windows:`%LOCALAPPDATA%\tw.domi.cardbox.support\identity.txt`
+- macOS:`~/Library/Application Support/tw.domi.cardbox.support/identity.txt`
+
+移除藕記不會刪掉這個檔,要自己刪。刪了之後,以前的對話就找不回來。
+
 ## 開發
 
 需要 Node.js 22 和 Rust toolchain。
@@ -178,6 +194,13 @@ npx playwright test    # E2E(輸入法、選取、拖曳)
 ```
 
 技術:React 19 + TypeScript + Vite。無限畫布自己寫,拉遠時卡片改用 Canvas 2D 畫;富文本用 Slate,全白板只有正在編輯的那一張卡掛編輯器,其他卡只畫靜態內容,5000 張卡也不會卡。狀態用 Zustand,視口內的卡片用 rbush 空間索引找;桌面版是 Tauri 2。全文搜尋 MiniSearch,語意搜尋 transformers.js 在本機跑。
+
+支援對話要在本機試,先開假的官網,再讓藕記連過去(正式打包的版本一律連 domyweb.org,不吃這個變數):
+
+```bash
+node scripts/support-mock.mjs                                   # http://localhost:4599,用法寫在檔案開頭
+VITE_SUPPORT_BASE_URL=http://localhost:4599 npm run dev         # PowerShell 先打 $env:VITE_SUPPORT_BASE_URL='http://localhost:4599'
+```
 
 ### 發版
 
