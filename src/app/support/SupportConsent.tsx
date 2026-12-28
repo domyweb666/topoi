@@ -34,7 +34,7 @@ function SupportConsent() {
         <h2 id="support-consent-title">傳送前先跟你說</h2>
         <p id="support-consent-body">
           訊息和圖會送到多米的網站 domyweb.org。文字再交給 Anthropic 的 Claude（AI）自動分類，圖不會拿去分類。多米找問題時，可能把對話和圖交給寫程式用的
-          AI 工具。傳過之後，每次打開藕記會連網看有沒有新回覆。
+          AI 工具。傳過之後，打開或切回藕記時，會連網看有沒有新回覆。
         </p>
         <p className="cardbox-support-promise">
           <strong>你的卡片留在這台電腦，不會跟著送出。</strong>
