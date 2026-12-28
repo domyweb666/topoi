@@ -69,6 +69,6 @@ zettelkasten, note taking, infinite canvas, markdown notes, knowledge management
 | 定價 | 免費 |
 | 市場 | 預設全選即可 |
 | 年齡分級問卷 | 全部答「否」,會得到 3+ |
-| 隱私權政策 URL | 有「支援對話」的版本起要填,不能再答「不存取個人資料」:使用者按傳送時,訊息、附圖、版本、系統、語言會送到 domyweb.org,文字再交給 Anthropic 的 Claude 分類。預定網址 `https://domyweb.org/tools/ouji/privacy/`,填之前先確認那一頁已經上線、寫了支援對話 |
+| 隱私權政策 URL | 有「支援對話」的版本起要填,不能再答「不存取個人資料」:使用者按傳送時,訊息、附圖、版本、系統、語言會送到 domyweb.org,文字再交給 Anthropic 的 Claude 分類。預定網址 `https://domyweb.org/tools/ouji/privacy/`,填之前先確認那一頁已經上線、寫了支援對話。那一頁若寫「移除後代碼檔會留著」,要限定官網下載版:照微軟文件,商店版新建的代碼檔會跟著 app 一起移除(未實機測,見 DECISIONS.md 2026-12-28) |
 | 螢幕截圖 | 用 `docs/screenshots/` 裡的圖,至少 1 張,建議 3-4 張(白板全景、編輯卡片、語意搜尋、時光機) |
 | 系統需求 | Windows 10 1809 以上(套件已宣告,通常自動帶入) |

@@ -2185,7 +2185,8 @@ fsAdapter.ts 到 392 行,下次動它要先拆(候選:loadIndex / 升級檢查�
 - 不放 `cardbox/`:會被雲端同步和搬家帶走,等於把身分抄出去
 - 不放 localStorage:清 WebView2 資料就沒了
 - 不放 `tw.domi.cardbox/`:Windows 解除安裝勾「刪除應用程式資料」會整包刪掉,2026-09-02 覆蓋安裝掉過資料
-- 代價:移除藕記之後這個檔會留著,README 有寫要自己刪
+- 代價:官網下載版和 macOS 版移除藕記之後這個檔會留著,README 有寫要自己刪
+- 商店版(MSIX)例外,照微軟文件、**未實機測**:`EntryPoint="Windows.FullTrustApplication"` 等同 `packagedClassicApp`,manifest 也沒關虛擬化,所以在 AppData 新建的檔會轉到套件私有位置,移除 app 時一起刪掉,裝回來就是新身分。1903 以後,真的 AppData 裡已有官網版的代碼檔就直接用那個,不轉向;1809 是寫入時複製一份到私有位置。出處:[打包後的桌面 app 怎麼跑](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes)、[Flexible virtualization](https://learn.microsoft.com/en-us/windows/msix/desktop/flexible-virtualization)、[Application 元素](https://learn.microsoft.com/en-us/uwp/schemas/appxpackage/uapmanifestschema/element-application)
 
 **按鍵**:分頁開著時在 `document` 的 bubble 階段攔下所有按鍵,只放 Esc 過去。白板的全域快捷鍵都掛在 `window`,排在後面。不能只在輸入框上攔:按過的按鈕被換掉後焦點會掉到 body,那時按 Delete 會刪到白板上選取的卡。
 

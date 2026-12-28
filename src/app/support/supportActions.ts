@@ -27,6 +27,10 @@ const set = useSupportStore.setState
 let readEpoch = 0
 export const currentReadEpoch = () => readEpoch
 
+// 工單 id → 第幾次送成功。清單的請求出發後才開成的工單,那份清單裡不會有,不能當成被刪掉
+let sentSeq = 0
+const sentAt = new Map<string, number>()
+
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : '沒有完成，再試一次。')
 const isGone = (err: unknown) => err instanceof SupportError && err.code === 'not_found'
 
@@ -39,13 +43,20 @@ export async function enterSupport(): Promise<void> {
 
 export async function loadTickets(): Promise<void> {
   const epoch = readEpoch
+  const since = sentSeq
   try {
     const token = await existingToken()
     // 沒有代碼 = 沒傳過訊息,不連網
     if (!token) return set({ listState: 'ready', tickets: [], listError: '' })
     set({ listState: 'loading', listError: '' })
     const { conversations } = await fetchTickets(token)
-    set({ listState: 'ready', tickets: conversations })
+    const listed = new Set(conversations.map((t) => t.id))
+    const isNewer = (id: string) => (sentAt.get(id) ?? 0) > since
+    set((s) => ({
+      listState: 'ready',
+      tickets: [...s.tickets.filter((t) => isNewer(t.id) && !listed.has(t.id)), ...conversations],
+    }))
+    rescueUnlisted((id) => listed.has(id) || isNewer(id))
     if (epoch === readEpoch) {
       const unread = Object.fromEntries(conversations.map((t) => [t.id, t.unread]))
       set({ unread })
@@ -110,18 +121,33 @@ export function startThreadPolling(id: string): () => void {
   }
 }
 
-// 站長刪掉的工單:從清單拿掉,還沒送成的字搬到「回報新問題」,不讓它跟著不見
-function dropTicket(id: string): void {
+// 還沒送成的字搬到「回報新問題」,接在那裡原有的草稿後面。回傳有沒有東西可搬
+function moveUnsentToNew(id: string): boolean {
   const s = get()
   const pending = s.outgoing[id] ?? []
   const draft = s.drafts[id] ?? EMPTY_DRAFT
   const kept = s.drafts[NEW] ?? EMPTY_DRAFT
   const lines = [...pending.map((o) => o.body), draft.text].filter((t) => t.trim())
   const image = pending.find((o) => o.image)?.image ?? draft.image
-  const moved = lines.length > 0 || image !== null
-  if (moved) {
-    setDraft(NEW, { text: [kept.text, ...lines].filter((t) => t.trim()).join('\n'), image: kept.image ?? image })
+  if (lines.length === 0 && image === null) return false
+  setDraft(NEW, { text: [kept.text, ...lines].filter((t) => t.trim()).join('\n'), image: kept.image ?? image })
+  return true
+}
+
+// 清單上沒有的工單點不進去,留在它名下的字就再也看不到。只在清單成功載入後叫
+function rescueUnlisted(isAlive: (id: string) => boolean): void {
+  const { drafts, outgoing } = get()
+  for (const id of new Set([...Object.keys(drafts), ...Object.keys(outgoing)])) {
+    if (id === NEW || isAlive(id)) continue
+    // 還在送的有結果之後再說,現在搬走可能變成送兩次
+    if (outgoing[id]?.some((o) => o.status === 'sending')) continue
+    dropTicket(id, true)
   }
+}
+
+// 站長刪掉的工單:從清單拿掉,還沒送成的字不讓它跟著不見
+function dropTicket(id: string, quietIfEmpty = false): void {
+  const moved = moveUnsentToNew(id)
   const without = <T,>(r: Record<string, T>) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== id))
   set((st) => ({
     tickets: st.tickets.filter((t) => t.id !== id),
@@ -131,6 +157,7 @@ function dropTicket(id: string): void {
     unread: without(st.unread),
     view: st.view === id ? 'list' : st.view,
   }))
+  if (!moved && quietIfEmpty) return
   appToast(
     moved
       ? '這張回報已經被刪掉了。你還沒送出的字放到「回報新問題」裡了。'
@@ -201,6 +228,7 @@ async function transmit(key: string, item: Outgoing): Promise<void> {
       device,
     })
     const id = conversation.id
+    sentAt.set(id, ++sentSeq)
     if (item.image && message.attachment_url) rememberImage(message.attachment_url, item.image)
     setOutgoing(key, (list) => list.filter((o) => o.clientId !== item.clientId))
     const thread = get().threads[id] ?? EMPTY_THREAD

@@ -169,10 +169,12 @@ Topoi/
 
 藕記用一串隨機代碼認出這是你的對話,不用留名字或信箱。代碼不放在上面的 `cardbox` 資料夾裡,雲端同步和匯出備份都帶不走它,所以換一台電腦看不到舊的對話。位置在:
 
-- Windows:`%LOCALAPPDATA%\tw.domi.cardbox.support\identity.txt`
+- Windows(從官網下載安裝的):`%LOCALAPPDATA%\tw.domi.cardbox.support\identity.txt`
 - macOS:`~/Library/Application Support/tw.domi.cardbox.support/identity.txt`
 
-移除藕記不會刪掉這個檔,要自己刪。刪了之後,以前的對話就找不回來。
+從官網下載的版本和 macOS 版,移除藕記不會刪掉這個檔,要自己刪。刪了之後,以前的對話就找不回來。
+
+Microsoft Store 版不一樣:照[微軟的文件](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-behind-the-scenes),商店版在 AppData 新建的檔會存到藕記專用的私有位置,移除藕記時一起刪掉,以前的對話也就找不回來。電腦上如果已經有官網版留下的代碼檔,Windows 10 1903 以後的商店版會沿用那個檔,移除商店版不會刪到它。這一段是照文件寫的,還沒有實機測過。
 
 ## 開發
 

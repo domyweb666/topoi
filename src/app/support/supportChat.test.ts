@@ -192,6 +192,112 @@ describe('傳送', () => {
   })
 })
 
+describe('清單裡已經沒有的工單', () => {
+  const row = (id: string) => ({ ...ticket(id), summary: id, created_at: '', last_message_at: '', unread: 0 })
+  const list = (...ids: string[]) => json({ ok: true, conversations: ids.map(row) })
+  const failed = (clientId: string, body: string, status: 'failed' | 'sending' = 'failed') => ({
+    clientId, body, image: null, lostImage: false, createdAt: 0, status, error: '',
+  })
+  beforeEach(() => {
+    saveConsent()
+    useToken()
+    useSupportStore.setState({ view: 'list' })
+  })
+
+  it('還有別張時,草稿和沒送出的搬到新問題,接在原有草稿後面;重開 app 還在,也不會再搬一次', async () => {
+    setDraft(NEW, { text: '原本的' })
+    setDraft('t1', { text: '打到一半' })
+    setDraft('t2', { text: '別動我' })
+    useSupportStore.setState({ outgoing: { t1: [failed('c1', '沒送出')], t2: [failed('c2', '也別動')] } })
+    net.mockImplementation(async () => list('t2'))
+    await loadTickets()
+    const text = '原本的\n沒送出\n打到一半'
+    expect(supportState().drafts[NEW].text).toBe(text)
+    expect(supportState().drafts).not.toHaveProperty('t1')
+    expect(supportState().outgoing).not.toHaveProperty('t1')
+    expect(supportState().drafts.t2.text).toBe('別動我')
+    expect(supportState().outgoing.t2).toHaveLength(1)
+    expect(useDialogStore.getState().toasts).toHaveLength(1)
+    resetSupportStore()
+    await loadTickets()
+    expect(supportState().drafts[NEW].text).toBe(text)
+    expect(useDialogStore.getState().toasts).toHaveLength(1)
+  })
+  it('清單變成空的也搬;沒有字要搬就不出聲', async () => {
+    setDraft('t1', { text: '' })
+    setDraft('t2', { text: '留著' })
+    net.mockImplementation(async () => list())
+    await loadTickets()
+    expect(supportState().drafts[NEW].text).toBe('留著')
+    expect(useDialogStore.getState().toasts).toHaveLength(1)
+    setDraft('t3', { text: '' })
+    await loadTickets()
+    expect(useDialogStore.getState().toasts).toHaveLength(1)
+  })
+  it('載入失敗、回應讀不懂、讀不到代碼,都不搬', async () => {
+    setDraft('t1', { text: '別動' })
+    net.mockRejectedValueOnce(new TypeError('斷線'))
+    await loadTickets()
+    net.mockResolvedValueOnce(fail(503, 'unavailable', '等一下'))
+    await loadTickets()
+    net.mockResolvedValueOnce(json({ ok: true }))
+    await loadTickets()
+    expect(supportState().listState).toBe('error')
+    localStorage.removeItem('cardbox.support.token')
+    forgetCachedToken()
+    await loadTickets()
+    expect(supportState().drafts.t1.text).toBe('別動')
+    expect(supportState().drafts).not.toHaveProperty(NEW)
+  })
+  it('清單出發後才開成的工單:晚到的清單沒有它,字和那一列都留著', async () => {
+    let answer: (r: Response) => void = () => {}
+    net.mockImplementationOnce(() => new Promise((r) => { answer = r }))
+    const loading = loadTickets()
+    await vi.waitFor(() => expect(net).toHaveBeenCalledTimes(1))
+    useSupportStore.setState({ view: NEW })
+    setDraft(NEW, { text: '第一則' })
+    net.mockResolvedValueOnce(json({ ok: true, message: msg('m1', 'user', '第一則', '2026-12-28T00:00:00Z'), conversation: ticket('fresh') }))
+    send(NEW)
+    setDraft(NEW, { text: '補充' })
+    await settle()
+    expect(supportState().drafts.fresh.text).toBe('補充')
+    answer(list('t2'))
+    await loading
+    expect(supportState().drafts.fresh.text).toBe('補充')
+    expect(supportState().tickets.map((t) => t.id)).toEqual(['fresh', 't2'])
+    expect(supportState().view).toBe('fresh')
+    // 之後才出發的清單也沒有它,就是真的被刪了
+    net.mockResolvedValueOnce(list('t2'))
+    await loadTickets()
+    expect(supportState().drafts[NEW].text).toBe('補充')
+  })
+  it('正在送的那張先不動,有結果後再搬', async () => {
+    setDraft('t1', { text: '草稿' })
+    useSupportStore.setState({ outgoing: { t1: [failed('c1', '送出中', 'sending')] } })
+    net.mockImplementation(async () => list('t2'))
+    await loadTickets()
+    expect(supportState().outgoing.t1).toHaveLength(1)
+    expect(supportState().drafts.t1.text).toBe('草稿')
+    expect(supportState().drafts).not.toHaveProperty(NEW)
+    useSupportStore.setState({ outgoing: { t1: [failed('c1', '送出中')] } })
+    await loadTickets()
+    expect(supportState().drafts[NEW].text).toBe('送出中\n草稿')
+  })
+})
+
+describe('字數', () => {
+  it('換行算一個字:4000 字的多行訊息送得出去,送的是 \\n', async () => {
+    saveConsent()
+    const text = '字\n'.repeat(1999) + '字字'
+    expect(text).toHaveLength(4000)
+    net.mockRejectedValueOnce(new TypeError('斷線'))
+    setDraft(NEW, { text })
+    send(NEW)
+    await settle()
+    expect(bodyOf(0).body).toBe(text)
+  })
+})
+
 describe('未讀與輪詢', () => {
   const unread = (n: number) => json({ ok: true, unread: n, conversations: [{ conversation_id: 't1', unread: n }] })
   it('節流;同一批只跳一次,重開 app 也不重跳;讀過後的新回覆會再跳', async () => {
