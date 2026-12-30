@@ -23,6 +23,10 @@ export function joinPath(base: string, rel: string): string {
 
 // 新家:$HOME/Topoi。安裝 / 解除安裝 / 覆蓋升級都碰不到這裡
 export async function defaultDataBase(): Promise<string> {
+  // 開發用:VITE_TOPOI_HOME 指到假的家目錄,實機驗同步時不會碰到真的筆記。正式版打包時整段會拿掉
+  if (import.meta.env.DEV && import.meta.env.VITE_TOPOI_HOME) {
+    return joinPath(import.meta.env.VITE_TOPOI_HOME as string, HOME_SUBDIR)
+  }
   return joinPath(trimEnd(await homeDir()), HOME_SUBDIR)
 }
 

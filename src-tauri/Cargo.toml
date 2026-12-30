@@ -35,9 +35,10 @@ libc = "0.2"
 
 # 讀 Windows 系統強調色(UISettings,accent.rs)。tauri 本來就傳遞依賴同版 windows crate,
 # 這裡升成直接依賴、多開兩個功能旗標,不會多下載新套件(2026-11-01 多米核准)。
+# Win32_Storage_FileSystem 是找雲端資料夾時分辨本機碟與網路碟用的(cloud_folders.rs,2026-12-30)。
 # System_Profile 是支援對話讀 Windows 版本用的(support.rs,2026-12-28),同一個套件多開一個旗標
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = ["System_Profile", "UI", "UI_ViewManagement"] }
+windows = { version = "0.61", features = ["System_Profile", "UI", "UI_ViewManagement", "Win32_Storage_FileSystem"] }
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

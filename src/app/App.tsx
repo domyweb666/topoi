@@ -23,6 +23,7 @@ import { RightSidebar } from './RightSidebar'
 import { ImportModal } from '../import/ImportModal'
 import { SettingsModal } from './SettingsModal'
 import { AppDialogs } from './AppDialogs'
+import { SyncPrompt } from './SyncPrompt'
 import { VersionBadge } from './VersionBadge'
 import { BrandLockup } from './BrandLogo'
 import { useCardStore } from '../store/cardStore'
@@ -31,6 +32,7 @@ import { useSectionStore } from '../section/sectionStore'
 import { clearAll, getStorageAdapter, loadAll } from '../persistence/db'
 import { consumeInlineTags } from '../tag/tagOps'
 import { startAutosave } from '../persistence/autosave'
+import { startSync } from '../persistence/syncEngine'
 import { installCloseGuard } from './closeGuard'
 import { installAppHotkeys } from './appHotkeys'
 import { InitErrorScreen } from './InitErrorScreen'
@@ -148,6 +150,7 @@ function initApp(): Promise<void> {
       // 相機:回到上次停的地方,沒記錄才對齊整板。只在真實載入這條做:
       // ?seed= 壓測與 e2e 靠相機停在原點。記憶的訂閱放在恢復之後,免得把預設值先寫掉
       restoreOrFitCamera()
+      startSync(loaded.readFailures ?? 0)
       installCameraMemory()
       // e2e 測試鉤子(?e2e=1 才掛):prod build 不 serve /src/ 原始檔,
       // 測試沒辦法 dynamic import store,改從這裡拿。正常使用不暴露。
@@ -327,6 +330,7 @@ export default function App() {
       <AiAssistantPanel />
       <LinkSuggestPanel />
       <CoachOverlay />
+      <SyncPrompt />
       <AppDialogs />
       <VersionBadge />
     </div>

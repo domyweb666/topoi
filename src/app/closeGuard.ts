@@ -1,6 +1,7 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { flushNow } from '../persistence/autosave'
 import { flushEmbeddingsNow, flushIndexNow } from '../persistence/fsAdapter'
+import { syncBeforeClose } from '../persistence/syncEngine'
 import { isTauri } from '../persistence/tauriEnv'
 import { flushActiveEditor } from '../store/editingStore'
 
@@ -43,6 +44,8 @@ export function installCloseGuard(): () => void {
           // embeddings.json 寫入),一併等完才 destroy
           await flushIndexNow()
           await flushEmbeddingsNow()
+          // 有開同步資料夾:卡片都在本機存好了,再寫一份給另一台(有時間上限)
+          await syncBeforeClose()
         } catch (err) {
           // flush 失敗也要讓視窗關得掉,不能把使用者鎖在關不掉的 app 裡
           console.error('[closeGuard] 關窗 flush 失敗', err)

@@ -7,6 +7,7 @@
 // - ask_cli 模組:問 AI 的 CLI 橋接(claude / codex 訂閱後端,串流 + 取消)
 // - dialogs 模組:備份/匯出的存開檔對話框 + 讀寫,路徑不經 webview(audit H11/M13)
 // - accent 模組:讀 Windows 系統強調色給前端的互動色(2026-11-01)
+// - cloud_folders 模組:找出已裝好的雲端資料夾與電腦名稱,給同步資料夾用(2026-12-30)
 // - support 模組:支援對話的裝置代碼與系統版本(2026-12-28)
 //
 // 2026-07-16:ask_claude 系列抽到 ask_cli.rs 並泛化支援 codex;
@@ -15,6 +16,7 @@
 mod accent;
 mod ask_cli;
 mod cli_resolve;
+mod cloud_folders;
 mod dialogs;
 mod support;
 
@@ -51,6 +53,7 @@ pub fn run() {
             dialogs::open_file_dialog_read,
             dialogs::pick_folder_write_texts,
             accent::system_accent,
+            cloud_folders::cloud_folders,
             support::support_token_load,
             support::support_token_save,
             support::support_device

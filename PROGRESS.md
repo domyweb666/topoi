@@ -878,3 +878,10 @@ AI 整合(用 Claude Code 訂閱,需先轉 Tauri):
   解法:capabilities `fs:scope` 用 `**` + `fsAdapter` 改傳 `appDataDir()` 絕對路徑,
   純編碼函式拆到 `cardFileCodec.ts`。細節見 DECISIONS.md 2026-06-24。
   安全顧慮:`**` 偏寬,日後可收窄(見該決策的「何時推翻」)。
+
+## 2026-12-30 同步資料夾
+
+- [x] 版本判斷、快照讀寫、關窗與背景同步、衝突詢問、設定頁、舊用法搬家(細節見 DECISIONS 同日條目)
+- [x] 單元測試模擬兩台輪流;Windows 實機用兩個假的家目錄跑過接上、載入、衝突選另一台、關窗寫出、停止同步
+- [ ] 真的兩台電腦透過 Dropbox / OneDrive / Google 雲端硬碟跑一輪
+- [ ] macOS 實機(雲端資料夾偵測、iCloud)

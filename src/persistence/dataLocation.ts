@@ -4,8 +4,9 @@ import { defaultDataBase } from './dataDirBases'
 import { flushNow } from './autosave'
 import { isTauri } from './tauriEnv'
 
-// 需求 1(雲端資料夾):讓使用者把資料夾指到 Google Drive / Dropbox / OneDrive 等
-// 同步資料夾,兩台電腦開同一份、檔案永遠一致。設定存在 localStorage(見 fsAdapter)。
+// 讓使用者決定卡片資料夾放哪。設定存在 localStorage(見 defaultDataDir)。
+// 2026-12-30 起多台電腦輪流用改走「同步資料夾」(syncEngine.ts):資料留本機、雲端放快照。
+// 把這個位置直接指到雲端資料夾仍然能用,但兩台同時開著會互相蓋掉 index.json。
 //
 // 切換流程:
 //  1. 選一個資料夾 newBase
@@ -44,8 +45,9 @@ export function isUsingCustomDir(): boolean {
 
 // 把 srcBase/cardbox 底下的 cards/*.md、index.json、embeddings.json 複製到 dstBase/cardbox,其他一律不帶
 // (backups/、舊版留下的 snapshots/ 縮圖快取)。
+// index.json 最後寫:中途失敗時新位置不會被當成一份完整的資料。
 // embeddings.json 雖也是可重生快取,但體積小、重算很慢(5000 卡要跑很久),帶著走。
-async function copyCardboxData(srcBase: string, dstBase: string): Promise<void> {
+export async function copyCardboxData(srcBase: string, dstBase: string): Promise<void> {
   const { exists, mkdir, readDir, readTextFile, writeTextFile } = await import(
     '@tauri-apps/plugin-fs'
   )
@@ -62,7 +64,7 @@ async function copyCardboxData(srcBase: string, dstBase: string): Promise<void> 
     }
   }
 
-  for (const name of ['index.json', 'embeddings.json']) {
+  for (const name of ['embeddings.json', 'index.json']) {
     const src = join(srcBase, `${ROOT}/${name}`)
     if (await exists(src)) {
       const text = await readTextFile(src)
@@ -127,7 +129,18 @@ export async function chooseDataFolder(): Promise<{
   return { ok: true, changed: true }
 }
 
-// 改回預設($APPDATA)。不搬資料 — 只切位置,reload 後讀預設位置的資料。
+// 把資料位置切到 base(資料已經在那裡)。呼叫端負責 reload
+export async function setDataBase(base: string): Promise<void> {
+  if (base === (await defaultDataBase())) {
+    localStorage.removeItem(DATA_DIR_KEY)
+    await clearDataDirPointer()
+    return
+  }
+  localStorage.setItem(DATA_DIR_KEY, base)
+  await writeDataDirPointer(base)
+}
+
+// 改回預設($HOME/Topoi)。不搬資料 — 只切位置,reload 後讀預設位置的資料。
 export function resetDataFolder(): { changed: boolean } {
   if (getDataDirOverride() === null) return { changed: false }
   try {

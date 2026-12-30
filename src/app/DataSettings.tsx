@@ -8,8 +8,9 @@ import {
 import { exportBackup, importBackup } from '../persistence/backup'
 import { isTauri } from '../persistence/tauriEnv'
 import { appConfirm } from './dialogStore'
+import { SyncSettings } from './SyncSettings'
 
-// 「資料與備份」設定分頁:資料夾位置(雲端同步)+ 備份還原。
+// 「資料與備份」設定分頁:同步資料夾(SyncSettings)+ 資料夾位置 + 備份還原。
 // 前身是獨立的 DataMenu modal(需求 1),2026-07-02 收編進 SettingsModal 當一個分頁,
 // overlay / 標頭 / Esc 關閉都由 SettingsModal 統一處理,這裡只有內容本體。
 
@@ -100,16 +101,16 @@ export function DataBackupSettings() {
     <>
       {!desktop && (
         <p className="cardbox-import-hint">
-          資料夾位置與備份還原是桌面版功能,請用藕記桌面 app 操作。
+          同步、資料夾位置與備份還原是桌面版功能,請用藕記桌面 app 操作。
         </p>
       )}
 
-      <h4 style={{ margin: '4px 0 8px' }}>資料夾位置(雲端同步)</h4>
+      <SyncSettings />
+
+      <h4 style={{ margin: '4px 0 8px' }}>資料夾位置</h4>
       <p className="cardbox-import-hint">
-        把資料夾指到 Google Drive / Dropbox / OneDrive 的同步資料夾,兩台電腦開同一份、
-        檔案永遠一致。換新位置時,目前資料會自動複製過去;若新位置已有資料則直接讀取。
-        <br />
-        提醒:同一時間只在一台電腦編輯,避免雲端同步衝突。
+        卡片檔放在這台電腦的哪裡。換新位置時,目前資料會自動複製過去;若新位置已有資料則直接讀取。
+        要在幾台電腦之間同步,請用上面的同步資料夾,這裡留在本機就好。
       </p>
       <div
         className="cardbox-import-preview-card"
@@ -127,7 +128,7 @@ export function DataBackupSettings() {
         </button>
       </div>
 
-      <div className="cardbox-mst-divider" style={{ margin: '16px 0' }} />
+      <div className="cardbox-mst-divider" style={{ margin: '16px 0', flexShrink: 0 }} />
 
       <h4 style={{ margin: '4px 0 8px' }}>備份 / 還原(單一檔案)</h4>
       <p className="cardbox-import-hint">

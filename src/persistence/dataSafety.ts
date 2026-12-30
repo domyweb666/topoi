@@ -19,13 +19,13 @@ import { appToast } from '../app/dialogStore'
 // 讓 placements/links 的高頻 autosave 不再背著 ~10MB embedding 一起重寫。
 export const CURRENT_SCHEMA_VERSION = 2
 
-// 自動備份最多保留幾份(以時間戳前綴字典序淘汰最舊的)。
+// 自動備份最多保留幾份(以名稱尾巴的時間戳淘汰最舊的)。
 const MAX_BACKUPS = 5
 
 type Abs = (rel: string) => Promise<string>
 
 // 備份資料夾用的時間戳:YYYYMMDD-HHMMSS。app runtime 用 Date 沒問題。
-function backupStamp(): string {
+export function backupStamp(): string {
   const d = new Date()
   const p = (n: number) => String(n).padStart(2, '0')
   return (
@@ -112,13 +112,21 @@ export function createDataSafety(abs: Abs) {
     }
   }
 
-  // 只留最近 MAX_BACKUPS 份。資料夾名稱含時間戳前綴,字典序排序 = 時間序。
+  // 只留最近 MAX_BACKUPS 份。排序只看尾巴的時間戳:名稱開頭是 label(v0.5.0 / pre-restore),
+  // 直接照名稱排的話 pre-restore 永遠排在 v* 前面,已經有 5 份升級備份時,剛做好的還原備份會馬上被刪掉。
+  // 載入同步版本前的備份(pre-sync)另外只留 1 份:兩台輪流用每天都會做,混在一起會把升級備份擠光
   async function pruneBackups(): Promise<void> {
     const root = await abs('cardbox/backups')
-    const dirs = (await readDir(root).catch(() => [])).filter((e) => e.isDirectory)
-    if (dirs.length <= MAX_BACKUPS) return
-    const names = dirs.map((e) => e.name!).sort()
-    for (const n of names.slice(0, names.length - MAX_BACKUPS)) {
+    const names = (await readDir(root).catch(() => []))
+      .filter((e) => e.isDirectory)
+      .map((e) => e.name)
+      .sort((a, b) => (a.slice(-15) < b.slice(-15) ? -1 : 1))
+    const isSync = (n: string) => n.startsWith('pre-sync-')
+    const old = [
+      ...names.filter((n) => !isSync(n)).slice(0, -MAX_BACKUPS),
+      ...names.filter(isSync).slice(0, -1),
+    ]
+    for (const n of old) {
       try {
         await remove(await abs(`cardbox/backups/${n}`), { recursive: true })
       } catch (err) {

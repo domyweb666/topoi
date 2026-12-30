@@ -1,9 +1,7 @@
-import { backupDataNow, cardboxPath, flushEmbeddingsNow, flushIndexNow, ROOT } from './fsAdapter'
-import { clearAll } from './db'
+import { cardboxPath, flushEmbeddingsNow, flushIndexNow, ROOT } from './fsAdapter'
 import { isTauri } from './tauriEnv'
-import { flushNow, startAutosave, stopAutosave } from './autosave'
-import { stopBackgroundEmbedding } from '../search/semantic'
-import { writeTextFileAtomic } from './atomicWrite'
+import { flushNow } from './autosave'
+import { replaceAllData } from './replaceData'
 import { b64ToBytes, saveSingleFile } from './saveFile'
 
 // 需求 1(備份 / 還原):把整份資料(cards/*.md + index.json + embeddings.json)
@@ -115,38 +113,13 @@ export async function importBackup(): Promise<{
     }
   }
 
-  // 停掉所有背景寫入者再動磁碟:clearAll 之後記憶體 indexCache 是空的,
-  // 放任 autosave / 背景 embedding 排 index 寫入,會用空資料覆寫剛還原好的 index.json。
-  // flushNow 先走(讓 pre-restore 備份收到最新狀態),flushIndexNow 等掉 in-flight 的寫入
-  await flushNow()
-  stopAutosave()
-  stopBackgroundEmbedding()
-  await flushIndexNow()
-  await flushEmbeddingsNow()
-
-  // 「先刪後寫」唯一的復原點:pre-restore 整包備份。備不成就不清
-  const backupDir = await backupDataNow('pre-restore')
-  if (backupDir === null) {
-    startAutosave() // 中止還原,恢復正常寫入
+  const result = await replaceAllData({ cards, indexText, embText }, 'pre-restore')
+  if (result === 'backup_failed') {
     return { ok: false, reason: '還原前自動備份失敗,已中止還原(原資料未動)' }
   }
-
-  try {
-    await clearAll()
-    for (const c of cards) {
-      await writeTextFileAtomic(await cardboxPath(`${ROOT}/cards/${c.name}`), c.text)
-    }
-    if (indexText !== null) {
-      await writeTextFileAtomic(await cardboxPath(`${ROOT}/index.json`), indexText)
-    }
-    if (embText !== null) {
-      await writeTextFileAtomic(await cardboxPath(`${ROOT}/embeddings.json`), embText)
-    }
-  } catch (err) {
-    // 過了 clearAll 就沒有回頭路:磁碟已動,不能讓使用者停在「記憶體舊世界 +
-    // autosave 已停」的狀態繼續編輯。直接 reload 以磁碟現況重啟(內容已預先解壓
-    // 驗證過,會走到這裡只剩磁碟層錯誤);完整舊資料在 cardbox/backups/pre-restore-*
-    console.error('[backup] 還原寫檔中途失敗,以磁碟現況重啟', err)
+  if (result === 'broken') {
+    // 磁碟已動,不能讓使用者停在「記憶體舊世界 + autosave 已停」的狀態繼續編輯。
+    // 直接 reload 以磁碟現況重啟
     window.location.reload()
     return { ok: false, reason: '還原寫入中途失敗,舊資料已備份在 cardbox/backups/' }
   }
